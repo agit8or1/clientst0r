@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Record a validation run{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+<h1 class="h3 mb-2"><i class="fas fa-clipboard-check me-2" aria-hidden="true"></i>Record a validation run</h1>
+<p class="text-muted small">Record a run you actually made against a live account or the vendor's sandbox. Runs cannot be edited or removed afterwards; record a newer run to correct one. The recording is written to the audit log.</p>
+<form method="post" class="card card-body" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for f in form %}
+    <div class="mb-3">
+        <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+        {{ f }}
+        {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+        {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="d-flex gap-2"><button class="btn btn-primary">Record run</button>
+    <a class="btn btn-outline-secondary" href="{% url 'integrations:validation_register' %}">Cancel</a></div>
+</form>
+</div></div>
+{% endblock %}

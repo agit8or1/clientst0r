@@ -3,6 +3,7 @@
 integrations.models.sync_health: moved verbatim from integrations/models.py (roadmap 153.71).
 """
 from django.db import models
+from django.utils import timezone
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
@@ -222,3 +223,66 @@ class IntegrationStripPreference(models.Model):
 
     def __str__(self):
         return f'Integration strip preferences of {self.user_id}'
+
+
+# ============================================================================
+# 59.14 Integration validation register (append-only)
+# ============================================================================
+
+class AppendOnlyError(Exception):
+    """A validation run was changed or deleted."""
+
+
+class _AppendOnlyQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise AppendOnlyError('Validation runs cannot be changed.')
+
+    def delete(self):
+        raise AppendOnlyError('Validation runs cannot be deleted.')
+
+    def bulk_update(self, *args, **kwargs):
+        raise AppendOnlyError('Validation runs cannot be changed.')
+
+
+class ValidationRun(models.Model):
+    KIND_LIVE = 'live'
+    KIND_SANDBOX = 'sandbox'
+    KIND_CHOICES = [(KIND_LIVE, 'Live account'), (KIND_SANDBOX, 'Sandbox')]
+    RESULT_PASSED = 'passed'
+    RESULT_FAILED = 'failed'
+    RESULT_PARTIAL = 'partial'
+    RESULT_CHOICES = [(RESULT_PASSED, 'Passed'), (RESULT_PARTIAL, 'Partial'), (RESULT_FAILED, 'Failed')]
+
+    # '<category key>:<provider key>' from integrations.validation.catalogue();
+    # not a choices field so a retired provider's history stays readable.
+    integration_key = models.CharField(max_length=120, db_index=True)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    run_date = models.DateField()
+    recorded_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name='+')
+    recorded_by_name = models.CharField(max_length=150, blank=True)
+    provider_version = models.CharField(max_length=100)
+    result = models.CharField(max_length=10, choices=RESULT_CHOICES)
+    notes = models.TextField(blank=True)
+    evidence_url = models.URLField(max_length=500, blank=True)
+    evidence_reference = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    objects = _AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['-run_date', '-created_at', '-pk']
+        indexes = [models.Index(fields=['integration_key', '-run_date'])]
+
+    def __str__(self):
+        return f'{self.integration_key} {self.kind} {self.result} {self.run_date}'
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None and not self._state.adding:
+            raise AppendOnlyError('Validation runs cannot be changed; record a new run.')
+        if self.recorded_by_id and not self.recorded_by_name:
+            self.recorded_by_name = self.recorded_by.get_username()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise AppendOnlyError('Validation runs cannot be deleted.')

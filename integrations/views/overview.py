@@ -156,6 +156,12 @@ def integration_list(request):
     except Exception:
         pass
 
+    # 59.14: each card shows its integration's latest recorded run, or the unverified label.
+    from .. import validation as _vr
+    _runs = _vr.latest_runs()
+    for r in rows:
+        r['validation'] = _vr.badge(_runs.get(_vr.key_for_connection(r['conn'])))
+
     # Search filter — provider label OR name OR category.
     search_q = (request.GET.get('q') or '').strip()
     if search_q:

@@ -145,7 +145,7 @@
       "total": 9
     },
     {
-      "active": 4,
+      "active": 5,
       "completed": 5,
       "counts": {
         "awaiting_verification": 0,
@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 97.2,
+        "development_pct": 97.7,
         "features": 185,
         "implementation": {
-          "complete": 177,
+          "complete": 178,
           "early": 0,
-          "not_started": 4,
+          "not_started": 3,
           "partial": 1,
           "substantial": 3
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 67.6,
-        "ready": 125,
-        "tested": 180,
+        "readiness_pct": 68.1,
+        "ready": 126,
+        "tested": 181,
         "tested_share_of_implemented_pct": 99.4,
-        "testing_pct": 97.3
+        "testing_pct": 97.8
       }
     ],
     "method": {
@@ -380,24 +380,24 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.6,
+      "development_pct": 98.7,
       "features": 1322,
       "implementation": {
-        "complete": 1288,
+        "complete": 1289,
         "early": 0,
-        "not_started": 11,
+        "not_started": 10,
         "partial": 5,
         "substantial": 18
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.5,
-      "ready": 998,
+      "readiness_pct": 75.6,
+      "ready": 999,
       "scope": {
         "current": 1322,
         "future": 147,
         "withdrawn": 5
       },
-      "tested": 1303,
+      "tested": 1304,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.6,
       "total": 1474
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 16,
-      "inactive": 27,
+      "active": 17,
+      "inactive": 26,
       "not_started": 18
     },
     "completed": 56,
@@ -1047,12 +1047,12 @@
       "workstream": "I"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.825",
+      "last_activity_version": "3.17.915",
       "number": "59",
       "title": "Verified installs and upgrades",
       "workstream": "I"

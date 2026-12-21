@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Integration validation register{% endblock %}
+{% block content %}
+{% comment %}59.14: integrations/validation.py. An integration is verified only through a recorded run.{% endcomment %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="fas fa-clipboard-check me-2" aria-hidden="true"></i>Integration validation register</h1>
+        <p class="text-muted small mb-1">Each integration's latest live or sandbox run. An integration without a recorded run is labelled "{{ unverified_label }}". Runs are only ever added, never edited or removed; a correction is a newer run.</p>
+        <div class="d-flex flex-wrap gap-2 small" data-testid="validation-summary">
+            <span class="ui-badge ui-badge--neutral">{{ total }} integration{{ total|pluralize }}</span>
+            <span class="ui-badge ui-badge--done">{{ verified }} passed a recorded run</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        {% if can_record %}<a class="btn btn-sm btn-primary" href="{% url 'integrations:validation_record' %}"><i class="fas fa-plus me-1" aria-hidden="true"></i>Record a run</a>{% endif %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'integrations:integration_list' %}"><i class="fas fa-plug me-1" aria-hidden="true"></i>Integrations</a>
+    </div>
+</div>
+{% for group, items in groups %}
+<section class="card mb-3" aria-labelledby="vr-group-{{ forloop.counter }}">
+    <div class="card-header py-2"><h2 class="h6 mb-0" id="vr-group-{{ forloop.counter }}">{{ group }}</h2></div>
+    <ul class="list-group list-group-flush">
+    {% for it in items %}
+        <li class="list-group-item small" data-integration="{{ it.entry.key }}" data-validation-state="{{ it.badge.state }}">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div class="text-break">
+                    <strong>{{ it.entry.label }}</strong>
+                    <span class="ui-badge ui-badge--{{ it.badge.tone }} ms-1">{{ it.badge.short }}</span>
+                    {% if it.run %}
+                    <div class="mt-1">
+                        {{ it.run.get_kind_display }} run on {{ it.run.run_date|date:"Y-m-d" }} by {{ it.run.recorded_by_name|default:"unknown" }},
+                        version {{ it.run.provider_version }}: <strong>{{ it.run.get_result_display }}</strong>
+                        {% if it.runs > 1 %}<span class="text-muted">({{ it.runs }} runs recorded)</span>{% endif %}
+                        {% if it.run.notes %}<div class="text-muted">{{ it.run.notes|truncatechars:300 }}</div>{% endif %}
+                        {% if it.run.evidence_url %}<div><a href="{{ it.run.evidence_url }}" rel="noopener noreferrer" target="_blank">Evidence</a>{% if it.run.evidence_reference %} · {{ it.run.evidence_reference }}{% endif %}</div>
+                        {% elif it.run.evidence_reference %}<div class="text-muted">Evidence: {{ it.run.evidence_reference }}</div>{% endif %}
+                    </div>
+                    {% else %}
+                    <div class="text-muted mt-1">{{ unverified_label }}.</div>
+                    {% endif %}
+                </div>
+                {% if can_record %}<div class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{% url 'integrations:validation_record' %}?integration={{ it.entry.key|urlencode }}">Record a run<span class="visually-hidden"> for {{ it.entry.label }}</span></a></div>{% endif %}
+            </div>
+        </li>
+    {% endfor %}
+    </ul>
+</section>
+{% endfor %}
+{% endblock %}

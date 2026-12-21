@@ -3,6 +3,7 @@ Integrations URL configuration
 """
 from django.urls import path
 from . import health_views, rem0te_views, status_strip_views, views
+from . import validation_views
 from .m365docs import views as m365docs_views
 from .m365docs import views_edit as m365edit_views
 
@@ -11,6 +12,8 @@ app_name = 'integrations'
 urlpatterns = [
     path('', views.integration_list, name='integration_list'),
     path('health/', health_views.health_page, name='health'),
+    path('validation/', validation_views.register, name='validation_register'),
+    path('validation/record/', validation_views.record, name='validation_record'),
     path('health/<slug:source>/<int:pk>/retry/', health_views.health_retry, name='health_retry'),
     # 152.13 dashboard integration status strip (stored health only) and 152.14 portal links.
     path('status-strip/', status_strip_views.strip_json, name='status_strip'),

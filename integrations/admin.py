@@ -193,3 +193,23 @@ class InvoicePushAttemptAdmin(_ReadOnlyHistoryAdmin):
     list_filter = ['provider_type', 'state']
     search_fields = ['connection_name', 'external_id', 'idempotency_key']
     raw_id_fields = ['invoice', 'connection', 'requested_by']
+
+
+from .models import ValidationRun  # noqa: E402
+
+
+@admin.register(ValidationRun)
+class ValidationRunAdmin(admin.ModelAdmin):
+    """Read-only: runs are recorded on Administration → Integrations → Validation register (59.14)."""
+    list_display = ['integration_key', 'kind', 'result', 'run_date', 'provider_version', 'recorded_by_name']
+    list_filter = ['kind', 'result']
+    search_fields = ['integration_key', 'recorded_by_name']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
