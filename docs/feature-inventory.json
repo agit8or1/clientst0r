@@ -26593,7 +26593,7 @@
    "title": "Cross-peer matrix: revision-2 baseline, revision-3 latest, Rem0te main"
   },
   "51.113": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "integrations/rem0te/routes_r3.py",
     "integrations/rem0te/pairing.py",
@@ -26610,11 +26610,11 @@
     "scripts/e2e/cross_peer/revision3_routes.py",
     "scripts/e2e/cross_peer/run.py"
    ],
-   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities, behind the install setting (Rem0te setup, off by default, audit-logged; off = earlier behaviour; 2026-12-15: stays off until the cross-peer test passes);  2026-12-20: fix referrals without a catalog action (/fixes, P4) with signed events (P5) and the computer summary (P10, on request, never stored) built behind the same setting; cross-peer scenario s14 covers all revision-3 routes (not run yet).",
+   "implementation_note": "Handoffs (P7), read-only diagnostics with signed events (P2/P3) and remote control launch (P6) to revision-3 Rem0te when listed in its capabilities, behind the install setting (Rem0te setup, off by default, audit-logged; off = earlier behaviour; 2026-12-15: stays off until the cross-peer test passes);  2026-12-20: fix referrals without a catalog action (/fixes, P4) with signed events (P5) and the computer summary (P10, on request, never stored) built behind the same setting; cross-peer scenario s14 covers all revision-3 routes; 2026-12-21 it passed against Rem0te ec74c65 (pinned) and Rem0te main.",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Tested only against the in-process Rem0te; cross-peer scenario s14 not run against a real Rem0te yet, so the setting stays off until it passes.",
-   "reviewed": "2026-12-20 dev/fin-ti",
+   "readiness_gap": "Verified in CI against Rem0te's pinned release and main (cross-peer s14, 2026-12-21), not yet on a live Rem0te pairing; the install setting is off by default.",
+   "reviewed": "2026-12-21 rel/914",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_51.py::Revision3RouteTests",
