@@ -14,6 +14,7 @@ from oidc_sso.views import SSOLogoutView
 from core.views import privacy_policy as core_privacy_policy
 from core.views import beta_onboarding as core_beta_onboarding
 from core.views import health as core_health
+from core.views import health_ready as core_health_ready
 from core.csp_views import csp_report as core_csp_report
 from core.offline_pages import service_worker as core_service_worker
 
@@ -24,6 +25,8 @@ urlpatterns = [
     # v3.17.490 — anonymous health endpoint for Docker HEALTHCHECK +
     # load balancers + uptime monitors. Returns 200 + JSON immediately.
     path('health/', core_health, name='health'),
+    # 59.12: readiness for load balancers (database reachable), docs/HIGH_AVAILABILITY.md.
+    path('health/ready/', core_health_ready, name='health_ready'),
 
     # CSP violation reports (core/csp_middleware.py report-uri / report-to).
     path('csp-report/', core_csp_report, name='csp_report'),

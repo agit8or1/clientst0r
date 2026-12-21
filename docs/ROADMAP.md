@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.9%** | 1293 complete, 20 substantial, 5 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.9%** | 1310 of 1325 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.7%** | 1003 of 1325 features implemented, tested and without a known gap |
+| **Development completion** | **98.7%** | 1294 complete, 20 substantial, 5 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1311 of 1329 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.5%** | 1003 of 1329 features implemented, tested and without a known gap |
 
-1325 current features counted; 147 future and 5 withdrawn features are excluded (1477 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1329 current features counted; 147 future and 5 withdrawn features are excluded (1481 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 429 | 98.3% | 98.6% | 65.5% |
 | Integrations | 127 | 98.0% | 98.4% | 55.1% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 188 | 96.5% | 96.8% | 67.0% |
+| Usability | 192 | 95.1% | 95.3% | 65.6% |
 
 <!-- /generated:progress -->
 
@@ -2114,9 +2114,13 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   over the current scope only, in the README, roadmap overview, status graphic and JSON, in-app page and
   `/core/roadmap.json`. Evidence checked on every push; reassessed against the code 2026-11-30
   ([method](DEVELOPMENT_STATUS.md)).
-- **59.12 High-availability reference architecture, tested** *(planned)* — a documented supported topology (database server with replica or managed database, two or more web hosts behind a load balancer, shared media storage, exactly one scheduler runner) and a recorded failover test; today only single-host installs are documented. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **59.12 High-availability reference architecture, tested** *(shipped v3.17.NEXT — [HIGH_AVAILABILITY.md](HIGH_AVAILABILITY.md) reference topology (two or more application hosts behind a load balancer, MariaDB, shared media and upload storage), per-host configuration, upgrade procedure across hosts, backups; exactly one scheduler runner enforced by a database lease (`SchedulerLease`, `core/scheduler_lease.py`: standby hosts exit, take over after `SCHEDULER_LEASE_SECONDS`, heartbeat renewal) and `ScheduledTask.claim()` re-checking due-ness inside its UPDATE (a runner with an old snapshot could re-run a task another runner had just finished); `SHARED_CACHE_BACKEND=database` for rate limits, sign-in step tokens and nonces shared by every host (`core_shared_cache`, row-locked increments keeping the window expiry); `GET /health/ready/` (503 when the database is unreachable); `docker-compose.ha.yml` (app-2, scheduler-2, nginx balancer); recorded failover test `.github/workflows/ha-failover.yml`; database failover (replica promotion or managed failover) documented, not tested — readiness gap; per-host limits tracked as 59.17–59.20)* — a documented supported topology (database server with replica or managed database, two or more web hosts behind a load balancer, shared media storage, exactly one scheduler runner) and a recorded failover test. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 - **59.13 Timed restore drill at production scale** *(planned)* — restore database, media and vault keys of a 500-customer / 10,000-endpoint dataset on a clean host and record the recovery time; existing restore verification (weekly off-host check, `vault_migrate restore-test`) does not time a large restore. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 - **59.14 Integration validation register** *(shipped v3.17.915 — append-only `ValidationRun` rows (kind live or sandbox, run date, recorded by, provider version, result passed/partial/failed, notes, evidence link or reference), Administration → Integrations → Validation register listing every integration of the catalogue with its latest run or the label, the same compact label on each integration card, recording limited to superusers and integrations administrators and audit-logged, `manage.py record_validation_run` for scripted harnesses; runs are never edited or deleted, a correction is a newer run; no run is seeded, so every integration stays unverified until one is recorded; `integrations/tests_validation_register.py` ValidationRegisterTests)* — every integration records its last live or sandbox run (date, by, provider version, result) and Administration → Integrations labels integrations without one as "built from the vendor documentation, not yet verified against a live account". Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **59.17 Faster hand-over of a dead scheduler runner's claimed task** *(planned)* — a task the runner was in the middle of when its host died stays marked running until the 6-hour stale-run window; record the claiming lease holder on the task so a takeover can reclaim it once that holder's lease expired. Added 2026-12-21 from the 59.12 audit.
+- **59.18 Coordinated upgrade across application hosts** *(planned)* — the maintenance flag and upgrade progress are files on the upgrading host and the apply lock is a per-host `flock`; a database-backed flag and lock so every host shows the maintenance page and only one host can start an upgrade, and the updater refuses to run on a multi-host install without the documented procedure. Added 2026-12-21 from the 59.12 audit.
+- **59.19 Durable background deliveries** *(planned)* — outbound webhooks other than `password.*`/`vault.*`, web push, vault incident push/email/ticket notifications and browser-started Snyk scans run in in-memory queues or threads of the web process and are lost if that process or host dies; move them to database outboxes drained by the scheduler, as the vault webhook outbox (51.98) already is. Added 2026-12-21 from the 59.12 audit.
+- **59.20 Host-local administrative actions on multi-host installs** *(planned)* — settings pages that write `.env` (AI provider keys, master key helper), restart buttons, fail2ban, apt/pip/Snyk actions and mobile build downloads act on the host that served the request; show which host acted and document or propagate the change to every host. Added 2026-12-21 from the 59.12 audit.
 
 </details>
 

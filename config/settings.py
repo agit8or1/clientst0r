@@ -364,19 +364,27 @@ def _private_cache_dir(path):
 
 
 import sys as _sys_cache
+from config.shared_cache import shared_cache_config as _shared_cache_config  # noqa: E402
 RATELIMIT_CACHE_DIR = os.getenv('RATELIMIT_CACHE_DIR', str(BASE_DIR / 'var' / 'ratelimit-cache'))
-if not (len(_sys_cache.argv) > 1 and _sys_cache.argv[1] == 'test') and _private_cache_dir(RATELIMIT_CACHE_DIR):
-    CACHES['ratelimit'] = {
-        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
-        'LOCATION': RATELIMIT_CACHE_DIR,
-        'TIMEOUT': 86400,
-        'OPTIONS': {'MAX_ENTRIES': 20000},
-    }
-else:
-    # Same LOCATION as 'default': one shared in-process store, exactly the
-    # previous behaviour (and cache.clear() in tests resets both).
-    CACHES['ratelimit'] = dict(CACHES['default'])
+_UNDER_TEST = len(_sys_cache.argv) > 1 and _sys_cache.argv[1] == 'test'
+# SHARED_CACHE_BACKEND (roadmap 59.12): unset/'file' keeps the per-host file
+# cache below; 'database' puts these counters and tokens in the shared database,
+# required when two or more application hosts serve one install
+# (docs/HIGH_AVAILABILITY.md, config/shared_cache.py). Under `manage.py test`
+# the per-process cache is used as before (cache.clear() resets both).
+SHARED_CACHE_BACKEND = '' if _UNDER_TEST else os.getenv('SHARED_CACHE_BACKEND', '')
+CACHES['ratelimit'] = _shared_cache_config(
+    SHARED_CACHE_BACKEND,
+    file_dir_ok=not _UNDER_TEST and _private_cache_dir(RATELIMIT_CACHE_DIR),
+    file_dir=RATELIMIT_CACHE_DIR,
+    default_cache=CACHES['default'],
+)
 RATELIMIT_USE_CACHE = 'ratelimit'
+
+# Scheduler runner lease (roadmap 59.12, core/scheduler_lease.py): seconds a
+# runner's lease lasts without renewal. A standby host takes over this long
+# after the runner host stops. Renewed every third of it while a run lasts.
+SCHEDULER_LEASE_SECONDS = int(os.getenv('SCHEDULER_LEASE_SECONDS', '120') or 120)
 
 # Password validation & hashing
 # Django reads PASSWORD_HASHERS. Until v3.17.650 this list was assigned to

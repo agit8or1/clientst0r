@@ -371,6 +371,15 @@ Use `--no-code` because the image *is* the code. Run the image tag that
 matches the backup (`CLIENTST0R_IMAGE=ghcr.io/agit8or1/clientst0r:<version>`).
 The backup's manifest records the version.
 
+## More than one application host
+
+An install with two or more application hosts behind a load balancer does not
+use rolling upgrades: stop every host but one, upgrade that one (it runs the
+migrations once), then install the same release on the others without running
+`migrate` and start them. Disable the automatic updater on every host first: it
+upgrades only the host it runs on. Full procedure, the per-host configuration
+and what is tested: [HIGH_AVAILABILITY.md](HIGH_AVAILABILITY.md#upgrading).
+
 ## Release notes that need action
 
 ### Forwarded headers from an unlisted proxy are ignored (v3.17.NEXT, 117.70)

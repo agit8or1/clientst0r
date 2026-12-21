@@ -14,10 +14,13 @@
 #                                          # Ticket AI gateway worker as its
 #                                          # own user, without .env (see the
 #                                          # ai-gateway service below)
-#   docker compose --profile cache up -d   # adds Redis (only if you've
-#                                          # switched the Django cache
-#                                          # backend off the default
-#                                          # locmem in your .env)
+#   docker compose --profile cache up -d   # adds Redis; the application
+#                                          # does not use it at this version
+#                                          # (no Redis cache backend)
+#
+# Two application hosts behind a load balancer (test topology, roadmap 59.12):
+#   docker compose -f docker-compose.yml -f docker-compose.ha.yml up -d
+#   (docs/HIGH_AVAILABILITY.md)
 #
 # Persistent volumes (clientst0r-db-data, clientst0r-media,
 # clientst0r-static, clientst0r-backups) survive `docker compose down`. Use
@@ -280,11 +283,12 @@ services:
       retries: 3
 
   # ────────────────────────────────────────────────────────────────────
-  # Redis — optional. The default Django cache backend is in-process
-  # locmem, which doesn't need Redis. Enable this profile + flip
-  # CACHE_BACKEND=redis in .env if you specifically want shared cache
-  # across multiple gunicorn workers. Not required for the standard
-  # single-container install.
+  # Redis — optional and currently unused. config/settings.py has no Redis
+  # cache backend: CACHE_BACKEND / REDIS_URL are not read (59.12 audit,
+  # 2026-12-21). State that must be shared by several application hosts goes
+  # in the database instead (SHARED_CACHE_BACKEND=database,
+  # docs/HIGH_AVAILABILITY.md). Kept so existing stacks that start this
+  # profile keep working.
   # ────────────────────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine

@@ -17623,16 +17623,37 @@
    "title": "Roadmap reconciliation on every push"
   },
   "59.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/HIGH_AVAILABILITY.md",
+    "core/scheduler_lease.py",
+    "core/models/cluster.py",
+    "core/management/commands/run_scheduler.py",
+    "core/cache_backends.py",
+    "config/shared_cache.py",
+    "core/views/pages.py",
+    "docker-compose.ha.yml",
+    "docker/nginx/ha/clientst0r-ha.conf",
+    ".github/workflows/ha-failover.yml",
+    "scripts/ha/failover_run.sh",
+    "scripts/ha/evaluate.py"
+   ],
+   "implementation_note": "Reference topology doc (two or more application hosts behind a load balancer, MariaDB, shared media/upload storage, per-host configuration, upgrade procedure, backups, per-host limits). SchedulerLease (migration core 0161): one runner per lane across hosts, conditional-UPDATE acquire/renew/release, heartbeat thread, standby exits, takeover after SCHEDULER_LEASE_SECONDS; ScheduledTask.claim() now re-checks due-ness in its UPDATE (fixes a double run from a stale snapshot). SHARED_CACHE_BACKEND=database puts the ratelimit cache (rate limits, mobile 2FA step token, extension nonce) in core_shared_cache with row-locked increments that keep the window expiry. GET /health/ready/ (503 without database). docker-compose.ha.yml (app-2, scheduler-2, nginx lb). Failover test workflow. Database failover documented, not tested.",
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Database failover (replica promotion or managed database failover) is documented but has not been tested; the failover test ran two application hosts as two gunicorn instances on one CI runner (one file system), not separate machines. Per-host limits are tracked as 59.17-59.20.",
+   "reviewed": "2026-12-21 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_scheduler_lease.py::LeaseTests",
+    "core/tests/test_scheduler_lease.py::ClaimRechecksDueTests",
+    "core/tests/test_scheduler_lease.py::SchedulerCommandLeaseTests",
+    "core/tests/test_scheduler_lease.py::ConcurrentRunnerTests",
+    "core/tests/test_high_availability.py::HealthReadyTests",
+    "core/tests/test_high_availability.py::SharedDatabaseCacheTests",
+    "core/tests/test_high_availability.py::ConcurrentSharedCacheTests"
+   ],
+   "testing": "automated",
    "title": "High-availability reference architecture, tested"
   },
   "59.13": {
@@ -17668,6 +17689,58 @@
    ],
    "testing": "automated",
    "title": "Integration validation register"
+  },
+  "59.17": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 59.12 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Faster hand-over of a dead scheduler runner's claimed task",
+   "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: a claimed task of a dead runner waits for the 6-hour stale-run window (ScheduledTask.STALE_RUN_MINUTES)."
+  },
+  "59.18": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 59.12 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Coordinated upgrade across application hosts",
+   "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: maintenance flag and upgrade progress are files on one host (core/maintenance.py, core/update_progress.py), the apply lock is a per-host flock (core/upgrade/journal.py)."
+  },
+  "59.19": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 59.12 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Durable background deliveries",
+   "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: core/webhook_events.py, vault/notify.py, psa/webpush.py and browser-started Snyk scans run in memory in the web process."
+  },
+  "59.20": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 59.12 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Host-local administrative actions on multi-host installs",
+   "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: core/settings_views/ai.py and data.py write .env on the serving host; restart, fail2ban, apt/pip/Snyk actions and mobile builds are host-local."
   },
   "6.1": {
    "implementation": "complete",

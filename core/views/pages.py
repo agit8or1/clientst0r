@@ -353,6 +353,29 @@ def health(request):
     return JsonResponse({'ok': True, 'version': VERSION}, status=200)
 
 
+def health_ready(request):
+    """GET /health/ready/: can this host serve requests right now (59.12).
+
+    For a load balancer in front of two or more application hosts: 200 when
+    this process reaches the database, 503 when it does not, so the balancer
+    takes the host out instead of sending sign-ins to it. /health/ stays the
+    liveness answer (the process is up) and never touches the database.
+    Anonymous by design; it reveals only the version and whether the database
+    answered, never the error."""
+    from django.db import connection
+    from django.http import JsonResponse
+    from config.version import VERSION
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+            cursor.fetchone()
+        db_ok = True
+    except Exception:
+        db_ok = False
+    return JsonResponse({'ok': db_ok, 'version': VERSION, 'database': 'ok' if db_ok else 'unavailable'},
+                        status=200 if db_ok else 503)
+
+
 def privacy_policy(request):
     """
     Public privacy policy page rendered from `docs/PRIVACY_POLICY.md`.

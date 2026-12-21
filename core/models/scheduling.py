@@ -294,8 +294,19 @@ class ScheduledTask(models.Model):
 
         now = timezone.now()
         stale_before = now - timedelta(minutes=self.STALE_RUN_MINUTES)
+        # 59.12: an idle row must still be due when the UPDATE runs, not only
+        # when this process read it. A runner working from an older snapshot
+        # (another host's runner, or a lane that read the task list minutes
+        # ago) would otherwise re-claim a task the first runner had just
+        # finished and rescheduled, and run it a second time. Same rule as
+        # should_run(): due once next_run_at has passed; a row that never ran
+        # and has no next_run_at is due.
+        due = (
+            models.Q(next_run_at__lte=now)
+            | models.Q(next_run_at__isnull=True, last_run_at__isnull=True)
+        )
         claimable = (
-            ~models.Q(last_status='running')
+            (~models.Q(last_status='running') & due)
             | models.Q(last_status='running', last_run_at__isnull=True)
             | models.Q(last_status='running', last_run_at__lt=stale_before)
         )

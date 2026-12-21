@@ -814,6 +814,15 @@
   },
   {
    "match": {
+    "view": "core.views.pages.health_ready"
+   },
+   "reason": "Readiness check for load balancers (59.12): version and whether the database answered (ok/unavailable), never the error.",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-21"
+  },
+  {
+   "match": {
     "view": "core.csp_views.csp_report"
    },
    "reason": "Browser Content-Security-Policy violation reports.",

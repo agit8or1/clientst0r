@@ -1,0 +1,175 @@
+# High-availability failover test (roadmap 59.12, docs/HIGH_AVAILABILITY.md).
+#
+#   compose-config  docker-compose.yml + docker-compose.ha.yml resolve (two
+#                   application containers, two schedulers, nginx balancer) and
+#                   the balancer's nginx config passes `nginx -t`
+#   failover        one MariaDB, two application hosts (gunicorn on :8001/:8002
+#                   of one runner, separate per-host cache directories), the
+#                   compose balancer config in front, two scheduler runners;
+#                   continuous two-factor sign-ins and page loads while host A
+#                   is killed and restarted, then a scheduler runner is killed in
+#                   the middle of a task. Verdict by scripts/ha/evaluate.py; the
+#                   report is in the job summary and the artifact.
+#
+# Manual only: a fresh MariaDB migrate alone takes 15-30 minutes on a runner.
+name: HA failover test
+
+on:
+  # TEMPORARY (59.12): the workflow is not on the default branch yet, so it cannot be dispatched by name;
+  # this push trigger runs it on the package branch and is removed after the recorded run.
+  push:
+    branches: [dev/w3-ha]
+  workflow_dispatch:
+    inputs:
+      lease_seconds:
+        description: 'Scheduler lease (SCHEDULER_LEASE_SECONDS) for the run'
+        default: '30'
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compose HA overlay resolves
+        env:
+          DB_ROOT_PASSWORD: ci-root
+          DB_PASSWORD: ci-app
+          SECRET_KEY: ci-secret-key-not-used
+          APP_MASTER_KEY: ci-master-key-not-used
+          API_KEY_SECRET: ci-api-secret-not-used
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.ha.yml config --format json > "$RUNNER_TEMP/ha.json"
+          python3 - "$RUNNER_TEMP/ha.json" <<'PY'
+          import json, sys
+          cfg = json.load(open(sys.argv[1]))
+          s = cfg['services']
+          for name in ('db', 'app', 'app-2', 'scheduler', 'scheduler-2', 'lb'):
+              assert name in s, f'{name} missing'
+          for name in ('app', 'app-2', 'scheduler', 'scheduler-2'):
+              assert s[name]['environment'].get('SHARED_CACHE_BACKEND') == 'database', name
+          assert s['app-2']['environment'].get('CLIENTST0R_SKIP_SETUP') == '1'
+          assert not s['app-2'].get('ports'), 'app-2 must not publish a port'
+          media = lambda n: {v['source'] for v in s[n].get('volumes', []) if v.get('target') == '/app/media'}
+          assert media('app') == media('app-2') == media('scheduler-2'), 'media volume not shared'
+          print('HA overlay: services', sorted(s), '- shared cache, shared media, app-2 skips setup')
+          PY
+      - name: Balancer config passes nginx -t
+        run: |
+          docker run --rm --add-host app:127.0.0.1 --add-host app-2:127.0.0.1 \
+            -v "$PWD/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/docker/nginx/ha:/etc/nginx/conf.d:ro" \
+            nginx:alpine nginx -t
+
+  failover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ha-root
+          MARIADB_DATABASE: clientst0r
+          MARIADB_USER: clientst0r
+          MARIADB_PASSWORD: ha-app
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      HA_RUN_DIR: ${{ runner.temp }}/ha
+      SCHEDULER_LEASE_SECONDS: ${{ inputs.lease_seconds || '30' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+            mariadb-client libmariadb-dev pkg-config libldap2-dev libsasl2-dev nginx
+          sudo systemctl stop nginx || true
+          sudo install -d -m 755 -o "$(id -un)" -g "$(id -gn)" /var/log/itdocs
+      - name: Dependencies (hash-locked)
+        run: |
+          python -m venv venv
+          venv/bin/python scripts/locked_pip_requirement.py requirements-lock.txt > /tmp/pip-only.txt
+          venv/bin/pip install --quiet --require-hashes --no-deps -r /tmp/pip-only.txt
+          export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
+          venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
+          venv/bin/pip install --quiet --require-hashes -r requirements-optional-lock.txt
+      - name: Settings shared by both hosts (.env, disposable)
+        run: |
+          mysql -h127.0.0.1 -uroot -pha-root -e \
+            "GRANT ALL PRIVILEGES ON \`clientst0r\`.* TO 'clientst0r'@'%'; FLUSH PRIVILEGES;"
+          umask 077
+          {
+            echo "DEBUG=False"
+            echo "SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
+            echo "APP_MASTER_KEY=$(python3 -c 'import base64, os; print(base64.b64encode(os.urandom(32)).decode())')"
+            echo "API_KEY_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
+            echo "ALLOWED_HOSTS=127.0.0.1,localhost"
+            echo "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8080"
+            echo "SECURE_SSL_REDIRECT=False"
+            echo "SESSION_COOKIE_SECURE=False"
+            echo "CSRF_COOKIE_SECURE=False"
+            echo "SECURE_HSTS_SECONDS=0"
+            echo "REQUIRE_2FA=True"
+            echo "HIBP_ENABLED=False"
+            echo "HIBP_CHECK_ON_SAVE=False"
+            echo "EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend"
+            echo "AUTO_UPDATE_ENABLED=False"
+            echo "DB_ENGINE=mysql"
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=3306"
+            echo "DB_NAME=clientst0r"
+            echo "DB_USER=clientst0r"
+            echo "DB_PASSWORD=ha-app"
+            echo "SHARED_CACHE_BACKEND=database"
+            echo "SCHEDULER_LEASE_SECONDS=$SCHEDULER_LEASE_SECONDS"
+          } > .env
+          mkdir -p "$HA_RUN_DIR"
+      - name: Migrate, collectstatic, synthetic data
+        run: |
+          start=$(date +%s)
+          venv/bin/python manage.py migrate --noinput > "$HA_RUN_DIR/migrate.log" 2>&1 || { tail -80 "$HA_RUN_DIR/migrate.log"; exit 1; }
+          echo "migrate took $(( $(date +%s) - start )) s"
+          venv/bin/python manage.py collectstatic --noinput > /dev/null
+          REHEARSAL_STATE="$HA_RUN_DIR/state.json" venv/bin/python manage.py shell -c \
+            "exec(open('scripts/upgrade_rehearsal/seed.py').read())"
+          HA_STATE="$HA_RUN_DIR/state.json" HA_USERS=6 venv/bin/python manage.py shell -c \
+            "exec(open('scripts/ha/seed_ha.py').read())"
+      - name: Failover run
+        run: bash scripts/ha/failover_run.sh
+      - name: Verdict
+        if: always()
+        run: |
+          if [ -f "$HA_RUN_DIR/timeline.json" ]; then
+            venv/bin/python scripts/ha/evaluate.py --dir "$HA_RUN_DIR" --report "$HA_RUN_DIR/report.md"
+          else
+            echo "## HA failover test: NOT RUN to the end (no timeline recorded)" | tee "$HA_RUN_DIR/report.md"
+            exit 1
+          fi
+      - name: Summary
+        if: always()
+        run: cat "$HA_RUN_DIR/report.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Remove secrets before upload
+        if: always()
+        run: rm -f "$HA_RUN_DIR/state.json" .env
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ha-failover
+          path: |
+            ${{ runner.temp }}/ha/*.log
+            ${{ runner.temp }}/ha/*.json
+            ${{ runner.temp }}/ha/*.jsonl
+            ${{ runner.temp }}/ha/report.md

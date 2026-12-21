@@ -6,6 +6,7 @@ It checks all scheduled tasks and runs them if they're due.
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from core.feature_gates import task_allowed
+from core import scheduler_lease
 from core.models import ScheduledTask
 
 
@@ -178,6 +179,30 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.stdout.write(f"[{timezone.now()}] Task Scheduler starting...")
+        lane = options.get('lane') or 'all'
+        # 59.12: one runner per lane across every host. A process that does
+        # not get the lease stands by; it takes over on a later tick once the
+        # holder stops renewing (core/scheduler_lease.py).
+        lease_name = scheduler_lease.lease_name_for_lane(lane)
+        holder = scheduler_lease.new_holder_id()
+        if not scheduler_lease.acquire(lease_name, holder):
+            held = scheduler_lease.current(lease_name)
+            self.stdout.write(
+                f"Standby: scheduler lease '{lease_name}' is held by "
+                f"{held.holder if held else 'another runner'} until "
+                f"{held.expires_at.isoformat() if held and held.expires_at else 'it is released'}"
+            )
+            return
+        self.stdout.write(f"  Lease '{lease_name}' held by {holder}")
+        keeper = scheduler_lease.LeaseKeeper(lease_name, holder)
+        keeper.start()
+        try:
+            self._run_lane(lane, keeper)
+        finally:
+            keeper.stop()
+            scheduler_lease.release(lease_name, holder)
+
+    def _run_lane(self, lane, keeper):
 
         # Seed rows for task types added since this install last ran: a new
         # periodic job must not depend on someone opening Settings > Scheduler
@@ -185,7 +210,6 @@ class Command(BaseCommand):
         # their first run one interval out, so they are never due right here.
         ScheduledTask.get_or_create_defaults()
 
-        lane = options.get('lane') or 'all'
         if lane == 'long':
             mark_long_lane_alive()
         leave_long = lane == 'short' and long_lane_alive()
@@ -197,6 +221,10 @@ class Command(BaseCommand):
         reclaimed_count = 0
 
         for task in tasks:
+            if keeper.lost.is_set():
+                self.stdout.write(self.style.WARNING(
+                    "  Stopping: the scheduler lease was lost; the runner that took it over runs the rest"))
+                break
             if lane == 'long':
                 if task.task_type not in LONG_TASKS:
                     continue

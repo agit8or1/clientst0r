@@ -32,6 +32,9 @@ from .settings import (
 from .scheduling import (
     ScheduledTask,
 )
+from .cluster import (
+    SchedulerLease, SharedCacheEntry,
+)
 from .security import (
     SnykScan, FirewallSettings, FirewallIPRule, FirewallCountryRule, FirewallLog, SecureNoteAccessLog,
 )
