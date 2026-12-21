@@ -17,10 +17,6 @@
 name: HA failover test
 
 on:
-  # TEMPORARY (59.12): the workflow is not on the default branch yet, so it cannot be dispatched by name;
-  # this push trigger runs it on the package branch and is removed after the recorded run.
-  push:
-    branches: [dev/w3-ha]
   workflow_dispatch:
     inputs:
       lease_seconds:

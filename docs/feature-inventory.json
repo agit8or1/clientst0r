@@ -17638,10 +17638,10 @@
     "scripts/ha/failover_run.sh",
     "scripts/ha/evaluate.py"
    ],
-   "implementation_note": "Reference topology doc (two or more application hosts behind a load balancer, MariaDB, shared media/upload storage, per-host configuration, upgrade procedure, backups, per-host limits). SchedulerLease (migration core 0161): one runner per lane across hosts, conditional-UPDATE acquire/renew/release, heartbeat thread, standby exits, takeover after SCHEDULER_LEASE_SECONDS; ScheduledTask.claim() now re-checks due-ness in its UPDATE (fixes a double run from a stale snapshot). SHARED_CACHE_BACKEND=database puts the ratelimit cache (rate limits, mobile 2FA step token, extension nonce) in core_shared_cache with row-locked increments that keep the window expiry. GET /health/ready/ (503 without database). docker-compose.ha.yml (app-2, scheduler-2, nginx lb). Failover test workflow. Database failover documented, not tested.",
+   "implementation_note": "Reference topology doc (two or more application hosts behind a load balancer, MariaDB, shared media/upload storage, per-host configuration, upgrade procedure, backups, per-host limits). SchedulerLease (migration core 0161): one runner per lane across hosts, conditional-UPDATE acquire/renew/release, heartbeat thread, standby exits, takeover after SCHEDULER_LEASE_SECONDS; ScheduledTask.claim() now re-checks due-ness in its UPDATE (fixes a double run from a stale snapshot). SHARED_CACHE_BACKEND=database puts the ratelimit cache (rate limits, mobile 2FA step token, extension nonce) in core_shared_cache with row-locked increments that keep the window expiry. GET /health/ready/ (503 without database). docker-compose.ha.yml (app-2, scheduler-2, nginx lb). Failover test workflow (recorded PASS 2026-12-21, see verification). Database failover documented, not tested.",
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Database failover (replica promotion or managed database failover) is documented but has not been tested; the failover test ran two application hosts as two gunicorn instances on one CI runner (one file system), not separate machines. Per-host limits are tracked as 59.17-59.20.",
+   "readiness_gap": "Database failover (replica promotion or managed database failover) is documented but has not been tested; the recorded failover test ran the two application hosts as two gunicorn instances on one CI runner (one file system, one machine), not separate machines, and the compose HA overlay was validated (config, nginx -t) but not brought up. Per-host limits are tracked as 59.17-59.20.",
    "reviewed": "2026-12-21 implementation",
    "scope": "current",
    "test_evidence": [
@@ -17654,7 +17654,12 @@
     "core/tests/test_high_availability.py::ConcurrentSharedCacheTests"
    ],
    "testing": "automated",
-   "title": "High-availability reference architecture, tested"
+   "title": "High-availability reference architecture, tested",
+   "verification": {
+    "by": "Claude Code (.github/workflows/ha-failover.yml)",
+    "date": "2026-12-21",
+    "note": "Run 50872393506 on commit a75c7aa1b (branch dev/w3-ha): PASS 16/16. MariaDB 10.11, two gunicorn hosts on one ubuntu-24.04 runner behind nginx (docker/nginx/ha config), SHARED_CACHE_BACKEND=database, lease 30 s. 13,842 requests incl. 90 two-factor sign-ins; host A SIGKILLed for 75 s: 0 failed requests, 0 failed sign-ins, 0 lost sessions, host B served 2,186, host A rejoined after restart. Hung scheduler runner held the lease 70 s (B on standby, ran nothing), SIGKILL, B took over after 40.9 s, lease row recorded the takeover, the claimed task was not re-run, 1-minute tasks min 61 s apart across both runners. lease-tests-mariadb job: 39 tests OK on MariaDB 10.11. compose-config: docker-compose.ha.yml resolves, nginx -t passes. Earlier run 50868895867 failed 1/16 on a script timing bug (restart time taken after host A started), fixed and re-run."
+   }
   },
   "59.13": {
    "implementation": "not_started",

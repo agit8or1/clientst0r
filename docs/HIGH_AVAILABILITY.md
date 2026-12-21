@@ -10,7 +10,7 @@ Status at a glance:
 
 | Part | State |
 |---|---|
-| Two or more web hosts behind a load balancer, shared database and storage | Supported; failover tested (see [Recorded failover test](#recorded-failover-test)) |
+| Two or more web hosts behind a load balancer, shared database and storage | Supported; web host failover tested on one CI runner, 2026-12-21 (see [Recorded failover test](#recorded-failover-test)) |
 | Scheduler on every host, exactly one runner at a time | Supported; enforced in code (database lease), tested |
 | Shared rate limits, sign-in step tokens and nonces | Supported with `SHARED_CACHE_BACKEND=database`, tested |
 | Database high availability (replica promotion, managed database failover) | Approach documented; **not tested** |
@@ -282,12 +282,40 @@ Pass criteria (scripts/ha/evaluate.py):
   one-minute task runs at least 50 s apart (no double run).
 
 What it does not cover: separate machines and networks (both hosts share one
-runner and one file system), database failover, upgrades, and load beyond six
+runner and one file system), the Docker overlay itself (CI checks that it resolves
+and that its nginx config is valid, but the failover run uses native processes),
+database failover, upgrades, and load beyond six
 concurrent users (no capacity claim is made here; measured page timings are in
 [optimization/SCALE.md](optimization/SCALE.md)).
 
 Results:
 
 <!-- ha-results -->
-NOT RUN yet.
+**2026-12-21, commit `a75c7aa1b` (branch `dev/w3-ha`), run
+[50872393506](https://github.com/agit8or1/clientst0r/actions/runs/50872393506): PASS, 16/16 checks.**
+MariaDB 10.11 single server, ubuntu-24.04 runner, `SCHEDULER_LEASE_SECONDS=30`, scheduler loops every 10 s,
+six load workers, two gunicorn workers per host.
+
+| Measure | Result |
+|---|---|
+| Requests through the balancer | 13,842, of them 90 two-factor sign-ins |
+| Served before the kill | host A 1,107, host B 1,110 |
+| Host A down (SIGKILL to restart, 75 s) | host A 0, host B 2,186; every request after the kill succeeded |
+| After host A's restart | host A 4,907 (rejoined) |
+| Failed requests / failed sign-ins / lost sessions | 0 / 0 / 0 (tolerance: up to 6, inside the kill window) |
+| Hung runner holding the lease | 70 s (lease 30 s, renewed); host B's runner printed Standby 5 times and ran nothing |
+| Takeover after SIGKILL of the runner | 40.9 s (lease expiry plus the next loop tick) |
+| Lease row | `takeovers` 1, `taken_over_from` = the killed runner |
+| Task the killed runner had claimed | still marked running, not run again |
+| One-minute tasks across both runners | minimum gap 61 s (no double run): `cleanup_stuck_scans` 4 runs, `vault_rotation_tick` 6, `webhook_outbox` 6 |
+
+The same workflow's `lease-tests-mariadb` job ran `core.tests.test_scheduler_lease`,
+`core.tests.test_high_availability` and `core.tests.test_scheduler_stale_lock` on MariaDB 10.11:
+39 tests OK. `compose-config` resolved `docker-compose.ha.yml` and passed `nginx -t` on the balancer config.
+
+The first run ([50868895867](https://github.com/agit8or1/clientst0r/actions/runs/50868895867), commit
+`6459a4b83`) failed 1 of 16 checks: three requests were counted as served by host A while it was down. They were
+host A's own readiness probe and the balancer's first requests after host A had started again; the script took
+the restart time after the start instead of before it. Fixed in the script (commit `a75c7aa1b`) and run again
+above; no application change. Fresh `migrate` on the runner took 485 s.
 <!-- /ha-results -->
