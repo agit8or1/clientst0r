@@ -294,3 +294,6 @@ aa966caa9d304de3f8376fc76b13799217df8592:vault/tests_fin_151.py:generic-api-key:
 # This file and the exceptions page in commit 7081b5766 (reviewed 2026-12-20): the comment above quoted the two synthetic test values; reworded since. No credential.
 7081b576632d08489e49e60d575102c1a65b7d63:docs/security/SCANNER_EXCEPTIONS.md:generic-api-key:258
 7081b576632d08489e49e60d575102c1a65b7d63:.gitleaksignore:generic-api-key:290
+
+# 59.22 regression test in commit bbb2c3449 (reviewed 2026-12-21): a synthetic database password in a mocked settings dict; no database is contacted. No credential.
+bbb2c3449f38aad5fe2f0491e3a41c0aab34ee15:core/tests/test_backup_restore.py:generic-api-key:99

@@ -127,6 +127,11 @@ class SharedDatabaseCacheTests(TestCase):
 class ConcurrentSharedCacheTests(TransactionTestCase):
     """Separate connections incrementing one key: no hit is lost."""
 
+    # Restore the serialized test data after the flush, as every concurrency
+    # TransactionTestCase here does; without it the flush re-creates content
+    # types and a later serialized_rollback class collides on MariaDB.
+    serialized_rollback = True
+
     def test_concurrent_increments_are_all_counted(self):
         cache = _db_cache()
         cache.add('n', 0, 300)

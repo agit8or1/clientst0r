@@ -559,7 +559,7 @@ def finish(d, args, verification, load_start):
     profile = bench_profiles.TIERS[args.tier]
     meta = {**machine(), **found_versions, 'tier': args.tier, 'engine': d.engine,
             'requested': bench_profiles.PROFILES[profile], 'dataset': _dataset(d),
-            'media_mb_requested': args.media_mb, 'date': datetime.date.today().isoformat(),
+            'media_mb_requested': args.media_mb, 'date': datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
             'load_average_start': [round(x, 2) for x in load_start],
             'load_average_end': [round(x, 2) for x in os.getloadavg()],
             'clean_host': 'new empty install directory, database, MEDIA_ROOT, vault key directory and .env on the '

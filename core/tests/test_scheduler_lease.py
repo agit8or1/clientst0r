@@ -184,6 +184,11 @@ class ConcurrentRunnerTests(TransactionTestCase):
     """Real concurrency: separate threads, separate database connections,
     committed writes (TransactionTestCase), against the test database."""
 
+    # Restore the serialized test data after the flush, as every concurrency
+    # TransactionTestCase here does; without it the flush re-creates content
+    # types and a later serialized_rollback class collides on MariaDB.
+    serialized_rollback = True
+
     def _in_thread(self, fn, results, barrier):
         def target():
             try:

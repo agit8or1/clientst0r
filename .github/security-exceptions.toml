@@ -1583,3 +1583,93 @@ count = 2
 reason = "Developer benchmark defaults (scratch MariaDB demo directory and the migrated template) under /var/tmp, the location the benchmark guard allows for disposable databases (bench_profiles, 153.3/153.150); both can be overridden and the guard refuses any other database."
 owner = "maintainers"
 expires = 2027-06-21
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/cache_backends.py"
+count = 2
+reason = "Shared database cache incr() (59.12), the same statements as Django's own DatabaseCache: identifiers come from connection.ops.quote_name on the configured cache table and fixed column names, every value (cache key, encoded value) is a bound parameter. Not SQLAlchemy."
+owner = "security maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/cache_backends.py"
+count = 2
+reason = "Shared database cache incr() (59.12): identifiers from connection.ops.quote_name on the configured cache table and fixed column names; the cache key and value are bound parameters, as in Django's DatabaseCache."
+owner = "security maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/cache_backends.py"
+count = 2
+reason = "Shared database cache incr() (59.12): identifiers from connection.ops.quote_name on the configured cache table and fixed column names; the cache key and value are bound parameters, as in Django's DatabaseCache."
+owner = "security maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "bandit"
+rule = "B301"
+path = "core/cache_backends.py"
+count = 1
+reason = "Shared database cache incr() (59.12) reads values in Django's DatabaseCache format (pickle), written only by this application into its own cache table; anyone able to write that table already controls the application database. Cache contents are counters and short-lived tokens, never vault secrets."
+owner = "security maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "ruff"
+rule = "S301"
+path = "core/cache_backends.py"
+count = 1
+reason = "Shared database cache incr() (59.12) reads values in Django's DatabaseCache format (pickle), written only by this application into its own cache table; anyone able to write that table already controls the application database. Cache contents are counters and short-lived tokens, never vault secrets."
+owner = "security maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "scripts/bench/restore_drill_django.py"
+count = 1
+reason = "Restore drill (59.13) row counts on a disposable install: table names come from database introspection and are quoted with connection.ops.quote_name; no input. Not SQLAlchemy."
+owner = "maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "scripts/bench/restore_drill_django.py"
+count = 1
+reason = "Restore drill (59.13) row counts on a disposable install: table names come from database introspection and are quoted with connection.ops.quote_name; no input."
+owner = "maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "scripts/bench/restore_drill.py"
+count = 2
+reason = "Restore drill (59.13) checks the restored application it started itself on http://127.0.0.1 and a free local port; the URL scheme and host are fixed in the script."
+owner = "maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "scripts/bench/restore_drill.py"
+count = 1
+reason = "Developer drill default work directory under /var/tmp, the only location (with the system temp directory) the restore drill guard accepts for its marked disposable installs (restore_drill_guard.py, 59.13); overridable, and the guard refuses the production path and unmarked directories."
+owner = "maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "scripts/bench/restore_drill_guard.py"
+count = 1
+reason = "The guard's allow-list of roots for disposable drill installs (/var/tmp and the system temp directory, 59.13): it restricts where the drill may write, and refuses the production path and any unmarked directory."
+owner = "maintainers"
+expires = 2027-06-21
