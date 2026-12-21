@@ -77,6 +77,38 @@ def add_portal_user(log=print):
     return org.pk
 
 
+def add_portal_users(count, log=print):
+    """Portal sign-ins for the first `count` customers beyond the first (bench.portal0001 ...), each a read-only
+    member with the portal add-ons, so the portal is measured with many portal users (153.150). Unusable passwords."""
+    from django.contrib.auth import get_user_model
+
+    from accounts.models import Membership, Role, RoleTemplate
+    from accounts.portal_access import ADDON_FLAGS
+    from core.models import Organization
+    from psa.models import ClientPSASettings
+
+    msp = Organization.objects.get(name='Scale MSP Services')
+    templates = [rt for rt in (RoleTemplate.objects.filter(seed_key=k, organization__isnull=True).first()
+                               for k in ADDON_FLAGS) if rt is not None]
+    User = get_user_model()
+    made = 0
+    for i, org in enumerate(Organization.objects.exclude(pk=msp.pk).order_by('pk')[1:count + 1], start=1):
+        ClientPSASettings.objects.update_or_create(organization=org,
+                                                   defaults={'enabled': True, 'portal_enabled': True})
+        u, created = User.objects.get_or_create(username=f'bench.portal{i:04d}',
+                                                defaults={'email': f'portal{i:04d}@{org.slug}.example'})
+        if created:
+            u.set_unusable_password()
+            u.save()
+        m, _ = Membership.objects.get_or_create(user=u, organization=org,
+                                                defaults={'role': Role.READONLY, 'is_active': True})
+        for rt in templates:
+            m.additional_roles.add(rt)
+        made += created
+    log(f'  extra portal users: {made}')
+    return made
+
+
 MOBILE_USERNAME = 'scale.tech01'
 
 
@@ -173,6 +205,8 @@ def main(argv=None):
     result.update(dashboard_dataset.extras(random.Random(SEED + 1)))
     result['portal_org_id'] = add_portal_user()
     result['mobile_memberships'] = add_mobile_memberships()
+    if prof.get('portal_users'):
+        result['extra_portal_users'] = add_portal_users(prof['portal_users'])
     connections.close_all()
     con = sqlite3.connect(str(path))
     con.execute('PRAGMA journal_mode=DELETE')

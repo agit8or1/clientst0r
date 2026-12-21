@@ -1,0 +1,844 @@
+{
+ "meta": {
+  "profile": "scale500",
+  "requested": {
+   "customers": 500,
+   "assets": 10000,
+   "technicians": 40,
+   "tickets": 100000,
+   "portal_users": 50
+  },
+  "dataset": {
+   "technicians": 40,
+   "organizations": 501,
+   "customers": 500,
+   "locations": 739,
+   "contacts": 2000,
+   "assets": 10000,
+   "rmm_devices": 7310,
+   "documents": 2010,
+   "vault_entries": 2000,
+   "contracts": 500,
+   "quotes": 500,
+   "charges": 6000,
+   "invoices": 6000,
+   "tickets": 100000,
+   "comments": 399862,
+   "time_entries": 150161,
+   "seconds": 317.0,
+   "sites": 739,
+   "wans": 292,
+   "placements": 1478,
+   "rmm_alerts": 311,
+   "site_tickets": 3478,
+   "monitors": 500,
+   "health_snapshots": 500,
+   "extras_seconds": 182.1,
+   "portal_org_id": 2,
+   "mobile_memberships": 500,
+   "extra_portal_users": 50,
+   "total_seconds": 726.8,
+   "size_mb": 291.4
+  },
+  "database_file": "/var/tmp/clientst0r-scale/scale500/bench.sqlite3",
+  "size_mb": 291.5,
+  "runs": 20,
+  "percentiles": "nearest rank over the warm runs; P99 equals the slowest run below 100 runs",
+  "settings": "scripts/demo/demo_settings.py (no 2FA, lockout or firewall middleware), cached template loader, LocMem cache, DRF throttles off, in-process test client (single process)",
+  "commit": "ad8d914d0e421794a86e5a434cdbe31a146214f8",
+  "app_version": "3.17.914",
+  "python": "3.12.3",
+  "django": "6.0.11",
+  "database": "SQLite 3.45.1",
+  "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+  "cpu": "QEMU Virtual CPU version 2.5+",
+  "cpus": 40,
+  "ram_gb": 31.3,
+  "load_average_start": [
+   6.005859375,
+   10.20751953125,
+   8.4287109375
+  ],
+  "load_average_end": [
+   7.21044921875,
+   8.94189453125,
+   8.18505859375
+  ],
+  "max_rss_mb": 373.5,
+  "seconds": 475.6,
+  "tier": "500",
+  "engine": "sqlite",
+  "date": "2026-12-21"
+ },
+ "endpoints": [
+  {
+   "label": "dashboard (scoped L1 tech)",
+   "url_name": "core:dashboard",
+   "viewer": "l1",
+   "path": "/core/dashboard/",
+   "cold_ms": 842.6,
+   "cold_queries": 41,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 144.0,
+   "p95_ms": 153.1,
+   "p99_ms": 158.1,
+   "min_ms": 130.8,
+   "max_ms": 158.1,
+   "queries": 20,
+   "queries_min": 20,
+   "queries_max": 21,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 0.71,
+     "sql": "SELECT \"memberships\".\"id\", \"memberships\".\"created_at\", \"memberships\".\"updated_at\", \"memberships\".\"user_id\", \"memberships\".\"organization_id\", \"memberships\".\"role\", \"memberships\".\"role_template_id\", \"memberships\".\"is_active\", \"memberships\".\"is_org_admin\", \"memberships\".\"invited_by_id\", \"memberships\".\"invited_at\", \"memberships\".\"ldap_group_mapping_id\", \"memberships\".\"record_scope\", EXISTS(SELECT %s A"
+    },
+    {
+     "ms": 0.48,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    },
+    {
+     "ms": 0.39,
+     "sql": "SELECT \"role_templates\".\"id\", \"role_templates\".\"created_at\", \"role_templates\".\"updated_at\", \"role_templates\".\"name\", \"role_templates\".\"description\", \"role_templates\".\"organization_id\", \"role_templates\".\"is_system_template\", \"role_templates\".\"vault_view\", \"role_templates\".\"vault_create\", \"role_templates\".\"vault_edit\", \"role_templates\".\"vault_delete\", \"role_templates\".\"vault_export\", \"role_templates"
+    }
+   ],
+   "sql_ms": 3.88,
+   "bytes": 162649,
+   "peak_mb": 1.58,
+   "state": "MEASURED"
+  },
+  {
+   "label": "dashboard (superuser)",
+   "url_name": "core:dashboard",
+   "viewer": "super",
+   "path": "/core/dashboard/",
+   "cold_ms": 484.5,
+   "cold_queries": 60,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 212.2,
+   "p95_ms": 225.1,
+   "p99_ms": 226.7,
+   "min_ms": 203.7,
+   "max_ms": 226.7,
+   "queries": 14,
+   "queries_min": 14,
+   "queries_max": 15,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 58.21,
+     "sql": "SELECT COUNT(\"psa_native_tickets\".\"id\") AS \"open\", COUNT(\"psa_native_tickets\".\"id\") FILTER (WHERE \"psa_native_tickets\".\"assigned_to_id\" IS NULL) AS \"unassigned\", COUNT(\"psa_native_tickets\".\"id\") FILTER (WHERE (NOT \"psa_ticket_statuses\".\"pauses_sla\" AND CASE WHEN (\"psa_native_tickets\".\"first_response_at\" IS NULL AND \"psa_native_tickets\".\"first_response_due_at\" IS NOT NULL) THEN \"psa_native_tickets\""
+    },
+    {
+     "ms": 0.58,
+     "sql": "SELECT COUNT(\"website_monitors\".\"id\") AS \"total\", COUNT(\"website_monitors\".\"id\") FILTER (WHERE \"website_monitors\".\"status\" = %s) AS \"down\" FROM \"website_monitors\" INNER JOIN \"organizations\" ON (\"website_monitors\".\"organization_id\" = \"organizations\".\"id\") WHERE \"organizations\".\"is_active\""
+    },
+    {
+     "ms": 0.45,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    }
+   ],
+   "sql_ms": 62.62,
+   "bytes": 231550,
+   "peak_mb": 2.23,
+   "state": "MEASURED"
+  },
+  {
+   "label": "dashboard figures refresh",
+   "url_name": "core:dashboard_kpis",
+   "viewer": "super",
+   "path": "/core/dashboard/kpis/",
+   "cold_ms": 230.6,
+   "cold_queries": 39,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 113.9,
+   "p95_ms": 119.5,
+   "p99_ms": 123.9,
+   "min_ms": 99.0,
+   "max_ms": 123.9,
+   "queries": 11,
+   "queries_min": 11,
+   "queries_max": 11,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 49.4,
+     "sql": "SELECT COUNT(\"psa_native_tickets\".\"id\") AS \"open\", COUNT(\"psa_native_tickets\".\"id\") FILTER (WHERE \"psa_native_tickets\".\"assigned_to_id\" IS NULL) AS \"unassigned\", COUNT(\"psa_native_tickets\".\"id\") FILTER (WHERE (NOT \"psa_ticket_statuses\".\"pauses_sla\" AND CASE WHEN (\"psa_native_tickets\".\"first_response_at\" IS NULL AND \"psa_native_tickets\".\"first_response_due_at\" IS NOT NULL) THEN \"psa_native_tickets\""
+    },
+    {
+     "ms": 0.41,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    },
+    {
+     "ms": 0.41,
+     "sql": "SELECT COUNT(\"website_monitors\".\"id\") AS \"total\", COUNT(\"website_monitors\".\"id\") FILTER (WHERE \"website_monitors\".\"status\" = %s) AS \"down\" FROM \"website_monitors\" INNER JOIN \"organizations\" ON (\"website_monitors\".\"organization_id\" = \"organizations\".\"id\") WHERE \"organizations\".\"is_active\""
+    }
+   ],
+   "sql_ms": 60.98,
+   "bytes": 8706,
+   "peak_mb": 0.14,
+   "state": "MEASURED"
+  },
+  {
+   "label": "client detail / Client 360 workspace",
+   "url_name": "accounts:organization_detail",
+   "viewer": "super_org",
+   "path": "/accounts/organizations/2/",
+   "cold_ms": 469.3,
+   "cold_queries": 93,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 262.4,
+   "p95_ms": 301.1,
+   "p99_ms": 594.7,
+   "min_ms": 243.1,
+   "max_ms": 594.7,
+   "queries": 63,
+   "queries_min": 63,
+   "queries_max": 64,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 1.96,
+     "sql": "SELECT \"psa_native_tickets\".\"id\", \"psa_native_tickets\".\"ticket_number\", \"psa_native_tickets\".\"organization_id\", \"psa_native_tickets\".\"contact_id\", \"psa_native_tickets\".\"requester_name\", \"psa_native_tickets\".\"requester_email\", \"psa_native_tickets\".\"cc_emails\", \"psa_native_tickets\".\"subject\", \"psa_native_tickets\".\"description\", \"psa_native_tickets\".\"status_id\", \"psa_native_tickets\".\"priority_id\", \"p"
+    },
+    {
+     "ms": 1.87,
+     "sql": "SELECT \"psa_invoices\".\"id\", \"psa_invoices\".\"invoice_number\", \"psa_invoices\".\"organization_id\", \"psa_invoices\".\"client_org_id\", \"psa_invoices\".\"title\", \"psa_invoices\".\"description\", \"psa_invoices\".\"status\", \"psa_invoices\".\"invoice_date\", \"psa_invoices\".\"due_date\", \"psa_invoices\".\"sent_at\", \"psa_invoices\".\"presentation\", \"psa_invoices\".\"subtotal\", \"psa_invoices\".\"tax_rate\", \"psa_invoices\".\"tax_amoun"
+    },
+    {
+     "ms": 1.47,
+     "sql": "SELECT \"psa_invoices\".\"currency\" AS \"currency\", (CAST(SUM(\"psa_invoices\".\"total\") AS NUMERIC)) AS \"total\", (CAST(SUM(\"psa_invoices\".\"amount_paid\") AS NUMERIC)) AS \"paid\", COUNT(\"psa_invoices\".\"id\") AS \"n\" FROM \"psa_invoices\" WHERE ((\"psa_invoices\".\"organization_id\" = %s OR \"psa_invoices\".\"client_org_id\" = %s) AND \"psa_invoices\".\"status\" IN (%s, %s, %s)) GROUP BY 1 ORDER BY 1 ASC"
+    }
+   ],
+   "sql_ms": 16.25,
+   "bytes": 215833,
+   "peak_mb": 2.24,
+   "state": "MEASURED"
+  },
+  {
+   "label": "ticket list",
+   "url_name": "psa:ticket_list",
+   "viewer": "super",
+   "path": "/psa/",
+   "cold_ms": 672.5,
+   "cold_queries": 48,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 590.2,
+   "p95_ms": 1002.4,
+   "p99_ms": 1037.4,
+   "min_ms": 538.0,
+   "max_ms": 1037.4,
+   "queries": 24,
+   "queries_min": 24,
+   "queries_max": 24,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 8.56,
+     "sql": "SELECT \"psa_ticket_comments\".\"id\", \"psa_ticket_comments\".\"ticket_id\", \"psa_ticket_comments\".\"author_id\", \"psa_ticket_comments\".\"body\", \"psa_ticket_comments\".\"is_internal\", \"psa_ticket_comments\".\"is_system\", \"psa_ticket_comments\".\"parent_comment_id\", \"psa_ticket_comments\".\"author_name\", \"psa_ticket_comments\".\"author_email\", \"psa_ticket_comments\".\"source\", \"psa_ticket_comments\".\"voice_meta\", \"psa_ti"
+    },
+    {
+     "ms": 0.69,
+     "sql": "SELECT \"psa_native_tickets\".\"id\", \"psa_native_tickets\".\"ticket_number\", \"psa_native_tickets\".\"organization_id\", \"psa_native_tickets\".\"contact_id\", \"psa_native_tickets\".\"requester_name\", \"psa_native_tickets\".\"requester_email\", \"psa_native_tickets\".\"cc_emails\", \"psa_native_tickets\".\"subject\", \"psa_native_tickets\".\"description\", \"psa_native_tickets\".\"status_id\", \"psa_native_tickets\".\"priority_id\", \"p"
+    },
+    {
+     "ms": 0.39,
+     "sql": "SELECT \"psa_ticket_attachments\".\"id\", \"psa_ticket_attachments\".\"ticket_id\", \"psa_ticket_attachments\".\"comment_id\", \"psa_ticket_attachments\".\"uploaded_by_id\", \"psa_ticket_attachments\".\"file\", \"psa_ticket_attachments\".\"filename\", \"psa_ticket_attachments\".\"content_type\", \"psa_ticket_attachments\".\"size_bytes\", \"psa_ticket_attachments\".\"is_internal\", \"psa_ticket_attachments\".\"created_at\", \"auth_user\".\""
+    }
+   ],
+   "sql_ms": 12.38,
+   "bytes": 645606,
+   "peak_mb": 10.44,
+   "state": "MEASURED"
+  },
+  {
+   "label": "ticket list (scoped L1)",
+   "url_name": "psa:ticket_list",
+   "viewer": "l1",
+   "path": "/psa/",
+   "cold_ms": 714.7,
+   "cold_queries": 59,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 622.2,
+   "p95_ms": 1074.0,
+   "p99_ms": 1148.2,
+   "min_ms": 564.1,
+   "max_ms": 1148.2,
+   "queries": 31,
+   "queries_min": 31,
+   "queries_max": 31,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 7.97,
+     "sql": "SELECT \"psa_ticket_comments\".\"id\", \"psa_ticket_comments\".\"ticket_id\", \"psa_ticket_comments\".\"author_id\", \"psa_ticket_comments\".\"body\", \"psa_ticket_comments\".\"is_internal\", \"psa_ticket_comments\".\"is_system\", \"psa_ticket_comments\".\"parent_comment_id\", \"psa_ticket_comments\".\"author_name\", \"psa_ticket_comments\".\"author_email\", \"psa_ticket_comments\".\"source\", \"psa_ticket_comments\".\"voice_meta\", \"psa_ti"
+    },
+    {
+     "ms": 0.7,
+     "sql": "SELECT \"psa_native_tickets\".\"id\", \"psa_native_tickets\".\"ticket_number\", \"psa_native_tickets\".\"organization_id\", \"psa_native_tickets\".\"contact_id\", \"psa_native_tickets\".\"requester_name\", \"psa_native_tickets\".\"requester_email\", \"psa_native_tickets\".\"cc_emails\", \"psa_native_tickets\".\"subject\", \"psa_native_tickets\".\"description\", \"psa_native_tickets\".\"status_id\", \"psa_native_tickets\".\"priority_id\", \"p"
+    },
+    {
+     "ms": 0.66,
+     "sql": "SELECT \"memberships\".\"id\", \"memberships\".\"created_at\", \"memberships\".\"updated_at\", \"memberships\".\"user_id\", \"memberships\".\"organization_id\", \"memberships\".\"role\", \"memberships\".\"role_template_id\", \"memberships\".\"is_active\", \"memberships\".\"is_org_admin\", \"memberships\".\"invited_by_id\", \"memberships\".\"invited_at\", \"memberships\".\"ldap_group_mapping_id\", \"memberships\".\"record_scope\", EXISTS(SELECT %s A"
+    }
+   ],
+   "sql_ms": 14.52,
+   "bytes": 604162,
+   "peak_mb": 9.51,
+   "state": "MEASURED"
+  },
+  {
+   "label": "ticket detail",
+   "url_name": "psa:ticket_detail",
+   "viewer": "super_org",
+   "path": "/psa/t/PSA-2026-040792/",
+   "cold_ms": 718.1,
+   "cold_queries": 142,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 448.3,
+   "p95_ms": 469.0,
+   "p99_ms": 470.0,
+   "min_ms": 425.9,
+   "max_ms": 470.0,
+   "queries": 91,
+   "queries_min": 91,
+   "queries_max": 91,
+   "duplicate_queries": 6,
+   "top_duplicates": [
+    {
+     "count": 2,
+     "sql": "BEGIN"
+    },
+    {
+     "count": 2,
+     "sql": "COMMIT"
+    },
+    {
+     "count": 2,
+     "sql": "SELECT \"pricing_billing_rules\".\"id\", \"pricing_billing_rules\".\"name\", \"pricing_billing_rules\".\"client_org_id\", \"pricing_billing_rules\".\"contract_id\", \"pricing_billing_rules\".\"minimum_billable_minutes\", \"pricing_billing_rules\".\"increment_minutes\", \"pricing_billing_rules\".\"rounding_mode\", \"pricing_bill"
+    },
+    {
+     "count": 2,
+     "sql": "SELECT \"pricing_billing_rules\".\"id\", \"pricing_billing_rules\".\"name\", \"pricing_billing_rules\".\"client_org_id\", \"pricing_billing_rules\".\"contract_id\", \"pricing_billing_rules\".\"minimum_billable_minutes\", \"pricing_billing_rules\".\"increment_minutes\", \"pricing_billing_rules\".\"rounding_mode\", \"pricing_bill"
+    },
+    {
+     "count": 2,
+     "sql": "SELECT \"pricing_billing_rules\".\"id\", \"pricing_billing_rules\".\"name\", \"pricing_billing_rules\".\"client_org_id\", \"pricing_billing_rules\".\"contract_id\", \"pricing_billing_rules\".\"minimum_billable_minutes\", \"pricing_billing_rules\".\"increment_minutes\", \"pricing_billing_rules\".\"rounding_mode\", \"pricing_bill"
+    }
+   ],
+   "slowest_statements": [
+    {
+     "ms": 5.86,
+     "sql": "SELECT \"psa_ticket_time_entries\".\"id\", \"psa_ticket_time_entries\".\"ticket_id\", \"psa_ticket_time_entries\".\"user_id\", \"psa_ticket_time_entries\".\"started_at\", \"psa_ticket_time_entries\".\"ended_at\", \"psa_ticket_time_entries\".\"duration_minutes\", \"psa_ticket_time_entries\".\"is_billable\", \"psa_ticket_time_entries\".\"role_code\", \"psa_ticket_time_entries\".\"notes\", \"psa_ticket_time_entries\".\"classification\", \"p"
+    },
+    {
+     "ms": 3.19,
+     "sql": "SELECT \"psa_invoice_line_items\".\"id\", \"psa_invoice_line_items\".\"invoice_id\", \"psa_invoice_line_items\".\"sort_order\", \"psa_invoice_line_items\".\"description\", \"psa_invoice_line_items\".\"quantity\", \"psa_invoice_line_items\".\"unit_price\", \"psa_invoice_line_items\".\"is_taxable\", \"psa_invoice_line_items\".\"source\", \"psa_invoice_line_items\".\"source_id\", \"psa_invoice_line_items\".\"ticket_id\", \"psa_invoice_line_"
+    },
+    {
+     "ms": 3.09,
+     "sql": "SELECT DISTINCT \"documents\".\"id\", \"documents\".\"created_at\", \"documents\".\"updated_at\", \"documents\".\"organization_id\", \"documents\".\"title\", \"documents\".\"slug\", \"documents\".\"body\", \"documents\".\"content_type\", \"documents\".\"is_published\", \"documents\".\"is_template\", \"documents\".\"is_archived\", \"documents\".\"is_global\", \"documents\".\"audience\", \"documents\".\"is_client_visible\", \"documents\".\"is_featured_in_po"
+    }
+   ],
+   "sql_ms": 26.94,
+   "bytes": 210265,
+   "peak_mb": 2.23,
+   "state": "MEASURED"
+  },
+  {
+   "label": "asset list",
+   "url_name": "assets:asset_list",
+   "viewer": "super",
+   "path": "/assets/",
+   "cold_ms": 484.2,
+   "cold_queries": 44,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 389.0,
+   "p95_ms": 404.4,
+   "p99_ms": 405.3,
+   "min_ms": 365.7,
+   "max_ms": 405.3,
+   "queries": 23,
+   "queries_min": 23,
+   "queries_max": 26,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 14.34,
+     "sql": "SELECT \"assets\".\"id\", \"assets\".\"created_at\", \"assets\".\"updated_at\", \"assets\".\"organization_id\", \"assets\".\"name\", \"assets\".\"asset_type\", \"assets\".\"asset_tag\", \"assets\".\"serial_number\", \"assets\".\"equipment_model_id\", \"assets\".\"manufacturer\", \"assets\".\"model\", \"assets\".\"hostname\", \"assets\".\"ip_address\", \"assets\".\"mac_address\", \"assets\".\"os_name\", \"assets\".\"os_version\", \"assets\".\"cpu\", \"assets\".\"ram_g"
+    },
+    {
+     "ms": 7.32,
+     "sql": "SELECT DISTINCT \"assets\".\"manufacturer\" AS \"manufacturer\" FROM \"assets\" WHERE NOT (\"assets\".\"manufacturer\" = %s) ORDER BY 1 ASC"
+    },
+    {
+     "ms": 5.52,
+     "sql": "SELECT \"assets\".\"custom_fields\" AS \"custom_fields\" FROM \"assets\" ORDER BY \"assets\".\"name\" ASC"
+    }
+   ],
+   "sql_ms": 38.07,
+   "bytes": 310482,
+   "peak_mb": 4.66,
+   "state": "MEASURED"
+  },
+  {
+   "label": "vault list",
+   "url_name": "vault:password_list",
+   "viewer": "super_org",
+   "path": "/vault/",
+   "cold_ms": 207.5,
+   "cold_queries": 35,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 111.4,
+   "p95_ms": 117.4,
+   "p99_ms": 119.8,
+   "min_ms": 107.1,
+   "max_ms": 119.8,
+   "queries": 11,
+   "queries_min": 11,
+   "queries_max": 11,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 0.47,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    },
+    {
+     "ms": 0.26,
+     "sql": "SELECT \"core_recent_clients\".\"id\", \"core_recent_clients\".\"user_id\", \"core_recent_clients\".\"organization_id\", \"core_recent_clients\".\"switched_at\", \"organizations\".\"id\", \"organizations\".\"name\", \"organizations\".\"slug\", \"organizations\".\"organization_type\", \"organizations\".\"description\", \"organizations\".\"legal_name\", \"organizations\".\"tax_id\", \"organizations\".\"street_address\", \"organizations\".\"street_ad"
+    },
+    {
+     "ms": 0.17,
+     "sql": "SELECT \"core_recent_pages\".\"path\" AS \"path\", \"core_recent_pages\".\"visited_at\" AS \"visited_at\" FROM \"core_recent_pages\" WHERE \"core_recent_pages\".\"user_id\" = %s ORDER BY 2 DESC LIMIT 1"
+    }
+   ],
+   "sql_ms": 1.74,
+   "bytes": 166670,
+   "peak_mb": 1.66,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: organizations",
+   "url_name": "api:organization-list",
+   "viewer": "super",
+   "path": "/api/organizations/",
+   "cold_ms": 99.8,
+   "cold_queries": 11,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 36.1,
+   "p95_ms": 41.0,
+   "p99_ms": 44.7,
+   "min_ms": 30.9,
+   "max_ms": 44.7,
+   "queries": 8,
+   "queries_min": 8,
+   "queries_max": 8,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 1.02,
+     "sql": "SELECT COUNT(*) FROM (SELECT DISTINCT \"organizations\".\"id\" AS \"col1\", \"organizations\".\"name\" AS \"col2\", \"organizations\".\"slug\" AS \"col3\", \"organizations\".\"organization_type\" AS \"col4\", \"organizations\".\"description\" AS \"col5\", \"organizations\".\"legal_name\" AS \"col6\", \"organizations\".\"tax_id\" AS \"col7\", \"organizations\".\"street_address\" AS \"col8\", \"organizations\".\"street_address_2\" AS \"col9\", \"organiz"
+    },
+    {
+     "ms": 0.66,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    },
+    {
+     "ms": 0.41,
+     "sql": "SELECT DISTINCT \"organizations\".\"id\", \"organizations\".\"name\", \"organizations\".\"slug\", \"organizations\".\"organization_type\", \"organizations\".\"description\", \"organizations\".\"legal_name\", \"organizations\".\"tax_id\", \"organizations\".\"street_address\", \"organizations\".\"street_address_2\", \"organizations\".\"city\", \"organizations\".\"state\", \"organizations\".\"postal_code\", \"organizations\".\"country\", \"organization"
+    }
+   ],
+   "sql_ms": 2.29,
+   "bytes": 9119,
+   "peak_mb": 0.27,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: assets",
+   "url_name": "api:asset-list",
+   "viewer": "super",
+   "path": "/api/assets/",
+   "cold_ms": 141.2,
+   "cold_queries": 10,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 78.4,
+   "p95_ms": 87.6,
+   "p99_ms": 88.4,
+   "min_ms": 72.0,
+   "max_ms": 88.4,
+   "queries": 9,
+   "queries_min": 9,
+   "queries_max": 9,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 20.05,
+     "sql": "SELECT \"assets\".\"id\", \"assets\".\"created_at\", \"assets\".\"updated_at\", \"assets\".\"organization_id\", \"assets\".\"name\", \"assets\".\"asset_type\", \"assets\".\"asset_tag\", \"assets\".\"serial_number\", \"assets\".\"equipment_model_id\", \"assets\".\"manufacturer\", \"assets\".\"model\", \"assets\".\"hostname\", \"assets\".\"ip_address\", \"assets\".\"mac_address\", \"assets\".\"os_name\", \"assets\".\"os_version\", \"assets\".\"cpu\", \"assets\".\"ram_g"
+    },
+    {
+     "ms": 1.23,
+     "sql": "SELECT COUNT(*) AS \"__count\" FROM \"assets\" WHERE \"assets\".\"organization_id\" IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+    },
+    {
+     "ms": 0.44,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    }
+   ],
+   "sql_ms": 20.68,
+   "bytes": 25869,
+   "peak_mb": 0.59,
+   "state": "MEASURED"
+  },
+  {
+   "label": "mobile API: tickets",
+   "url_name": "api_mobile:ticket_list",
+   "viewer": "mobile",
+   "path": "/api/mobile/v1/tickets/",
+   "cold_ms": 154.0,
+   "cold_queries": 12,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 73.7,
+   "p95_ms": 79.3,
+   "p99_ms": 82.8,
+   "min_ms": 69.2,
+   "max_ms": 82.8,
+   "queries": 9,
+   "queries_min": 9,
+   "queries_max": 9,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 6.74,
+     "sql": "SELECT COUNT(*) AS \"__count\" FROM \"psa_native_tickets\" WHERE \"psa_native_tickets\".\"organization_id\" IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+    },
+    {
+     "ms": 0.63,
+     "sql": "SELECT \"psa_native_tickets\".\"id\", \"psa_native_tickets\".\"ticket_number\", \"psa_native_tickets\".\"organization_id\", \"psa_native_tickets\".\"contact_id\", \"psa_native_tickets\".\"requester_name\", \"psa_native_tickets\".\"requester_email\", \"psa_native_tickets\".\"cc_emails\", \"psa_native_tickets\".\"subject\", \"psa_native_tickets\".\"description\", \"psa_native_tickets\".\"status_id\", \"psa_native_tickets\".\"priority_id\", \"p"
+    },
+    {
+     "ms": 0.5,
+     "sql": "SELECT \"role_templates\".\"id\", \"role_templates\".\"created_at\", \"role_templates\".\"updated_at\", \"role_templates\".\"name\", \"role_templates\".\"description\", \"role_templates\".\"organization_id\", \"role_templates\".\"is_system_template\", \"role_templates\".\"vault_view\", \"role_templates\".\"vault_create\", \"role_templates\".\"vault_edit\", \"role_templates\".\"vault_delete\", \"role_templates\".\"vault_export\", \"role_templates"
+    }
+   ],
+   "sql_ms": 8.8,
+   "bytes": 21467,
+   "peak_mb": 0.63,
+   "state": "MEASURED"
+  },
+  {
+   "label": "portal home (ticket list)",
+   "url_name": "portal:ticket_list",
+   "viewer": "portal",
+   "path": "/portal/",
+   "cold_ms": 600.7,
+   "cold_queries": 30,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 442.7,
+   "p95_ms": 479.7,
+   "p99_ms": 891.5,
+   "min_ms": 419.0,
+   "max_ms": 891.5,
+   "queries": 27,
+   "queries_min": 27,
+   "queries_max": 28,
+   "duplicate_queries": 3,
+   "top_duplicates": [
+    {
+     "count": 2,
+     "sql": "SELECT \"statuspage_pages\".\"id\", \"statuspage_pages\".\"created_at\", \"statuspage_pages\".\"updated_at\", \"statuspage_pages\".\"organization_id\", \"statuspage_pages\".\"visibility\", \"statuspage_pages\".\"is_enabled\", \"statuspage_pages\".\"token\", \"statuspage_pages\".\"token_hash\", \"statuspage_pages\".\"title\", \"statuspa"
+    },
+    {
+     "count": 2,
+     "sql": "SELECT \"statuspage_pages\".\"id\", \"statuspage_pages\".\"created_at\", \"statuspage_pages\".\"updated_at\", \"statuspage_pages\".\"organization_id\", \"statuspage_pages\".\"visibility\", \"statuspage_pages\".\"is_enabled\", \"statuspage_pages\".\"token\", \"statuspage_pages\".\"token_hash\", \"statuspage_pages\".\"title\", \"statuspa"
+    },
+    {
+     "count": 2,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\""
+    }
+   ],
+   "slowest_statements": [
+    {
+     "ms": 0.6,
+     "sql": "SELECT (\"memberships_additional_roles\".\"membership_id\") AS \"_prefetch_related_val_membership_id\", \"role_templates\".\"id\", \"role_templates\".\"created_at\", \"role_templates\".\"updated_at\", \"role_templates\".\"name\", \"role_templates\".\"description\", \"role_templates\".\"organization_id\", \"role_templates\".\"is_system_template\", \"role_templates\".\"vault_view\", \"role_templates\".\"vault_create\", \"role_templates\".\"vau"
+    },
+    {
+     "ms": 0.54,
+     "sql": "SELECT \"memberships\".\"id\", \"memberships\".\"created_at\", \"memberships\".\"updated_at\", \"memberships\".\"user_id\", \"memberships\".\"organization_id\", \"memberships\".\"role\", \"memberships\".\"role_template_id\", \"memberships\".\"is_active\", \"memberships\".\"is_org_admin\", \"memberships\".\"invited_by_id\", \"memberships\".\"invited_at\", \"memberships\".\"ldap_group_mapping_id\", \"memberships\".\"record_scope\", EXISTS(SELECT %s A"
+    },
+    {
+     "ms": 0.49,
+     "sql": "SELECT \"organizations\".\"id\" AS \"pk\", \"organizations\".\"parent_id\" AS \"parent_id\" FROM \"organizations\" WHERE \"organizations\".\"parent_id\" IS NOT NULL ORDER BY \"organizations\".\"name\" ASC"
+    }
+   ],
+   "sql_ms": 6.4,
+   "bytes": 93897,
+   "peak_mb": 1.68,
+   "state": "MEASURED"
+  },
+  {
+   "label": "billing queue (Ready for Billing)",
+   "url_name": "psa:billing_review",
+   "viewer": "super",
+   "path": "/psa/billing-review/",
+   "cold_ms": 14881.2,
+   "cold_queries": 56,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 11189.3,
+   "p95_ms": 22194.9,
+   "p99_ms": 23110.9,
+   "min_ms": 10358.4,
+   "max_ms": 23110.9,
+   "queries": 49,
+   "queries_min": 34,
+   "queries_max": 49,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 361.47,
+     "sql": "SELECT \"psa_ticket_time_entries\".\"id\", \"psa_ticket_time_entries\".\"ticket_id\", \"psa_ticket_time_entries\".\"user_id\", \"psa_ticket_time_entries\".\"started_at\", \"psa_ticket_time_entries\".\"ended_at\", \"psa_ticket_time_entries\".\"duration_minutes\", \"psa_ticket_time_entries\".\"is_billable\", \"psa_ticket_time_entries\".\"role_code\", \"psa_ticket_time_entries\".\"notes\", \"psa_ticket_time_entries\".\"classification\", \"p"
+    },
+    {
+     "ms": 20.05,
+     "sql": "SELECT \"psa_native_tickets\".\"id\", \"psa_native_tickets\".\"ticket_number\", \"psa_native_tickets\".\"organization_id\", \"psa_native_tickets\".\"contact_id\", \"psa_native_tickets\".\"requester_name\", \"psa_native_tickets\".\"requester_email\", \"psa_native_tickets\".\"cc_emails\", \"psa_native_tickets\".\"subject\", \"psa_native_tickets\".\"description\", \"psa_native_tickets\".\"status_id\", \"psa_native_tickets\".\"priority_id\", \"p"
+    },
+    {
+     "ms": 14.22,
+     "sql": "SELECT \"psa_charges\".\"id\", \"psa_charges\".\"organization_id\", \"psa_charges\".\"client_org_id\", \"psa_charges\".\"description\", \"psa_charges\".\"amount\", \"psa_charges\".\"currency\", \"psa_charges\".\"charge_date\", \"psa_charges\".\"is_credit\", \"psa_charges\".\"is_recurring\", \"psa_charges\".\"recurrence\", \"psa_charges\".\"next_run_at\", \"psa_charges\".\"invoiced\", \"psa_charges\".\"invoice_id\", \"psa_charges\".\"notes\", \"psa_charg"
+    }
+   ],
+   "sql_ms": 190.33,
+   "bytes": 3687670,
+   "peak_mb": 38.51,
+   "state": "MEASURED"
+  },
+  {
+   "label": "Customer 360 tabs",
+   "url_name": "customer360:workspace_tabs",
+   "viewer": "super_org",
+   "path": "/customers/360/2/tabs/",
+   "cold_ms": 360.5,
+   "cold_queries": 32,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 186.3,
+   "p95_ms": 206.3,
+   "p99_ms": 209.7,
+   "min_ms": 161.1,
+   "max_ms": 209.7,
+   "queries": 14,
+   "queries_min": 14,
+   "queries_max": 14,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 1.21,
+     "sql": "SELECT \"core_recent_clients\".\"id\", \"core_recent_clients\".\"user_id\", \"core_recent_clients\".\"organization_id\", \"core_recent_clients\".\"switched_at\", \"organizations\".\"id\", \"organizations\".\"name\", \"organizations\".\"slug\", \"organizations\".\"organization_type\", \"organizations\".\"description\", \"organizations\".\"legal_name\", \"organizations\".\"tax_id\", \"organizations\".\"street_address\", \"organizations\".\"street_ad"
+    },
+    {
+     "ms": 0.9,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    },
+    {
+     "ms": 0.68,
+     "sql": "SELECT \"core_dashboard_role_defaults\".\"id\", \"core_dashboard_role_defaults\".\"preset\", \"core_dashboard_role_defaults\".\"layout\", \"core_dashboard_role_defaults\".\"disabled_widgets\", \"core_dashboard_role_defaults\".\"disabled_actions\", \"core_dashboard_role_defaults\".\"landing\", \"core_dashboard_role_defaults\".\"sidebar_mode\", \"core_dashboard_role_defaults\".\"updated_by_id\", \"core_dashboard_role_defaults\".\"upd"
+    }
+   ],
+   "sql_ms": 6.84,
+   "bytes": 165926,
+   "peak_mb": 1.67,
+   "state": "MEASURED"
+  },
+  {
+   "label": "portal ticket detail",
+   "url_name": "portal:ticket_detail",
+   "viewer": "portal",
+   "path": "/portal/t/PSA-2026-040792/",
+   "cold_ms": 297.6,
+   "cold_queries": 64,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 139.1,
+   "p95_ms": 205.4,
+   "p99_ms": 213.0,
+   "min_ms": 131.2,
+   "max_ms": 213.0,
+   "queries": 38,
+   "queries_min": 38,
+   "queries_max": 38,
+   "duplicate_queries": 5,
+   "top_duplicates": [
+    {
+     "count": 4,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\""
+    },
+    {
+     "count": 2,
+     "sql": "BEGIN"
+    },
+    {
+     "count": 2,
+     "sql": "COMMIT"
+    }
+   ],
+   "slowest_statements": [
+    {
+     "ms": 1.48,
+     "sql": "SELECT DISTINCT \"organizations\".\"id\", \"organizations\".\"name\", \"organizations\".\"slug\", \"organizations\".\"organization_type\", \"organizations\".\"description\", \"organizations\".\"legal_name\", \"organizations\".\"tax_id\", \"organizations\".\"street_address\", \"organizations\".\"street_address_2\", \"organizations\".\"city\", \"organizations\".\"state\", \"organizations\".\"postal_code\", \"organizations\".\"country\", \"organization"
+    },
+    {
+     "ms": 1.05,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    },
+    {
+     "ms": 1.04,
+     "sql": "SELECT \"psa_native_tickets\".\"id\", \"psa_native_tickets\".\"ticket_number\", \"psa_native_tickets\".\"organization_id\", \"psa_native_tickets\".\"contact_id\", \"psa_native_tickets\".\"requester_name\", \"psa_native_tickets\".\"requester_email\", \"psa_native_tickets\".\"cc_emails\", \"psa_native_tickets\".\"subject\", \"psa_native_tickets\".\"description\", \"psa_native_tickets\".\"status_id\", \"psa_native_tickets\".\"priority_id\", \"p"
+    }
+   ],
+   "sql_ms": 17.03,
+   "bytes": 9802,
+   "peak_mb": 0.29,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: contacts",
+   "url_name": "api:contact-list",
+   "viewer": "super",
+   "path": "/api/contacts/",
+   "cold_ms": 159.6,
+   "cold_queries": 13,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 54.1,
+   "p95_ms": 61.3,
+   "p99_ms": 67.3,
+   "min_ms": 43.5,
+   "max_ms": 67.3,
+   "queries": 8,
+   "queries_min": 8,
+   "queries_max": 8,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 3.0,
+     "sql": "SELECT \"contacts\".\"id\", \"contacts\".\"created_at\", \"contacts\".\"updated_at\", \"contacts\".\"organization_id\", \"contacts\".\"first_name\", \"contacts\".\"last_name\", \"contacts\".\"email\", \"contacts\".\"phone\", \"contacts\".\"title\", \"contacts\".\"notes\", \"organizations\".\"id\", \"organizations\".\"name\", \"organizations\".\"slug\", \"organizations\".\"organization_type\", \"organizations\".\"description\", \"organizations\".\"legal_name\","
+    },
+    {
+     "ms": 1.21,
+     "sql": "SELECT COUNT(*) AS \"__count\" FROM \"contacts\" WHERE \"contacts\".\"organization_id\" IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+    },
+    {
+     "ms": 0.74,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    }
+   ],
+   "sql_ms": 7.28,
+   "bytes": 17073,
+   "peak_mb": 0.35,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: vault entries (metadata)",
+   "url_name": "api:password-list",
+   "viewer": "super",
+   "path": "/api/passwords/",
+   "cold_ms": 420.3,
+   "cold_queries": 24,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 287.8,
+   "p95_ms": 320.5,
+   "p99_ms": 721.4,
+   "min_ms": 245.6,
+   "max_ms": 721.4,
+   "queries": 16,
+   "queries_min": 16,
+   "queries_max": 16,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 4.68,
+     "sql": "SELECT \"passwords\".\"id\", \"passwords\".\"created_at\", \"passwords\".\"updated_at\", \"passwords\".\"organization_id\", \"passwords\".\"folder_id\", \"passwords\".\"title\", \"passwords\".\"username\", \"passwords\".\"url\", \"passwords\".\"notes\", \"passwords\".\"encrypted_notes\", \"passwords\".\"password_type\", \"passwords\".\"encrypted_password\", \"passwords\".\"email_server\", \"passwords\".\"email_port\", \"passwords\".\"domain\", \"passwords\"."
+    },
+    {
+     "ms": 3.06,
+     "sql": "SELECT COUNT(*) AS \"__count\" FROM \"passwords\" WHERE (\"passwords\".\"organization_id\" IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %"
+    },
+    {
+     "ms": 2.18,
+     "sql": "SELECT \"passwords\".\"id\", \"passwords\".\"organization_id\", \"passwords\".\"is_personal\", \"passwords\".\"personal_owner_id\" FROM \"passwords\" WHERE (\"passwords\".\"organization_id\" IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+    }
+   ],
+   "sql_ms": 17.43,
+   "bytes": 19451,
+   "peak_mb": 0.64,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: documents",
+   "url_name": "api:document-list",
+   "viewer": "super",
+   "path": "/api/documents/",
+   "cold_ms": 259.4,
+   "cold_queries": 10,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 124.2,
+   "p95_ms": 133.4,
+   "p99_ms": 134.6,
+   "min_ms": 113.5,
+   "max_ms": 134.6,
+   "queries": 9,
+   "queries_min": 9,
+   "queries_max": 10,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 24.88,
+     "sql": "SELECT \"documents\".\"id\", \"documents\".\"created_at\", \"documents\".\"updated_at\", \"documents\".\"organization_id\", \"documents\".\"title\", \"documents\".\"slug\", \"documents\".\"body\", \"documents\".\"content_type\", \"documents\".\"is_published\", \"documents\".\"is_template\", \"documents\".\"is_archived\", \"documents\".\"is_global\", \"documents\".\"audience\", \"documents\".\"is_client_visible\", \"documents\".\"is_featured_in_portal\", \"d"
+    },
+    {
+     "ms": 1.35,
+     "sql": "SELECT COUNT(*) AS \"__count\" FROM \"documents\" WHERE \"documents\".\"organization_id\" IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s"
+    },
+    {
+     "ms": 0.69,
+     "sql": "SELECT \"system_settings\".\"id\", \"system_settings\".\"site_name\", \"system_settings\".\"site_url\", \"system_settings\".\"portal_hostname\", \"system_settings\".\"portal_name\", \"system_settings\".\"portal_logo\", \"system_settings\".\"portal_accent_color\", \"system_settings\".\"portal_login_background\", \"system_settings\".\"portal_login_background_color\", \"system_settings\".\"portal_login_background_image\", \"system_settings\""
+    }
+   ],
+   "sql_ms": 31.85,
+   "bytes": 43904,
+   "peak_mb": 0.81,
+   "state": "MEASURED"
+  }
+ ]
+}

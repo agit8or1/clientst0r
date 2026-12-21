@@ -22,7 +22,16 @@ PROFILES = {
     'medium': dict(customers=100, assets=5_000, technicians=25, tickets=100_000),
     'large': dict(customers=500, assets=25_000, technicians=100, tickets=500_000),
     'enterprise': dict(customers=1_000, assets=100_000, technicians=250, tickets=1_000_000),
+    # Scale acceptance tiers (roadmap 153.150): customers / endpoints as named, 10 tickets per endpoint, a
+    # technician per ~25 endpoints; portal_users customers get a portal sign-in (scripts/bench/scale_acceptance.py).
+    'scale60': dict(customers=60, assets=1_200, technicians=10, tickets=12_000, portal_users=10),
+    'scale250': dict(customers=250, assets=5_000, technicians=25, tickets=50_000, portal_users=25),
+    'scale500': dict(customers=500, assets=10_000, technicians=40, tickets=100_000, portal_users=50),
 }
+TIERS = {'60': 'scale60', '250': 'scale250', '500': 'scale500'}
+# Names a disposable MariaDB/MySQL benchmark database must have, and the hosts it may live on (CI service container).
+SCRATCH_DB_NAME = r'^(bench|scratch|scale)_[a-z0-9_]{1,40}$'
+SCRATCH_DB_HOSTS = ('127.0.0.1', 'localhost')
 
 
 class Refused(SystemExit):
@@ -37,6 +46,23 @@ def seed_counts(profile):
     c = p['customers']
     return dict(customers=c, endpoints=p['assets'], tickets=p['tickets'], documents=4 * c + 10,
                 credentials=4 * c, contacts=4 * c, invoices=12 * c)
+
+
+def check_scratch_server(name, host, confirmed):
+    """Guard for a MariaDB/MySQL benchmark database (the SQLite guard is check_bench_db). Required: the
+    confirmation flag, a database named bench_*/scratch_*/scale_* and a local host. Refuses anything else,
+    in particular the application's own database name from the environment (DB_NAME)."""
+    import os
+    import re
+    if not confirmed:
+        raise Refused(f'Refusing: pass {CONFIRM_FLAG} to confirm the database is a disposable benchmark database.')
+    if not re.match(SCRATCH_DB_NAME, name or ''):
+        raise Refused(f'Refusing: database name {name!r} is not a scratch name (bench_*, scratch_*, scale_*).')
+    if name == os.environ.get('DB_NAME'):
+        raise Refused(f'Refusing: {name!r} is the application database named in DB_NAME.')
+    if host not in SCRATCH_DB_HOSTS:
+        raise Refused(f'Refusing: host {host!r} is not one of {SCRATCH_DB_HOSTS}.')
+    return name
 
 
 def marker_path(db):

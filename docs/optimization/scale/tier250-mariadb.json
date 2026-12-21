@@ -1,0 +1,831 @@
+{
+ "meta": {
+  "profile": "scale250",
+  "requested": {
+   "customers": 250,
+   "assets": 5000,
+   "technicians": 25,
+   "tickets": 50000,
+   "portal_users": 25
+  },
+  "dataset": {
+   "technicians": 25,
+   "organizations": 251,
+   "customers": 250,
+   "locations": 370,
+   "contacts": 1000,
+   "assets": 5000,
+   "rmm_devices": 3684,
+   "documents": 1010,
+   "vault_entries": 1000,
+   "contracts": 250,
+   "quotes": 250,
+   "charges": 3000,
+   "invoices": 3000,
+   "tickets": 50000,
+   "comments": 200211,
+   "time_entries": 75314,
+   "seconds": 89.3,
+   "sites": 370,
+   "wans": 160,
+   "placements": 740,
+   "rmm_alerts": 134,
+   "site_tickets": 1713,
+   "monitors": 250,
+   "health_snapshots": 250,
+   "extras_seconds": 70.6,
+   "portal_org_id": 2,
+   "mobile_memberships": 250,
+   "extra_portal_users": 25,
+   "total_seconds": 596.5
+  },
+  "database_file": "bench_scale_250",
+  "size_mb": null,
+  "runs": 20,
+  "percentiles": "nearest rank over the warm runs; P99 equals the slowest run below 100 runs",
+  "settings": "scripts/demo/demo_settings.py (no 2FA, lockout or firewall middleware), cached template loader, LocMem cache, DRF throttles off, in-process test client (single process)",
+  "commit": "ad8d914d0e421794a86e5a434cdbe31a146214f8",
+  "app_version": "3.17.914",
+  "python": "3.12.16",
+  "django": "6.0.11",
+  "database": "mysql 10.11.20-MariaDB-ubu2204",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpus": 4,
+  "ram_gb": 15.6,
+  "load_average_start": [
+   1.24267578125,
+   1.05810546875,
+   0.64453125
+  ],
+  "load_average_end": [
+   1.17626953125,
+   1.091796875,
+   0.708984375
+  ],
+  "max_rss_mb": 842.6,
+  "seconds": 110.4,
+  "tier": "250",
+  "engine": "mariadb",
+  "date": "2026-12-21"
+ },
+ "endpoints": [
+  {
+   "label": "dashboard (scoped L1 tech)",
+   "url_name": "core:dashboard",
+   "viewer": "l1",
+   "path": "/core/dashboard/",
+   "cold_ms": 408.1,
+   "cold_queries": 41,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 66.7,
+   "p95_ms": 70.8,
+   "p99_ms": 74.6,
+   "min_ms": 64.2,
+   "max_ms": 74.6,
+   "queries": 20,
+   "queries_min": 20,
+   "queries_max": 21,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 0.84,
+     "sql": "SELECT `memberships`.`id`, `memberships`.`created_at`, `memberships`.`updated_at`, `memberships`.`user_id`, `memberships`.`organization_id`, `memberships`.`role`, `memberships`.`role_template_id`, `memberships`.`is_active`, `memberships`.`is_org_admin`, `memberships`.`invited_by_id`, `memberships`.`invited_at`, `memberships`.`ldap_group_mapping_id`, `memberships`.`record_scope`, EXISTS(SELECT %s A"
+    },
+    {
+     "ms": 0.69,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`portal_login_background_color`, `system_settings`.`portal_login_background_image`, `system_settings`"
+    },
+    {
+     "ms": 0.58,
+     "sql": "SELECT `role_templates`.`id`, `role_templates`.`created_at`, `role_templates`.`updated_at`, `role_templates`.`name`, `role_templates`.`description`, `role_templates`.`organization_id`, `role_templates`.`is_system_template`, `role_templates`.`vault_view`, `role_templates`.`vault_create`, `role_templates`.`vault_edit`, `role_templates`.`vault_delete`, `role_templates`.`vault_export`, `role_templates"
+    }
+   ],
+   "sql_ms": 7.48,
+   "bytes": 162650,
+   "peak_mb": 1.57,
+   "state": "MEASURED"
+  },
+  {
+   "label": "dashboard (superuser)",
+   "url_name": "core:dashboard",
+   "viewer": "super",
+   "path": "/core/dashboard/",
+   "cold_ms": 336.4,
+   "cold_queries": 60,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 172.1,
+   "p95_ms": 176.1,
+   "p99_ms": 194.3,
+   "min_ms": 170.0,
+   "max_ms": 194.3,
+   "queries": 14,
+   "queries_min": 14,
+   "queries_max": 15,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 104.07,
+     "sql": "SELECT COUNT(`psa_native_tickets`.`id`) AS `open`, COUNT(CASE WHEN `psa_native_tickets`.`assigned_to_id` IS NULL THEN `psa_native_tickets`.`id` ELSE NULL END) AS `unassigned`, COUNT(CASE WHEN (`psa_ticket_statuses`.`pauses_sla` = %s AND CASE WHEN (`psa_native_tickets`.`first_response_at` IS NULL AND `psa_native_tickets`.`first_response_due_at` IS NOT NULL) THEN `psa_native_tickets`.`first_response"
+    },
+    {
+     "ms": 0.81,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`portal_login_background_color`, `system_settings`.`portal_login_background_image`, `system_settings`"
+    },
+    {
+     "ms": 0.69,
+     "sql": "SELECT COUNT(`website_monitors`.`id`) AS `total`, COUNT(CASE WHEN `website_monitors`.`status` = %s THEN `website_monitors`.`id` ELSE NULL END) AS `down` FROM `website_monitors` INNER JOIN `organizations` ON (`website_monitors`.`organization_id` = `organizations`.`id`) WHERE `organizations`.`is_active` = %s"
+    }
+   ],
+   "sql_ms": 108.03,
+   "bytes": 231546,
+   "peak_mb": 2.23,
+   "state": "MEASURED"
+  },
+  {
+   "label": "dashboard figures refresh",
+   "url_name": "core:dashboard_kpis",
+   "viewer": "super",
+   "path": "/core/dashboard/kpis/",
+   "cold_ms": 177.7,
+   "cold_queries": 39,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 130.5,
+   "p95_ms": 135.2,
+   "p99_ms": 526.2,
+   "min_ms": 126.8,
+   "max_ms": 526.2,
+   "queries": 11,
+   "queries_min": 11,
+   "queries_max": 11,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 105.59,
+     "sql": "SELECT COUNT(`psa_native_tickets`.`id`) AS `open`, COUNT(CASE WHEN `psa_native_tickets`.`assigned_to_id` IS NULL THEN `psa_native_tickets`.`id` ELSE NULL END) AS `unassigned`, COUNT(CASE WHEN (`psa_ticket_statuses`.`pauses_sla` = %s AND CASE WHEN (`psa_native_tickets`.`first_response_at` IS NULL AND `psa_native_tickets`.`first_response_due_at` IS NOT NULL) THEN `psa_native_tickets`.`first_response"
+    },
+    {
+     "ms": 0.77,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`portal_login_background_color`, `system_settings`.`portal_login_background_image`, `system_settings`"
+    },
+    {
+     "ms": 0.64,
+     "sql": "SELECT COUNT(`website_monitors`.`id`) AS `total`, COUNT(CASE WHEN `website_monitors`.`status` = %s THEN `website_monitors`.`id` ELSE NULL END) AS `down` FROM `website_monitors` INNER JOIN `organizations` ON (`website_monitors`.`organization_id` = `organizations`.`id`) WHERE `organizations`.`is_active` = %s"
+    }
+   ],
+   "sql_ms": 104.57,
+   "bytes": 8701,
+   "peak_mb": 0.13,
+   "state": "MEASURED"
+  },
+  {
+   "label": "client detail / Client 360 workspace",
+   "url_name": "accounts:organization_detail",
+   "viewer": "super_org",
+   "path": "/accounts/organizations/2/",
+   "cold_ms": 440.3,
+   "cold_queries": 93,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 144.9,
+   "p95_ms": 150.9,
+   "p99_ms": 154.8,
+   "min_ms": 136.2,
+   "max_ms": 154.8,
+   "queries": 63,
+   "queries_min": 63,
+   "queries_max": 64,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 3.5,
+     "sql": "SELECT `psa_native_tickets`.`id`, `psa_native_tickets`.`ticket_number`, `psa_native_tickets`.`organization_id`, `psa_native_tickets`.`contact_id`, `psa_native_tickets`.`requester_name`, `psa_native_tickets`.`requester_email`, `psa_native_tickets`.`cc_emails`, `psa_native_tickets`.`subject`, `psa_native_tickets`.`description`, `psa_native_tickets`.`status_id`, `psa_native_tickets`.`priority_id`, `p"
+    },
+    {
+     "ms": 1.5,
+     "sql": "SELECT `psa_native_tickets`.`id`, `psa_native_tickets`.`ticket_number`, `psa_native_tickets`.`organization_id`, `psa_native_tickets`.`contact_id`, `psa_native_tickets`.`requester_name`, `psa_native_tickets`.`requester_email`, `psa_native_tickets`.`cc_emails`, `psa_native_tickets`.`subject`, `psa_native_tickets`.`description`, `psa_native_tickets`.`status_id`, `psa_native_tickets`.`priority_id`, `p"
+    },
+    {
+     "ms": 1.12,
+     "sql": "SELECT DISTINCT `locations`.`id`, `locations`.`created_at`, `locations`.`updated_at`, `locations`.`organization_id`, `locations`.`is_shared`, `locations`.`name`, `locations`.`location_type`, `locations`.`street_address`, `locations`.`street_address_2`, `locations`.`city`, `locations`.`state`, `locations`.`postal_code`, `locations`.`country`, `locations`.`latitude`, `locations`.`longitude`, `locati"
+    }
+   ],
+   "sql_ms": 26.82,
+   "bytes": 215855,
+   "peak_mb": 2.22,
+   "state": "MEASURED"
+  },
+  {
+   "label": "ticket list",
+   "url_name": "psa:ticket_list",
+   "viewer": "super",
+   "path": "/psa/",
+   "cold_ms": 307.5,
+   "cold_queries": 48,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 255.7,
+   "p95_ms": 306.7,
+   "p99_ms": 736.1,
+   "min_ms": 252.8,
+   "max_ms": 736.1,
+   "queries": 24,
+   "queries_min": 24,
+   "queries_max": 24,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 15.52,
+     "sql": "SELECT `psa_ticket_comments`.`id`, `psa_ticket_comments`.`ticket_id`, `psa_ticket_comments`.`author_id`, `psa_ticket_comments`.`body`, `psa_ticket_comments`.`is_internal`, `psa_ticket_comments`.`is_system`, `psa_ticket_comments`.`parent_comment_id`, `psa_ticket_comments`.`author_name`, `psa_ticket_comments`.`author_email`, `psa_ticket_comments`.`source`, `psa_ticket_comments`.`voice_meta`, `psa_ti"
+    },
+    {
+     "ms": 15.32,
+     "sql": "SELECT `psa_native_tickets`.`id`, `psa_native_tickets`.`ticket_number`, `psa_native_tickets`.`organization_id`, `psa_native_tickets`.`contact_id`, `psa_native_tickets`.`requester_name`, `psa_native_tickets`.`requester_email`, `psa_native_tickets`.`cc_emails`, `psa_native_tickets`.`subject`, `psa_native_tickets`.`description`, `psa_native_tickets`.`status_id`, `psa_native_tickets`.`priority_id`, `p"
+    },
+    {
+     "ms": 0.9,
+     "sql": "SELECT `psa_ticket_attachments`.`id`, `psa_ticket_attachments`.`ticket_id`, `psa_ticket_attachments`.`comment_id`, `psa_ticket_attachments`.`uploaded_by_id`, `psa_ticket_attachments`.`file`, `psa_ticket_attachments`.`filename`, `psa_ticket_attachments`.`content_type`, `psa_ticket_attachments`.`size_bytes`, `psa_ticket_attachments`.`is_internal`, `psa_ticket_attachments`.`created_at`, `auth_user`.`"
+    }
+   ],
+   "sql_ms": 40.05,
+   "bytes": 623969,
+   "peak_mb": 9.94,
+   "state": "MEASURED"
+  },
+  {
+   "label": "ticket list (scoped L1)",
+   "url_name": "psa:ticket_list",
+   "viewer": "l1",
+   "path": "/psa/",
+   "cold_ms": 281.9,
+   "cold_queries": 52,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 263.6,
+   "p95_ms": 758.2,
+   "p99_ms": 765.6,
+   "min_ms": 258.8,
+   "max_ms": 765.6,
+   "queries": 31,
+   "queries_min": 31,
+   "queries_max": 31,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 15.26,
+     "sql": "SELECT `psa_ticket_comments`.`id`, `psa_ticket_comments`.`ticket_id`, `psa_ticket_comments`.`author_id`, `psa_ticket_comments`.`body`, `psa_ticket_comments`.`is_internal`, `psa_ticket_comments`.`is_system`, `psa_ticket_comments`.`parent_comment_id`, `psa_ticket_comments`.`author_name`, `psa_ticket_comments`.`author_email`, `psa_ticket_comments`.`source`, `psa_ticket_comments`.`voice_meta`, `psa_ti"
+    },
+    {
+     "ms": 15.03,
+     "sql": "SELECT `psa_native_tickets`.`id`, `psa_native_tickets`.`ticket_number`, `psa_native_tickets`.`organization_id`, `psa_native_tickets`.`contact_id`, `psa_native_tickets`.`requester_name`, `psa_native_tickets`.`requester_email`, `psa_native_tickets`.`cc_emails`, `psa_native_tickets`.`subject`, `psa_native_tickets`.`description`, `psa_native_tickets`.`status_id`, `psa_native_tickets`.`priority_id`, `p"
+    },
+    {
+     "ms": 0.95,
+     "sql": "SELECT `memberships`.`id`, `memberships`.`created_at`, `memberships`.`updated_at`, `memberships`.`user_id`, `memberships`.`organization_id`, `memberships`.`role`, `memberships`.`role_template_id`, `memberships`.`is_active`, `memberships`.`is_org_admin`, `memberships`.`invited_by_id`, `memberships`.`invited_at`, `memberships`.`ldap_group_mapping_id`, `memberships`.`record_scope`, EXISTS(SELECT %s A"
+    }
+   ],
+   "sql_ms": 43.0,
+   "bytes": 582525,
+   "peak_mb": 10.29,
+   "state": "MEASURED"
+  },
+  {
+   "label": "ticket detail",
+   "url_name": "psa:ticket_detail",
+   "viewer": "super_org",
+   "path": "/psa/t/PSA-2026-009948/",
+   "cold_ms": 389.9,
+   "cold_queries": 137,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 227.6,
+   "p95_ms": 232.7,
+   "p99_ms": 235.2,
+   "min_ms": 217.9,
+   "max_ms": 235.2,
+   "queries": 87,
+   "queries_min": 87,
+   "queries_max": 87,
+   "duplicate_queries": 2,
+   "top_duplicates": [
+    {
+     "count": 2,
+     "sql": "BEGIN"
+    },
+    {
+     "count": 2,
+     "sql": "COMMIT"
+    }
+   ],
+   "slowest_statements": [
+    {
+     "ms": 2.57,
+     "sql": "SELECT DISTINCT `documents`.`id`, `documents`.`created_at`, `documents`.`updated_at`, `documents`.`organization_id`, `documents`.`title`, `documents`.`slug`, `documents`.`body`, `documents`.`content_type`, `documents`.`is_published`, `documents`.`is_template`, `documents`.`is_archived`, `documents`.`is_global`, `documents`.`audience`, `documents`.`is_client_visible`, `documents`.`is_featured_in_po"
+    },
+    {
+     "ms": 1.24,
+     "sql": "SELECT `psa_ticket_time_entries`.`id`, `psa_ticket_time_entries`.`ticket_id`, `psa_ticket_time_entries`.`user_id`, `psa_ticket_time_entries`.`started_at`, `psa_ticket_time_entries`.`ended_at`, `psa_ticket_time_entries`.`duration_minutes`, `psa_ticket_time_entries`.`is_billable`, `psa_ticket_time_entries`.`role_code`, `psa_ticket_time_entries`.`notes`, `psa_ticket_time_entries`.`classification`, `p"
+    },
+    {
+     "ms": 1.09,
+     "sql": "SELECT DISTINCT `ticket_alert_links`.`id`, `ticket_alert_links`.`source`, `ticket_alert_links`.`connection_id`, `ticket_alert_links`.`connection_name`, `ticket_alert_links`.`provider_type`, `ticket_alert_links`.`external_id`, `ticket_alert_links`.`organization_id`, `ticket_alert_links`.`device_id`, `ticket_alert_links`.`endpoint_id`, `ticket_alert_links`.`device_name`, `ticket_alert_links`.`site_k"
+    }
+   ],
+   "sql_ms": 38.19,
+   "bytes": 211998,
+   "peak_mb": 2.25,
+   "state": "MEASURED"
+  },
+  {
+   "label": "asset list",
+   "url_name": "assets:asset_list",
+   "viewer": "super",
+   "path": "/assets/",
+   "cold_ms": 235.3,
+   "cold_queries": 45,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 181.7,
+   "p95_ms": 183.5,
+   "p99_ms": 190.3,
+   "min_ms": 177.7,
+   "max_ms": 190.3,
+   "queries": 23,
+   "queries_min": 23,
+   "queries_max": 23,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 34.62,
+     "sql": "SELECT `assets`.`id`, `assets`.`created_at`, `assets`.`updated_at`, `assets`.`organization_id`, `assets`.`name`, `assets`.`asset_type`, `assets`.`asset_tag`, `assets`.`serial_number`, `assets`.`equipment_model_id`, `assets`.`manufacturer`, `assets`.`model`, `assets`.`hostname`, `assets`.`ip_address`, `assets`.`mac_address`, `assets`.`os_name`, `assets`.`os_version`, `assets`.`cpu`, `assets`.`ram_g"
+    },
+    {
+     "ms": 9.03,
+     "sql": "SELECT `assets`.`custom_fields` AS `custom_fields` FROM `assets` ORDER BY `assets`.`name` ASC"
+    },
+    {
+     "ms": 6.77,
+     "sql": "SELECT `rmm_devices`.`id`, `rmm_devices`.`created_at`, `rmm_devices`.`updated_at`, `rmm_devices`.`organization_id`, `rmm_devices`.`connection_id`, `rmm_devices`.`external_id`, `rmm_devices`.`device_name`, `rmm_devices`.`device_type`, `rmm_devices`.`manufacturer`, `rmm_devices`.`model`, `rmm_devices`.`serial_number`, `rmm_devices`.`os_type`, `rmm_devices`.`os_version`, `rmm_devices`.`hostname`, `rm"
+    }
+   ],
+   "sql_ms": 68.42,
+   "bytes": 284868,
+   "peak_mb": 3.31,
+   "state": "MEASURED"
+  },
+  {
+   "label": "vault list",
+   "url_name": "vault:password_list",
+   "viewer": "super_org",
+   "path": "/vault/",
+   "cold_ms": 79.5,
+   "cold_queries": 32,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 50.9,
+   "p95_ms": 56.3,
+   "p99_ms": 60.0,
+   "min_ms": 46.8,
+   "max_ms": 60.0,
+   "queries": 11,
+   "queries_min": 11,
+   "queries_max": 14,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 0.71,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`portal_login_background_color`, `system_settings`.`portal_login_background_image`, `system_settings`"
+    },
+    {
+     "ms": 0.6,
+     "sql": "SELECT `organizations`.`id`, `organizations`.`name`, `organizations`.`slug`, `organizations`.`organization_type`, `organizations`.`description`, `organizations`.`legal_name`, `organizations`.`tax_id`, `organizations`.`street_address`, `organizations`.`street_address_2`, `organizations`.`city`, `organizations`.`state`, `organizations`.`postal_code`, `organizations`.`country`, `organizations`.`phone"
+    },
+    {
+     "ms": 0.47,
+     "sql": "SELECT `core_recent_pages`.`path` AS `path`, `core_recent_pages`.`visited_at` AS `visited_at` FROM `core_recent_pages` WHERE `core_recent_pages`.`user_id` = %s ORDER BY 2 DESC LIMIT 1"
+    }
+   ],
+   "sql_ms": 4.28,
+   "bytes": 166671,
+   "peak_mb": 1.66,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: organizations",
+   "url_name": "api:organization-list",
+   "viewer": "super",
+   "path": "/api/organizations/",
+   "cold_ms": 24.5,
+   "cold_queries": 11,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 18.2,
+   "p95_ms": 20.5,
+   "p99_ms": 22.8,
+   "min_ms": 17.2,
+   "max_ms": 22.8,
+   "queries": 8,
+   "queries_min": 8,
+   "queries_max": 8,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 1.86,
+     "sql": "SELECT COUNT(*) FROM (SELECT DISTINCT `organizations`.`id` AS `col1`, `organizations`.`name` AS `col2`, `organizations`.`slug` AS `col3`, `organizations`.`organization_type` AS `col4`, `organizations`.`description` AS `col5`, `organizations`.`legal_name` AS `col6`, `organizations`.`tax_id` AS `col7`, `organizations`.`street_address` AS `col8`, `organizations`.`street_address_2` AS `col9`, `organiz"
+    },
+    {
+     "ms": 1.33,
+     "sql": "SELECT DISTINCT `organizations`.`id`, `organizations`.`name`, `organizations`.`slug`, `organizations`.`organization_type`, `organizations`.`description`, `organizations`.`legal_name`, `organizations`.`tax_id`, `organizations`.`street_address`, `organizations`.`street_address_2`, `organizations`.`city`, `organizations`.`state`, `organizations`.`postal_code`, `organizations`.`country`, `organization"
+    },
+    {
+     "ms": 0.62,
+     "sql": "SELECT `organizations`.`id` AS `id` FROM `organizations` WHERE `organizations`.`is_active` = %s ORDER BY `organizations`.`name` ASC"
+    }
+   ],
+   "sql_ms": 5.57,
+   "bytes": 9024,
+   "peak_mb": 0.25,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: assets",
+   "url_name": "api:asset-list",
+   "viewer": "super",
+   "path": "/api/assets/",
+   "cold_ms": 53.2,
+   "cold_queries": 10,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 51.3,
+   "p95_ms": 58.6,
+   "p99_ms": 579.9,
+   "min_ms": 50.5,
+   "max_ms": 579.9,
+   "queries": 9,
+   "queries_min": 9,
+   "queries_max": 9,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 22.14,
+     "sql": "SELECT `assets`.`id`, `assets`.`created_at`, `assets`.`updated_at`, `assets`.`organization_id`, `assets`.`name`, `assets`.`asset_type`, `assets`.`asset_tag`, `assets`.`serial_number`, `assets`.`equipment_model_id`, `assets`.`manufacturer`, `assets`.`model`, `assets`.`hostname`, `assets`.`ip_address`, `assets`.`mac_address`, `assets`.`os_name`, `assets`.`os_version`, `assets`.`cpu`, `assets`.`ram_g"
+    },
+    {
+     "ms": 1.75,
+     "sql": "SELECT COUNT(*) AS `__count` FROM `assets` WHERE `assets`.`organization_id` IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+    },
+    {
+     "ms": 0.65,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`portal_login_background_color`, `system_settings`.`portal_login_background_image`, `system_settings`"
+    }
+   ],
+   "sql_ms": 27.41,
+   "bytes": 25817,
+   "peak_mb": 0.57,
+   "state": "MEASURED"
+  },
+  {
+   "label": "mobile API: tickets",
+   "url_name": "api_mobile:ticket_list",
+   "viewer": "mobile",
+   "path": "/api/mobile/v1/tickets/",
+   "cold_ms": 466.3,
+   "cold_queries": 12,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 428.1,
+   "p95_ms": 436.4,
+   "p99_ms": 464.7,
+   "min_ms": 425.3,
+   "max_ms": 464.7,
+   "queries": 9,
+   "queries_min": 9,
+   "queries_max": 10,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 386.93,
+     "sql": "SELECT `psa_native_tickets`.`id`, `psa_native_tickets`.`ticket_number`, `psa_native_tickets`.`organization_id`, `psa_native_tickets`.`contact_id`, `psa_native_tickets`.`requester_name`, `psa_native_tickets`.`requester_email`, `psa_native_tickets`.`cc_emails`, `psa_native_tickets`.`subject`, `psa_native_tickets`.`description`, `psa_native_tickets`.`status_id`, `psa_native_tickets`.`priority_id`, `p"
+    },
+    {
+     "ms": 9.4,
+     "sql": "SELECT COUNT(*) AS `__count` FROM `psa_native_tickets` WHERE `psa_native_tickets`.`organization_id` IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+    },
+    {
+     "ms": 0.8,
+     "sql": "SELECT `memberships`.`organization_id` AS `organization_id` FROM `memberships` INNER JOIN `organizations` ON (`memberships`.`organization_id` = `organizations`.`id`) WHERE (`memberships`.`user_id` = %s AND `memberships`.`is_active` = %s AND `organizations`.`is_active` = %s) ORDER BY `memberships`.`created_at` DESC"
+    }
+   ],
+   "sql_ms": 402.43,
+   "bytes": 21372,
+   "peak_mb": 0.61,
+   "state": "MEASURED"
+  },
+  {
+   "label": "portal home (ticket list)",
+   "url_name": "portal:ticket_list",
+   "viewer": "portal",
+   "path": "/portal/",
+   "cold_ms": 193.4,
+   "cold_queries": 30,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 184.1,
+   "p95_ms": 190.0,
+   "p99_ms": 228.4,
+   "min_ms": 173.1,
+   "max_ms": 228.4,
+   "queries": 27,
+   "queries_min": 27,
+   "queries_max": 28,
+   "duplicate_queries": 3,
+   "top_duplicates": [
+    {
+     "count": 2,
+     "sql": "SELECT `statuspage_pages`.`id`, `statuspage_pages`.`created_at`, `statuspage_pages`.`updated_at`, `statuspage_pages`.`organization_id`, `statuspage_pages`.`visibility`, `statuspage_pages`.`is_enabled`, `statuspage_pages`.`token`, `statuspage_pages`.`token_hash`, `statuspage_pages`.`title`, `statuspa"
+    },
+    {
+     "count": 2,
+     "sql": "SELECT `statuspage_pages`.`id`, `statuspage_pages`.`created_at`, `statuspage_pages`.`updated_at`, `statuspage_pages`.`organization_id`, `statuspage_pages`.`visibility`, `statuspage_pages`.`is_enabled`, `statuspage_pages`.`token`, `statuspage_pages`.`token_hash`, `statuspage_pages`.`title`, `statuspa"
+    },
+    {
+     "count": 2,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`"
+    }
+   ],
+   "slowest_statements": [
+    {
+     "ms": 6.83,
+     "sql": "SELECT `psa_native_tickets`.`id`, `psa_native_tickets`.`ticket_number`, `psa_native_tickets`.`organization_id`, `psa_native_tickets`.`contact_id`, `psa_native_tickets`.`requester_name`, `psa_native_tickets`.`requester_email`, `psa_native_tickets`.`cc_emails`, `psa_native_tickets`.`subject`, `psa_native_tickets`.`description`, `psa_native_tickets`.`status_id`, `psa_native_tickets`.`priority_id`, `p"
+    },
+    {
+     "ms": 1.4,
+     "sql": "SELECT `role_templates`.`id`, `role_templates`.`created_at`, `role_templates`.`updated_at`, `role_templates`.`name`, `role_templates`.`description`, `role_templates`.`organization_id`, `role_templates`.`is_system_template`, `role_templates`.`vault_view`, `role_templates`.`vault_create`, `role_templates`.`vault_edit`, `role_templates`.`vault_delete`, `role_templates`.`vault_export`, `role_templates"
+    },
+    {
+     "ms": 1.28,
+     "sql": "SELECT (`memberships_additional_roles`.`membership_id`) AS `_prefetch_related_val_membership_id`, `role_templates`.`id`, `role_templates`.`created_at`, `role_templates`.`updated_at`, `role_templates`.`name`, `role_templates`.`description`, `role_templates`.`organization_id`, `role_templates`.`is_system_template`, `role_templates`.`vault_view`, `role_templates`.`vault_create`, `role_templates`.`vau"
+    }
+   ],
+   "sql_ms": 21.64,
+   "bytes": 92130,
+   "peak_mb": 1.62,
+   "state": "MEASURED"
+  },
+  {
+   "label": "billing queue (Ready for Billing)",
+   "url_name": "psa:billing_review",
+   "viewer": "super",
+   "path": "/psa/billing-review/",
+   "cold_ms": 1735.3,
+   "cold_queries": 54,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 1891.2,
+   "p95_ms": 2369.8,
+   "p99_ms": 2387.9,
+   "min_ms": 1785.7,
+   "max_ms": 2387.9,
+   "queries": 36,
+   "queries_min": 33,
+   "queries_max": 36,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 421.64,
+     "sql": "(SELECT %s AS `review_cid`, `psa_ticket_time_entries`.`started_at` AS `started_at`, `psa_ticket_time_entries`.`id` AS `pk`, `psa_ticket_time_entries`.`duration_minutes` AS `duration_minutes` FROM `psa_ticket_time_entries` INNER JOIN `psa_native_tickets` ON (`psa_ticket_time_entries`.`ticket_id` = `psa_native_tickets`.`id`) WHERE (`psa_ticket_time_entries`.`duration_minutes` > %s AND `psa_ticket_ti"
+    },
+    {
+     "ms": 123.6,
+     "sql": "SELECT `psa_native_tickets`.`id`, `psa_native_tickets`.`ticket_number`, `psa_native_tickets`.`organization_id`, `psa_native_tickets`.`contact_id`, `psa_native_tickets`.`requester_name`, `psa_native_tickets`.`requester_email`, `psa_native_tickets`.`cc_emails`, `psa_native_tickets`.`subject`, `psa_native_tickets`.`description`, `psa_native_tickets`.`status_id`, `psa_native_tickets`.`priority_id`, `p"
+    },
+    {
+     "ms": 107.02,
+     "sql": "(SELECT %s AS `review_cid`, `psa_ticket_time_entries`.`started_at` AS `started_at`, `psa_ticket_time_entries`.`id` AS `pk`, `psa_ticket_time_entries`.`duration_minutes` AS `duration_minutes` FROM `psa_ticket_time_entries` INNER JOIN `psa_native_tickets` ON (`psa_ticket_time_entries`.`ticket_id` = `psa_native_tickets`.`id`) WHERE (`psa_ticket_time_entries`.`duration_minutes` > %s AND `psa_ticket_ti"
+    }
+   ],
+   "sql_ms": 704.93,
+   "bytes": 2108751,
+   "peak_mb": 23.17,
+   "state": "MEASURED"
+  },
+  {
+   "label": "Customer 360 tabs",
+   "url_name": "customer360:workspace_tabs",
+   "viewer": "super_org",
+   "path": "/customers/360/2/tabs/",
+   "cold_ms": 87.9,
+   "cold_queries": 32,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 52.3,
+   "p95_ms": 64.9,
+   "p99_ms": 73.7,
+   "min_ms": 49.9,
+   "max_ms": 73.7,
+   "queries": 14,
+   "queries_min": 14,
+   "queries_max": 14,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 0.7,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`portal_login_background_color`, `system_settings`.`portal_login_background_image`, `system_settings`"
+    },
+    {
+     "ms": 0.58,
+     "sql": "SELECT `organizations`.`id`, `organizations`.`name`, `organizations`.`slug`, `organizations`.`organization_type`, `organizations`.`description`, `organizations`.`legal_name`, `organizations`.`tax_id`, `organizations`.`street_address`, `organizations`.`street_address_2`, `organizations`.`city`, `organizations`.`state`, `organizations`.`postal_code`, `organizations`.`country`, `organizations`.`phone"
+    },
+    {
+     "ms": 0.4,
+     "sql": "SELECT `core_recent_clients`.`id`, `core_recent_clients`.`user_id`, `core_recent_clients`.`organization_id`, `core_recent_clients`.`switched_at`, `organizations`.`id`, `organizations`.`name`, `organizations`.`slug`, `organizations`.`organization_type`, `organizations`.`description`, `organizations`.`legal_name`, `organizations`.`tax_id`, `organizations`.`street_address`, `organizations`.`street_ad"
+    }
+   ],
+   "sql_ms": 4.83,
+   "bytes": 165927,
+   "peak_mb": 1.67,
+   "state": "MEASURED"
+  },
+  {
+   "label": "portal ticket detail",
+   "url_name": "portal:ticket_detail",
+   "viewer": "portal",
+   "path": "/portal/t/PSA-2026-009948/",
+   "cold_ms": 92.4,
+   "cold_queries": 61,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 60.6,
+   "p95_ms": 68.4,
+   "p99_ms": 71.8,
+   "min_ms": 58.9,
+   "max_ms": 71.8,
+   "queries": 38,
+   "queries_min": 38,
+   "queries_max": 38,
+   "duplicate_queries": 5,
+   "top_duplicates": [
+    {
+     "count": 4,
+     "sql": "SELECT `system_settings`.`id`, `system_settings`.`site_name`, `system_settings`.`site_url`, `system_settings`.`portal_hostname`, `system_settings`.`portal_name`, `system_settings`.`portal_logo`, `system_settings`.`portal_accent_color`, `system_settings`.`portal_login_background`, `system_settings`.`"
+    },
+    {
+     "count": 2,
+     "sql": "BEGIN"
+    },
+    {
+     "count": 2,
+     "sql": "COMMIT"
+    }
+   ],
+   "slowest_statements": [
+    {
+     "ms": 3.78,
+     "sql": "SELECT `role_templates`.`id`, `role_templates`.`created_at`, `role_templates`.`updated_at`, `role_templates`.`name`, `role_templates`.`description`, `role_templates`.`organization_id`, `role_templates`.`is_system_template`, `role_templates`.`vault_view`, `role_templates`.`vault_create`, `role_templates`.`vault_edit`, `role_templates`.`vault_delete`, `role_templates`.`vault_export`, `role_templates"
+    },
+    {
+     "ms": 1.32,
+     "sql": "SELECT (`memberships_additional_roles`.`membership_id`) AS `_prefetch_related_val_membership_id`, `role_templates`.`id`, `role_templates`.`created_at`, `role_templates`.`updated_at`, `role_templates`.`name`, `role_templates`.`description`, `role_templates`.`organization_id`, `role_templates`.`is_system_template`, `role_templates`.`vault_view`, `role_templates`.`vault_create`, `role_templates`.`vau"
+    },
+    {
+     "ms": 1.01,
+     "sql": "SELECT `memberships`.`id`, `memberships`.`created_at`, `memberships`.`updated_at`, `memberships`.`user_id`, `memberships`.`organization_id`, `memberships`.`role`, `memberships`.`role_template_id`, `memberships`.`is_active`, `memberships`.`is_org_admin`, `memberships`.`invited_by_id`, `memberships`.`invited_at`, `memberships`.`ldap_group_mapping_id`, `memberships`.`record_scope`, EXISTS(SELECT %s A"
+    }
+   ],
+   "sql_ms": 14.46,
+   "bytes": 10534,
+   "peak_mb": 0.29,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: contacts",
+   "url_name": "api:contact-list",
+   "viewer": "super",
+   "path": "/api/contacts/",
+   "cold_ms": 25.6,
+   "cold_queries": 10,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 19.1,
+   "p95_ms": 21.0,
+   "p99_ms": 21.4,
+   "min_ms": 18.2,
+   "max_ms": 21.4,
+   "queries": 8,
+   "queries_min": 8,
+   "queries_max": 8,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 3.13,
+     "sql": "SELECT `contacts`.`id`, `contacts`.`created_at`, `contacts`.`updated_at`, `contacts`.`organization_id`, `contacts`.`first_name`, `contacts`.`last_name`, `contacts`.`email`, `contacts`.`phone`, `contacts`.`title`, `contacts`.`notes`, `organizations`.`id`, `organizations`.`name`, `organizations`.`slug`, `organizations`.`organization_type`, `organizations`.`description`, `organizations`.`legal_name`,"
+    },
+    {
+     "ms": 0.83,
+     "sql": "SELECT COUNT(*) AS `__count` FROM `contacts` WHERE `contacts`.`organization_id` IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+    },
+    {
+     "ms": 0.64,
+     "sql": "SELECT `organizations`.`id` AS `id` FROM `organizations` WHERE `organizations`.`is_active` = %s ORDER BY `organizations`.`name` ASC"
+    }
+   ],
+   "sql_ms": 6.53,
+   "bytes": 16872,
+   "peak_mb": 0.33,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: vault entries (metadata)",
+   "url_name": "api:password-list",
+   "viewer": "super",
+   "path": "/api/passwords/",
+   "cold_ms": 84.3,
+   "cold_queries": 24,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 59.8,
+   "p95_ms": 61.9,
+   "p99_ms": 66.0,
+   "min_ms": 57.7,
+   "max_ms": 66.0,
+   "queries": 16,
+   "queries_min": 16,
+   "queries_max": 16,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 4.23,
+     "sql": "SELECT `passwords`.`id`, `passwords`.`created_at`, `passwords`.`updated_at`, `passwords`.`organization_id`, `passwords`.`folder_id`, `passwords`.`title`, `passwords`.`username`, `passwords`.`url`, `passwords`.`notes`, `passwords`.`encrypted_notes`, `passwords`.`password_type`, `passwords`.`encrypted_password`, `passwords`.`email_server`, `passwords`.`email_port`, `passwords`.`domain`, `passwords`."
+    },
+    {
+     "ms": 1.91,
+     "sql": "SELECT DISTINCT `passwords`.`organization_id` AS `organization_id` FROM `passwords` WHERE (`passwords`.`organization_id` IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+    },
+    {
+     "ms": 1.52,
+     "sql": "SELECT COUNT(*) AS `__count` FROM `passwords` WHERE (`passwords`.`organization_id` IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %"
+    }
+   ],
+   "sql_ms": 12.28,
+   "bytes": 19435,
+   "peak_mb": 0.59,
+   "state": "MEASURED"
+  },
+  {
+   "label": "API: documents",
+   "url_name": "api:document-list",
+   "viewer": "super",
+   "path": "/api/documents/",
+   "cold_ms": 36.8,
+   "cold_queries": 10,
+   "status": 200,
+   "runs": 20,
+   "median_ms": 30.1,
+   "p95_ms": 31.5,
+   "p99_ms": 32.7,
+   "min_ms": 29.2,
+   "max_ms": 32.7,
+   "queries": 9,
+   "queries_min": 9,
+   "queries_max": 9,
+   "duplicate_queries": 0,
+   "top_duplicates": [],
+   "slowest_statements": [
+    {
+     "ms": 3.66,
+     "sql": "SELECT `documents`.`id`, `documents`.`created_at`, `documents`.`updated_at`, `documents`.`organization_id`, `documents`.`title`, `documents`.`slug`, `documents`.`body`, `documents`.`content_type`, `documents`.`is_published`, `documents`.`is_template`, `documents`.`is_archived`, `documents`.`is_global`, `documents`.`audience`, `documents`.`is_client_visible`, `documents`.`is_featured_in_portal`, `d"
+    },
+    {
+     "ms": 0.93,
+     "sql": "SELECT COUNT(*) AS `__count` FROM `documents` WHERE `documents`.`organization_id` IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s"
+    },
+    {
+     "ms": 0.62,
+     "sql": "SELECT `organizations`.`id` AS `id` FROM `organizations` WHERE `organizations`.`is_active` = %s ORDER BY `organizations`.`name` ASC"
+    }
+   ],
+   "sql_ms": 7.22,
+   "bytes": 43827,
+   "peak_mb": 0.79,
+   "state": "MEASURED"
+  }
+ ]
+}

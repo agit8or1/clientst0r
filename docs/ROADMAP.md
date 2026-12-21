@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.0%** | 1292 complete, 19 substantial, 5 partial, 0 early, 6 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.9%** | 1308 of 1322 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.9%** | 1003 of 1322 features implemented, tested and without a known gap |
+| **Development completion** | **98.8%** | 1292 complete, 20 substantial, 5 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.8%** | 1309 of 1325 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.7%** | 1003 of 1325 features implemented, tested and without a known gap |
 
-1322 current features counted; 147 future and 5 withdrawn features are excluded (1474 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1325 current features counted; 147 future and 5 withdrawn features are excluded (1477 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 429 | 98.3% | 98.6% | 65.5% |
 | Integrations | 127 | 98.0% | 98.4% | 55.1% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 185 | 97.7% | 97.8% | 68.1% |
+| Usability | 188 | 96.5% | 96.8% | 67.0% |
 
 <!-- /generated:progress -->
 
@@ -5184,7 +5184,10 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.72 Ticket detail query count** *(shipped v3.17.912 — OPT-004: with a prepaid agreement the ticket page's billing estimate read each pending time entry's held prepaid hours with its own query; plan() now sums the postings already read for all entries (ledger.active_postings_by_entry) inside the page's read-only pass, and summary() reuses the blocks and account plan() read: 98/101 → 94/97 queries (superuser / technician, page-budget fixture), duplicates 4 → 1, no growth with time entries, comments, attachments, watchers or expenses (was +1 per pending entry); same allocations and summary; `psa/tests/test_ticket_detail_queries.py` TicketPageQueriesDoNotGrowTests, PlanFromPreReadPostingsTests; budget lowered to 94/98)* — query count independent of the ticket's rows, constant reads removed where they repeat
 - **153.87 Plan review of unbounded ticket reads after the date indexes** *(shipped v3.17.912: every ticket SELECT with an ORDER BY and no LIMIT recorded over the full test suite (352 statements, about 80 production sites) and EXPLAINed on the 500,000-ticket copy; 7 report and executive reads made unordered or sorted in Python (2.1-2.6 s → 0-0.5 s each), the scorecard chart reads creation times only (DB-014, docs/optimization/DATABASE.md; `reports/tests_unordered_ticket_reads.py` UnorderedTicketReadTests, `executive/tests.py` CriticalIssuesOrderTests); 3 reads left (no gain unordered). Code paths the tests do not run were not recorded. Was planned — from the 153.90 A/B: with the psa 0118 created_at index SQLite may walk every ticket in created_at order for a query that keeps Ticket's default ordering and has no LIMIT (DB-013, the SLA forecast, 3.6 → 27 ms for no row, also after ANALYZE). The 37 benchmark endpoints have no such plan left; other code paths (reports, exports, management commands, syncs) were not reviewed; docs/optimization/RESULTS.md)* — EXPLAIN every unbounded Ticket read on the medium copy, `.order_by()` where the order is not used, a plan test per fix
 - **153.90 Optimization results** *(shipped v3.17.912: docs/optimization/RESULTS.md — code metrics before/after, back-to-back A/B of 37 endpoints at 10,000, 100,000, 500,000 and 1,000,000 tickets on identical SQLite data (SQL time of all endpoints 74.3 → 1.8 s at 100,000; ticket list 179 s → 0.54 s and global search 625 → 3.1 s at 1,000,000), full suite, CI coverage 83.62 % and MariaDB suite results, behaviour changes, debt and rollback; the A/B found DB-012, DB-013 and the MariaDB export buffering, fixed before reporting; CPU, concurrency and MariaDB benchmarks NOT MEASURED, stated)* — before/after report with measured, estimated and untested items kept apart
-- **153.150 Scale acceptance at 60/1,200, 250/5,000 and 500/10,000 customers/endpoints** *(planned)* — page and API timings (p50/p95) and query counts for the dashboard, ticket list and detail, Customer 360, asset list, vault list, billing queue and portal on SQLite and MariaDB at each tier, with budgets enforced by tests; the existing profiles (`scripts/bench/bench_profiles.py`) and the 10,000-client dashboard run (152.78) do not cover these tiers across the main pages. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **153.150 Scale acceptance at 60/1,200, 250/5,000 and 500/10,000 customers/endpoints** *(partial — shipped v3.17.NEXT: tiered synthetic datasets and runner (`scripts/bench/scale_acceptance.py`, profiles scale60/250/500), a manual MariaDB CI job (`.github/workflows/scale-acceptance.yml`), query-count budgets that must stay equal as the dataset grows (`ScaleTierBudgetTests`), and recorded SQLite and MariaDB 10.11 runs at all three tiers in [`docs/optimization/SCALE.md`](optimization/SCALE.md); remaining: millisecond budgets are not enforced by tests (timings are machine-dependent), MariaDB figures come from one CI run, and the gaps below)* — page and API timings (p50/p95) and query counts for the dashboard, ticket list and detail, Customer 360, asset list, vault list, billing queue and portal on SQLite and MariaDB at each tier, with budgets enforced by tests; the existing profiles (`scripts/bench/bench_profiles.py`) and the 10,000-client dashboard run (152.78) do not cover these tiers across the main pages. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **153.151 Billing queue renders every customer: bound and paginate** *(planned)* — found by the 153.150 runs: Ready for Billing runs a constant 32–36 queries but its time and page size grow with customers (0.6 s / 0.7 MB at 60 customers, 2.0 s / 3.7 MB at 500 on MariaDB; 2.7 s to 11 s p50 on SQLite); needs a page size and per-customer expansion on demand.
+- **153.152 Mobile ticket list ordering is slow on MariaDB at 500/10,000** *(planned)* — the ticket SELECT of `api_mobile:ticket_list` takes 629 ms of 665 ms at 500 customers (117 ms at 60) with a constant query count; needs a plan review (ordering over all member customers' tickets) on MariaDB.
+- **153.153 Dashboard figures refresh scans all open tickets on MariaDB** *(planned)* — the one aggregate behind `core:dashboard_kpis` takes 182 ms of 205 ms at 500 customers (35 ms at 60), growing with open tickets; needs a covering index or cached counts, with the freshness shown.
 
 </details>
 
