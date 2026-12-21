@@ -29,6 +29,11 @@ DATE_FIELDS = ('created_at', 'resolved_at', 'closed_at')
 DOC_FORMATS = {'markdown': 'markdown', 'html': 'html'}
 
 
+def _record_name(row):
+    return (row.get('name') or row.get('subject') or row.get('title')
+            or ' '.join(filter(None, [_s(row.get('first_name')), _s(row.get('last_name'))])))
+
+
 class JSONStager(Stager):
     """No network: reads the uploaded file kept on the plan (never served,
     deleted once staged)."""
@@ -62,20 +67,23 @@ class JSONStager(Stager):
         self.heartbeat('reading the file')
         for collection, stype in TYPES.items():
             for row in data.get(collection) or []:
-                if _id(row.get('customer_id')) != self.org_sid:
-                    continue
-                rid = _id(row['id'])
-                raw = {k: v for k, v in row.items() if k != 'comments'}
-                raw['id'] = rid
-                raw['_unknown'] = sorted(set(row) - FIELDS[collection])
-                if stype == 'ticket':
-                    raw['_values'] = {'status': _s(row.get('status')), 'priority': _s(row.get('priority')),
-                                      'category': _s(row.get('category')),
-                                      'closed': bool(_s(row.get('closed_at')) or _s(row.get('resolved_at')))}
-                    self.stage_comments(rid, row.get('comments') or [], FIELDS['comments'])
-                self.put(stype, raw, name=row.get('name') or row.get('subject') or row.get('title')
-                         or ' '.join(filter(None, [_s(row.get('first_name')), _s(row.get('last_name'))])))
+                if _id(row.get('customer_id')) == self.org_sid:
+                    self.stage_row(collection, stype, row, FIELDS)
         return _s(customer.get('name')) or f'Customer {self.org_sid}'
+
+    def stage_row(self, collection, stype, row, fields):
+        """Stage one record of this customer (a ticket with its comments)."""
+        from imports.services.json_import import _id
+        rid = _id(row['id'])
+        raw = {k: v for k, v in row.items() if k != 'comments'}
+        raw['id'] = rid
+        raw['_unknown'] = sorted(set(row) - fields[collection])
+        if stype == 'ticket':
+            raw['_values'] = {'status': _s(row.get('status')), 'priority': _s(row.get('priority')),
+                              'category': _s(row.get('category')),
+                              'closed': bool(_s(row.get('closed_at')) or _s(row.get('resolved_at')))}
+            self.stage_comments(rid, row.get('comments') or [], fields['comments'])
+        self.put(stype, raw, name=_record_name(row))
 
     def stage_comments(self, ticket_id, comments, allowed):
         from imports.services.json_import import _id
@@ -119,34 +127,48 @@ def _date_errors(raw, fields):
             if _s(raw.get(f)) and canon.parse_iso(raw.get(f)) is None]
 
 
-def record_errors(source_type, raw):
-    """Problems that keep one record out of the import (empty = fine)."""
-    errors = _type_errors(raw)
-    if source_type == 'contact':
-        if not any(_s(raw.get(k)) for k in ('first_name', 'last_name', 'name', 'email')):
-            errors.append('a contact needs a name or an e-mail address')
-        errors += _email_error(raw.get('email'))
-    elif source_type == 'asset':
-        if not _s(raw.get('name')) and not _s(raw.get('hostname')):
-            errors.append('an asset needs a name or a hostname')
-        if _s(raw.get('mac_address')) and not re.fullmatch(r'[0-9A-Fa-f]{2}([:-]?[0-9A-Fa-f]{2}){5}',
-                                                            _s(raw.get('mac_address'))):
-            errors.append(f'mac_address "{_s(raw.get("mac_address"))[:40]}" is not a MAC address')
-    elif source_type == 'ticket':
-        if not _s(raw.get('subject')):
-            errors.append('a ticket needs a subject')
-        errors += _date_errors(raw, DATE_FIELDS) + _email_error(raw.get('assignee_email'), 'assignee_email')
-    elif source_type == 'ticket_comment':
-        if not _s(raw.get('body')):
-            errors.append('a comment needs a body')
-        errors += _date_errors(raw, ('created_at',)) + _email_error(raw.get('author_email'), 'author_email')
-    elif source_type == 'document':
-        if not _s(raw.get('title')):
-            errors.append('a document needs a title')
-        if _s(raw.get('format')) and _s(raw.get('format')).lower() not in DOC_FORMATS:
-            errors.append('format must be "markdown" or "html"')
+def _contact_errors(raw):
+    errors = []
+    if not any(_s(raw.get(k)) for k in ('first_name', 'last_name', 'name', 'email')):
+        errors.append('a contact needs a name or an e-mail address')
+    return errors + _email_error(raw.get('email'))
+
+
+def _asset_errors(raw):
+    errors = []
+    if not _s(raw.get('name')) and not _s(raw.get('hostname')):
+        errors.append('an asset needs a name or a hostname')
+    if _s(raw.get('mac_address')) and not re.fullmatch(r'[0-9A-Fa-f]{2}([:-]?[0-9A-Fa-f]{2}){5}',
+                                                        _s(raw.get('mac_address'))):
+        errors.append(f'mac_address "{_s(raw.get("mac_address"))[:40]}" is not a MAC address')
     return errors
 
+
+def _ticket_errors(raw):
+    errors = [] if _s(raw.get('subject')) else ['a ticket needs a subject']
+    return errors + _date_errors(raw, DATE_FIELDS) + _email_error(raw.get('assignee_email'), 'assignee_email')
+
+
+def _comment_errors(raw):
+    errors = [] if _s(raw.get('body')) else ['a comment needs a body']
+    return errors + _date_errors(raw, ('created_at',)) + _email_error(raw.get('author_email'), 'author_email')
+
+
+def _document_errors(raw):
+    errors = [] if _s(raw.get('title')) else ['a document needs a title']
+    if _s(raw.get('format')) and _s(raw.get('format')).lower() not in DOC_FORMATS:
+        errors.append('format must be "markdown" or "html"')
+    return errors
+
+
+RECORD_CHECKS = {'contact': _contact_errors, 'asset': _asset_errors, 'ticket': _ticket_errors,
+                 'ticket_comment': _comment_errors, 'document': _document_errors}
+
+
+def record_errors(source_type, raw):
+    """Problems that keep one record out of the import (empty = fine)."""
+    check = RECORD_CHECKS.get(source_type)
+    return _type_errors(raw) + (check(raw) if check else [])
 
 # ---------------------------------------------------------------------------
 # Canonical records

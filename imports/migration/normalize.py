@@ -632,22 +632,23 @@ def _hudu_procedure(raw, overrides):
     return c
 
 
+# Source systems whose converter lives in its own module, imported when first used.
+_LAZY_CANONICAL = {'itflow': ('.itflow', 'itflow_canonical'), 'atera': ('.atera', 'atera_canonical'),
+                   'superops': ('.superops', 'superops_canonical'), 'json': ('.json_source', 'json_canonical')}
+
+
+def _canonical_converter(source_system):
+    if source_system == 'itglue':
+        return itglue_canonical
+    if source_system == 'hudu':
+        return hudu_canonical
+    target = _LAZY_CANONICAL.get(source_system)
+    if target is None:
+        raise ValueError(f'unknown source system {source_system}')
+    import importlib
+    return getattr(importlib.import_module(target[0], __package__), target[1])
+
+
 def canonical_for(source_system, source_type, raw, secrets, overrides=None):
     overrides = overrides or {}
-    if source_system == 'itglue':
-        return itglue_canonical(source_type, raw, secrets or {}, overrides)
-    if source_system == 'hudu':
-        return hudu_canonical(source_type, raw, secrets or {}, overrides)
-    if source_system == 'itflow':
-        from .itflow import itflow_canonical
-        return itflow_canonical(source_type, raw, secrets or {}, overrides)
-    if source_system == 'atera':
-        from .atera import atera_canonical
-        return atera_canonical(source_type, raw, secrets or {}, overrides)
-    if source_system == 'superops':
-        from .superops import superops_canonical
-        return superops_canonical(source_type, raw, secrets or {}, overrides)
-    if source_system == 'json':
-        from .json_source import json_canonical
-        return json_canonical(source_type, raw, secrets or {}, overrides)
-    raise ValueError(f'unknown source system {source_system}')
+    return _canonical_converter(source_system)(source_type, raw, secrets or {}, overrides)

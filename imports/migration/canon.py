@@ -101,17 +101,30 @@ def comment(sid, ticket_id, body, internal=False, author_name='', author_email='
     return c
 
 
-def time_entry(system, sid, ticket_id, start, end=None, minutes=None, billable=False, technician_email='',
-               technician_name=''):
-    """Worked time. Minutes come from the source, or from start/end."""
-    started, ended = parse_iso(start), parse_iso(end)
+def _worked_minutes(minutes, started, ended):
+    """Whole minutes worked: the source's figure, else from start/end (rounded, at least 1); 0 when unknown."""
     if minutes in (None, '') and started and ended:
         seconds = (datetime.datetime.fromisoformat(ended) - datetime.datetime.fromisoformat(started)).total_seconds()
         minutes = max(1, int((seconds + 30) // 60)) if seconds > 0 else 0
     try:
-        minutes = max(0, int(minutes or 0))
+        return max(0, int(minutes or 0))
     except (TypeError, ValueError):
-        minutes = 0
+        return 0
+
+
+def _time_problem(started, minutes):
+    if not started:
+        return 'the time entry has no start time'
+    if minutes <= 0:
+        return 'the time entry has no worked time'
+    return ''
+
+
+def time_entry(system, sid, ticket_id, start, end=None, minutes=None, billable=False, technician_email='',
+               technician_name=''):
+    """Worked time. Minutes come from the source, or from start/end."""
+    started, ended = parse_iso(start), parse_iso(end)
+    minutes = _worked_minutes(minutes, started, ended)
     if started and not ended and minutes:
         ended = (datetime.datetime.fromisoformat(started) + datetime.timedelta(minutes=minutes)).isoformat()
     who = _s(technician_name) or _s(technician_email)
@@ -120,8 +133,7 @@ def time_entry(system, sid, ticket_id, start, end=None, minutes=None, billable=F
         'notes': f'Imported from {system} time record {sid}' + (f' by {who}' if who else '') + '.',
         '_user_email': _s(technician_email)[:254]})
     c.links = [l for l in [_link('ticket', 'ticket', ticket_id)] if l]
-    if not started:
-        c.unavailable, c.unavailable_kind = 'the time entry has no start time', 'invalid'
-    elif minutes <= 0:
-        c.unavailable, c.unavailable_kind = 'the time entry has no worked time', 'invalid'
+    problem = _time_problem(started, minutes)
+    if problem:
+        c.unavailable, c.unavailable_kind = problem, 'invalid'
     return c

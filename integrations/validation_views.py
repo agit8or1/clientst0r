@@ -1,5 +1,4 @@
 """59.14 Validation register: list every catalogue integration with its latest run; record a run."""
-from datetime import date
 
 from audit.guard import audited_change
 from django import forms
@@ -7,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from . import validation as vr
@@ -34,7 +34,7 @@ class RunForm(forms.Form):
 
     def clean_run_date(self):
         d = self.cleaned_data['run_date']
-        if d > date.today():
+        if d > timezone.localdate():
             raise forms.ValidationError('The run date cannot be in the future.')
         return d
 
@@ -71,7 +71,7 @@ def register(request):
 def record(request):
     if not vr.can_record(request.user):
         raise PermissionDenied('Recording a validation run needs integration administration.')
-    initial = {'integration_key': request.GET.get('integration', ''), 'run_date': date.today()}
+    initial = {'integration_key': request.GET.get('integration', ''), 'run_date': timezone.localdate()}
     form = RunForm(request.POST or None, initial=initial)
     if request.method == 'POST' and form.is_valid():
         try:

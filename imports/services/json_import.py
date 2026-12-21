@@ -81,6 +81,22 @@ def _id(value):
     return text if text and len(text) <= MAX_ID_LENGTH else None
 
 
+def _check_record(name, n, row, customers, problems):
+    """The record's id, or None when it is not an object or has no usable id; problems are appended."""
+    where = f'{name}[{n}]'
+    if not isinstance(row, dict):
+        problems.append(f'{where} is not an object')
+        return None
+    rid = _id(row.get('id'))
+    if rid is None:
+        problems.append(f'{where} has no id (text or number, at most {MAX_ID_LENGTH} characters)')
+        return None
+    if customers is not None and _id(row.get('customer_id')) not in customers:
+        problems.append(f'{where} (id {rid}) names customer_id {row.get("customer_id")!r}, '
+                        f'which is not in "customers"')
+    return rid
+
+
 def _check_records(name, rows, customers, problems):
     if not isinstance(rows, list):
         problems.append(f'"{name}" must be a list')
@@ -88,21 +104,13 @@ def _check_records(name, rows, customers, problems):
     seen = Counter()
     count = 0
     for n, row in enumerate(rows):
-        where = f'{name}[{n}]'
-        if not isinstance(row, dict):
-            problems.append(f'{where} is not an object')
-            continue
-        rid = _id(row.get('id'))
+        rid = _check_record(name, n, row, customers, problems)
         if rid is None:
-            problems.append(f'{where} has no id (text or number, at most {MAX_ID_LENGTH} characters)')
             continue
         seen[rid] += 1
         count += 1
-        if customers is not None and _id(row.get('customer_id')) not in customers:
-            problems.append(f'{where} (id {rid}) names customer_id {row.get("customer_id")!r}, '
-                            f'which is not in "customers"')
         if name == 'tickets' and 'comments' in row:
-            count += _check_comments(where, rid, row['comments'], problems)
+            count += _check_comments(f'{name}[{n}]', rid, row['comments'], problems)
     problems.extend(f'{name}: id {rid} appears {k} times' for rid, k in seen.items() if k > 1)
     return count
 
@@ -122,8 +130,8 @@ def _check_comments(where, ticket_id, comments, problems):
     return sum(seen.values())
 
 
-def validate(data):
-    """File-level checks. Raises JSONImportError listing the first problems."""
+def _check_header(data):
+    """Raise JSONImportError unless the file is one object of this format and a supported version."""
     if not isinstance(data, dict):
         raise JSONImportError('the file must hold one JSON object (see the import format)')
     if data.get('format') != FORMAT:
@@ -131,14 +139,22 @@ def validate(data):
     if data.get('version') not in VERSIONS or isinstance(data.get('version'), bool):
         raise JSONImportError('unsupported "version" (this Clientst0r reads version '
                               + ', '.join(str(v) for v in VERSIONS) + ')')
-    problems = [f'unknown top-level key "{k}"' for k in sorted(set(data) - TOP_LEVEL)]
-    customers = data.get('customers')
+
+
+def _customer_ids(customers, problems):
+    """The set of valid customer ids; problems with the customers list are appended."""
     if not isinstance(customers, list) or not customers:
         problems.append('"customers" must be a non-empty list')
-        ids = set()
-    else:
-        _check_records('customers', customers, None, problems)
-        ids = {_id(c.get('id')) for c in customers if isinstance(c, dict)} - {None}
+        return set()
+    _check_records('customers', customers, None, problems)
+    return {_id(c.get('id')) for c in customers if isinstance(c, dict)} - {None}
+
+
+def validate(data):
+    """File-level checks. Raises JSONImportError listing the first problems."""
+    _check_header(data)
+    problems = [f'unknown top-level key "{k}"' for k in sorted(set(data) - TOP_LEVEL)]
+    ids = _customer_ids(data.get('customers'), problems)
     total = len(ids)
     for name in COLLECTIONS:
         if name in data:

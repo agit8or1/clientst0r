@@ -105,12 +105,8 @@ def mapping_rows(plan):
     return rows
 
 
-def _shared_rows(plan):
-    """Mapping rows for the 95.10/95.11 sources: their staged tickets carry
-    the normalised source values under ``_values`` (status, closed, priority,
-    category), set by the stager."""
-    system = plan.source_system
-    overrides = plan.type_overrides or {}
+def _shared_counts(plan):
+    """(value counts per suffix, {status: closed}) over the plan's staged tickets."""
     seen = {s: Counter() for s in psa_values.SUFFIXES}
     closed = {}
     for rec in plan.staged.filter(source_type='ticket').only('raw'):
@@ -121,18 +117,32 @@ def _shared_rows(plan):
         seen['ticket_priority'][str(values.get('priority') or '')] += 1
         seen['ticket_type'][str(values.get('category') or '')] += 1
         seen['queue']['*'] += 1
+    return seen, closed
+
+
+def _shared_group_rows(system, sfx, counter, closed, overrides):
+    group = f'{system}_{sfx}'
+    choices = choices_for(group)
+    valid = {v for v, _ in choices}
+    rows = []
+    for value, count in sorted(counter.items()):
+        d = psa_values.default_for(system, sfx, value, closed.get(value, False))
+        current = (overrides.get(group) or {}).get(value) or d
+        rows.append({'group': group, 'group_label': psa_values.LABELS[sfx], 'value': value,
+                     'display': {'*': 'all'}.get(value, value) or '(empty)', 'count': count,
+                     'default': d, 'current': current, 'overridden': current != d,
+                     'missing': current not in valid, 'choices': choices})
+    return rows
+
+
+def _shared_rows(plan):
+    """Mapping rows for the 95.10/95.11 sources: their staged tickets carry
+    the normalised source values under ``_values`` (status, closed, priority,
+    category), set by the stager."""
+    overrides = plan.type_overrides or {}
+    seen, closed = _shared_counts(plan)
     rows = []
     for sfx in psa_values.SUFFIXES:
-        if not seen[sfx]:
-            continue
-        group = f'{system}_{sfx}'
-        choices = choices_for(group)
-        valid = {v for v, _ in choices}
-        for value, count in sorted(seen[sfx].items()):
-            d = psa_values.default_for(system, sfx, value, closed.get(value, False))
-            current = (overrides.get(group) or {}).get(value) or d
-            rows.append({'group': group, 'group_label': psa_values.LABELS[sfx], 'value': value,
-                         'display': {'*': 'all'}.get(value, value) or '(empty)', 'count': count,
-                         'default': d, 'current': current, 'overridden': current != d,
-                         'missing': current not in valid, 'choices': choices})
+        if seen[sfx]:
+            rows += _shared_group_rows(plan.source_system, sfx, seen[sfx], closed, overrides)
     return rows

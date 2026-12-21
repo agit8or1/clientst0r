@@ -88,6 +88,16 @@ def _platform_admin(ctx):
     return bool(can_manage_platform(u))
 
 
+def _platform_viewer(ctx):
+    """integrations.validation.can_view (can_view_platform): the validation
+    register (59.14), the same check its view makes."""
+    u = _user(ctx)
+    if u is None:
+        return False
+    from integrations.validation import can_view
+    return can_view(u)
+
+
 def _flag(name):
     def gate(ctx):
         return bool(ctx.get(name))
@@ -1261,7 +1271,7 @@ SECTIONS = (
             also=('integrations:psa_new', 'integrations:psa_provider_new', 'integrations:rmm_new',
                   'integrations:rmm_provider_new')),
         Tab(_('Validation register'), 'integrations:validation_register', 'fa-clipboard-check',
-            gate=_view_check(_check_integrations), keywords='verified live sandbox vendor documentation run',
+            gate=_platform_viewer, keywords='verified live sandbox vendor documentation run',
             also=('integrations:validation_record',)),
         Tab(_('RMM · Rem0te'), 'integrations:rem0te_setup', 'fa-desktop', gate=_superuser,
             keywords='remote access rmm'),

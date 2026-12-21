@@ -214,6 +214,7 @@ def integration_list(request):
         'no_organization': global_view,
         'platform_viewer': platform_viewer,
         'platform_admin': platform_admin,
+        'can_view_validation': can_view_platform(request.user),  # the validation register's own check
         # Add buttons: a customer's own connection inside a customer, a
         # platform (or chosen customer's) connection in global view.
         'can_add': (not global_view) or platform_admin,

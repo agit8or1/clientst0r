@@ -144,7 +144,8 @@ def _money(value, currency):
     return finance.money(value, currency)
 
 
-def _currency_plan(currency, lines, years, labels):
+def _bucket_lines(lines, years):
+    """Spread the lines over category/year cells and quarters; collect unscheduled and later lines."""
     first, last = years[0], years[-1]
     cells = defaultdict(lambda: defaultdict(lambda: [Decimal('0'), Decimal('0')]))  # cat -> year -> [one, rec]
     quarters = defaultdict(lambda: defaultdict(Decimal))  # year -> q (0 = none) -> one-time
@@ -158,15 +159,27 @@ def _currency_plan(currency, lines, years, labels):
             later.append(ln)
             continue
         if ln.year >= first:
-            if ln.one_time is not None:
-                cells[ln.category][ln.year][0] += ln.one_time
-                quarters[ln.year][ln.quarter or 0] += ln.one_time
-            if not ln.has_estimate:
-                missing[ln.year] += 1
-        for y in years:
-            share = _recurring_share(ln, y)
-            if share:
-                cells[ln.category][y][1] += share
+            _add_one_time(ln, cells, quarters, missing)
+        _add_recurring(ln, years, cells)
+    return cells, quarters, missing, unscheduled, later
+
+
+def _add_one_time(ln, cells, quarters, missing):
+    if ln.one_time is not None:
+        cells[ln.category][ln.year][0] += ln.one_time
+        quarters[ln.year][ln.quarter or 0] += ln.one_time
+    if not ln.has_estimate:
+        missing[ln.year] += 1
+
+
+def _add_recurring(ln, years, cells):
+    for y in years:
+        share = _recurring_share(ln, y)
+        if share:
+            cells[ln.category][y][1] += share
+
+
+def _category_rows(cells, years, labels, currency):
     rows = []
     order = list(labels)
     for cat in sorted(cells, key=lambda c: order.index(c) if c in order else 99):
@@ -179,6 +192,10 @@ def _currency_plan(currency, lines, years, labels):
                               'recurring_display': _money(rec, currency)})
         rows.append({'category': cat, 'label': labels.get(cat, cat), 'cells': row_cells, 'total': total,
                      'total_display': _money(total, currency)})
+    return rows
+
+
+def _year_totals(cells, years, missing, currency):
     totals = []
     for y in years:
         one = sum((cells[c][y][0] for c in cells), Decimal('0'))
@@ -186,19 +203,26 @@ def _currency_plan(currency, lines, years, labels):
         totals.append({'year': y, 'one_time': one, 'recurring': rec, 'total': one + rec,
                        'one_time_display': _money(one, currency), 'recurring_display': _money(rec, currency),
                        'total_display': _money(one + rec, currency), 'missing': missing.get(y, 0)})
+    return totals
+
+
+def _currency_plan(currency, lines, years, labels):
+    cells, quarters, missing, unscheduled, later = _bucket_lines(lines, years)
+    rows = _category_rows(cells, years, labels, currency)
+    totals = _year_totals(cells, years, missing, currency)
     grand = sum((t['total'] for t in totals), Decimal('0'))
     quarter_rows = [{'year': y, 'cells': [_money(quarters[y].get(q, Decimal('0')), currency) for q in (1, 2, 3, 4, 0)]}
                     for y in years]
+    unscheduled_missing = sum(1 for ln in unscheduled if not ln.has_estimate)
     return {
         'currency': currency, 'years': years, 'rows': rows, 'totals': totals,
         'grand_total': grand, 'grand_total_display': _money(grand, currency),
         'quarters': quarter_rows,
-        'unscheduled': len(unscheduled), 'unscheduled_missing': sum(1 for ln in unscheduled if not ln.has_estimate),
+        'unscheduled': len(unscheduled), 'unscheduled_missing': unscheduled_missing,
         'later': len(later),
-        'missing': sum(missing.values()) + sum(1 for ln in unscheduled if not ln.has_estimate),
+        'missing': sum(missing.values()) + unscheduled_missing,
         'line_count': len(lines),
     }
-
 
 def budget_items(org):
     """The customer's initiatives that count in the budget, and those that do not."""
@@ -330,23 +354,42 @@ def replacement_estimate(asset, applies, currency):
     return None, ''
 
 
+def _eol_trigger(asset, today, end):
+    eol = asset.get_end_of_life_date()
+    if not (eol and eol <= end):
+        return None
+    label = 'End of life' if asset.vendor_end_of_life else 'Estimated end of life'
+    return (eol, 'end_of_life' if eol < today else 'end_of_life_soon', f'{label} {eol:%Y-%m-%d}')
+
+
+def _support_trigger(asset, today, end):
+    eos = asset.vendor_end_of_support
+    if not (eos and eos <= end):
+        return None
+    return (eos, 'end_of_support', f'End of vendor support {eos:%Y-%m-%d}')
+
+
+def _warranty_trigger(asset, today, end):
+    w = asset.warranty_expiry
+    if not (w and w <= end):
+        return None
+    return (w, 'warranty_expired' if w < today else 'warranty_expiring', f'Warranty ends {w:%Y-%m-%d}')
+
+
+def _os_trigger(asset, today, end):
+    from .lifecycle import os_release
+    hit = os_release(asset)
+    if not (hit and hit[1] <= end):
+        return None
+    return (hit[1], 'unsupported_os', f'{hit[0]} support ends {hit[1]:%Y-%m-%d}')
+
+
+_LIFECYCLE_TRIGGERS = (_eol_trigger, _support_trigger, _warranty_trigger, _os_trigger)
+
+
 def _lifecycle_triggers(asset, today, end):
     """[(due date, kind, text)] inside the horizon, earliest first."""
-    from .lifecycle import os_release
-    out = []
-    eol = asset.get_end_of_life_date()
-    if eol and eol <= end:
-        label = 'End of life' if asset.vendor_end_of_life else 'Estimated end of life'
-        out.append((eol, 'end_of_life' if eol < today else 'end_of_life_soon', f'{label} {eol:%Y-%m-%d}'))
-    eos = asset.vendor_end_of_support
-    if eos and eos <= end:
-        out.append((eos, 'end_of_support', f'End of vendor support {eos:%Y-%m-%d}'))
-    if asset.warranty_expiry and asset.warranty_expiry <= end:
-        w = asset.warranty_expiry
-        out.append((w, 'warranty_expired' if w < today else 'warranty_expiring', f'Warranty ends {w:%Y-%m-%d}'))
-    hit = os_release(asset)
-    if hit and hit[1] <= end:
-        out.append((hit[1], 'unsupported_os', f'{hit[0]} support ends {hit[1]:%Y-%m-%d}'))
+    out = [t for t in (fn(asset, today, end) for fn in _LIFECYCLE_TRIGGERS) if t is not None]
     out.sort(key=lambda t: t[0])
     return out
 
@@ -389,27 +432,39 @@ def _gap_category(std):
     return GROUP_CATEGORY.get(getattr(std.category, 'group', '') if std else '', 'hardware')
 
 
-def _gap_suggestion(asset, deviations, effective, today, currency, org):
+def _gap_standard(deviations, effective):
     first = deviations[0]
     eff = effective.get(first.category_id) if first.category_id else None
-    std = eff.standard if eff else None
-    amount, basis = None, ''
-    if std is not None and std.budget_amount is not None \
-            and (std.budget_currency or currency).upper() == currency:
-        unit = f' ({std.budget_unit})' if std.budget_unit else ''
-        amount, basis = std.budget_amount, f'{std.category.name} standard budget{unit}'
+    return eff.standard if eff else None
+
+
+def _gap_budget(std, currency):
+    """(amount, basis) from the standard's budget when it is in this currency, else (None, '')."""
+    if std is None or std.budget_amount is None or (std.budget_currency or currency).upper() != currency:
+        return None, ''
+    unit = f' ({std.budget_unit})' if std.budget_unit else ''
+    return std.budget_amount, f'{std.category.name} standard budget{unit}'
+
+
+def _gap_source(asset, std, org):
+    """Source fields of a standard-gap suggestion: the standard when there is one, else the asset."""
+    if std is None:
+        return {'source_model': 'assets.asset', 'source_id': asset.pk, 'source_label': asset.name,
+                'source_url': _asset_url(asset)}
+    url = reverse('customer360:customer_standard_edit', args=[org.pk, std.category.slug])
+    return {'source_model': 'customer360.technologystandard', 'source_id': std.pk,
+            'source_label': f'{std.category.name} standard', 'source_url': url or _asset_url(asset)}
+
+
+def _gap_suggestion(asset, deviations, effective, today, currency, org):
+    std = _gap_standard(deviations, effective)
+    amount, basis = _gap_budget(std, currency)
     year, quarter = _next_quarter(today)
-    url = ''
-    if std is not None:
-        url = reverse('customer360:customer_standard_edit', args=[org.pk, std.category.slug])
     return Suggestion(
         key=f'standard:{asset.pk}', kind='standard_gap', title=f'Bring to standard: {asset.name}'[:200],
         detail=' '.join(d.message for d in deviations)[:1000], category=_gap_category(std), year=year,
         quarter=quarter, priority='high' if any(d.kind == 'prohibited' for d in deviations) else 'medium',
-        one_time=amount, currency=currency, basis=basis, asset=asset,
-        source_model='customer360.technologystandard' if std else 'assets.asset',
-        source_id=std.pk if std else asset.pk,
-        source_label=f'{std.category.name} standard' if std else asset.name, source_url=url or _asset_url(asset))
+        one_time=amount, currency=currency, basis=basis, asset=asset, **_gap_source(asset, std, org))
 
 
 def _asset_suggestions(org, today, end, currency, taken_keys, taken_assets):
@@ -551,9 +606,12 @@ def source_link(request, item):
     kind_label = dict(item.SOURCE_KIND_CHOICES).get(item.source_kind, '')
     if obj is None:
         return {'label': 'The source record no longer exists', 'url': '', 'kind_label': kind_label}
+    return _source_link_for(request, item.source_content_type.natural_key(), obj, item.organization, kind_label)
+
+
+def _source_link_for(request, key, obj, org, kind_label):
+    """The link for an existing source record; None when it is outside the item's customer or of no known kind."""
     org_id = getattr(obj, 'organization_id', None)
-    key = item.source_content_type.natural_key()
-    org = item.organization
     if key == ('customer360', 'technologystandard'):
         if org_id not in (None, org.pk):
             return None

@@ -173,23 +173,24 @@ def _contracts(org):
     return out
 
 
+# (exposure flag, context key, loader): each block is loaded only when the customer's exposure turns it on.
+_PROFILE_BLOCKS = (
+    ('show_inventory', 'inventory', _inventory),
+    ('verify_contacts', 'contacts', _contacts),
+    ('show_roadmap', 'roadmap', _roadmap),
+    ('show_roadmap_budget', 'roadmap_budget', _roadmap_budget),
+    ('show_security_summary', 'security', _security),
+    ('show_backup_summary', 'backups', _backups),
+    ('show_contracts', 'contracts', _contracts),
+)
+
+
 def portal_profile(request):
     org, exp = _portal_org(request)
     ctx = {'organization': org, 'exp': exp, 'current': 'c360_profile'}
-    if exp.show_inventory:
-        ctx['inventory'] = _inventory(org)
-    if exp.verify_contacts:
-        ctx['contacts'] = _contacts(org)
-    if exp.show_roadmap:
-        ctx['roadmap'] = _roadmap(org)
-    if exp.show_roadmap_budget:
-        ctx['roadmap_budget'] = _roadmap_budget(org)
-    if exp.show_security_summary:
-        ctx['security'] = _security(org)
-    if exp.show_backup_summary:
-        ctx['backups'] = _backups(org)
-    if exp.show_contracts:
-        ctx['contracts'] = _contracts(org)
+    for flag, key, loader in _PROFILE_BLOCKS:
+        if getattr(exp, flag):
+            ctx[key] = loader(org)
     ctx['can_submit'] = any(getattr(exp, KIND_FLAG[k]) for k in SUBMIT_KINDS)
     ctx['submit_kinds'] = [(k, label) for k, label in _kind_labels() if getattr(exp, KIND_FLAG[k])]
     response = render(request, 'customer360/portal/profile.html', ctx)

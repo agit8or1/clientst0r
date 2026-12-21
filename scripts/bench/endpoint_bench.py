@@ -289,47 +289,57 @@ def main(argv=None):
     return out
 
 
+def _selected(label, only, prefixes):
+    """True when the endpoint passes the --only substrings and the label prefixes (empty filters pass all)."""
+    if only and not any(s in label.lower() for s in only):
+        return False
+    return not prefixes or any(label.lower().startswith(x) for x in prefixes)
+
+
+def _print_row(label, row):
+    if 'median_ms' in row:
+        print(f"{label:<40} {row['status']} med {row['median_ms']:>8} p95 {row['p95_ms']:>8} "
+              f"cold {row['cold_ms']:>8} ms  q {row['queries']:>4} dup {row['duplicate_queries']:>4} "
+              f"sql {row['sql_ms']:>8} ms  {row['bytes']:>8} B  peak {row['peak_mb']} MB", flush=True)
+    else:
+        print(f"{label:<40} {row['state']}: {row.get('reason')}", flush=True)
+
+
+def _measure_endpoint(endpoint, ctx, clients, runs):
+    """One endpoint's result row; NOT RUN when its URL does not resolve, ERROR when the request raises."""
+    from django.urls import NoReverseMatch, reverse
+    label, name, arg_key, viewer, qs = endpoint
+    row = {'label': label, 'url_name': name, 'viewer': viewer}
+    try:
+        path = reverse(name, args=ctx[arg_key] if arg_key else None) + (f'?{qs}' if qs else '')
+    except (NoReverseMatch, KeyError) as exc:
+        row.update(state='NOT RUN', reason=f'URL not resolvable: {exc}')
+        print(f'NOT RUN  {label}: {exc}', flush=True)
+        return row
+    client, headers = clients[viewer]
+    row['path'] = path
+    try:
+        row.update(measure(lambda: client.get(path, **headers), runs))
+        row['state'] = 'MEASURED' if row['status'] == 200 else f'HTTP {row["status"]}'
+    except Exception as exc:  # noqa: BLE001 - recorded, never reported as a measurement
+        row.update(state='ERROR', reason=repr(exc)[:300])
+    _print_row(label, row)
+    return row
+
+
 def run_endpoints(db, marker, runs, only_arg=None, json_path=None, labels=None):
     """Measure the endpoints on the (already configured and guarded) database and return {'meta', 'endpoints'}.
     `labels` limits to endpoints whose label starts with one of the given prefixes (SCALE_LABELS)."""
     from rest_framework.throttling import BaseThrottle
     BaseThrottle.allow_request = lambda self, request, view: True
-    from django.urls import NoReverseMatch, reverse
 
     ctx = context_ids()
     clients = make_clients(ctx)
     only = [s.strip().lower() for s in (only_arg or '').split(',') if s.strip()]
     prefixes = [x.lower() for x in (labels or [])]
-    results = []
     load_start = os.getloadavg()
     t0 = time.perf_counter()
-    for label, name, arg_key, viewer, qs in ENDPOINTS:
-        if only and not any(s in label.lower() for s in only):
-            continue
-        if prefixes and not any(label.lower().startswith(x) for x in prefixes):
-            continue
-        row = {'label': label, 'url_name': name, 'viewer': viewer}
-        try:
-            path = reverse(name, args=ctx[arg_key] if arg_key else None) + (f'?{qs}' if qs else '')
-        except (NoReverseMatch, KeyError) as exc:
-            row.update(state='NOT RUN', reason=f'URL not resolvable: {exc}')
-            results.append(row)
-            print(f'NOT RUN  {label}: {exc}', flush=True)
-            continue
-        client, headers = clients[viewer]
-        row['path'] = path
-        try:
-            row.update(measure(lambda: client.get(path, **headers), runs))
-            row['state'] = 'MEASURED' if row['status'] == 200 else f'HTTP {row["status"]}'
-        except Exception as exc:  # noqa: BLE001 - recorded, never reported as a measurement
-            row.update(state='ERROR', reason=repr(exc)[:300])
-        results.append(row)
-        if 'median_ms' in row:
-            print(f"{label:<40} {row['status']} med {row['median_ms']:>8} p95 {row['p95_ms']:>8} "
-                  f"cold {row['cold_ms']:>8} ms  q {row['queries']:>4} dup {row['duplicate_queries']:>4} "
-                  f"sql {row['sql_ms']:>8} ms  {row['bytes']:>8} B  peak {row['peak_mb']} MB", flush=True)
-        else:
-            print(f"{label:<40} {row['state']}: {row.get('reason')}", flush=True)
+    results = [_measure_endpoint(ep, ctx, clients, runs) for ep in ENDPOINTS if _selected(ep[0], only, prefixes)]
     meta = {
         'profile': marker['profile'], 'requested': marker.get('requested'), 'dataset': marker.get('counts'),
         'database_file': str(db), 'size_mb': round(db.stat().st_size / 1e6, 1) if db.is_file() else None,
@@ -347,7 +357,6 @@ def run_endpoints(db, marker, runs, only_arg=None, json_path=None, labels=None):
         pathlib.Path(json_path).write_text(json.dumps(out, indent=1, default=str) + '\n')
     print('meta', json.dumps(meta, default=str), flush=True)
     return out
-
 
 def merge_into(path, profile, run):
     """Store one run under profiles.<profile> of the combined baseline; profiles never run stay NOT RUN."""

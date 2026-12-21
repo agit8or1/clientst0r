@@ -112,26 +112,34 @@ class SuperOpsStager(Stager):
     def mine(self, source_type):
         return [r for r in self.paged(source_type) if _ref(r.get('client'), 'accountId') == self.org_sid]
 
-    def fetch(self):
+    def client(self):
+        """The chosen client; SourceUnavailable when the source answers with a different one."""
         client = self.query(CLIENT, {'input': {'accountId': self.org_sid}}).get('getClient') or {}
         if _s(client.get('accountId')) not in ('', self.org_sid):
             from .transport import SourceUnavailable
             raise SourceUnavailable('error', 'the source returned a different client')
+        return client
+
+    def fetch(self):
+        client = self.client()
         for stype, idkey, namekey in (('location', 'id', 'name'), ('contact', 'userId', 'name'),
                                       ('asset', 'assetId', 'name')):
             for row in self.collect(stype, lambda s=stype: self.mine(s)) or []:
                 self.put(stype, dict(row, id=_s(row.get(idkey))), name=row.get(namekey))
         tickets = self.collect('ticket', lambda: self.mine('ticket')) or []
         for row in tickets:
-            raw = dict(row, id=_s(row.get('ticketId')))
-            raw['_values'] = {'status': _s(row.get('status')), 'priority': _s(row.get('priority')),
-                              'category': _s(row.get('category')) or _s(row.get('ticketType')),
-                              'closed': bool(_s(row.get('resolutionTime')))}
-            self.put('ticket', raw, name=f"{_s(row.get('displayId')) or raw['id']} {_s(row.get('subject'))}")
+            self.put_ticket(row)
         self.fetch_ticket_children([_s(r.get('ticketId')) for r in tickets])
         if tickets:
             self.gap('worklog', 'not_supported', 'time entries (worklogs) are not read from SuperOps yet')
         return _s(client.get('name')) or f'Client {self.org_sid}'
+
+    def put_ticket(self, row):
+        raw = dict(row, id=_s(row.get('ticketId')))
+        raw['_values'] = {'status': _s(row.get('status')), 'priority': _s(row.get('priority')),
+                          'category': _s(row.get('category')) or _s(row.get('ticketType')),
+                          'closed': bool(_s(row.get('resolutionTime')))}
+        self.put('ticket', raw, name=f"{_s(row.get('displayId')) or raw['id']} {_s(row.get('subject'))}")
 
     def fetch_ticket_children(self, ticket_ids):
         ok = {'conversation': True, 'note': True}
@@ -153,48 +161,77 @@ class SuperOpsStager(Stager):
                              name=f'{kind} {sid}')
 
 
+def _site_id(raw):
+    return _ref(raw.get('site'), 'id') or None
+
+
+def _first_mac(raw):
+    macs = raw.get('macAddresses')
+    return (macs or [''])[0] if isinstance(macs, list) else macs
+
+
+def _so_location(sid, raw, overrides):  # a client site
+    return canon.location(sid, raw.get('name'), street=raw.get('line1'), street2=raw.get('line2'),
+                          city=raw.get('city'), state=raw.get('stateCode'), postal=raw.get('postalCode'),
+                          country=raw.get('countryCode'), phone=raw.get('contactNumber'))
+
+
+def _so_contact(sid, raw, overrides):  # a client user
+    return canon.contact(sid, raw.get('firstName'), raw.get('lastName'), full=raw.get('name'),
+                         email=raw.get('email'), phone=raw.get('contactNumber'), location_id=_site_id(raw))
+
+
+def _so_asset(sid, raw, overrides):
+    return canon.asset('superops', sid, raw.get('name'), asset_type=raw.get('assetClass'),
+                       serial=raw.get('serialNumber'), manufacturer=raw.get('manufacturer'),
+                       model=raw.get('model'), hostname=raw.get('hostName'), ip=raw.get('privateIp'),
+                       mac=_first_mac(raw),
+                       os_name=raw.get('platform'),
+                       custom={'asset_class': _s(raw.get('assetClass'))},
+                       contact_id=_ref(raw.get('requester'), 'userId') or None,
+                       location_id=_site_id(raw))
+
+
+def _so_ticket(sid, raw, overrides):
+    values = raw.get('_values') or {}
+    resolved = raw.get('resolutionTime')
+    return canon.ticket('superops', sid, overrides, reference=_s(raw.get('displayId')) or f'#{sid}',
+                        subject=raw.get('subject'), status=values.get('status'),
+                        description='Imported from SuperOps. The conversation is in the comments.',
+                        priority=values.get('priority'), category=values.get('category'),
+                        created=raw.get('createdTime'), resolved=resolved,
+                        closed=resolved if _s(values.get('status')).lower() == 'closed' else None,
+                        first_response=raw.get('firstResponseTime'),
+                        assignee_email=_ref(raw.get('technician'), 'email'),
+                        contact_id=_ref(raw.get('requester'), 'userId') or None,
+                        asset_id=None, site_id=_site_id(raw))
+
+
+def _dict_field(raw, key):
+    return raw.get(key) if isinstance(raw.get(key), dict) else {}
+
+
+def _so_conversation(sid, raw, overrides):
+    user = _dict_field(raw, 'user')
+    return canon.comment(sid, raw.get('_ticket_id'), html_to_text(raw.get('content')), internal=False,
+                         author_name=_s(user.get('name')), author_email=_s(user.get('email')),
+                         created=raw.get('time'))
+
+
+def _so_note(sid, raw, overrides):
+    user = _dict_field(raw, 'addedBy')
+    return canon.comment(sid, raw.get('_ticket_id'), html_to_text(raw.get('content')),
+                         internal=_s(raw.get('privacyType')).upper() != 'PUBLIC',
+                         author_name=_s(user.get('name')), author_email=_s(user.get('email')),
+                         created=raw.get('addedOn'))
+
+
+_BUILDERS = {'location': _so_location, 'contact': _so_contact, 'asset': _so_asset, 'ticket': _so_ticket,
+             'ticket_conversation': _so_conversation, 'ticket_note': _so_note}
+
+
 def superops_canonical(source_type, raw, secrets, overrides):
-    sid = raw.get('id')
-    if source_type == 'location':  # a client site
-        return canon.location(sid, raw.get('name'), street=raw.get('line1'), street2=raw.get('line2'),
-                              city=raw.get('city'), state=raw.get('stateCode'), postal=raw.get('postalCode'),
-                              country=raw.get('countryCode'), phone=raw.get('contactNumber'))
-    if source_type == 'contact':  # a client user
-        return canon.contact(sid, raw.get('firstName'), raw.get('lastName'), full=raw.get('name'),
-                             email=raw.get('email'), phone=raw.get('contactNumber'),
-                             location_id=_ref(raw.get('site'), 'id') or None)
-    if source_type == 'asset':
-        return canon.asset('superops', sid, raw.get('name'), asset_type=raw.get('assetClass'),
-                           serial=raw.get('serialNumber'), manufacturer=raw.get('manufacturer'),
-                           model=raw.get('model'), hostname=raw.get('hostName'), ip=raw.get('privateIp'),
-                           mac=(raw.get('macAddresses') or [''])[0] if isinstance(raw.get('macAddresses'), list)
-                           else raw.get('macAddresses'),
-                           os_name=raw.get('platform'),
-                           custom={'asset_class': _s(raw.get('assetClass'))},
-                           contact_id=_ref(raw.get('requester'), 'userId') or None,
-                           location_id=_ref(raw.get('site'), 'id') or None)
-    if source_type == 'ticket':
-        values = raw.get('_values') or {}
-        resolved = raw.get('resolutionTime')
-        return canon.ticket('superops', sid, overrides, reference=_s(raw.get('displayId')) or f'#{sid}',
-                            subject=raw.get('subject'), status=values.get('status'),
-                            description='Imported from SuperOps. The conversation is in the comments.',
-                            priority=values.get('priority'), category=values.get('category'),
-                            created=raw.get('createdTime'), resolved=resolved,
-                            closed=resolved if _s(values.get('status')).lower() == 'closed' else None,
-                            first_response=raw.get('firstResponseTime'),
-                            assignee_email=_ref(raw.get('technician'), 'email'),
-                            contact_id=_ref(raw.get('requester'), 'userId') or None,
-                            asset_id=None, site_id=_ref(raw.get('site'), 'id') or None)
-    if source_type == 'ticket_conversation':
-        user = raw.get('user') if isinstance(raw.get('user'), dict) else {}
-        return canon.comment(sid, raw.get('_ticket_id'), html_to_text(raw.get('content')), internal=False,
-                             author_name=_s(user.get('name')), author_email=_s(user.get('email')),
-                             created=raw.get('time'))
-    if source_type == 'ticket_note':
-        user = raw.get('addedBy') if isinstance(raw.get('addedBy'), dict) else {}
-        return canon.comment(sid, raw.get('_ticket_id'), html_to_text(raw.get('content')),
-                             internal=_s(raw.get('privacyType')).upper() != 'PUBLIC',
-                             author_name=_s(user.get('name')), author_email=_s(user.get('email')),
-                             created=raw.get('addedOn'))
-    raise ValueError(f'unknown SuperOps record type {source_type}')
+    build = _BUILDERS.get(source_type)
+    if build is None:
+        raise ValueError(f'unknown SuperOps record type {source_type}')
+    return build(raw.get('id'), raw, overrides)

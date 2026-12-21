@@ -86,6 +86,26 @@ def _file_data(plan):
         return parse(fh.read())
 
 
+def _posted_choice(request, found, orgs):
+    """(file customer, Clientst0r customer) from the POST; either is None when not chosen or not allowed.
+    Only customers this request may access (`orgs`) are accepted."""
+    cid = request.POST.get('source_customer', '')
+    match = next((c for c in found if c[0] == cid), None)
+    target = request.POST.get('target_organization') or ''
+    org = orgs.filter(pk=target or 0).first() if target.isdigit() else None
+    return match, org
+
+
+def _save_customer_choice(plan, match, org):
+    plan.source_organization_id = match[0]
+    plan.source_organization_name = match[1]
+    plan.save(update_fields=['source_organization_id', 'source_organization_name'])
+    job = plan.import_job
+    job.target_organization = org
+    job.save(update_fields=['target_organization'])
+    job.add_log(f'File customer {match[0]} ({match[1]}) -> customer {org.name}')
+
+
 @login_required
 @superuser_required
 def json_choose_customer(request, pk):
@@ -100,23 +120,14 @@ def json_choose_customer(request, pk):
     orgs = _orgs(request)
     error = ''
     if request.method == 'POST':
-        cid = request.POST.get('source_customer', '')
-        match = next((c for c in found if c[0] == cid), None)
         # Only customers this request may access: anything else is refused.
-        org = orgs.filter(pk=request.POST.get('target_organization') or 0).first() \
-            if (request.POST.get('target_organization') or '').isdigit() else None
+        match, org = _posted_choice(request, found, orgs)
         if match is None or org is None:
             error = 'Choose the customer in the file and the Clientst0r customer it goes to.'
             _audit(request, 'import', plan, 'JSON import customer choice refused', success=False,
                    extra={'target_organization': (request.POST.get('target_organization') or '')[:20]})
         else:
-            plan.source_organization_id = match[0]
-            plan.source_organization_name = match[1]
-            plan.save(update_fields=['source_organization_id', 'source_organization_name'])
-            job = plan.import_job
-            job.target_organization = org
-            job.save(update_fields=['target_organization'])
-            job.add_log(f'File customer {match[0]} ({match[1]}) -> customer {org.name}')
+            _save_customer_choice(plan, match, org)
             return _enqueue(request, plan, 'stage', 'Reading the file and building the plan')
     return render(request, 'imports/json_customer.html', {
         'plan': plan, 'customers': found, 'orgs': orgs, 'error': error,

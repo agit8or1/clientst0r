@@ -6,6 +6,7 @@
 from datetime import date
 
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from integrations import validation as vr
 
@@ -31,7 +32,7 @@ class Command(BaseCommand):
                 self.stdout.write(e.key)
             return
         try:
-            run_date = date.fromisoformat(o['date']) if o['date'] else date.today()
+            run_date = date.fromisoformat(o['date']) if o['date'] else timezone.localdate()
             run = vr.record_run(
                 integration_key=o['integration'], kind=o['kind'], run_date=run_date,
                 provider_version=o['provider_version'], result=o['result'], user=None, recorded_by_name=o['by'],

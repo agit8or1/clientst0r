@@ -10,9 +10,9 @@ carries UNVERIFIED_LABEL. Nothing here calls a provider.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 
 from django.db import transaction
+from django.utils import timezone
 
 UNVERIFIED_LABEL = 'Built from the vendor documentation, not yet verified against a live account'
 
@@ -131,11 +131,8 @@ class ValidationError(ValueError):
     pass
 
 
-def record_run(*, integration_key, kind, run_date, provider_version, result, user=None, notes='',
-               evidence_url='', evidence_reference='', request=None, recorded_by_name=''):
-    """Append one run and audit it, atomically. Raises ValidationError."""
-    from audit.models import AuditLog
-    from .models import ValidationRun
+def _check_run(integration_key, kind, run_date, provider_version, result, evidence_url, ValidationRun):
+    """Raise ValidationError for the first invalid field, in the order the form shows them."""
     if integration_key not in catalogue_keys():
         raise ValidationError('Unknown integration.')
     if kind not in dict(ValidationRun.KIND_CHOICES):
@@ -144,19 +141,33 @@ def record_run(*, integration_key, kind, run_date, provider_version, result, use
         raise ValidationError('Result must be passed, partial or failed.')
     if not (provider_version or '').strip():
         raise ValidationError('The provider or product version is required.')
-    if run_date > date.today():
+    if run_date > timezone.localdate():
         raise ValidationError('The run date cannot be in the future.')
     if evidence_url and not evidence_url.lower().startswith(('https://', 'http://')):
         raise ValidationError('The evidence link must be an http or https address.')
+
+
+def _saved_user(user):
+    """The user when it is a saved account, else None."""
+    return user if user is not None and user.pk else None
+
+
+def record_run(*, integration_key, kind, run_date, provider_version, result, user=None, notes='',
+               evidence_url='', evidence_reference='', request=None, recorded_by_name=''):
+    """Append one run and audit it, atomically. Raises ValidationError."""
+    from audit.models import AuditLog
+    from .models import ValidationRun
+    _check_run(integration_key, kind, run_date, provider_version, result, evidence_url, ValidationRun)
+    actor = _saved_user(user)
     with transaction.atomic():
         run = ValidationRun.objects.create(
             integration_key=integration_key, kind=kind, run_date=run_date,
             provider_version=provider_version.strip()[:100], result=result, notes=notes or '',
             evidence_url=evidence_url or '', evidence_reference=(evidence_reference or '')[:255],
-            recorded_by=user if user is not None and user.pk else None,
-            recorded_by_name=recorded_by_name or (user.get_username() if user is not None and user.pk else ''))
+            recorded_by=actor,
+            recorded_by_name=recorded_by_name or (actor.get_username() if actor is not None else ''))
         AuditLog.log(
-            user=user if user is not None and user.pk else None, action='create',
+            user=actor, action='create',
             object_type='integration_validation_run', object_id=run.pk, object_repr=integration_key,
             description=f'Recorded a {kind} validation run of {integration_key}: {result} '
                         f'(version {run.provider_version}, {run_date.isoformat()}).',
@@ -165,7 +176,6 @@ def record_run(*, integration_key, kind, run_date, provider_version, result, use
             extra_data={'integration': integration_key, 'kind': kind, 'result': result,
                         'run_date': run_date.isoformat(), 'provider_version': run.provider_version})
     return run
-
 
 def _ip(request):
     if request is None:
