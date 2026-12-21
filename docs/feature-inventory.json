@@ -29889,16 +29889,27 @@
    "title": "Plan review of unbounded ticket reads after the date indexes"
   },
   "153.150": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "scripts/bench/scale_acceptance.py",
+    "scripts/bench/bench_profiles.py",
+    "scripts/bench/endpoint_bench.py",
+    "scripts/bench/endpoint_dataset.py",
+    ".github/workflows/scale-acceptance.yml",
+    "docs/optimization/SCALE.md",
+    "docs/optimization/scale/tier500-mariadb.json"
+   ],
+   "implementation_note": "Tiered synthetic datasets (scale60/250/500) into disposable SQLite files or a scratch MariaDB database (guards: --disposable-db, marker/name checks, local host, never the application database); runner measures p50/p95, queries and duplicates for 19 pages and API lists and writes JSON+Markdown with machine/Python/engine/commit/date; query-count budgets with dataset-growth equality in core/tests/test_page_budgets.py. Recorded 2026-12-21: SQLite and MariaDB 10.11 (CI run 50836417939) at all three tiers. Timing (ms) budgets are NOT enforced by tests (machine-dependent): recorded numbers only.",
    "phase": "153",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Time budgets are not enforced by a test, only query-count budgets; the billing queue renders every customer and takes 2.0 s p50 on MariaDB and 11 s on SQLite at 500/10,000 (153.151); MariaDB runs were one CI run on a 4-CPU runner (no repeat); tracked gaps 153.151-153.153.",
+   "reviewed": "2026-12-21 w2-scale",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_page_budgets.py::ScaleTierBudgetTests",
+    "scripts/bench/test_bench_profiles.py::ScaleTierGuardTests"
+   ],
+   "testing": "automated",
    "title": "Scale acceptance at 60/1,200, 250/5,000 and 500/10,000 customers/endpoints"
   },
   "117.162": {
@@ -29917,6 +29928,45 @@
    ],
    "testing": "automated",
    "title": "Code-scanning alert on main after v3.17.911 fixed at the source"
+  },
+  "153.151": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by the 153.150 runs.",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 w2-scale",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Billing queue renders every customer: bound and paginate"
+  },
+  "153.152": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by the 153.150 runs.",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 w2-scale",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Mobile ticket list ordering is slow on MariaDB at 500/10,000"
+  },
+  "153.153": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by the 153.150 runs.",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 w2-scale",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dashboard figures refresh scans all open tickets on MariaDB"
   }
  },
  "schema": 1

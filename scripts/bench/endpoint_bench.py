@@ -234,7 +234,8 @@ def _db_label(sqlite3):
         return 'SQLite ' + sqlite3.sqlite_version
     with connection.cursor() as cur:
         cur.execute('SELECT VERSION()')
-        return f'{connection.vendor} {cur.fetchone()[0]}'
+        version = cur.fetchone()[0]
+        return f'MariaDB {version}' if 'mariadb' in version.lower() else f'{connection.vendor} {version}'
 
 
 def _versions(db):

@@ -6,10 +6,6 @@
 name: Scale acceptance (MariaDB)
 
 on:
-  # TEMPORARY (removed before merge): a workflow can be dispatched by name only once it is on the default branch.
-  push:
-    branches: [dev/w2-scale]
-    paths: ['.github/workflows/scale-acceptance.yml']
   workflow_dispatch:
     inputs:
       runs:

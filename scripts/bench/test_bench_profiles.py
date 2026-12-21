@@ -89,5 +89,29 @@ class BenchStatisticsTests(unittest.TestCase):
         self.assertEqual((c['customers'], c['endpoints'], c['tickets']), (100, 5_000, 100_000))
 
 
+class ScaleTierGuardTests(unittest.TestCase):
+    """153.150: tier sizes and the MariaDB scratch-database guard."""
+
+    def test_tiers_are_the_requested_customer_and_endpoint_counts(self):
+        got = {t: (B.PROFILES[p]['customers'], B.PROFILES[p]['assets']) for t, p in B.TIERS.items()}
+        self.assertEqual(got, {'60': (60, 1_200), '250': (250, 5_000), '500': (500, 10_000)})
+
+    def test_scratch_server_accepts_only_scratch_names_on_a_local_host(self):
+        self.assertEqual(B.check_scratch_server('bench_scale_60', '127.0.0.1', True), 'bench_scale_60')
+        for name, host, confirmed in [('bench_scale_60', '127.0.0.1', False), ('clientst0r', '127.0.0.1', True),
+                                      ('itdocs', 'localhost', True), ('bench_x', 'db.prod.example', True),
+                                      ('', '127.0.0.1', True), ('bench_x; drop', '127.0.0.1', True)]:
+            with self.subTest(name=name, host=host, confirmed=confirmed):
+                with self.assertRaises(B.Refused):
+                    B.check_scratch_server(name, host, confirmed)
+
+    def test_scratch_server_refuses_the_configured_application_database(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {'DB_NAME': 'bench_app'}):
+            with self.assertRaises(B.Refused):
+                B.check_scratch_server('bench_app', '127.0.0.1', True)
+
+
 if __name__ == '__main__':
     unittest.main()
