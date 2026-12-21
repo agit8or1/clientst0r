@@ -242,7 +242,7 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | generic.nginx.security.possible-h2c-smuggling.possible-nginx-h2c-smuggling | `docker/nginx/conf.d/clientst0r.conf:62` | only "websocket" passes the map above |
 | semgrep | generic.nginx.security.possible-h2c-smuggling.possible-nginx-h2c-smuggling | `docker/nginx/ha/clientst0r-ha.conf:54` | only "websocket" passes the map above |
 | semgrep | python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret | `oidc_sso/tests.py:580` | test: an HS256 token must be refused |
-| bandit | B310 | `scripts/bench/restore_drill.py:266` | fixed http://127.0.0.1 URL |
+| bandit | B310 | `scripts/bench/restore_drill.py:265` | fixed http://127.0.0.1 URL |
 | bandit | B608 | `scripts/bench/restore_drill_django.py:197` | table names from introspection |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/bench/restore_drill_guard.py:67` | owner-only |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/connect_interop/run.py:154` | owner-only private directory |
