@@ -17159,7 +17159,7 @@
    "implementation_note": "CustomerSentiment model + migration, install switch and per-customer opt-out (audit-logged settings), background queue/analysis through the gateway with strict output validation, budgets and redaction, staff-only ticket indicator and list badge, optional technician notification, scoped report with CSV behind reports_export, retention via the AI history purge.",
    "phase": "56",
    "readiness": "not_ready",
-   "readiness_gap": "Tested only with mocked AI providers; not yet run against a real provider account or a local Ollama server.",
+   "readiness_gap": "Tested only with mocked AI providers; not yet run against a real provider account or a local Ollama server. Messages from a customer that was not eligible when they were scanned (no AI policy or no usable model) are not analysed later when the customer becomes eligible.",
    "reviewed": "2026-12-21 code review",
    "scope": "current",
    "test_evidence": [
