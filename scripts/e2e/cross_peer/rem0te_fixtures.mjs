@@ -152,6 +152,18 @@ async function actionJob({ id }) {
     targets: j.targets.map((t) => ({ endpointId: t.endpointId, status: t.status, outcome: t.outcome })) };
 }
 
+// Stands in for the computer's agent, as Rem0te's own revision-3 suite does: the
+// catalog run behind an integration diagnostic request moves to DELIVERED, then
+// COMPLETED with a small read-only result (s14).
+async function diagnosticRun({ requestId, status, result }) {
+  const row = await prisma.integrationRequest.findFirst({ where: { requestId } });
+  if (!row?.diagnosticRunId) return null;
+  const data = status === 'DELIVERED' ? { status, deliveredAt: new Date() }
+    : { status, result: result ?? {}, completedAt: new Date() };
+  const run = await prisma.diagnosticRun.update({ where: { id: row.diagnosticRunId }, data });
+  return { status: run.status };
+}
+
 async function cleanup({ peerId, businesses = {}, users = {}, owners = {}, endpoints = {} }) {
   const biz = Object.values(businesses), us = [...Object.values(users), ...Object.values(owners)], eps = Object.values(endpoints).map((e) => e.id);
   const jobs = await prisma.integrationJob.findMany({ where: { customerId: { in: biz } }, select: { id: true } });
@@ -174,13 +186,16 @@ async function cleanup({ peerId, businesses = {}, users = {}, owners = {}, endpo
   await prisma.activityLog.deleteMany({ where: { customerId: { in: biz } } }).catch(() => {});
   await prisma.rustdeskNode.deleteMany({ where: { endpointId: { in: eps } } }).catch(() => {});
   await prisma.endpoint.deleteMany({ where: { id: { in: eps } } }).catch(() => {});
+  // Staff notes from handoffs and fix referrals (s14) reference the test users.
+  await prisma.note.deleteMany({ where: { authorId: { in: us } } }).catch(() => {});
+  await prisma.diagnosticRun.deleteMany({ where: { endpointId: { in: eps } } }).catch(() => {});
   await prisma.membership.deleteMany({ where: { userId: { in: us } } });
   await prisma.user.deleteMany({ where: { id: { in: us } } });
   await prisma.customer.deleteMany({ where: { id: { in: biz } } }).catch(() => {});
   return { ok: true };
 }
 
-const handlers = { setup, caps, mapping, job, alert, deliveries, retryNow, pause, unpause, rebootRule, rebootSince, user, serviceRule, actionJob, cleanup };
+const handlers = { setup, caps, mapping, job, alert, deliveries, retryNow, pause, unpause, rebootRule, rebootSince, user, serviceRule, actionJob, diagnosticRun, cleanup };
 try {
   if (!handlers[cmd]) throw new Error(`unknown command ${cmd}`);
   const out = await handlers[cmd](input);

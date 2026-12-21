@@ -104,6 +104,15 @@ class Revision3Routes:
         if 'diagnostics_readonly' in listed and diags:
             req, _ = rmm_actions.diagnostic(self.tech_a, t, dev.pk, diags[0]['key'],
                                             f'e2e-d-{uuid.uuid4().hex[:12]}')
+            # Rem0te queues a catalog run for the computer's agent; the harness stands
+            # in for the agent (as Rem0te's own suite does) once the request is accepted.
+            if req.remote_id:
+                rid = (req.payload.get('rem0te_body') or {}).get('request_id') or req.remote_id
+                self.node('diagnosticRun', {'requestId': rid, 'status': 'DELIVERED'})
+                wait_for(lambda: (routes_r3.refresh_diagnostic(req, force=True), req.refresh_from_db(),
+                                  req.status != 'received')[-1], 20, 2)
+                self.node('diagnosticRun', {'requestId': rid, 'status': 'COMPLETED',
+                                            'result': {'drives': [{'letter': 'C:', 'freeGb': 42}]}})
             def settled():
                 routes_r3.refresh_diagnostic(req, force=True)
                 req.refresh_from_db()
