@@ -345,6 +345,9 @@ class AIBusinessPolicy(models.Model):
     share_kb_titles = models.BooleanField(
         default=True, help_text='Titles of this customer\'s and global KB articles and runbooks, so the model '
                                 'can point at relevant ones.')
+    # 56.10 Customer sentiment: this customer's messages are never analysed.
+    sentiment_excluded = models.BooleanField(
+        default=False, help_text="Customer sentiment: never send this customer's messages for tone analysis.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -926,6 +929,21 @@ class AIInstallationSettings(models.Model):
         default=False,
         help_text='High-impact AI-suggested actions (start a workflow, escalate) need a second approval by a '
                   'different person before they run.')
+    # 56.10 Customer sentiment (OPTIONAL AI): off by default, and only ever
+    # active while psa_ai_enabled is on too (services/sentiment.py).
+    sentiment_enabled = models.BooleanField(
+        default=False,
+        help_text='Customer sentiment: the model reads the tone of new customer messages (portal, e-mail and '
+                  'customer replies; never internal notes or technician replies) and records positive, '
+                  'neutral, frustrated or angry for technicians. Only while AI features are on. Each '
+                  "customer's AI policy must allow a model; a customer can be excluded in its policy.")
+    sentiment_enabled_at = models.DateTimeField(
+        null=True, blank=True, editable=False,
+        help_text='When customer sentiment was last switched on: only messages from then on are analysed.')
+    sentiment_notify = models.BooleanField(
+        default=False,
+        help_text="Customer sentiment: e-mail and push the ticket's assigned technician when a customer "
+                  'message is read as frustrated or angry.')
     updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL, related_name='+')
     updated_at = models.DateTimeField(auto_now=True)
@@ -959,3 +977,78 @@ class AIBudgetInstallMonth(models.Model):
 
     class Meta:
         db_table = 'psa_ai_budget_install_months'
+
+
+# ===========================================================================
+# Customer sentiment (OPTIONAL AI, roadmap 56.10; services/sentiment.py).
+# The model only labels the tone of a customer's message for technicians; it
+# never replies, changes a ticket or takes any other action.
+# ===========================================================================
+
+class CustomerSentiment(models.Model):
+    """The tone of one customer message: a public ticket comment written by
+    the customer, or the ticket's opening request (comment empty). One row
+    per message (`message_key`), so a message is analysed at most once."""
+    POSITIVE, NEUTRAL, FRUSTRATED, ANGRY = 'positive', 'neutral', 'frustrated', 'angry'
+    LABEL_CHOICES = [(POSITIVE, 'Positive'), (NEUTRAL, 'Neutral'), (FRUSTRATED, 'Frustrated'), (ANGRY, 'Angry')]
+    LABELS = frozenset(k for k, _ in LABEL_CHOICES)
+    NEGATIVE = frozenset({FRUSTRATED, ANGRY})
+
+    PENDING, RUNNING, SUCCEEDED, FAILED, REFUSED = 'pending', 'running', 'succeeded', 'failed', 'refused'
+    STATUS_CHOICES = [(PENDING, 'Waiting'), (RUNNING, 'Running'), (SUCCEEDED, 'Analysed'),
+                      (FAILED, 'Failed'), (REFUSED, 'Not analysed')]
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    ticket = models.ForeignKey('psa.Ticket', on_delete=models.CASCADE, related_name='customer_sentiments')
+    comment = models.ForeignKey('psa.TicketComment', null=True, blank=True, on_delete=models.CASCADE,
+                                related_name='+')
+    message_key = models.CharField(max_length=40, unique=True,
+                                   help_text='c:<comment id>, or t:<ticket id> for the opening request.')
+    message_at = models.DateTimeField(help_text='When the customer wrote the message.')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=PENDING)
+    label = models.CharField(max_length=12, choices=LABEL_CHOICES, blank=True, default='')
+    score = models.PositiveSmallIntegerField(null=True, blank=True,
+                                             help_text='0 = very unhappy, 100 = very happy.')
+    reason = models.CharField(max_length=300, blank=True, default='')
+    profile = models.ForeignKey(AIModelProfile, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name='+')
+    resolved_model = models.CharField(max_length=150, blank=True, default='')
+    prompt_version = models.CharField(max_length=80, blank=True, default='')
+    reserved_cost = models.PositiveIntegerField(default=0, help_text='1/100 cent')
+    actual_cost = models.PositiveIntegerField(default=0)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(max_length=500, blank=True, default='')
+    analysed_at = models.DateTimeField(null=True, blank=True)
+    notified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'psa_ai_customer_sentiment'
+        ordering = ['-message_at', '-pk']
+        indexes = [models.Index(fields=['organization', 'message_at']),
+                   models.Index(fields=['ticket', 'message_at']),
+                   models.Index(fields=['status', 'next_attempt_at'])]
+
+    def __str__(self):
+        return f'Sentiment {self.label or self.status} on ticket {self.ticket_id}'
+
+    @property
+    def is_negative(self):
+        return self.status == self.SUCCEEDED and self.label in self.NEGATIVE
+
+
+class AISentimentState(models.Model):
+    """One row (pk=1): how far the scheduler has looked for new customer
+    messages (comment and ticket ids), so each message is considered once."""
+    comment_cursor = models.PositiveBigIntegerField(default=0)
+    ticket_cursor = models.PositiveBigIntegerField(default=0)
+    cursor_since = models.DateTimeField(null=True, blank=True,
+                                        help_text='The sentiment_enabled_at the cursors were started for.')
+    last_run_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'psa_ai_sentiment_state'

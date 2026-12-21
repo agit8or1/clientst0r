@@ -4,7 +4,10 @@ never leaves anything hanging. Safe to run every minute; the scheduler runs
 it as task `poll_analysis_jobs`.
 
 It also purges ticket AI and automation history past each customer's
-retention window (services/history.py), at most every six hours."""
+retention window (services/history.py), at most every six hours, and runs
+customer sentiment (OPTIONAL AI, 56.10; services/sentiment.py): it queues new
+customer messages and analyses due ones. That does nothing while the
+customer sentiment switch or AI features are off."""
 import logging
 from datetime import timedelta
 
@@ -46,6 +49,17 @@ class Command(BaseCommand):
         self._refresh_capabilities()
         self._rem0te()
         self._purge_history()
+        self._sentiment()
+
+    def _sentiment(self):
+        from psa_ai.services import sentiment
+        try:
+            counts = sentiment.tick()
+        except Exception:
+            logger.exception('customer sentiment run failed')
+            return
+        if any(counts.values()):
+            self.stdout.write(f"Customer sentiment: {counts['queued']} queued, {counts['analysed']} analysed.")
 
     def _purge_history(self):
         from psa_ai.services import history

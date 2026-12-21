@@ -212,6 +212,9 @@ def ticket_list(request):
             from ..sla_forecast import decorate as decorate_forecast
             decorate_forecast(tickets)
         technicians = tw.decorate_assign(request, tickets)
+        # OPTIONAL AI (56.10): newest customer sentiment per row (staff, switch on).
+        from psa_ai.services.sentiment import decorate_tickets
+        decorate_tickets(request.user, tickets)
 
     filters = {
         'client': client_id, 'status': status_id, 'priority': priority_id,
@@ -601,6 +604,10 @@ def ticket_detail(request, ticket_number):
         if _handoff and context.get('ai_enabled'):
             from psa_ai.services.handoff_generator import latest_for
             context['handoff_ai'] = latest_for(ticket)
+        # OPTIONAL AI (56.10): customer sentiment, staff only, while switched on.
+        from psa_ai.services import sentiment as _sentiment
+        if _sentiment.visible_to(request.user):
+            context['customer_sentiment'] = _sentiment.ticket_summary(ticket)
     if not workspace['is_msp_staff']:
         # A customer user reaching the staff ticket page gets the portal's
         # view of the ticket: the shared conversation and their own
@@ -667,6 +674,7 @@ STAFF_ONLY_TICKET_CONTEXT = {
     'charges': None, 'show_costs': False, 'can_choose_agreement': False, 'agreement_options': [],
     'can_add_credit': False, 'catalog_items': [], 'stock_items': [], 'c360_policy_notice': None,
     'stock_locations': [], 'stock_location': None, 'extra_work_requests': [], 'can_record_extra_work': False,
+    'customer_sentiment': None,
 }
 
 

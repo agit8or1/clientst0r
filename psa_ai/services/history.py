@@ -103,13 +103,18 @@ def purge_expired(now=None) -> dict:
     for org_id in Organization.objects.values_list('pk', flat=True):
         groups.setdefault(custom.get(org_id, default), []).append(org_id)
     from psa_ai.models import TroubleshootSession
+    from psa_ai.models import CustomerSentiment
     deleted = {'suggestions': 0, 'analysis_jobs': 0, 'rmm_requests': 0, 'draft_decisions': 0,
-               'troubleshoot_sessions': 0}
+               'troubleshoot_sessions': 0, 'customer_sentiment': 0}
     for days, org_ids in groups.items():
         if not days:
             continue
         cutoff = now - timedelta(days=days)
         with transaction.atomic():
+            # Customer sentiment (56.10): finished readings past the window.
+            deleted['customer_sentiment'] += CustomerSentiment.objects.filter(
+                organization_id__in=org_ids, message_at__lt=cutoff).exclude(
+                status__in=(CustomerSentiment.PENDING, CustomerSentiment.RUNNING)).delete()[0]
             deleted['draft_decisions'] += AIDraftDecision.objects.filter(
                 organization_id__in=org_ids, created_at__lt=cutoff).delete()[0]
             deleted['suggestions'] += AISuggestion.objects.filter(

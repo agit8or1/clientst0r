@@ -92,7 +92,9 @@ class PolicyForm(forms.ModelForm):
                   'model_routing', 'troubleshoot_daily_runs', 'troubleshoot_technician_daily_runs',
                   # Information-sharing rules
                   'share_ticket_text', 'share_device_data', 'share_network_identifiers', 'share_contact_data',
-                  'share_kb_titles']
+                  'share_kb_titles',
+                  # Customer sentiment (56.10)
+                  'sentiment_excluded']
 
     KEEP_WHEN_OMITTED = ('model_routing', 'troubleshoot_daily_runs', 'troubleshoot_technician_daily_runs')
 
@@ -128,10 +130,12 @@ class InstallationForm(forms.ModelForm):
     class Meta:
         model = AIInstallationSettings
         fields = ['monthly_budget_cents', 'docs_ai_daily_requests', 'high_impact_second_approver',
-                  'command_allowlist']
+                  'sentiment_enabled', 'sentiment_notify', 'command_allowlist']
         labels = {'monthly_budget_cents': 'Installation-wide monthly AI budget (cents)',
                   'docs_ai_daily_requests': 'Documentation AI requests per customer per day',
                   'high_impact_second_approver': 'Second approver for high-impact AI actions',
+                  'sentiment_enabled': 'Customer sentiment (OPTIONAL AI)',
+                  'sentiment_notify': 'Customer sentiment: notify the assigned technician',
                   'command_allowlist': 'Read-only command allowlist (AI Troubleshoot)'}
         widgets = {'command_allowlist': forms.Textarea(attrs={'rows': 6, 'class': 'form-control font-monospace',
                                                               'placeholder': 'Get-Service *\nipconfig /all\n'
@@ -141,7 +145,8 @@ class InstallationForm(forms.ModelForm):
         super().__init__(*a, **kw)
         for name in ('monthly_budget_cents', 'docs_ai_daily_requests'):
             self.fields[name].widget.attrs.setdefault('class', 'form-control')
-        self.fields['high_impact_second_approver'].widget.attrs.setdefault('class', 'form-check-input')
+        for name in ('high_impact_second_approver', 'sentiment_enabled', 'sentiment_notify'):
+            self.fields[name].widget.attrs.setdefault('class', 'form-check-input')
 
     def clean_command_allowlist(self):
         from .services.troubleshoot_result import allowlist_errors
@@ -214,10 +219,16 @@ def profiles(request):
         before = settings_row.monthly_budget_cents
         before_docs = settings_row.docs_ai_daily_requests
         before_second = settings_row.high_impact_second_approver
+        before_sentiment = settings_row.sentiment_enabled
+        before_sentiment_notify = settings_row.sentiment_notify
         install_form = InstallationForm(request.POST, instance=settings_row)
         if install_form.is_valid():
             row = install_form.save(commit=False)
             row.updated_by = request.user
+            if row.sentiment_enabled and not before_sentiment:
+                # Only messages written from now on are analysed (56.10).
+                from django.utils import timezone
+                row.sentiment_enabled_at = timezone.now()
             row.save()
             from .services.troubleshoot_result import parse_allowlist
             AuditLog.log(user=request.user, action='update', object_type='psa_ai.AIInstallationSettings',
@@ -228,7 +239,19 @@ def profiles(request):
                                      'docs_ai_daily_requests': row.docs_ai_daily_requests,
                                      'docs_ai_daily_requests_before': before_docs,
                                      'high_impact_second_approver': row.high_impact_second_approver,
-                                     'high_impact_second_approver_before': before_second})
+                                     'high_impact_second_approver_before': before_second,
+                                     'sentiment_enabled': row.sentiment_enabled,
+                                     'sentiment_enabled_before': before_sentiment,
+                                     'sentiment_notify': row.sentiment_notify,
+                                     'sentiment_notify_before': before_sentiment_notify})
+            if row.sentiment_enabled != before_sentiment:
+                AuditLog.log(user=request.user, action='update', object_type='psa_ai.AIInstallationSettings',
+                             object_id=row.pk, object_repr='Customer sentiment (OPTIONAL AI)',
+                             description=('Customer sentiment turned on' if row.sentiment_enabled
+                                          else 'Customer sentiment turned off'),
+                             path=request.path,
+                             extra_data={'sentiment_enabled': row.sentiment_enabled,
+                                         'sentiment_notify': row.sentiment_notify})
             messages.success(request, 'Installation-wide AI settings saved.')
             return redirect_to_current_path(request)
     else:
@@ -272,6 +295,7 @@ def policy(request, org_id):
                                              'contact_data': p.share_contact_data, 'kb_titles': p.share_kb_titles},
                                  'local_only': p.local_only, 'budget_cents': p.daily_budget_cents,
                                  'history_retention_days': p.history_retention_days,
+                                 'sentiment_excluded': p.sentiment_excluded,
                                  'profiles': list(p.allowed_profiles.values_list('pk', flat=True))})
         messages.success(request, f'AI policy for {org.name} saved.')
         return redirect('psa_ai:profiles')

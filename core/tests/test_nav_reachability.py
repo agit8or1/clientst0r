@@ -28,6 +28,7 @@ BASE_HTML = {
 }
 
 ALLOWED_UNLINKED = {
+    'reports:psa_customer_sentiment': 'reached from the Service Desk reports catalog (Customer sentiment card) and each ticket\'s Customer sentiment card, both shown only while the OPTIONAL AI customer sentiment switch is on (56.10)',
     'core:dashboard_kpis': 'JSON endpoint polled by the dashboard (the figures row and daily summary refresh), not a page (152.5 / 152.11)',
     'core:dashboard_panel_templates': 'HTML fragment fetched by the dashboard in edit mode (widget templates for the Customise drawer), not a page (152.70)',
     'vault:hostproof_state': 'JSON state endpoint polled by the high-security vault pages, not a page (151.14; 151.16)',

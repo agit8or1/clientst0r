@@ -5,6 +5,8 @@ from django.urls import path
 
 from core.feature_gates import gate_patterns
 
+from psa_ai import sentiment_views
+
 from . import display_views, views
 
 app_name = 'reports'
@@ -206,6 +208,8 @@ urlpatterns = [
     path('saved-queries/<int:pk>/edit/', views.saved_query_form, name='saved_query_edit'),
     path('saved-queries/<int:pk>/run/', views.saved_query_run, name='saved_query_run'),
     path('saved-queries/<int:pk>/delete/', views.saved_query_delete, name='saved_query_delete'),
+    # Customer sentiment (OPTIONAL AI, 56.10): before the catch-all below.
+    path('psa/customer-sentiment/', sentiment_views.report, name='psa_customer_sentiment'),
     path('psa/<str:report_type>/', views.psa_report_run, name='psa_report_run'),
 ]
 

@@ -17148,6 +17148,29 @@
    "testing": "automated",
    "title": "Ticket AI and automation history"
   },
+  "56.10": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/sentiment.py",
+    "psa_ai/sentiment_views.py",
+    "psa_ai/migrations/0016_customer_sentiment.py"
+   ],
+   "implementation_note": "CustomerSentiment model + migration, install switch and per-customer opt-out (audit-logged settings), background queue/analysis through the gateway with strict output validation, budgets and redaction, staff-only ticket indicator and list badge, optional technician notification, scoped report with CSV behind reports_export, retention via the AI history purge.",
+   "phase": "56",
+   "readiness": "not_ready",
+   "readiness_gap": "Tested only with mocked AI providers; not yet run against a real provider account or a local Ollama server.",
+   "reviewed": "2026-12-21 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_sentiment.py::AnalysisTests",
+    "psa_ai/tests_sentiment.py::OutputValidationTests",
+    "psa_ai/tests_sentiment.py::SwitchTests",
+    "psa_ai/tests_sentiment.py::VisibilityTests",
+    "psa_ai/tests_sentiment.py::ReportTests"
+   ],
+   "testing": "automated",
+   "title": "Customer sentiment on customer messages"
+  },
   "57.1": {
    "implementation": "complete",
    "implementation_evidence": [

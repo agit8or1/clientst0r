@@ -26,5 +26,18 @@
         </a>
     </div>
     {% endfor %}
+    {% if sentiment_enabled %}
+    <div class="col-md-6 col-lg-4">
+        <a href="{% url 'reports:psa_customer_sentiment' %}" class="card h-100 text-decoration-none text-body u-cursor-pointer" data-report="customer-sentiment">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="fas fa-face-frown fa-lg text-primary" aria-hidden="true"></i>
+                    <strong>Customer sentiment</strong> <span class="badge text-bg-light border">OPTIONAL AI</span>
+                </div>
+                <p class="small text-muted mb-2">Unhappy customers and frustrated or angry messages, per customer, with trend.</p>
+            </div>
+        </a>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

@@ -182,6 +182,7 @@ always opens a preview first. Split view (113.20, static/js/service_desk.js): li
                         <td class="ui-wrap ticket-subject">
                             <a class="ui-primary-cell" href="{% url 'psa:ticket_detail' t.ticket_number %}">{{ t.subject }}</a>
                             <div class="ui-ref">{{ t.ticket_number }}</div>
+                            {% if is_tech and t.sentiment.is_negative %}<div>{% include "psa_ai/_sentiment_badge.html" with s=t.sentiment %}</div>{% endif %}
                             <div class="ui-org small d-sm-none">{{ t.organization.name|default:"—" }}</div>
                         </td>
                         <td class="ui-wrap d-none d-sm-table-cell tl-col-customer"><span class="ui-org">{{ t.organization.name|default:"—" }}</span></td>

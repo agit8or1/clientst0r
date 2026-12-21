@@ -23,7 +23,14 @@ def psa_reports_list(request):
     from ..generators import PSA_REPORT_DEFINITIONS
     return render(request, 'reports/psa_list.html', {
         'definitions': PSA_REPORT_DEFINITIONS,
+        # Customer sentiment (OPTIONAL AI, 56.10): a card only while switched on.
+        'sentiment_enabled': _sentiment_enabled(),
     })
+
+
+def _sentiment_enabled():
+    from psa_ai.services.sentiment import enabled
+    return enabled()
 
 
 @login_required

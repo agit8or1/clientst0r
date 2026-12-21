@@ -396,4 +396,7 @@ def run_worker_once(limit=10) -> int:
             done += 1
     from . import troubleshoot
     done += troubleshoot.run_worker_once(limit)
+    # Customer sentiment (56.10): the scheduler queues, the worker calls the provider.
+    from . import sentiment
+    done += sentiment.run_pending(limit)
     return done

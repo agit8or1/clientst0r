@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Customer sentiment{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'reports:home' %}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'reports:psa_reports_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item active">Customer sentiment</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+        <h2 class="mb-1"><i class="fas fa-face-frown me-2" aria-hidden="true"></i>Customer sentiment <span class="badge text-bg-light border">OPTIONAL AI</span></h2>
+        <p class="text-muted mb-0">The tone of customer messages as read by an AI model: positive, neutral, frustrated or angry, with a score from 0 (very unhappy) to 100. Technicians only. Messages that were not analysed are counted as unknown.</p>
+    </div>
+    {% if may_export %}
+    <div class="btn-group">
+        <a class="btn btn-outline-secondary btn-sm" href="?days={{ days }}{% if client %}&amp;client={{ client.pk }}{% endif %}&amp;format=csv"><i class="fas fa-file-csv me-1" aria-hidden="true"></i>Customers CSV</a>
+        <a class="btn btn-outline-secondary btn-sm" href="?days={{ days }}{% if client %}&amp;client={{ client.pk }}{% endif %}&amp;format=csv&amp;tab=messages"><i class="fas fa-file-csv me-1" aria-hidden="true"></i>Flagged messages CSV</a>
+    </div>
+    {% endif %}
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label" for="sentDays">Period</label>
+        <select id="sentDays" name="days" class="form-select form-select-sm">
+            {% for p in periods %}<option value="{{ p }}"{% if p == days %} selected{% endif %}>Last {{ p }} days</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="sentClient">Customer</label>
+        <select id="sentClient" name="client" class="form-select form-select-sm">
+            <option value="">All my customers</option>
+            {% for c in clients %}<option value="{{ c.pk }}"{% if client and c.pk == client.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary">Show</button></div>
+</form>
+
+<div class="card mb-3">
+    <div class="card-header">Unhappy customers <span class="badge text-bg-light border">{{ unhappy|length }}</span></div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Customer</th><th>Messages</th><th>Frustrated</th><th>Angry</th><th>Neutral</th><th>Positive</th><th>Unknown</th><th>Average score</th><th>Trend</th></tr></thead>
+            <tbody>
+            {% for r in customers %}
+            <tr data-sentiment-customer="{{ r.organization_id }}">
+                <td><a href="?days={{ days }}&amp;client={{ r.organization_id }}">{{ r.organization__name }}</a></td>
+                <td>{{ r.messages }}</td>
+                <td>{% if r.frustrated %}<span class="ui-badge ui-badge--warn">{{ r.frustrated }}</span>{% else %}0{% endif %}</td>
+                <td>{% if r.angry %}<span class="ui-badge ui-badge--danger">{{ r.angry }}</span>{% else %}0{% endif %}</td>
+                <td>{{ r.neutral }}</td>
+                <td>{{ r.positive }}</td>
+                <td>{{ r.unknown }}</td>
+                <td>{% if r.avg_score is None %}<span class="text-muted">Unknown</span>{% else %}{{ r.avg_score }}/100{% endif %}</td>
+                <td>{% if r.trend == 'worsening' %}<i class="fas fa-arrow-trend-down me-1" aria-hidden="true"></i>Worsening{% elif r.trend == 'improving' %}<i class="fas fa-arrow-trend-up me-1" aria-hidden="true"></i>Improving{% elif r.trend == 'steady' %}Steady{% else %}<span class="text-muted">Unknown</span>{% endif %}{% if r.previous_score is not None %} <span class="small text-muted">(was {{ r.previous_score }})</span>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" class="text-muted">No customer messages were queued for analysis in this period.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Flagged messages (frustrated or angry){% if flagged|length >= max_messages %} <span class="small text-muted">newest {{ max_messages }}</span>{% endif %}</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>When</th><th>Customer</th><th>Ticket</th><th>Sentiment</th><th>Reason (AI)</th></tr></thead>
+            <tbody>
+            {% for r in flagged %}
+            <tr data-sentiment-message="{{ r.pk }}">
+                <td><time datetime="{{ r.message_at|date:'c' }}">{{ r.message_at|date:"Y-m-d H:i" }}</time></td>
+                <td>{{ r.organization.name }}</td>
+                <td><a href="{% url 'psa:ticket_detail' r.ticket.ticket_number %}{% if r.comment_id %}#comment-{{ r.comment_id }}{% endif %}">{{ r.ticket.ticket_number }}</a> <span class="small text-muted">{{ r.ticket.subject|truncatechars:60 }}</span></td>
+                <td>{% include "psa_ai/_sentiment_badge.html" with s=r %} <span class="small text-muted">{{ r.score }}/100</span></td>
+                <td class="small">{{ r.reason }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-muted">No frustrated or angry customer messages in this period.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

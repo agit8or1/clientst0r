@@ -44,6 +44,7 @@ screenshot is a capture of the application against a demo database; the customer
 | AI features (master switch) **OPTIONAL AI** | Administration → General → Service Desk (`/psa/settings/`) → `psa_ai_enabled` | Off | su |
 | AI Troubleshoot per customer **OPTIONAL AI** | Administration → AI Configuration → Ticket AI models (`/psa/ai/profiles/`) → the customer's policy | Off; 50 runs a day per customer, 20 per technician; network identifiers and contact names not shared | su |
 | Installation-wide AI cap and command allowlist **OPTIONAL AI** | Administration → AI Configuration → Ticket AI models (`/psa/ai/profiles/`) → Installation-wide limits | No cap; no allowlist (built-in denylist always applies) | su |
+| Customer sentiment **OPTIONAL AI** (56.10) | Administration → AI Configuration → Ticket AI models (`/psa/ai/profiles/`) → Installation-wide limits; per-customer opt-out in the customer's AI policy | Off; notification off | su |
 | Geo-aware dispatch | Schedule → Shifts & Locations → Configure → Dispatch Locations | Off | su who is MSP staff |
 | Sharing my position with dispatch | Schedule → Shifts & Locations → Location Sharing | Not shared | Each technician, for themselves |
 | Shift templates | Schedule → Shifts & Locations → Configure → Shift Templates | None | Staff with `resourcing_approve_leave` or `routing_manage_rules`, or su |
