@@ -5,6 +5,26 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.915] - 2026-12-21
+
+Co-managed IT access for a customer's own IT staff, a multi-year IT roadmap and budget per customer, Atera, SuperOps and generic JSON imports, an integration validation register, mobile app tokens that expire, and measured performance at 60, 250 and 500 customers.
+
+### Added
+- **Co-managed IT access.** A customer's own IT staff can sign in to the portal with the "Co-managed IT" role and work that customer's tickets, assets and documentation. It is off for every customer until switched on under the customer's More → Co-managed IT access, with separate switches for editing assets and documentation. Co-managed users never see internal notes, other customers, billing, purchase costs, asset notes or documents the MSP has not shared; documents written by the MSP are read-only; credentials stay behind the vault's sharing rules and approvals. Every page view and change is in the audit log. Not yet: changing ticket status, priority or assignment (77.10).
+- **IT roadmap and budget per customer.** Roadmap items gain a recurring cost, an owner and a link to the record they came from. A new IT budget plan page (Customer 360 → Lifecycle & Roadmap) shows three to five years by category and year, one table per currency, and says how many lines have no estimate. It suggests items from assets reaching end of life, end of support or warranty end, assets outside their technology standard and open risk findings; a suggestion becomes a roadmap item only when someone accepts it. CSV export for people who may export reports, a section in the quarterly business review, and an optional portal section that is off by default (116.43).
+- **Generic JSON import.** A documented JSON format for customers, contacts, assets, tickets with comments and documents goes through the same plan, mapping, dry run, apply, rollback and verification as the other migration sources, with size and nesting limits and per-record error reports (95.11, docs/importing-json.md).
+- **Atera and SuperOps migration sources**, built from the vendor API documentation, with retries and rate-limit handling and the API key stored encrypted. They have not yet been run against a real or sandbox account (95.10, docs/migrating-from-atera-superops.md).
+- **Integration validation register.** Administration → Integrations → Validation register lists every integration with its latest recorded live or sandbox run; an integration without one is labelled "Built from the vendor documentation, not yet verified against a live account", and each integration card shows the same in short. Runs are recorded by integration administrators (or `manage.py record_validation_run`), audit-logged and can never be edited or deleted (59.14).
+- **Scale measurements.** Page and API timings and query counts for the dashboard, tickets, Customer 360, assets, vault, billing queue and portal at 60, 250 and 500 customers (1,200 to 10,000 endpoints) on SQLite and MariaDB, in docs/optimization/SCALE.md; tests now check that these pages run the same number of queries as the data grows. The benchmark refuses any database that is not a disposable test database (153.150; follow-ups 153.151–153.153).
+
+### Changed
+- **Mobile app tokens expire.** Tokens now expire 90 days after sign-in or refresh; set `MOBILE_TOKEN_TTL_DAYS` in `.env` to change it (1–3650 days, or 0 for no expiry, which the security features page shows as a warning). Tokens issued before this update keep working: each gets an expiry from its last use, with at least 7 days of grace. An expired token is refused exactly like a revoked one (8.22).
+- **Line coverage is enforced.** The first complete coverage run on main measured 84.01% (238,827 of 284,275 production lines, 16,878 tests); a later run more than 0.1 points lower now fails (117.154, 117.155).
+- Imported tickets are matched as duplicates only against tickets from the same source system; before, references from different sources could match each other.
+
+### Fixed
+- The end-to-end test against Rem0te's main branch enrols its test passkeys for the approval signer's RP ID, which Rem0te now requires.
+
 ## [3.17.914] - 2026-12-21
 
 New installs create their database about three times faster, the high-security vault gains sharing, recovery and key rotation, the vault security dashboard gets a score and password health, Microsoft sign-in no longer puts the code in a URL, the dashboard shows outages that have no ticket, OPTIONAL AI customer sentiment flags unhappy customers, and about 85 over-complex functions were split into smaller ones without changing behaviour.

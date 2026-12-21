@@ -1,7 +1,7 @@
 {
   "areas": [
     {
-      "active": 0,
+      "active": 2,
       "completed": 8,
       "counts": {
         "awaiting_verification": 1,
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 17,
-      "inactive": 26,
-      "not_started": 18
+      "active": 19,
+      "inactive": 25,
+      "not_started": 17
     },
     "completed": 56,
     "counts": {
@@ -518,12 +518,12 @@
       "workstream": "D"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.915",
       "number": "8",
       "title": "Native mobile apps (iOS + Android) with GPS auto-time + Timeclock",
       "workstream": "A"
@@ -1245,12 +1245,12 @@
       "workstream": "E"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.915",
       "number": "77",
       "title": "Customer command center portal",
       "workstream": "G"
@@ -1449,7 +1449,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.903",
+      "last_activity_version": "3.17.915",
       "number": "95",
       "title": "PSA migration importers",
       "workstream": "C"
@@ -1681,7 +1681,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.900",
+      "last_activity_version": "3.17.915",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.914",
+      "last_activity_version": "3.17.915",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1748,13 +1748,13 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.914",
+      "last_activity_version": "3.17.915",
       "number": "153",
       "title": "Platform optimization, performance and maintainability",
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.914",
+  "reference_version": "3.17.915",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }
