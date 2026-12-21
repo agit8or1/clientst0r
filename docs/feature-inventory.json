@@ -17727,16 +17727,21 @@
    "title": "Single-pass verified restore of an off-host archive"
   },
   "59.22": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-21: core/management/commands/backup.py and restore.py pass --password= to mysqldump/mysql and encrypt the whole archive in memory (read in the code on main 67db572c4); not exercised by the 59.13 drill.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "core/management/commands/backup.py",
+    "core/management/commands/restore.py"
+   ],
+   "implementation_note": "v3.17.916: credentials in a 0600 option file removed after the run, never on the command line; remaining: --hex-blob --routines --triggers like the off-host dump, and streaming instead of in-memory encryption.",
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-21 w3-restore",
+   "readiness_gap": "Remaining: off-host dump options and streaming encryption.",
+   "reviewed": "2026-12-21 rel/916",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_backup_restore.py::MysqlPasswordNotOnCommandLineTests"
+   ],
+   "testing": "automated",
    "title": "manage.py backup / restore MariaDB path without the password on the command line"
   },
   "59.17": {

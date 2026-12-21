@@ -93,3 +93,51 @@ class MasterKeyShapeTests(SimpleTestCase):
             from vault.encryption import get_fernet
             with self.assertRaises(EncryptionError):
                 get_fernet()
+
+
+_MYSQL_DB = {'default': {'ENGINE': 'django.db.backends.mysql', 'NAME': 'clientst0r', 'USER': 'app',
+                         'PASSWORD': 'synthetic-secret-123', 'HOST': 'db.internal', 'PORT': 3306}}
+
+
+class MysqlPasswordNotOnCommandLineTests(SimpleTestCase):
+    """59.22: backup/restore hand MariaDB credentials to mysqldump/mysql in a
+    0600 option file, never as --password= on the command line."""
+
+    def _run(self, method_name, module, prepare):
+        import stat
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen['cmd'] = list(cmd)
+            opt = [a for a in cmd if a.startswith('--defaults-extra-file=')]
+            seen['opt'] = opt[0].split('=', 1)[1] if opt else None
+            if seen['opt']:
+                seen['mode'] = stat.S_IMODE(os.stat(seen['opt']).st_mode)
+                seen['content'] = Path(seen['opt']).read_text()
+            return mock.Mock(returncode=0, stderr=b'')
+
+        with tempfile.TemporaryDirectory() as tmp, override_settings(DATABASES=_MYSQL_DB), \
+                mock.patch(f'{module}.subprocess.run', side_effect=fake_run):
+            prepare(Path(tmp))
+            cmd = load_command_class('core', module.rsplit('.', 1)[1])
+            getattr(cmd, method_name)(Path(tmp))
+        return seen
+
+    def _check(self, seen):
+        self.assertTrue(seen.get('opt'), 'credentials must go through --defaults-extra-file')
+        self.assertNotIn('synthetic-secret-123', ' '.join(seen['cmd']))
+        self.assertFalse(any(a.startswith(('--password', '-p')) for a in seen['cmd']))
+        self.assertEqual(seen['mode'], 0o600)
+        self.assertIn('synthetic-secret-123', seen['content'])
+        self.assertFalse(os.path.exists(seen['opt']), 'the option file is removed afterwards')
+
+    def test_backup(self):
+        self._check(self._run('_backup_database', 'core.management.commands.backup', lambda d: None))
+
+    def test_restore(self):
+        self._check(self._run('_restore_database', 'core.management.commands.restore',
+                              lambda d: (d / 'database.sql').write_text('-- synthetic\n')))

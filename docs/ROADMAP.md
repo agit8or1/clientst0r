@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1295 complete, 20 substantial, 5 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1312 of 1331 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **98.6%** | 1295 complete, 20 substantial, 6 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1313 of 1331 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.4%** | 1004 of 1331 features implemented, tested and without a known gap |
 
 1331 current features counted; 147 future and 5 withdrawn features are excluded (1483 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 429 | 98.3% | 98.6% | 65.5% |
 | Integrations | 127 | 98.0% | 98.4% | 55.1% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 194 | 94.6% | 94.8% | 65.5% |
+| Usability | 194 | 94.8% | 95.4% | 65.5% |
 
 <!-- /generated:progress -->
 
@@ -2122,7 +2122,7 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
 - **59.19 Durable background deliveries** *(planned)* — outbound webhooks other than `password.*`/`vault.*`, web push, vault incident push/email/ticket notifications and browser-started Snyk scans run in in-memory queues or threads of the web process and are lost if that process or host dies; move them to database outboxes drained by the scheduler, as the vault webhook outbox (51.98) already is. Added 2026-12-21 from the 59.12 audit.
 - **59.20 Host-local administrative actions on multi-host installs** *(planned)* — settings pages that write `.env` (AI provider keys, master key helper), restart buttons, fail2ban, apt/pip/Snyk actions and mobile build downloads act on the host that served the request; show which host acted and document or propagate the change to every host. Added 2026-12-21 from the 59.12 audit.
 - **59.21 Single-pass verified restore of an off-host archive** *(planned)* — in the 59.13 drill `offhost_backup check-archive` decrypted and unpacked the whole archive to verify it and the restore steps then decrypted and unpacked it again: 55 of 129 s at 500 customers with 2 GB of uploads on SQLite. A command that verifies and leaves the checked extraction for the restore removes the second pass; the backup's gzip at the highest level on already-compressed uploads (120 s for 2.4 GB) is the other slow step. Added 2026-12-21 from the 59.13 restore drill.
-- **59.22 `manage.py backup` / `restore` MariaDB path without the password on the command line** *(planned)* — the on-host archive commands pass the database password to `mysqldump` / `mysql` as an argument (visible in the process list to other local users) and Fernet-encrypt the whole archive in memory; align them with the off-host backup (0600 option file, `--hex-blob --routines --triggers`, streaming encryption). Found while preparing the 59.13 drill, which uses the off-host path; not exercised by it. Added 2026-12-21.
+- **59.22 `manage.py backup` / `restore` MariaDB path without the password on the command line** *(partial — v3.17.NEXT: the credentials go to `mysqldump` / `mysql` in a 0600 option file (the off-host backup's `_mysql_defaults_file`), removed after the run, never as `--password=` (`core/tests/test_backup_restore.py` MysqlPasswordNotOnCommandLineTests); remaining: the off-host dump options and streaming encryption)* — the on-host archive commands pass the database password to `mysqldump` / `mysql` as an argument (visible in the process list to other local users) and Fernet-encrypt the whole archive in memory; align them with the off-host backup (0600 option file, `--hex-blob --routines --triggers`, streaming encryption). Found while preparing the 59.13 drill, which uses the off-host path; not exercised by it. Added 2026-12-21.
 
 </details>
 

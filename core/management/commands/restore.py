@@ -3,6 +3,7 @@ Restore management command for Clientst0r
 Restores encrypted backups of database and media files
 """
 
+import os
 import subprocess
 import json
 import tarfile
@@ -215,17 +216,21 @@ class Command(BaseCommand):
         db_config = settings.DATABASES['default']
 
         if db_config['ENGINE'] == 'django.db.backends.mysql':
+            # Credentials in a 0600 option file, never on the command line
+            # where other local users can read them (59.22).
+            from core.upgrade.snapshot import _mysql_defaults_file
+            defaults = _mysql_defaults_file(backup_dir)
             cmd = [
                 'mysql',
-                '-h', db_config.get('HOST', 'localhost'),
-                '-P', str(db_config.get('PORT', 3306)),
-                '-u', db_config['USER'],
-                f"--password={db_config['PASSWORD']}",
+                f'--defaults-extra-file={defaults}',
                 db_config['NAME']
             ]
 
-            with open(db_file, 'r') as f:
-                result = subprocess.run(cmd, stdin=f, stderr=subprocess.PIPE)
+            try:
+                with open(db_file, 'r') as f:
+                    result = subprocess.run(cmd, stdin=f, stderr=subprocess.PIPE)
+            finally:
+                os.unlink(defaults)
 
             if result.returncode != 0:
                 raise CommandError(f'Database restore failed: {result.stderr.decode()}')

@@ -149,20 +149,24 @@ class Command(BaseCommand):
         db_file = temp_dir / 'database.sql'
 
         if db_config['ENGINE'] == 'django.db.backends.mysql':
+            # Credentials in a 0600 option file, never on the command line
+            # where other local users can read them (59.22).
+            from core.upgrade.snapshot import _mysql_defaults_file
+            defaults = _mysql_defaults_file(temp_dir)
             cmd = [
                 'mysqldump',
-                '-h', db_config.get('HOST', 'localhost'),
-                '-P', str(db_config.get('PORT', 3306)),
-                '-u', db_config['USER'],
-                f"--password={db_config['PASSWORD']}",
+                f'--defaults-extra-file={defaults}',
                 '--single-transaction',
                 '--quick',
                 '--lock-tables=false',
                 db_config['NAME']
             ]
 
-            with open(db_file, 'w') as f:
-                result = subprocess.run(cmd, stdout=f, stderr=subprocess.PIPE)
+            try:
+                with open(db_file, 'w') as f:
+                    result = subprocess.run(cmd, stdout=f, stderr=subprocess.PIPE)
+            finally:
+                os.unlink(defaults)
 
             if result.returncode != 0:
                 raise CommandError(f'Database backup failed: {result.stderr.decode()}')
