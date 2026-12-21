@@ -1052,7 +1052,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.915",
+      "last_activity_version": "3.17.916",
       "number": "59",
       "title": "Verified installs and upgrades",
       "workstream": "I"
@@ -1754,7 +1754,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.915",
+  "reference_version": "3.17.916",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

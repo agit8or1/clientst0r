@@ -5,6 +5,19 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.916] - 2026-12-21
+
+A tested reference setup for running Clientst0r on two or more servers, a timed restore drill at 500 customers, a fix for scheduled tasks that could run twice, and MariaDB backups that no longer put the database password on the command line.
+
+### Added
+- **Running on more than one server.** docs/HIGH_AVAILABILITY.md describes a supported setup: two or more application hosts behind a load balancer, one database, shared uploads, and what must be identical on every host. Only one host's scheduler runs tasks at a time: the scheduler now takes a lease in the database, a second host stands by, and it takes over about two minutes after the first stops. Optional `SHARED_CACHE_BACKEND=database` keeps rate limits and sign-in step tokens consistent across hosts. `GET /health/ready/` answers 503 when the host cannot reach its database, for load balancer health checks. `docker-compose.ha.yml` adds a second application host, a standby scheduler and a load balancer. A failover test on MariaDB with two hosts passed all 16 checks: 13,842 requests with one host killed for 75 seconds, no failed requests, sign-ins or lost sessions, and the standby scheduler took over in 41 seconds without running a task twice. Database failover is described but has not been tested; until coordinated upgrades land (59.18), keep automatic updates off on every host of a multi-host install (59.12).
+- **Timed restore drill.** `scripts/bench/restore_drill.py` backs up a synthetic 500-customer, 10,000-endpoint install with the off-host backup, restores database, uploads and vault keys onto a new empty install, verifies every table, every file and a sample of vault entries, starts the app and times each step. Recovery took 129 seconds on SQLite and 52 seconds on MariaDB; results in docs/BACKUP_AND_RESTORE.md (59.13).
+
+### Fixed
+- A scheduled task could run twice when two scheduler runs overlapped: a run working from an older view could claim a task the other had just finished and rescheduled. The claim now re-checks that the task is due (59.12).
+- `manage.py backup` and `manage.py restore` on MariaDB passed the database password on the `mysqldump`/`mysql` command line, where other users on the server could see it in the process list. They now use a private option file that is removed after the run, as the off-host backup already did. SQLite installs were not affected (59.22).
+- The documented restore of an off-host backup did not restore the vault root key file, so vault entries sealed under it could not be opened after a restore. The procedure now includes that step and a third escrow item, the recovery kit and its passphrase (docs/BACKUP_AND_RESTORE.md, 59.13).
+
 ## [3.17.915] - 2026-12-21
 
 Co-managed IT access for a customer's own IT staff, a multi-year IT roadmap and budget per customer, Atera, SuperOps and generic JSON imports, an integration validation register, mobile app tokens that expire, and measured performance at 60, 250 and 500 customers.
