@@ -87,8 +87,10 @@ echo "phase 2: SIGKILL every process of host A"
 pkill -9 -f "gunicorn.*127.0.0.1:8001" || true
 sleep 75
 echo "phase 3: host A restarted"
-start_web a 8001
+# Taken before the start: host A's own readiness probes and the balancer's first
+# requests to it come right after, and belong to "after the restart".
 T_WEB_RESTART=$(now)
+start_web a 8001
 sleep 45
 
 echo "phase 4: runner A replaced by a runner that hangs in a task"

@@ -3,6 +3,8 @@
 #   compose-config  docker-compose.yml + docker-compose.ha.yml resolve (two
 #                   application containers, two schedulers, nginx balancer) and
 #                   the balancer's nginx config passes `nginx -t`
+#   lease-tests-mariadb  the scheduler lease / task claim / shared cache tests,
+#                   including real concurrent connections, on MariaDB
 #   failover        one MariaDB, two application hosts (gunicorn on :8001/:8002
 #                   of one runner, separate per-host cache directories), the
 #                   compose balancer config in front, two scheduler runners;
@@ -65,6 +67,62 @@ jobs:
             -v "$PWD/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
             -v "$PWD/docker/nginx/ha:/etc/nginx/conf.d:ro" \
             nginx:alpine nginx -t
+
+  lease-tests-mariadb:
+    # The lease, claim and shared-cache tests (with real concurrent connections) on MariaDB, where
+    # row locks and REPEATABLE READ differ from SQLite's database-wide write lock.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+          MARIADB_DATABASE: clientst0r
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+            mariadb-client libmariadb-dev pkg-config libldap2-dev libsasl2-dev
+      - name: Dependencies (hash-locked)
+        run: |
+          python -m venv venv
+          venv/bin/python scripts/locked_pip_requirement.py requirements-lock.txt > /tmp/pip-only.txt
+          venv/bin/pip install --quiet --require-hashes --no-deps -r /tmp/pip-only.txt
+          export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
+          venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
+          venv/bin/pip install --quiet --require-hashes -r requirements-optional-lock.txt
+      - name: Throwaway keys and database settings
+        run: |
+          for name in SECRET_KEY API_KEY_SECRET APP_MASTER_KEY; do
+            value=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          {
+            echo "DB_ENGINE=mysql"
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=3306"
+            echo "DB_NAME=clientst0r"
+            echo "DB_USER=root"
+            echo "DB_PASSWORD=ci-root"
+            echo "ITDOCS_LOG_DIR=$RUNNER_TEMP/logs"
+          } >> "$GITHUB_ENV"
+      - name: Lease, claim and shared cache tests on MariaDB
+        run: |
+          venv/bin/python manage.py test --noinput --parallel 1 \
+            core.tests.test_scheduler_lease core.tests.test_high_availability core.tests.test_scheduler_stale_lock
 
   failover:
     runs-on: ubuntu-24.04

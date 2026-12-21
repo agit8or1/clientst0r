@@ -109,6 +109,7 @@ The same tool and rules, with three extra proofs because Django reads models by 
 | `base.py` | 325 | badge colours, Tag, BaseModel, Relation, Favorite, SecureNote (446–759) |
 | `settings.py` | 653 | SystemSetting (760–1402) |
 | `scheduling.py` | 1,143 | ScheduledTask (1403–2540) |
+| `cluster.py` | — | added after the split (59.12, 2026-12-21): SchedulerLease, SharedCacheEntry (new models, not moved) |
 | `security.py` | 585 | SnykScan, firewall settings / rules / log, SecureNoteAccessLog (2541–3119) |
 | `webhooks.py` | 296 | Webhook, WebhookOutbox, WebhookDelivery (3120–3407) |
 | `package_scans.py` | 148 | SystemPackageScan, PythonPackageScan, SystemWarningNotification (3408–3550) |

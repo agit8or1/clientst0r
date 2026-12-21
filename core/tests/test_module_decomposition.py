@@ -28,8 +28,8 @@ SPLIT_PACKAGES = {
     'core.views': ['common', 'pages', 'updates', 'operations', 'mobile'],
     'accounts.views': ['common', 'switching', 'profile', 'organizations', 'members', 'users', 'sign_in'],
     'assets.views': ['asset_pages', 'contacts', 'ai_profile', 'catalog', 'network_scan', 'rma'],
-    'core.models': ['organization', 'base', 'settings', 'scheduling', 'security', 'webhooks', 'package_scans',
-                    'user_state'],
+    'core.models': ['organization', 'base', 'settings', 'scheduling', 'cluster', 'security', 'webhooks',
+                    'package_scans', 'user_state'],
     'integrations.models': ['connections', 'rmm', 'network', 'microsoft365', 'commerce', 'sync_health'],
 }
 
