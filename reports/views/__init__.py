@@ -45,7 +45,7 @@ from .dashboards import (
     _may_change_dashboard, dashboard_widget_add, dashboard_widget_edit, dashboard_widget_delete,
 )
 from .psa_reports import (
-    psa_reports_list, psa_report_run, _psa_report_csv,
+    psa_reports_list, psa_report_run, _psa_report_csv, _sentiment_enabled,
 )
 from .profitability import (
     _margin_csv, _partial_status, _profitability_context, _profitability_window, _totals_margin,
