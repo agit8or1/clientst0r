@@ -1547,3 +1547,12 @@ count = 1
 reason = "DDL with identifiers only: table, index and column names come from the migration's FULLTEXT constant and pass through the backend's quote_name; no value is interpolated (113.30, reviewed 2026-12-20)."
 owner = "security maintainers"
 expires = 2027-06-20
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
+path = "scripts/upgrade_rehearsal/partial_migration.py"
+count = 2
+reason = "CI-only upgrade rehearsal tool: runs sys.executable with fixed code or manage.py sqlmigrate as an argument list (no shell); the paths come from rehearse.sh and the app and migration names from Django's own MigrationLoader of the checkout under test (51.158, reviewed 2026-12-21)."
+owner = "security maintainers"
+expires = 2027-06-21

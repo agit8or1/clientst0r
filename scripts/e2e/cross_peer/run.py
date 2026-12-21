@@ -44,6 +44,19 @@ ROOT = HERE.parents[2]
 RESULTS = []
 
 
+def _project_frames(exc):
+    """The application's own frames of a crash (no venv, no standard
+    library), first: _clip keeps only the ends of a long traceback, and a
+    database lock is only explained by the frame that waited on it. Appended
+    last, so the clipped detail keeps it."""
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    own = [f for f in traceback.extract_tb(exc.__traceback__)
+           if f.filename.startswith(root) and '/venv/' not in f.filename and 'site-packages' not in f.filename]
+    lines = [f'  {os.path.relpath(f.filename, root)}:{f.lineno} in {f.name}: {f.line}' for f in own[-12:]]
+    return 'application frames:\n' + '\n'.join(lines) + f'\n{type(exc).__name__}: {exc}\n\n' if lines else ''
+
+
 def _clip(detail):
     # Keep the end of a long detail: a traceback's error is its last line.
     d = str(detail)
@@ -486,8 +499,8 @@ class Harness(remediation_chain.RemediationChain, revision3_routes.Revision3Rout
                 continue
             try:
                 fn()
-            except Exception:
-                check(False, f'{key} crashed', traceback.format_exc())
+            except Exception as exc:
+                check(False, f'{key} crashed', traceback.format_exc() + '\n' + _project_frames(exc))
 
     def check_revision(self, ext, conn, doc):
         """Revision negotiation against the real Rem0te. The leg's expected
