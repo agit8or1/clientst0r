@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% block title %}{% if doc %}Edit {{ doc.title }}{% else %}New document{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'portal:comanaged_doc_list' %}">Documentation</a></li>
+        {% if doc %}<li class="breadcrumb-item"><a href="{% url 'portal:comanaged_doc_detail' doc.pk %}">{{ doc.title }}</a></li>{% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{% if doc %}Edit{% else %}New document{% endif %}</li>
+    </ol>
+</nav>
+<h1 class="mb-3">{% if doc %}Edit {{ doc.title }}{% else %}New document{% endif %}</h1>
+<form method="post" class="card">
+    {% csrf_token %}
+    <div class="card-body">
+        {{ form.non_field_errors }}
+        <div class="mb-3">
+            <label class="form-label" for="{{ form.title.id_for_label }}">Title</label>
+            {{ form.title }}
+            {% for e in form.title.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div>
+            <label class="form-label" for="{{ form.body.id_for_label }}">Body</label>
+            {{ form.body }}
+            <div class="form-text">{% if doc and doc.content_type == 'html' %}HTML{% else %}Markdown{% endif %}. Your support team sees this document.</div>
+            {% for e in form.body.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{% if doc %}{% url 'portal:comanaged_doc_detail' doc.pk %}{% else %}{% url 'portal:comanaged_doc_list' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

@@ -284,6 +284,7 @@ Every portal capability beyond reading one's own tickets is an explicit grant (s
 | Reply, secure reply, escalate, vote | `portal_tickets_reply` | the same as filing |
 | Decide client approvals | `portal_approve_requests` | Customer Administrator, Customer Manager, **Request Approver** add-on (also a default approver), **Named Approver** add-on (only request types naming the person), simple Owner / Admin |
 | Coworkers' agreement signatures and evidence | `portal_agreements_view_org` | Customer Administrator, Customer Manager, Contract Reviewer, Authorized Contract Signer, **Agreement Evidence Viewer** add-on |
+| Co-managed IT: the customer's assets and documentation in the portal, while the MSP has co-managed access on for the customer (77.10) | `portal_comanaged_it` | **Co-managed IT** add-on only (with the organization's tickets, filing and replying); see [Customer portal → Co-managed IT access](CUSTOMER_PORTAL.md#co-managed-it-access) |
 
 - **Own tickets** are the ones the person filed, or that name them as requester or contact (by e-mail address).
   Lists, ticket pages, search, dashboard tiles, the mobile API and every count use the same rule
@@ -582,47 +583,48 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 
 ### Customer roles and add-ons
 
-| Permission | Customer Administrator | Customer Manager | Customer Standard User | Customer Read-Only | Billing Contact | Contract Reviewer | Authorized Contract Signer | Request Approver | Ticket Contributor | Organization Ticket Viewer | Named Approver | Agreement Evidence Viewer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Organization & users** | | | | | | | | | | | | |
-| `org_view_members` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
-| `org_invite_members` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| `org_manage_members` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| **Tickets & queues** | | | | | | | | | | | | |
-| `tickets_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
-| `tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
-| `tickets_edit` | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
-| `tickets_close` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
-| **Service management** | | | | | | | | | | | | |
-| `change_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
-| `release_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
-| **Assets & inventory** | | | | | | | | | | | | |
-| `assets_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
-| **Documentation** | | | | | | | | | | | | |
-| `docs_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
-| **Knowledge base** | | | | | | | | | | | | |
-| `kb_view_articles` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
-| **Files & attachments** | | | | | | | | | | | | |
-| `files_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
-| `files_upload` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| **Procurement** | | | | | | | | | | | | |
-| `procurement_view` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| **Reports & dashboards** | | | | | | | | | | | | |
-| `reports_view_dashboards` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
-| **Audit logs** | | | | | | | | | | | | |
-| `compliance_evidence` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| **Customer portal** | | | | | | | | | | | | |
-| `portal_tickets_view_org` | ✔ | ✔ |  |  |  |  |  |  |  | ✔ |  |  |
-| `portal_tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |
-| `portal_tickets_reply` | ✔ | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |
-| `portal_approve_requests` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  | ✔ |  |
-| `portal_agreements_view_org` | ✔ | ✔ |  |  |  | ✔ | ✔ |  |  |  |  | ✔ |
-| `portal_billing_contact` |  |  |  |  | ✔ |  |  |  |  |  |  |  |
-| `portal_contract_review` |  |  |  |  |  | ✔ | ✔ |  |  |  |  |  |
-| `portal_contract_sign` |  |  |  |  |  |  | ✔ |  |  |  |  |  |
-| **Threat & exposure** | | | | | | | | | | | | |
-| `threat_view_scores` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| `threat_view_history` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| Permission | Customer Administrator | Customer Manager | Customer Standard User | Customer Read-Only | Billing Contact | Contract Reviewer | Authorized Contract Signer | Request Approver | Ticket Contributor | Organization Ticket Viewer | Named Approver | Co-managed IT | Agreement Evidence Viewer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Organization & users** | | | | | | | | | | | | | |
+| `org_view_members` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| `org_invite_members` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| `org_manage_members` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| **Tickets & queues** | | | | | | | | | | | | | |
+| `tickets_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
+| `tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| `tickets_edit` | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| `tickets_close` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Service management** | | | | | | | | | | | | | |
+| `change_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| `release_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Assets & inventory** | | | | | | | | | | | | | |
+| `assets_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Documentation** | | | | | | | | | | | | | |
+| `docs_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
+| **Knowledge base** | | | | | | | | | | | | | |
+| `kb_view_articles` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
+| **Files & attachments** | | | | | | | | | | | | | |
+| `files_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
+| `files_upload` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| **Procurement** | | | | | | | | | | | | | |
+| `procurement_view` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| **Reports & dashboards** | | | | | | | | | | | | | |
+| `reports_view_dashboards` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Audit logs** | | | | | | | | | | | | | |
+| `compliance_evidence` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| **Customer portal** | | | | | | | | | | | | | |
+| `portal_tickets_view_org` | ✔ | ✔ |  |  |  |  |  |  |  | ✔ |  | ✔ |  |
+| `portal_tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  | ✔ |  |  | ✔ |  |
+| `portal_tickets_reply` | ✔ | ✔ | ✔ |  |  |  |  |  | ✔ |  |  | ✔ |  |
+| `portal_approve_requests` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  | ✔ |  |  |
+| `portal_agreements_view_org` | ✔ | ✔ |  |  |  | ✔ | ✔ |  |  |  |  |  | ✔ |
+| `portal_billing_contact` |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| `portal_contract_review` |  |  |  |  |  | ✔ | ✔ |  |  |  |  |  |  |
+| `portal_contract_sign` |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
+| `portal_comanaged_it` |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
+| **Threat & exposure** | | | | | | | | | | | | | |
+| `threat_view_scores` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| `threat_view_history` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## Built-in role mapping
 
@@ -651,6 +653,7 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | Ticket Contributor | Ticket Contributor | `customer_ticket_contributor` | new template |
 | Organization Ticket Viewer | Organization Ticket Viewer | `customer_org_ticket_viewer` | new template |
 | Named Approver | Named Approver | `customer_named_approver` | new template |
+| Co-managed IT | Co-managed IT | `customer_comanaged_it` | new template |
 | Agreement Evidence Viewer | Agreement Evidence Viewer | `customer_agreement_evidence_viewer` | new template |
 
 ## Permission catalog
@@ -1000,6 +1003,7 @@ What a customer user may do in the portal beyond the basics.
 | `portal_billing_contact` | View / list | sensitive | yes | enforced | Billing contact: see invoices, pay them online, payment history and autopay for the customer |
 | `portal_contract_review` | View / list | elevated | yes | unimplemented | Contract reviewer: read contracts sent to the customer (reserved: no customer contract page exists yet) |
 | `portal_contract_sign` | Sign / countersign | sensitive | yes | enforced | Authorized contract signer: sign contracts for the customer |
+| `portal_comanaged_it` | Edit | sensitive | yes | enforced | Co-managed IT: work the customer's tickets, assets and documentation in the portal while the MSP has co-managed access on for the customer (never internal notes, billing or other customers) |
 
 ### Threat & exposure
 

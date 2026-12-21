@@ -11,6 +11,7 @@ from . import ldap_mapping_views
 from . import identity_views
 from . import passkey_views
 from . import views_security_keys
+from . import comanaged_views
 
 app_name = 'accounts'
 
@@ -84,6 +85,8 @@ urlpatterns = [
     path('organizations/merge/', views.organization_merge, name='organization_merge'),
     path('organizations/<int:org_id>/', views.organization_detail, name='organization_detail'),
     path('organizations/<int:org_id>/edit/', views.organization_edit, name='organization_edit'),
+    # 77.10: co-managed IT access for the customer (switch + who holds the role).
+    path('organizations/<int:org_id>/co-managed/', comanaged_views.comanaged_manage, name='comanaged_manage'),
     path('organizations/<int:org_id>/delete/', views.organization_delete, name='organization_delete'),
     path('organizations/<int:org_id>/sla/', views.organization_sla_overrides, name='organization_sla_overrides'),
     path('organizations/<int:org_id>/support-rating/', views.organization_support_rating, name='organization_support_rating'),

@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1288 complete, 18 substantial, 5 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1303 of 1322 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **98.7%** | 1289 complete, 18 substantial, 5 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1304 of 1322 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.5%** | 998 of 1322 features implemented, tested and without a known gap |
 
 1322 current features counted; 147 future and 5 withdrawn features are excluded (1474 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 150 | 98.7% | 96.7% | 86.0% |
+| PSA | 150 | 99.3% | 97.3% | 86.0% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -2906,7 +2906,7 @@ Depends on Phases 72, 73 and 74.
   verification, backup-related tickets; never backup contents or internal provider configuration. Needs 74.9.
 - **77.9 Maintenance notices and managed assets** — scheduled maintenance from the status page and the
   customer's managed devices (with MDM compliance once Phase 106 lands), filtered by portal permissions.
-- **77.10 Co-managed IT access** *(planned)* — a customer's own IT staff sign in with a restricted role that works that customer's tickets, assets and documentation (and credentials only through the vault policy and its approvals), never MSP-internal notes, other customers or billing administration; every action audited. Today "Co-Managed" is only an organization type label (`core/models.py`) and the portal has no asset or document pages. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **77.10 Co-managed IT access** *(shipped v3.17.NEXT — the MSP switches co-managed access on per customer (off by default; Customer → More → Co-managed IT access, `portal.CoManagedAccess`, separate switches for asset and documentation editing) and gives the customer's own members the built-in "Co-managed IT" add-on role (`portal_comanaged_it` + the organization's tickets, filing and public replies; delegation rules apply, never to MSP staff). In the portal they get the organization's tickets (internal notes never shown or writable), new Assets pages (list/detail of inventory fields, add/edit while allowed; no notes, custom fields or purchase cost) and Documentation pages (shared published documents with internal blocks stripped and the customer's own documents; write and edit customer-written documents while allowed; never the global KB or MSP-internal documents). Credentials stay on the existing portal vault path (sharing rule, policy, approvals); no billing, other customers or staff pages. Every request a co-managed IT user makes on portal pages and every switch / role change is in the audit log. Remaining: co-managed IT users reply to tickets but do not change status, priority or assignment; no asset delete)* — a customer's own IT staff sign in with a restricted role that works that customer's tickets, assets and documentation (and credentials only through the vault policy and its approvals), never MSP-internal notes, other customers or billing administration; every action audited. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 **Sizing:** **XL** — the largest portal surface; split into release-sized slices by section.
 

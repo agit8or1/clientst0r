@@ -26,6 +26,8 @@ from customer360 import portal_exposure as _c360_portal  # noqa: E402
 from threat_exposure import portal_views as _te_portal  # noqa: E402
 from threat_exposure import views_reports as _te_reports  # noqa: E402
 from threat_exposure import views_ti_workflows as _te_wf  # noqa: E402  (119.28)
+# Co-managed IT pages (77.10): 404 unless co-managed access is on for the customer.
+from . import comanaged_views as _cm_views  # noqa: E402
 
 urlpatterns = [
     path('files/<int:pk>/open/', _office_views.office_open, name='office_open'),
@@ -123,6 +125,15 @@ urlpatterns = [
     # 118.22: risk decisions addressed to the portal user for acknowledgement.
     path('risk-decisions/', views.portal_required(_te_portal.portal_decisions), name='threat_decisions'),
     path('risk-decisions/<int:pk>/', views.portal_required(_te_portal.portal_decision), name='threat_decision'),
+    # 77.10: co-managed IT — the customer's assets and documentation.
+    path('co-managed/assets/', _cm_views.asset_list, name='comanaged_asset_list'),
+    path('co-managed/assets/new/', _cm_views.asset_create, name='comanaged_asset_create'),
+    path('co-managed/assets/<int:pk>/', _cm_views.asset_detail, name='comanaged_asset_detail'),
+    path('co-managed/assets/<int:pk>/edit/', _cm_views.asset_edit, name='comanaged_asset_edit'),
+    path('co-managed/docs/', _cm_views.doc_list, name='comanaged_doc_list'),
+    path('co-managed/docs/new/', _cm_views.doc_create, name='comanaged_doc_create'),
+    path('co-managed/docs/<int:pk>/', _cm_views.doc_detail, name='comanaged_doc_detail'),
+    path('co-managed/docs/<int:pk>/edit/', _cm_views.doc_edit, name='comanaged_doc_edit'),
     # Customer switcher for users who belong to several customers.
     path('switch/', views.switch_customer, name='switch_customer'),
 ]

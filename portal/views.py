@@ -126,7 +126,11 @@ def portal_required(view_func):
         # The customer's PSA opt-out (or an external PSA) switches off the
         # ticket + request features; KB, vault and status stay available.
         request.portal_psa_enabled = is_psa_enabled_for_client(m.organization)
-        return view_func(request, *args, **kwargs)
+        response = view_func(request, *args, **kwargs)
+        # 77.10: every request of a co-managed IT user is audited.
+        from .comanaged import audit_request
+        audit_request(request, response)
+        return response
 
     return wrapped
 

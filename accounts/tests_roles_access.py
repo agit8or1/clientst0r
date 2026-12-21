@@ -100,10 +100,12 @@ class RegistryTests(TestCase):
         frozen = {d['key']: d for d in mig.FROZEN_DEFS}
         # Roles added after 0046 are seeded by their own migration
         # (Security Analyst / Security Administrator: accounts 0064; the portal
-        # add-ons: portal 0003_portal_access_explicit_grants).
+        # add-ons: portal 0003_portal_access_explicit_grants; Co-managed IT:
+        # accounts 0086, 77.10).
         self.assertEqual(set(live) - set(frozen), {'security_analyst', 'security_admin',
                                                    'customer_ticket_contributor', 'customer_org_ticket_viewer',
-                                                   'customer_agreement_evidence_viewer', 'customer_named_approver'})
+                                                   'customer_agreement_evidence_viewer', 'customer_named_approver',
+                                                   'customer_comanaged_it'})
         self.assertLessEqual(set(frozen), set(live))
         for key, d in frozen.items():
             if live[key]['version'] == d['version']:

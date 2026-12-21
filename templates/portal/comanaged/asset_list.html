@@ -1,0 +1,41 @@
+{% extends "portal/base.html" %}
+{% block title %}Assets{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="mb-0"><i class="fas fa-server me-2" aria-hidden="true"></i>Assets</h1>
+    {% if can_edit %}<a href="{% url 'portal:comanaged_asset_create' %}" class="btn btn-primary"><i class="fas fa-plus me-1" aria-hidden="true"></i>Add asset</a>{% endif %}
+</div>
+<p class="text-muted small">Your organization's assets, shared with your IT team under co-managed access. Every view and change is recorded.</p>
+
+<form method="get" class="mb-3" role="search">
+    <div class="input-group">
+        <label class="visually-hidden" for="asset-q">Search assets</label>
+        <input id="asset-q" type="search" name="q" class="form-control" placeholder="Name, hostname, serial or tag" value="{{ query }}">
+        <button class="btn btn-primary"><i class="fas fa-search" aria-hidden="true"></i> Search</button>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>Name</th><th>Type</th><th>Hostname</th><th>Serial</th><th>Warranty</th></tr>
+            </thead>
+            <tbody>
+                {% for a in page %}
+                <tr>
+                    <td><a href="{% url 'portal:comanaged_asset_detail' a.pk %}"><strong>{{ a.name }}</strong></a></td>
+                    <td>{{ a.get_asset_type_display }}</td>
+                    <td>{{ a.hostname|default:"—" }}</td>
+                    <td>{{ a.serial_number|default:"—" }}</td>
+                    <td>{{ a.warranty_expiry|date:"Y-m-d"|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">{% if query %}No matches.{% else %}No assets recorded yet.{% endif %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "portal/comanaged/_pager.html" %}
+{% endblock %}
