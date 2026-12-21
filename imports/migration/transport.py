@@ -97,3 +97,85 @@ class RequestsTransport:
                 raise DownloadRejected('file exceeds the size limit') from exc
             ctype = resp.headers.get('Content-Type', '').split(';')[0].strip().lower()
         return body, ctype
+
+
+class RetryingTransport(RequestsTransport):
+    """API sources with documented rate limits (Atera, SuperOps; 95.10).
+
+    Same guarded session and bounded timeout as ``RequestsTransport``, plus:
+
+    * HTTP 429 and 502/503/504 (and connection errors) are retried up to
+      ``max_attempts`` times with exponential backoff; a ``Retry-After``
+      header is honoured but capped at ``max_wait`` seconds, so one source
+      can never hold the scheduler slice for long;
+    * ``post_json`` for GraphQL endpoints; a GraphQL ``errors`` array is
+      raised as ``SourceUnavailable`` (permission when the message says so,
+      otherwise api_gap) instead of being read as data.
+
+    The credentials travel only in the headers given at construction; they
+    are never put into an error message.
+    """
+    timeout = 30
+    max_attempts = 4
+    base_wait = 2.0
+    max_wait = 30.0
+    retry_statuses = (429, 502, 503, 504)
+
+    def __init__(self, base_url, headers, sleep=None):
+        super().__init__(base_url, headers)
+        self.sleep = sleep or time.sleep
+
+    def _wait(self, attempt, resp=None):
+        wait = self.base_wait * (2 ** attempt)
+        if resp is not None:
+            try:
+                wait = float(resp.headers.get('Retry-After') or wait)
+            except (TypeError, ValueError):
+                pass
+        self.sleep(max(0.0, min(wait, self.max_wait)))
+
+    def _request(self, method, path, **kwargs):
+        url = f"{self.base_url}{path}"
+        for attempt in range(self.max_attempts):
+            last = attempt == self.max_attempts - 1
+            try:
+                resp = self.session.request(method, url, headers=self.headers, timeout=self.timeout,
+                                            allow_redirects=False, **kwargs)
+            except requests.RequestException as exc:
+                if last:
+                    raise SourceUnavailable('error', f'request failed: {type(exc).__name__}') from exc
+                self._wait(attempt)
+                continue
+            if resp.status_code in self.retry_statuses and not last:
+                self._wait(attempt, resp)
+                continue
+            if resp.status_code == 429:
+                raise SourceUnavailable('rate_limited', 'HTTP 429 (rate limit; retried, try again later)',
+                                        status=429)
+            if resp.status_code >= 400:
+                raise SourceUnavailable(classify_status(resp.status_code), f'HTTP {resp.status_code}',
+                                        status=resp.status_code)
+            try:
+                return resp.json()
+            except ValueError as exc:
+                raise SourceUnavailable('error', 'response was not JSON') from exc
+        raise SourceUnavailable('error', 'no response')  # pragma: no cover - loop always returns or raises
+
+    def get_json(self, path, params=None):
+        return self._request('GET', path, params=params or {})
+
+    def post_json(self, path, payload):
+        data = self._request('POST', path, json=payload)
+        if isinstance(data, dict) and data.get('errors'):
+            raise graphql_error(data['errors'])
+        return data
+
+
+def graphql_error(errors):
+    """GraphQL ``errors`` -> SourceUnavailable with a short, secret-free reason."""
+    first = errors[0] if isinstance(errors, list) and errors else {}
+    message = str((first or {}).get('message') if isinstance(first, dict) else first or 'GraphQL error')[:200]
+    lowered = message.lower()
+    kind = 'permission' if any(w in lowered for w in ('unauthor', 'forbidden', 'permission', 'access denied',
+                                                         'not allowed')) else 'api_gap'
+    return SourceUnavailable(kind, f'GraphQL error: {message}')

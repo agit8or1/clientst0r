@@ -641,4 +641,13 @@ def canonical_for(source_system, source_type, raw, secrets, overrides=None):
     if source_system == 'itflow':
         from .itflow import itflow_canonical
         return itflow_canonical(source_type, raw, secrets or {}, overrides)
+    if source_system == 'atera':
+        from .atera import atera_canonical
+        return atera_canonical(source_type, raw, secrets or {}, overrides)
+    if source_system == 'superops':
+        from .superops import superops_canonical
+        return superops_canonical(source_type, raw, secrets or {}, overrides)
+    if source_system == 'json':
+        from .json_source import json_canonical
+        return json_canonical(source_type, raw, secrets or {}, overrides)
     raise ValueError(f'unknown source system {source_system}')

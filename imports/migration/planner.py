@@ -392,7 +392,8 @@ def set_type_override(plan, group, source_value, target_kind):
     allowed = {'hudu_layouts': ('asset', 'contact', 'location', 'skip'),
                'itglue_flexible_types': FLEXIBLE_KINDS,
                'hudu_procedures': PROCEDURE_KINDS}
-    if group.startswith('itflow_'):
+    from .psa_values import suffix
+    if group.startswith('itflow_') or (suffix(group) and group.startswith(plan.source_system + '_')):
         from .mapping import choices_for
         allowed[group] = tuple(v for v, _ in choices_for(group))
     if group not in allowed or target_kind not in allowed[group]:

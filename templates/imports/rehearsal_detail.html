@@ -32,6 +32,16 @@
                 <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-upload"></i> Read a new export</button>
             </form>
             {% endif %}
+            {% elif can_edit and job.source_type == 'json' %}
+            {% if not plan.source_organization_id %}
+            <a class="btn btn-primary" href="{% url 'imports:json_choose_customer' plan.pk %}">Choose the customer</a>
+            {% else %}
+            <form method="post" action="{% url 'imports:json_upload_again' plan.pk %}" enctype="multipart/form-data" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
+                <label class="visually-hidden" for="json-again">JSON file</label>
+                <input class="form-control form-control-sm u-maxw-14rem" type="file" name="file" id="json-again" accept=".json,application/json" required>
+                <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-upload"></i> Read a new file</button>
+            </form>
+            {% endif %}
             {% elif can_edit %}
             <form method="post" action="{% url 'imports:rehearsal_stage' plan.pk %}" class="d-inline">{% csrf_token %}
                 <button class="btn btn-outline-primary" type="submit"><i class="fas fa-cloud-download-alt"></i> {% if plan.staged_at %}Fetch again{% else %}Fetch source data{% endif %}</button>
@@ -57,7 +67,7 @@
                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_report' plan.pk %}?format=errors.csv">Error report (CSV)</a>
             </div>
             <div class="mt-2">
-                {% if job.source_type == 'itflow' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'imports:rehearsal_mapping' plan.pk %}"><i class="fas fa-random"></i> Mapping</a>{% endif %}
+                {% if has_value_mapping %}<a class="btn btn-outline-primary btn-sm" href="{% url 'imports:rehearsal_mapping' plan.pk %}"><i class="fas fa-random"></i> Mapping</a>{% endif %}
                 <a class="btn btn-outline-primary btn-sm" href="{% url 'imports:rehearsal_verify' plan.pk %}"><i class="fas fa-clipboard-check"></i> Verify what came over</a>
             </div>
             {% endif %}
@@ -92,7 +102,7 @@
     </div>
     {% endif %}
 
-    {% if not plan.staged_at and job.source_type == 'itflow' %}
+    {% if not plan.staged_at and file_source %}
     <div class="alert alert-info">{% if plan.source_organization_id %}The export is read in the background; this page refreshes until the plan is ready.{% else %}Choose which client of the export goes to which customer.{% endif %} Nothing is written to the customer until you apply a reviewed plan.</div>
     {% elif not plan.staged_at %}
     <div class="alert alert-info">Fetch the source data to see what would be created, updated, skipped or could not be read. Nothing is written to the customer until you apply a reviewed plan.</div>

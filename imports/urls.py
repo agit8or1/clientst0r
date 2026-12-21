@@ -2,7 +2,7 @@
 URL configuration for imports app
 """
 from django.urls import path
-from . import rehearsal_views, views
+from . import json_import_views, rehearsal_views, views
 
 app_name = 'imports'
 
@@ -40,6 +40,11 @@ urlpatterns = [
     path('psa/new/', rehearsal_views.psa_create, name='psa_create'),
     path('psa/<int:pk>/client/', rehearsal_views.psa_choose_client, name='psa_choose_client'),
     path('psa/<int:pk>/upload/', rehearsal_views.psa_upload_again, name='psa_upload_again'),
+
+    # Generic JSON import (95.11), through the same plan as the migrations
+    path('json/new/', json_import_views.json_create, name='json_create'),
+    path('json/<int:pk>/customer/', json_import_views.json_choose_customer, name='json_choose_customer'),
+    path('json/<int:pk>/upload/', json_import_views.json_upload_again, name='json_upload_again'),
 
     # Per-customer inventory export (metadata only)
     path('inventory/<int:org_id>/export/', rehearsal_views.inventory_export, name='inventory_export'),

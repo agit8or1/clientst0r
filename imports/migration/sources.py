@@ -656,4 +656,13 @@ def stager_for(plan, transport=None):
         return HuduStager(plan, transport)
     if plan.source_system == 'itflow':
         return ITFlowStager(plan)
-    raise ValueError('rehearsals support IT Glue, Hudu and ITFlow only')
+    if plan.source_system == 'atera':
+        from .atera import AteraStager
+        return AteraStager(plan, transport)
+    if plan.source_system == 'superops':
+        from .superops import SuperOpsStager
+        return SuperOpsStager(plan, transport)
+    if plan.source_system == 'json':
+        from .json_source import JSONStager
+        return JSONStager(plan)
+    raise ValueError('rehearsals support IT Glue, Hudu, ITFlow, Atera, SuperOps and JSON files only')

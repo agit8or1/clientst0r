@@ -88,11 +88,18 @@ def _audit(request, action, plan_or_org, description, extra=None, success=True):
 
 
 class RehearsalForm(forms.Form):
-    source_type = forms.ChoiceField(choices=[('itglue', 'IT Glue'), ('hudu', 'Hudu')],
+    source_type = forms.ChoiceField(choices=[('itglue', 'IT Glue'), ('hudu', 'Hudu'), ('atera', 'Atera'),
+                                             ('superops', 'SuperOps')],
                                     widget=forms.Select(attrs={'class': 'form-select'}))
-    source_url = forms.URLField(widget=forms.URLInput(attrs={
-        'class': 'form-control', 'placeholder': 'https://api.itglue.com or https://yourco.huducloud.com'}))
-    source_api_key = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}))
+    source_url = forms.URLField(required=False, widget=forms.URLInput(attrs={
+        'class': 'form-control', 'placeholder': 'https://api.itglue.com or https://yourco.huducloud.com'}),
+        help_text='Required for IT Glue and Hudu. Atera defaults to https://app.atera.com, SuperOps to '
+                  'https://api.superops.ai (use https://euapi.superops.ai for an EU account).')
+    source_api_key = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+                                     help_text='Stored encrypted; never shown again or written to logs.')
+    customer_subdomain = forms.CharField(
+        required=False, max_length=100, widget=forms.TextInput(attrs={'class': 'form-control'}),
+        help_text='SuperOps only: the subdomain of your SuperOps account (yourco in yourco.superops.ai).')
     source_account = forms.CharField(
         required=False, max_length=255, widget=forms.TextInput(attrs={'class': 'form-control'}),
         help_text='Optional. Distinguishes two accounts on the same host; defaults to the API host.')
@@ -103,9 +110,27 @@ class RehearsalForm(forms.Form):
         queryset=Organization.objects.none(), widget=forms.Select(attrs={'class': 'form-select'}),
         help_text='The Clientst0r customer the records go to.')
 
+    DEFAULT_URLS = {'atera': 'https://app.atera.com', 'superops': 'https://api.superops.ai'}
+
     def __init__(self, *args, orgs=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['target_organization'].queryset = orgs
+
+    def clean(self):
+        d = super().clean()
+        source = d.get('source_type')
+        if not d.get('source_url'):
+            if source in self.DEFAULT_URLS:
+                d['source_url'] = self.DEFAULT_URLS[source]
+            else:
+                self.add_error('source_url', 'Enter the API URL of the source.')
+        sub = (d.get('customer_subdomain') or '').strip().lower()
+        if source == 'superops':
+            import re
+            if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}', sub):
+                self.add_error('customer_subdomain', 'Enter the SuperOps account subdomain (letters, digits, -).')
+        d['customer_subdomain'] = sub if source == 'superops' else ''
+        return d
 
 
 @login_required
@@ -120,11 +145,13 @@ def rehearsal_create(request):
     form = RehearsalForm(request.POST or None, orgs=_orgs(request))
     if request.method == 'POST' and form.is_valid():
         d = form.cleaned_data
-        account = (d['source_account'] or urlparse(d['source_url']).hostname or '').strip().lower()
+        account = (d['source_account'] or d['customer_subdomain'] or urlparse(d['source_url']).hostname
+                   or '').strip().lower()
         job = ImportJob.objects.create(
             source_type=d['source_type'], source_url=d['source_url'], source_api_key=d['source_api_key'],
             target_organization=d['target_organization'], started_by=request.user, dry_run=True,
             use_fuzzy_matching=False, skip_duplicates=True,
+            field_mappings={'customer_subdomain': d['customer_subdomain']} if d['customer_subdomain'] else {},
             import_contacts=True, import_locations=True, import_networks=True)
         plan = MigrationPlan.objects.create(import_job=job, source_account=account,
                                             source_organization_id=d['source_organization_id'].strip())
@@ -141,7 +168,7 @@ def _type_choices(plan):
                                       hudu_procedure_kind, itglue_flexible_kind)
     out = []
     overrides = plan.type_overrides or {}
-    if plan.source_system == 'itflow':
+    if plan.source_system not in ('itglue', 'hudu'):
         return []  # value mappings live on the mapping page
     if plan.source_system == 'hudu':
         seen = sorted({(r.raw.get('asset_layout_name') or r.raw.get('asset_type') or '')
@@ -175,7 +202,14 @@ def rehearsal_detail(request, pk):
         'can_edit': plan.status in plan.EDITABLE_STATUSES,
         'categories': planner.CATEGORIES,
         'task_active': plan.task_state in ('queued', 'running'),
+        'has_value_mapping': plan.source_system in VALUE_MAPPING_SYSTEMS,
+        'file_source': plan.source_system in FILE_SOURCES,
     })
+
+
+# Sources with a value-mapping page, and sources read from an uploaded file.
+VALUE_MAPPING_SYSTEMS = ('itflow', 'atera', 'superops', 'json')
+FILE_SOURCES = ('itflow', 'json')
 
 
 def _enqueue(request, plan, action, label):
