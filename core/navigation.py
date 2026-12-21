@@ -1345,7 +1345,7 @@ SECTIONS = (
         Tab(_('Off-host Backups'), 'core:offhost_backup', 'fa-cloud-arrow-up', gate=_superuser,
             keywords='backup offsite off-site sftp restore verification disaster recovery escrow'),
         Tab(_('Data Import'), 'imports:import_list', 'fa-file-import', gate=_superuser,
-            keywords='migrate import migration psa itflow', also=('imports:rehearsal_list', 'imports:psa_create')),
+            keywords='migrate import migration psa itflow atera superops json', also=('imports:rehearsal_list', 'imports:psa_create', 'imports:json_create')),
         Tab(_('Data Export'), 'core:settings_data_export', 'fa-file-export', gate=_superuser,
             keywords='export download backup csv'),
         Tab(_('Demo Data'), 'core:settings_kb_import', 'fa-database', gate=_superuser,

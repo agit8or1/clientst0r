@@ -22,6 +22,12 @@ class ImportJob(BaseModel):
         ('magicplan', 'MagicPlan Floor Plans'),
         ('csv', 'CSV / Spreadsheet (.csv, .xlsx)'),
         ('itflow', 'ITFlow (export bundle)'),
+        # 95.10: built from the vendor API documentation; not yet run against
+        # a real or sandbox account.
+        ('atera', 'Atera (API)'),
+        ('superops', 'SuperOps (API)'),
+        # 95.11: a JSON file in the documented Clientst0r import format.
+        ('json', 'JSON file (Clientst0r import format)'),
     ]
 
     CSV_TARGET_CHOICES = [

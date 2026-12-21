@@ -452,10 +452,12 @@ class TicketSpec(Spec, _LookupMixin):
         return out, notes
 
     def matches(self, org, p):
-        ref = (p.get('custom_fields') or {}).get('source_reference')
+        cf = p.get('custom_fields') or {}
+        ref = cf.get('source_reference')
         if not ref:
             return []
-        return list(self.scoped(org).filter(custom_fields__imported_from='itflow',
+        # Same source system and reference: another source's ticket numbers never match.
+        return list(self.scoped(org).filter(custom_fields__imported_from=cf.get('imported_from') or 'itflow',
                                             custom_fields__source_reference=ref)[:5])
 
     def label(self, obj):

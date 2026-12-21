@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from . import itflow
+from . import itflow, psa_values
 
 GROUP_LABELS = {
     'itflow_ticket_status': 'Ticket status',
@@ -23,6 +23,9 @@ GROUP_LABELS = {
 def choices_for(group):
     """[(value, label)] a group may map to."""
     from psa.models import Contract, Queue, TicketPriority, TicketStatus, TicketType
+    shared = psa_values.suffix(group)
+    if shared:
+        group = f'itflow_{shared}'  # same targets as the ITFlow groups
     if group == 'itflow_ticket_status':
         return [(s.slug, s.name) for s in TicketStatus.objects.order_by('sort_order', 'name')]
     if group == 'itflow_ticket_priority':
@@ -46,6 +49,8 @@ def _status_name(raw):
 
 def mapping_rows(plan):
     """One row per (group, source value) seen in the staging."""
+    if plan.source_system in psa_values.SYSTEMS:
+        return _shared_rows(plan)
     if plan.source_system != 'itflow':
         return []
     overrides = plan.type_overrides or {}
@@ -94,6 +99,39 @@ def mapping_rows(plan):
             d = default(group, value)
             current = (overrides.get(group) or {}).get(value) or d
             rows.append({'group': group, 'group_label': GROUP_LABELS[group], 'value': value,
+                         'display': {'*': 'all'}.get(value, value) or '(empty)', 'count': count,
+                         'default': d, 'current': current, 'overridden': current != d,
+                         'missing': current not in valid, 'choices': choices})
+    return rows
+
+
+def _shared_rows(plan):
+    """Mapping rows for the 95.10/95.11 sources: their staged tickets carry
+    the normalised source values under ``_values`` (status, closed, priority,
+    category), set by the stager."""
+    system = plan.source_system
+    overrides = plan.type_overrides or {}
+    seen = {s: Counter() for s in psa_values.SUFFIXES}
+    closed = {}
+    for rec in plan.staged.filter(source_type='ticket').only('raw'):
+        values = rec.raw.get('_values') or {}
+        status = str(values.get('status') or '')
+        seen['ticket_status'][status] += 1
+        closed[status] = closed.get(status, False) or bool(values.get('closed'))
+        seen['ticket_priority'][str(values.get('priority') or '')] += 1
+        seen['ticket_type'][str(values.get('category') or '')] += 1
+        seen['queue']['*'] += 1
+    rows = []
+    for sfx in psa_values.SUFFIXES:
+        if not seen[sfx]:
+            continue
+        group = f'{system}_{sfx}'
+        choices = choices_for(group)
+        valid = {v for v, _ in choices}
+        for value, count in sorted(seen[sfx].items()):
+            d = psa_values.default_for(system, sfx, value, closed.get(value, False))
+            current = (overrides.get(group) or {}).get(value) or d
+            rows.append({'group': group, 'group_label': psa_values.LABELS[sfx], 'value': value,
                          'display': {'*': 'all'}.get(value, value) or '(empty)', 'count': count,
                          'default': d, 'current': current, 'overridden': current != d,
                          'missing': current not in valid, 'choices': choices})

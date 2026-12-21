@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1288 complete, 18 substantial, 5 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1303 of 1322 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.5%** | 998 of 1322 features implemented, tested and without a known gap |
+| **Development completion** | **98.8%** | 1289 complete, 19 substantial, 5 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1305 of 1322 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.6%** | 999 of 1322 features implemented, tested and without a known gap |
 
 1322 current features counted; 147 future and 5 withdrawn features are excluded (1474 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 187 | 98.4% | 98.4% | 86.1% |
+| Documentation | 187 | 99.3% | 99.5% | 86.6% |
 | Security | 429 | 98.3% | 98.6% | 65.0% |
 | Integrations | 127 | 98.0% | 98.4% | 55.1% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
@@ -3635,8 +3635,23 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   reason and reconciled in the money totals.
 - **95.9 Whole-export run** *(planned)* — one run over every client of an export (each client to its customer,
   creating missing customers on request) instead of one migration per client.
-- **95.10 Atera and SuperOps sources** *(planned)* — two more PSA sources on the same plan, mapping, dry run, rollback and verification guarantees (95.1); listed as shipped only after a real-instance or sandbox run. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
-- **95.11 Generic JSON import** *(planned)* — a JSON file of customers, contacts, assets, tickets or documents imported through the same mapping, preview, validation, duplicate detection, dry run and rollback as the plan-based importers. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **95.10 Atera and SuperOps sources** *(partial — built from the vendor API documentation in v3.17.NEXT and
+  tested with synthetic responses shaped after it: Atera (REST v3, `X-API-KEY`) and SuperOps (GraphQL, API token
+  and `CustomerSubDomain` header) are rehearsal sources with paging, bounded timeouts, retries with backoff on rate
+  limits, the key stored encrypted, and records checked against the chosen customer; locations, contacts, assets,
+  tickets and comments from both, time entries from Atera; SuperOps worklogs not read yet; shipped status after a
+  real or sandbox run, none available here (2026-12-21))* — two more PSA sources on the same plan, mapping, dry
+  run, rollback and verification guarantees (95.1); listed as shipped only after a real-instance or sandbox run.
+  Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)). Guide:
+  [Migrating from Atera or SuperOps](migrating-from-atera-superops.md).
+- **95.11 Generic JSON import** *(shipped v3.17.NEXT — a documented, versioned format
+  ([Importing from a JSON file](importing-json.md)); upload with size and record limits, safe parsing and
+  file-level checks; one customer of the file to a customer the importer may manage (creating missing customers
+  is 95.9); per-record validation errors in the plan and the error report; value mapping, duplicate detection,
+  dry run, apply with confirmation and verified backup, rollback and audit through the plan-based importer)* — a
+  JSON file of customers, contacts, assets, tickets or documents imported through the same mapping, preview,
+  validation, duplicate detection, dry run and rollback as the plan-based importers. Added 2026-12-20 from the
+  competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 **Acceptance (95.2):** a real ITFlow export of at least one client with tickets, replies, time and attachments
 is applied into a test customer, the verification report shows every type complete with matching minutes, the

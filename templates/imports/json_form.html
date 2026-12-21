@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}New JSON import - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1><i class="fas fa-file-code" aria-hidden="true"></i> New JSON import</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_list' %}">Migrations</a></li>
+        <li class="breadcrumb-item active">New JSON import</li>
+    </ol></nav>
+    <ol class="list-inline small text-muted mb-3" aria-label="Steps">
+        <li class="list-inline-item"><strong>1. Upload the file</strong></li>
+        <li class="list-inline-item">2. Choose the customer</li>
+        <li class="list-inline-item">3. Map values and review the plan</li>
+        <li class="list-inline-item">4. Apply</li>
+        <li class="list-inline-item">5. Verify</li>
+    </ol>
+    <div class="card u-maxw-760px">
+        <div class="card-body">
+            <p>Imports the contacts, assets, tickets (with comments) and documents of one customer from a JSON file in the Clientst0r import format.
+               Uploading and reading the file writes nothing to any customer: you review the plan (a dry run) before anything is applied, and an applied import can be rolled back.</p>
+            <p class="small text-muted">The format, with an example, is described in <em>docs/importing-json.md</em> in the Clientst0r documentation. Files up to {{ max_mb }} MB.</p>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Upload and continue</button>
+                <a href="{% url 'imports:rehearsal_list' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Choose the customer - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1><i class="fas fa-file-code" aria-hidden="true"></i> Choose the customer</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_list' %}">Migrations</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_detail' plan.pk %}">#{{ plan.pk }}</a></li>
+        <li class="breadcrumb-item active">Customer</li>
+    </ol></nav>
+    <ol class="list-inline small text-muted mb-3" aria-label="Steps">
+        <li class="list-inline-item">1. Upload the file</li>
+        <li class="list-inline-item"><strong>2. Choose the customer</strong></li>
+        <li class="list-inline-item">3. Map values and review the plan</li>
+        <li class="list-inline-item">4. Apply</li>
+        <li class="list-inline-item">5. Verify</li>
+    </ol>
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post">{% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label" for="source_customer">Customer in the file</label>
+                            <select class="form-select" name="source_customer" id="source_customer" required>
+                                <option value="">Choose&hellip;</option>
+                                {% for cid, name, counts in customers %}<option value="{{ cid }}">{{ name }} (ID {{ cid }})</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="target_organization">Clientst0r customer</label>
+                            <select class="form-select" name="target_organization" id="target_organization" required>
+                                <option value="">Choose&hellip;</option>
+                                {% for org in orgs %}<option value="{{ org.pk }}">{{ org.name }}</option>{% endfor %}
+                            </select>
+                            <div class="form-text">Only customers you may manage are listed. Create the customer first if it does not exist yet. Existing records are matched, never deleted.</div>
+                        </div>
+                        {% if error %}<div class="text-danger small mb-2" role="alert">{{ error }}</div>{% endif %}
+                        <button class="btn btn-primary" type="submit">Read the file and build the plan</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header"><h2 class="h6 mb-0">In this file</h2></div>
+                <div class="card-body">
+                    <p class="small mb-2">{{ plan.source_bundle_name }} &middot; sha256 <code>{{ plan.source_bundle_sha256|slice:":12" }}</code></p>
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th scope="col">Customer</th><th scope="col" class="text-end">Contacts</th><th scope="col" class="text-end">Assets</th><th scope="col" class="text-end">Tickets</th><th scope="col" class="text-end">Documents</th></tr></thead>
+                        <tbody>
+                        {% for cid, name, counts in customers %}<tr><td>{{ name }}</td><td class="text-end">{{ counts.contacts }}</td><td class="text-end">{{ counts.assets }}</td><td class="text-end">{{ counts.tickets }}</td><td class="text-end">{{ counts.documents }}</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

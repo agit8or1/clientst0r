@@ -24012,29 +24012,52 @@
    "title": "Whole-export run"
   },
   "95.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "imports/migration/atera.py",
+    "imports/migration/superops.py",
+    "imports/migration/transport.py",
+    "imports/migration/canon.py",
+    "imports/migration/psa_values.py",
+    "imports/rehearsal_views.py"
+   ],
+   "implementation_note": "Atera (REST v3, X-API-KEY, page/itemsInPage paging) and SuperOps (GraphQL, Bearer token + CustomerSubDomain, ListInfoInput paging) stagers with canonical records into the shared plan/apply/rollback/verification framework; RetryingTransport: 30 s timeout, up to 4 attempts with exponential backoff on 429/502/503/504, Retry-After capped at 30 s, GraphQL errors as unavailable types; key in the encrypted ImportJob.source_api_key, never staged or logged; per-source value mapping (status, priority, category, queue). Not yet: SuperOps worklogs (listed as not supported), contracts/attachments from either. Built from the vendor documentation only.",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Built from the vendor API documentation and tested with synthetic responses only; not yet run against a real or sandbox Atera or SuperOps account (none available, 2026-12-21). SuperOps worklogs are not read.",
+   "reviewed": "2026-12-21 dev/w2-imports",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "imports/tests_psa_api_sources.py::AteraSourceTests",
+    "imports/tests_psa_api_sources.py::SuperOpsSourceTests",
+    "imports/tests_psa_api_sources.py::RetryingTransportTests",
+    "imports/tests_psa_api_sources.py::APISourceViewTests"
+   ],
+   "testing": "automated",
    "title": "Atera and SuperOps sources"
   },
   "95.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "imports/services/json_import.py",
+    "imports/migration/json_source.py",
+    "imports/json_import_views.py",
+    "templates/imports/json_form.html",
+    "templates/imports/json_customer.html",
+    "docs/importing-json.md"
+   ],
+   "implementation_note": "Format clientst0r-import version 1 (customers, contacts, assets, tickets with comments, documents); upload limited by IMPORT_JSON_MAX_BYTES / IMPORT_JSON_MAX_RECORDS, parsed with json (NaN/Infinity and deep nesting refused), file-level checks (format, version, unique ids, customer references); one file customer to a customer from accessible_org_ids; per-record validation as unavailable plan items with the reason (error report); JSON value mapping groups; duplicates through the shared specs; dry run, apply, rollback and verification through the plan framework; uploads, refusals, apply and rollback audited; file deleted once staged. Customers in the file map onto existing customers; creating them is tracked by 95.9.",
    "phase": "95",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-21 dev/w2-imports",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "imports/tests_json_import.py::JSONFileValidationTests",
+    "imports/tests_json_import.py::JSONPlanTests",
+    "imports/tests_json_import.py::JSONImportViewTests"
+   ],
+   "testing": "automated",
    "title": "Generic JSON import"
   },
   "96.1": {
