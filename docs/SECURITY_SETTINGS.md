@@ -99,8 +99,9 @@ every account, staff and customer portal alike.
   keys are accepted; attestation is not used to vouch for the make of an authenticator. A passkey whose
   signature counter goes backwards (a possible copy) is blocked until its owner removes it and adds it again.
   Registration, removal, every use and every refusal are in the audit log (object type *passkey*).
-- **Limits.** The session limits apply to browser sessions. Mobile app tokens last until revoked unless
-  `MOBILE_TOKEN_TTL_DAYS` is set. Existing passwords are not re-checked when you raise the minimum length; the
+- **Limits.** The session limits apply to browser sessions. Mobile app tokens expire 90 days after sign-in or
+  refresh; set `MOBILE_TOKEN_TTL_DAYS` in `.env` to change it (1–3650 days, or `0` for no expiry, which the
+  security features page shows as a warning). Existing passwords are not re-checked when you raise the minimum length; the
   rule applies at the next change.
 
 ## Security Features
