@@ -1,0 +1,213 @@
+{
+ "meta": {
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "cpus": 4,
+  "ram_gb": 15.3,
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "python": "3.12.16",
+  "disk_free_gb_at_start": 92.1,
+  "commit": "a5573ea9462bd76a436c1ebec0ce2c676e0ec132",
+  "app_version": "3.17.915",
+  "database": "MariaDB/MySQL 10.11.20-MariaDB-ubu2204",
+  "tier": "500",
+  "engine": "mysql",
+  "requested": {
+   "customers": 500,
+   "assets": 10000,
+   "technicians": 40,
+   "tickets": 100000,
+   "portal_users": 50
+  },
+  "dataset": {
+   "technicians": 40,
+   "organizations": 501,
+   "customers": 500,
+   "locations": 739,
+   "contacts": 2000,
+   "assets": 10000,
+   "rmm_devices": 7310,
+   "documents": 2010,
+   "vault_entries": 2000,
+   "contracts": 500,
+   "quotes": 500,
+   "charges": 6000,
+   "invoices": 6000,
+   "tickets": 100000,
+   "comments": 399862,
+   "time_entries": 150161,
+   "seconds": 124.6,
+   "sites": 739,
+   "wans": 292,
+   "placements": 1478,
+   "rmm_alerts": 311,
+   "site_tickets": 3479,
+   "monitors": 500,
+   "health_snapshots": 500,
+   "extras_seconds": 142.9,
+   "portal_org_id": 2,
+   "mobile_memberships": 500,
+   "extra_portal_users": 50,
+   "total_seconds": 591.2
+  },
+  "media_mb_requested": 1024,
+  "date": "2026-12-21",
+  "load_average_start": [
+   0.87,
+   0.37,
+   0.14
+  ],
+  "load_average_end": [
+   1.43,
+   1.1,
+   0.67
+  ],
+  "clean_host": "new empty install directory, database, MEDIA_ROOT, vault key directory and .env on the same machine; same code checkout and Python environment; transfer is a local copy"
+ },
+ "phases": {
+  "seed_dataset": 594.96,
+  "seed_extras": 11.15,
+  "backup": 36.17,
+  "transfer": 0.27,
+  "restore_keys_env": 0.0,
+  "check_archive": 9.34,
+  "decrypt": 2.97,
+  "extract": 4.88,
+  "compare_fingerprints": 1.22,
+  "restore_database": 17.21,
+  "restore_media": 0.4,
+  "restore_vault_root_key": 2.85,
+  "migrations": 10.02,
+  "start_app": 2.44,
+  "verify": 6.64
+ },
+ "sizes": {
+  "source_media_bytes": 1024000000,
+  "archive_bytes": 1038973176,
+  "decrypted_tar_bytes": 1038957260,
+  "extracted_bytes": 1201121937,
+  "database_in_archive_bytes": 176898532
+ },
+ "recovery_seconds": 51.6,
+ "verification": {
+  "row_counts": {
+   "tables": 939,
+   "rows": 702734,
+   "differences_written_by_backup": [
+    [
+     "audit_logs",
+     1521,
+     1522
+    ],
+    [
+     "core_offhost_backup_run",
+     0,
+     1
+    ]
+   ],
+   "differences": [],
+   "ok": true
+  },
+  "media_checksums": {
+   "files": 928,
+   "missing": [],
+   "changed": [],
+   "extra": [],
+   "ok": true
+  },
+  "vault": {
+   "decrypted_ok": 700,
+   "envelope_v3": 500,
+   "failures": [],
+   "legacy": 200,
+   "ok": true,
+   "sampled": 700
+  },
+  "attachments": {
+   "attachments": 928,
+   "failures": [],
+   "ok": true
+  },
+  "vault_root_key": {
+   "mode": "ready",
+   "ok": true,
+   "present_kids": [
+    "r1"
+   ],
+   "problems": [],
+   "referenced_kids": [
+    "r1"
+   ]
+  },
+  "health": {
+   "ok": true,
+   "version": "3.17.915"
+  },
+  "pages": {
+   "pages": [
+    {
+     "page": "dashboard",
+     "path": "/core/dashboard/",
+     "status": 200,
+     "bytes": 251732,
+     "ms": 327
+    },
+    {
+     "page": "customer detail",
+     "path": "/accounts/organizations/2/",
+     "status": 200,
+     "bytes": 216512,
+     "ms": 135
+    },
+    {
+     "page": "asset detail (with restored uploads)",
+     "path": "/assets/1/",
+     "status": 200,
+     "bytes": 188459,
+     "ms": 74
+    },
+    {
+     "page": "vault list",
+     "path": "/vault/",
+     "status": 200,
+     "bytes": 167089,
+     "ms": 31
+    },
+    {
+     "page": "vault entry",
+     "path": "/vault/1/",
+     "status": 200,
+     "bytes": 190088,
+     "ms": 47
+    },
+    {
+     "page": "ticket list",
+     "path": "/psa/",
+     "status": 200,
+     "bytes": 647751,
+     "ms": 272
+    },
+    {
+     "page": "ticket detail",
+     "path": "/psa/t/PSA-2026-040803/",
+     "status": 200,
+     "bytes": 210966,
+     "ms": 217
+    }
+   ],
+   "ok": true
+  },
+  "ok": true
+ },
+ "vault_before_root_key": {
+  "sampled": 700,
+  "decrypted_ok": 200,
+  "failed": 20,
+  "note": "before vault_keys restore-kit; envelope entries are expected to fail here"
+ },
+ "notes": [
+  "Target install, archive copies and decrypted files deleted after the run; the source install was deleted too.",
+  "Settings: scripts/bench/restore_drill_settings.py, i.e. config.settings with the production database options (SQLite WAL), without the 2FA, lockout and IP firewall middleware (the pages are fetched with a session the drill creates), in-memory cache and mail. Pages are served by gunicorn (2 sync workers) on 127.0.0.1.",
+  "Each management command is its own process; Django start-up and system checks take several seconds of every command phase (migrations is `migrate` plus `migrate --check`, both no-ops on the same version).",
+  "Uploaded files are random bytes (they do not compress, like PDFs, pictures and Office files)."
+ ]
+}

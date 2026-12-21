@@ -70,7 +70,8 @@ PostgreSQL installs are not supported, the same as `manage.py backup`.
 
 ## Key escrow: do this before you rely on backups
 
-You need **two** secrets to restore. Store both somewhere that does not depend on this host:
+You need **two** secrets to restore, and a third if the vault root key is set up. Store them somewhere that does
+not depend on this host:
 
 1. **The backup key** (`csbk1_…`). It decrypts the archive. Without it the archives cannot be opened by
    you, by support, or by anyone else.
@@ -78,9 +79,16 @@ You need **two** secrets to restore. Store both somewhere that does not depend o
    SECRET_KEY and API_KEY_SECRET. These make the vault and credentials in the restored database readable.
    `.env` is never written into an off-host archive, so escrow it yourself. Do it again every time you
    rotate APP_MASTER_KEY.
+3. **The vault root key recovery kit and its passphrase**, if `manage.py vault_keys status` says `ready` (the root key
+   file is set up). The root key file is never written into any backup, so vault entries sealed under it cannot be
+   read from a restored database until the file is recreated from the kit. Export and verify the kit with
+   `manage.py vault_keys export-recovery-kit` and `verify-recovery-kit`
+   ([vault_security/RECOVERY.md](vault_security/RECOVERY.md)); export a new one after every root key rotation. In the
+   restore drill below, a restored database without the root key file opened only the legacy vault entries; every
+   entry sealed under the root key failed until `vault_keys restore-kit` ran.
 
 Good places for them: a company password manager whose recovery does not depend on this server, a
-sealed printout in a safe, or both. Keep the two in separate entries. Do **not** store them on the
+sealed printout in a safe, or both. Keep them in separate entries, and the kit's passphrase apart from the kit. Do **not** store them on the
 backup server next to the archives, because then anyone who gets into that server has both the archives and
 the keys.
 
@@ -161,13 +169,15 @@ appears on the page, in the audit log and in the run history.
 
 ## Restoring after losing the host: step by step
 
-You need: an archive, the backup key, the escrowed `.env` values, and a host to restore onto.
+You need: an archive, the backup key, the escrowed `.env` values, the vault root key recovery kit and its
+passphrase (if the root key file was set up), and a host to restore onto.
 
 1. **Install the same version** of Clientst0r on the new host (`bash install.sh`, or Docker), using the
    app version from the archive's manifest. Do not open the web UI yet.
 2. **Put the escrowed keys back.** Edit `.env` so APP_MASTER_KEY (and APP_MASTER_KEY_PREVIOUS if
    you had one), SECRET_KEY and API_KEY_SECRET are your escrowed values. Keep the database settings
-   for the new host.
+   for the new host. If the root key file is not at the default `/etc/clientst0r/vault/root.key`, set
+   `VAULT_ROOT_KEY_FILE` to where it will go (a dedicated 0700 directory outside the application directory).
 3. **Fetch the archive** from the SFTP server or share, for example
    `scp backup@nas:/backups/clientst0r/clientst0r-offhost-20261120T020000Z.csbk /root/`.
 4. **Check and decrypt it** in the app directory as the application user. The key is read from a prompt
@@ -186,16 +196,76 @@ You need: an archive, the backup key, the escrowed `.env` values, and a host to 
 6. **Stop the application:** `sudo systemctl stop clientst0r-gunicorn clientst0r-scheduler.timer`.
 7. **Restore the database.**
    - SQLite: copy `backup/database.sqlite3` over the database file named in your settings (normally
-     `db.sqlite3` in the app directory). Keep ownership as the application user and set mode 0600.
+     `db.sqlite3` in the app directory). Keep ownership as the application user and set mode 0600. If a
+     `db.sqlite3-wal` or `db.sqlite3-shm` file is next to it (an install that was started before), delete those
+     first while the application is stopped, or SQLite replays the old journal onto the restored copy.
    - MariaDB/MySQL: create an empty database and user, then load the dump:
      `mysql --defaults-extra-file=/root/my.cnf clientst0r < /root/restore/backup/database.sql`.
 8. **Restore uploaded files:** copy `backup/media/` into MEDIA_ROOT (normally `media/` in the app
    directory), owned by the application user.
-9. **Migrate and start:** `python manage.py migrate`, then
+9. **Restore the vault root key file** (only if it was set up): as the application user,
+   `python manage.py vault_keys restore-kit /path/to/root-kit.json` (the passphrase is prompted, or read from
+   `--passphrase-file`). It refuses a kit whose keys do not match the ones the restored database references, and
+   never overwrites an existing key file. `python manage.py vault_keys status` must then say `ready`.
+10. **Migrate and start:** `python manage.py migrate`, then
    `sudo systemctl start clientst0r-gunicorn clientst0r-scheduler.timer`.
-10. **Check:** sign in, open a vault entry (this proves APP_MASTER_KEY is right), and open an attachment.
+11. **Check:** sign in, open a vault entry (this proves APP_MASTER_KEY is right; with a root key file, open an
+    entry created after it was set up too), and open an attachment.
     Then re-check Settings → Off-host Backups. The restored settings still point at the old destination,
     and the host key will need approving again if the backup server changed.
-11. **Clean up** `/root/restore`, `/root/restore.tar.gz` and any key file. They hold the whole database in the clear.
+12. **Clean up** `/root/restore`, `/root/restore.tar.gz` and any key or passphrase file. They hold the whole
+    database in the clear.
 
 To rehearse this without disturbing production, run steps 3–5 on any machine. They only read the archive.
+
+## Restore drill: measured recovery time
+
+`scripts/bench/restore_drill.py` (roadmap 59.13) runs the procedure above end to end on a synthetic install and times
+every step. It seeds the 500-customer / 10,000-endpoint scale dataset (100,000 tickets, about 935,000 rows in 955
+tables), adds synthetic uploaded files with attachment records, a vault root key file with its recovery kit and vault
+entries sealed under it (next to the legacy entries under APP_MASTER_KEY), and sets up an off-host backup to a mounted
+directory. It then runs `manage.py offhost_backup run`, copies the archive to a new, empty install directory with its
+own database, MEDIA_ROOT, vault key directory and `.env` (built from the escrowed values), and follows steps 2 to 10:
+`check-archive`, `decrypt`, `tar -xzf`, key fingerprints, database, uploaded files, `vault_keys restore-kit`,
+`migrate`, and the application started with gunicorn until `/health/` answers 200.
+
+Afterwards it checks:
+
+- the row count of every table against the source
+- the SHA-256 of every uploaded file
+- every attachment record against its file
+- 700 sampled vault entries decrypted with the restored keys (200 legacy, 500 under the root key)
+- `vault_keys status` reports `ready`
+- seven pages with the restored data (dashboard, customer, asset, vault list and entry, ticket list and detail)
+  return 200 through the started application.
+
+The drill uses only disposable directories under `/var/tmp` (it refuses the production install and any directory
+that looks like one) and synthetic data. "Clean host" means a new install directory on the same machine, run by the
+same code checkout and Python environment, and the transfer is a local copy, so add your own network transfer time.
+
+| Run | Dataset | Archive | Recovery time | Slowest steps | Verification |
+|---|---|---:|---:|---|---|
+| SQLite 3.45.1, 2026-12-21, 40-CPU VM, 31 GB RAM ([details](optimization/restore/tier500-sqlite.md)) | 500 / 10,000, 308 MB database, 2,048 MB uploads | 2,101 MB | **129 s** (repeat run: 128 s) | check-archive 55 s, migrate 25 s, decrypt 14 s, extract 13 s | PASS |
+| MariaDB 10.11.20, 2026-12-21, GitHub runner, 4 CPUs, 15 GB RAM ([details](optimization/restore/tier500-mysql.md), CI run 50873941106) | 500 / 10,000, 177 MB dump, 1,024 MB uploads | 1,039 MB | **52 s** | loading the dump 17 s, migrate 10 s, check-archive 9 s | PASS |
+
+The backup itself took 120 s on SQLite (gzip of 2.4 GB) and 36 s on MariaDB (1.2 GB).
+The two runs used different machines and upload sizes, so compare each phase only with its own run. The MariaDB run
+was a single CI run, not repeated. Full per-step tables, sizes, machine and load average:
+[optimization/restore/](optimization/restore/). Run it yourself (about 20 minutes on SQLite, most of it seeding):
+
+```bash
+nice -n 10 python scripts/bench/restore_drill.py --disposable --tier 500 --media-mb 2048
+```
+
+What the drill found:
+
+- Before this drill the steps above did not restore the vault root key file. Without
+  `vault_keys restore-kit`, the restored database opened only the 200 legacy entries, and all 500 entries sealed under
+  the root key failed. Step 9 and the third escrow item were added.
+- `check-archive` decrypts and unpacks the whole archive once to check it, and steps 4 and 5 then do it again. That is
+  about 55 of the 129 seconds at this size on SQLite. A single verified extraction is planned (59.21).
+- Not covered by the drill: `manage.py backup` / `manage.py restore` (the on-host archive). Reading them for the
+  drill showed their MariaDB path passes the database password on the `mysqldump` / `mysql` command line, and that
+  they encrypt the whole archive in memory. Both are planned fixes (59.22). The off-host procedure above does not
+  use them.
+

@@ -1,0 +1,77 @@
+# Timed restore drill on MariaDB (roadmap 59.13): seeds the synthetic scale dataset (500 customers / 10,000
+# endpoints by default) with synthetic uploads and vault entries in a scratch MariaDB database, takes an off-host
+# backup with the product's own tooling (mysqldump inside `manage.py offhost_backup run`), restores it into a new
+# empty scratch database and install directory with the documented procedure, verifies it and times every phase
+# (scripts/bench/restore_drill.py). Manual only (workflow_dispatch): it takes a long time. Synthetic data only;
+# results are uploaded as an artifact and in the job summary, then recorded in docs/optimization/restore/.
+name: Restore drill (MariaDB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: 'Customer tier (60, 250 or 500)'
+        default: '500'
+      media_mb:
+        description: 'Synthetic uploaded files (MB)'
+        default: '1024'
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+            mariadb-client libmariadb-dev pkg-config libldap2-dev libsasl2-dev
+      - name: Dependencies (hash-locked)
+        run: |
+          python -m venv venv
+          venv/bin/python scripts/locked_pip_requirement.py requirements-lock.txt > /tmp/pip-only.txt
+          venv/bin/pip install --quiet --require-hashes --no-deps -r /tmp/pip-only.txt
+          export PIP_BUILD_CONSTRAINT="$PWD/requirements-build-lock.txt"
+          venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
+          venv/bin/pip install --quiet --require-hashes -r requirements-optional-lock.txt
+      - name: Restore drill
+        env:
+          DRILL_MYSQL_USER: root
+          DRILL_MYSQL_PASSWORD: ci-root
+          DRILL_MYSQL_HOST: 127.0.0.1
+          TIER: ${{ inputs.tier }}
+          MEDIA_MB: ${{ inputs.media_mb }}
+        run: |
+          venv/bin/python scripts/bench/restore_drill.py --disposable --mysql --tier "${TIER:-500}" \
+            --media-mb "${MEDIA_MB:-1024}" --work-dir "/var/tmp/clientst0r-restore-drill/ci" \
+            --out-dir "$RUNNER_TEMP/restore"
+      - name: Summary
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP"/restore/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no result" >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs of a failed run
+        if: failure()
+        run: tail -n 60 /var/tmp/clientst0r-restore-drill/ci/logs/*.log || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: restore-drill-mariadb
+          path: ${{ runner.temp }}/restore/

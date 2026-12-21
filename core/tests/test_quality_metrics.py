@@ -24,6 +24,9 @@ from test_code_metrics import (  # noqa: E402,F401
 )
 from test_quality_ratchet import QualityRatchetTests, RepositoryQualityRatchetTests  # noqa: E402,F401
 from test_bench_profiles import BenchGuardTests, BenchStatisticsTests  # noqa: E402,F401
+from test_restore_drill import (  # noqa: E402,F401
+    RestoreDrillFileHelperTests, RestoreDrillGuardTests, RestoreDrillReportTests,
+)
 import endpoint_bench  # noqa: E402
 
 
