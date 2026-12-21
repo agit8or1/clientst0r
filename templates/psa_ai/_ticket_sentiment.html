@@ -1,0 +1,22 @@
+{# Customer sentiment on the ticket page (OPTIONAL AI, 56.10). Staff only: the view sends customer_sentiment only to MSP staff while the switch is on. #}
+{% with cs=customer_sentiment %}
+<div class="card mb-3" id="customerSentiment" data-customer-sentiment>
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="fas fa-face-meh me-1" aria-hidden="true"></i>Customer sentiment <span class="badge text-bg-light border">OPTIONAL AI</span></span>
+        {% if cs.trend %}<span class="small text-muted" data-sentiment-trend="{{ cs.trend }}">{% if cs.trend == 'worsening' %}<i class="fas fa-arrow-trend-down me-1" aria-hidden="true"></i>Worsening{% elif cs.trend == 'improving' %}<i class="fas fa-arrow-trend-up me-1" aria-hidden="true"></i>Improving{% else %}Steady{% endif %}</span>{% endif %}
+    </div>
+    <div class="card-body small">
+        {% if cs.latest_analysed %}
+            <p class="mb-2">Latest customer message: {% include "psa_ai/_sentiment_badge.html" with s=cs.latest_analysed %} <span class="text-muted">{{ cs.latest_analysed.score }}/100</span></p>
+            <p class="mb-2 text-muted">{{ cs.latest_analysed.reason }}</p>
+            {% if cs.recent|length > 1 %}
+            <p class="mb-2">Recent: {% for r in cs.recent %}{% include "psa_ai/_sentiment_badge.html" with s=r %} {% endfor %}</p>
+            {% endif %}
+        {% else %}
+            <p class="mb-2">Unknown: no customer message on this ticket has been analysed yet.</p>
+        {% endif %}
+        {% if cs.not_analysed %}<p class="mb-2 text-muted">{{ cs.not_analysed }} message{{ cs.not_analysed|pluralize }} waiting or not analysed (shown as unknown).</p>{% endif %}
+        <p class="mb-0 text-muted">An automatic reading of the tone by an AI model, for technicians only. Customers never see it, and it changes nothing on the ticket. <a href="{% url 'reports:psa_customer_sentiment' %}?client={{ ticket.organization_id }}">Customer sentiment report</a></p>
+    </div>
+</div>
+{% endwith %}

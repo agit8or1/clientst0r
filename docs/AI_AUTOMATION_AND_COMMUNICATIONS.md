@@ -58,6 +58,7 @@ Nothing is sent until a person clicks the feature (or, for the scheduled jobs, n
 | Asset AI documentation | An asset | The asset's name, type, tag, serial number, make, model, hostname, IP and MAC address, OS, CPU, RAM, storage, notes and customer name; if an RMM device is linked, its provider, online status, last seen time, site, OS and up to 80 installed software names; and the notes you typed. |
 | Floor plan generation | A location | The building name and size, number of employees, departments and the extra requirements you typed. |
 | Receipt reading | A vehicle receipt (web) and the mobile receipt scanner | The receipt photograph. |
+| Customer sentiment (see below) | Runs on its own (scheduled) once switched on | The text of one customer message at a time (up to 4,000 characters), after the customer's sharing rules and credential redaction. Nothing else: no subject, other messages, names of the sender, attachments, device or vault data. |
 
 These do **not** call any provider, even with AI on: *Workflow Suggestions* and *Asset remediation suggestions*
 are built by rules from your own ticket and asset data, and the *incident summary* in Security is a
@@ -153,6 +154,49 @@ Passwords, keys and tokens that appear in text are redacted whatever the rules s
 
 Technicians can add their own cloud profile under **My AI keys** (`/psa/ai/my-keys/`); it is usable only by them
 and only on customers whose policy allows it.
+
+## Customer sentiment
+
+**OPTIONAL AI** (roadmap 56.10). **Off by default.** When switched on, the model reads the tone of each new
+customer message and records, for technicians only, one of **positive, neutral, frustrated or angry**, a score from
+0 (very unhappy) to 100 (very happy) and a one-line reason. It never replies to the customer, never changes the
+ticket (no priority, status or assignment changes) and takes no other action: it only records and flags.
+
+- **Switch:** Administration → AI Configuration → Ticket AI models (`/psa/ai/profiles/`) → Installation-wide
+  limits → *Customer sentiment (OPTIONAL AI)*. Superusers only, like the other AI settings; turning it on or off is
+  written to the audit log. It works only while the AI master switch (`psa_ai_enabled`) and PSA are on. Only
+  messages written after it was last switched on are analysed (no back-fill of old tickets).
+- **Per customer:** the customer needs an AI policy with an allowed model profile (a company or MSP key, or an
+  approved on-premises Ollama profile; a technician's own key is never used). *Customer sentiment: never send this
+  customer's messages* in the customer's policy excludes it; *exclude this customer from every AI feature* and a
+  policy that does not share ticket text exclude it too. The customer's daily and monthly AI budget and the
+  installation-wide cap apply; when the budget is used up the message is recorded as not analysed.
+- **Which messages:** public messages written by the customer: portal posts, inbound e-mail from the requester,
+  the ticket contact or the customer's users, replies by the customer's users, and a ticket's opening request when
+  the customer wrote it. **Internal notes, technician replies and system events are never sent.**
+- **What is sent to the provider:** the fixed instructions (`psa_ai/prompts/system_sentiment.md`) and the text of
+  that one message, cut to 4,000 characters, with passwords, keys and tokens redacted and, unless the policy shares
+  them, contact names and IP/MAC addresses and the ticket's device hostname replaced with placeholders. The
+  message is marked as untrusted content. Vault content is never read.
+- **How it runs:** in the background, never while a page loads or a reply is saved: the every-minute scheduled task
+  *Ticket AI Analysis Job Recovery* (`poll_analysis_jobs`) queues new messages and analyses up to 20 at a time
+  (`manage.py customer_sentiment` does the same by hand). With `AI_GATEWAY_MODE=worker` the provider calls run in
+  the `ai_gateway_worker` service. Network and provider errors are retried up to three times with growing delays.
+  Each message is analysed at most once.
+- **Strict output:** the answer must be exactly one JSON object with `label`, `score` and `reason`, the label from
+  the fixed set and the score a whole number from 0 to 100. Anything else is stored as *failed* and logged; it is
+  never guessed.
+- **Where it shows:** MSP staff see the latest reading and its trend on the ticket page, a *Frustrated* or *Angry*
+  badge on the ticket list, and the **Customer sentiment** report (Reports → Service Desk, `/reports/psa/customer-sentiment/`):
+  unhappy customers over 7 to 365 days with counts per label, average score and trend against the previous period,
+  and the flagged messages with links to their tickets. A technician limited to some customers sees only those.
+  The CSV export needs the *reports_export* permission. Messages not analysed are shown as **unknown**, never as
+  positive. Customer users never see sentiment anywhere. With the switch off, none of this appears.
+- **Notification (optional, off by default):** *Customer sentiment: notify the assigned technician* e-mails (or adds to
+  their digest) and pushes the ticket's assigned technician when a message reads as frustrated or angry. The
+  message text and the model's reason are not put in the e-mail.
+- **Retention:** readings are deleted with the customer's AI history window (*how long AI history is kept*,
+  default 365 days).
 
 ## How to turn all AI off
 

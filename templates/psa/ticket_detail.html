@@ -72,6 +72,7 @@
         {% elif sla.kind == 'resolved' %}
             <span class="badge bg-success"><i class="fas fa-check me-1"></i>{{ sla.label }}</span>
         {% endif %}
+        {% if is_msp_staff and customer_sentiment.latest_analysed %}{% include "psa_ai/_sentiment_badge.html" with s=customer_sentiment.latest_analysed %}{% endif %}
 
         {% if activity %}
         <span class="badge {{ activity.next_badge }}" id="ticketNextStep" data-next="{{ activity.next_step }}"
@@ -441,6 +442,7 @@
     </div>
 
     <div class="col-lg-4">
+        {% if is_msp_staff and customer_sentiment %}{% include "psa_ai/_ticket_sentiment.html" %}{% endif %}
         {% if is_msp_staff %}
         {# 52.24 — customer follow-up cycle #}
         {% if followup %}

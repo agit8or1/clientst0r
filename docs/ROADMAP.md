@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1286 complete, 19 substantial, 5 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1302 of 1321 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.5%** | 998 of 1321 features implemented, tested and without a known gap |
+| **Development completion** | **98.6%** | 1287 complete, 19 substantial, 5 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1303 of 1322 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.5%** | 998 of 1322 features implemented, tested and without a known gap |
 
-1321 current features counted; 147 future and 5 withdrawn features are excluded (1473 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1322 current features counted; 147 future and 5 withdrawn features are excluded (1474 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 98.4% | 98.4% | 86.1% |
 | Security | 429 | 98.2% | 98.6% | 65.0% |
-| Integrations | 126 | 98.0% | 98.4% | 55.6% |
+| Integrations | 127 | 98.0% | 98.4% | 55.1% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 185 | 97.2% | 97.3% | 67.6% |
 
@@ -1931,6 +1931,21 @@ work. Contract: `docs/contracts/ticket-rmm-v1/`.
   session or endpoint action). Technicians with access at the customer only;
   AI entries need AI output access and show no AI text while AI is off;
   per-customer retention with a scheduled purge. *(shipped v3.17.664)*
+- **56.10 Customer sentiment on customer messages** **OPTIONAL AI** — owner request 2026-12-21: the
+  configured model reads the tone of customer messages to flag frustrated or unhappy customers; selectable,
+  with reporting. Off by default; an install switch under Ticket AI models (superusers, audit-logged), active
+  only while `psa_ai_enabled` is on, with a per-customer opt-out in the AI policy. Customer-written public
+  messages only (portal, inbound e-mail from the customer, customer replies, the opening request), never
+  internal notes or technician replies; one message at a time, redacted and filtered by the customer's
+  sharing rules, through the gateway, model profiles and budgets (local Ollama profiles too). Strict JSON
+  answer (positive / neutral / frustrated / angry, a 0–100 score, a one-line reason) or nothing is recorded.
+  Runs in the background (scheduler task `poll_analysis_jobs` or the gateway worker), bounded batches,
+  retries with backoff, once per message; it records and flags only, never replies or changes a ticket.
+  Staff-only indicator and trend on the ticket page and list; optional notification of the assigned
+  technician (off by default); "Customer sentiment" report (unhappy customers, per-customer counts and trend,
+  flagged messages, CSV behind `reports_export`, scoped to the technician's customers, unknown shown as
+  unknown); retention with the AI history window. *(shipped v3.17.NEXT — on dev/ai-sentiment; tested with
+  mocked providers only, no run against a real provider account or Ollama server yet)*
 
 **Sizing:** **L** — 56.1–56.4 shipped; Clientst0r side of 56.5–56.6 shipped
 v3.17.658; the RMM side waits on rem0te.
