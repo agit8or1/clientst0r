@@ -49,6 +49,7 @@ class LeaseTests(TestCase):
         self.assertEqual(lease.holder, 'b')
         self.assertEqual(lease.previous_holder, 'a')
         self.assertEqual(lease.takeovers, 1)
+        self.assertEqual(lease.taken_over_from, 'a')
         # The old holder, back from the dead, does not get it back.
         self.assertFalse(L.acquire('scheduler', 'a', ttl=60))
 
@@ -57,6 +58,7 @@ class LeaseTests(TestCase):
         self.assertTrue(L.release('scheduler', 'a'))
         self.assertTrue(L.acquire('scheduler', 'b', ttl=600))
         self.assertEqual(L.current('scheduler').takeovers, 0)
+        self.assertEqual(L.current('scheduler').taken_over_from, '')
 
     def test_release_by_non_holder_does_nothing(self):
         L.acquire('scheduler', 'a', ttl=600)
@@ -146,8 +148,11 @@ class SchedulerCommandLeaseTests(TestCase):
         _expire('scheduler')
         out = self._run()
         self.assertIn('1 tasks run', out)
-        self.assertEqual(L.current('scheduler').takeovers, 1)
-        self.assertEqual(L.current('scheduler').previous_holder, 'dead-host:99:abc')
+        lease = L.current('scheduler')
+        self.assertEqual(lease.takeovers, 1)
+        self.assertEqual(lease.taken_over_from, 'dead-host:99:abc')
+        self.assertIsNotNone(lease.taken_over_at)
+        self.assertEqual(lease.holder, '', 'released at the end of the run')
 
     def test_long_lane_does_not_wait_for_the_short_lane(self):
         _only_tasks_due(['security_scan'])

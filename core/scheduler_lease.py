@@ -65,11 +65,22 @@ def acquire(name, holder, ttl=None):
     if renew(name, holder, ttl):
         return True
     free = models.Q(holder='') | models.Q(expires_at__isnull=True) | models.Q(expires_at__lte=now)
+    released = models.Q(holder='')
     taken = Lease.objects.filter(name=name).filter(free).update(
         previous_holder=models.F('holder'),
+        # A takeover is taking the lease from a holder that let it expire; a
+        # released lease (holder '') is not one.
         takeovers=models.Case(
-            models.When(holder='', then=models.F('takeovers')),
+            models.When(released, then=models.F('takeovers')),
             default=models.F('takeovers') + 1,
+        ),
+        taken_over_from=models.Case(
+            models.When(released, then=models.F('taken_over_from')),
+            default=models.F('holder'),
+        ),
+        taken_over_at=models.Case(
+            models.When(released, then=models.F('taken_over_at')),
+            default=models.Value(now),
         ),
         holder=holder, acquired_at=now, renewed_at=now, expires_at=expires,
     )

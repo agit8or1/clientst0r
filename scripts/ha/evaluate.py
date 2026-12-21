@@ -133,9 +133,10 @@ def scheduler_checks(d, tl, params, state, db):
           f'runner B took over after the lease expired (<= {ttl + loop + 30} s)',
           f'{delay:.1f} s after SIGKILL' if delay is not None else 'no takeover')
     lease = next((row for row in db['leases'] if row['name'] == 'scheduler'), {})
-    check(lease.get('takeovers', 0) >= 1 and lease.get('previous_holder') == stuck_holder,
+    check(lease.get('takeovers', 0) >= 1 and lease.get('taken_over_from') == stuck_holder,
           'lease row records the takeover from the killed runner',
-          f"takeovers {lease.get('takeovers')}, previous holder {lease.get('previous_holder')}")
+          f"takeovers {lease.get('takeovers')}, taken over from {lease.get('taken_over_from')} "
+          f"at {lease.get('taken_over_at')}")
     after_claim = [x for t, x in _runs(a + b, names) if t > held_from]
     if claimed in names:
         task = db['tasks'].get(claimed, {})

@@ -353,6 +353,17 @@ def health(request):
     return JsonResponse({'ok': True, 'version': VERSION}, status=200)
 
 
+def _database_answers():
+    from django.db import connection
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+            cursor.fetchone()
+        return True
+    except Exception:
+        return False
+
+
 def health_ready(request):
     """GET /health/ready/: can this host serve requests right now (59.12).
 
@@ -362,16 +373,9 @@ def health_ready(request):
     liveness answer (the process is up) and never touches the database.
     Anonymous by design; it reveals only the version and whether the database
     answered, never the error."""
-    from django.db import connection
     from django.http import JsonResponse
     from config.version import VERSION
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute('SELECT 1')
-            cursor.fetchone()
-        db_ok = True
-    except Exception:
-        db_ok = False
+    db_ok = _database_answers()
     return JsonResponse({'ok': db_ok, 'version': VERSION, 'database': 'ok' if db_ok else 'unavailable'},
                         status=200 if db_ok else 503)
 

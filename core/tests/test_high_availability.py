@@ -31,18 +31,17 @@ class HealthReadyTests(TestCase):
         self.assertIn('version', body)
 
     def test_not_ready_when_database_fails_and_no_error_text_leaks(self):
-        class Boom:
-            def __enter__(self):
-                raise RuntimeError('secret dsn user:pw@db')
-
-            def __exit__(self, *a):
-                return False
-
-        with patch.object(connection, 'cursor', return_value=Boom()):
+        from core.views import pages
+        with patch.object(pages, '_database_answers', return_value=False):
             r = self.client.get('/health/ready/')
         self.assertEqual(r.status_code, 503)
-        self.assertEqual(r.json()['database'], 'unavailable')
-        self.assertNotIn(b'secret', r.content)
+        self.assertEqual(r.json(), {'ok': False, 'version': r.json()['version'], 'database': 'unavailable'})
+
+    def test_database_probe_reports_failure_without_raising(self):
+        from core.views import pages
+        with patch.object(connection, 'cursor', side_effect=RuntimeError('secret dsn user:pw@db')):
+            self.assertFalse(pages._database_answers())
+        self.assertTrue(pages._database_answers())
 
     def test_liveness_endpoint_unchanged(self):
         self.assertEqual(self.client.get('/health/').status_code, 200)

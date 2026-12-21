@@ -18,7 +18,8 @@ def _iso(v):
 out = {
     'stale_run_minutes': ScheduledTask.STALE_RUN_MINUTES,
     'leases': [{'name': x.name, 'holder': x.holder, 'previous_holder': x.previous_holder,
-                'takeovers': x.takeovers, 'expires_at': _iso(x.expires_at)}
+                'takeovers': x.takeovers, 'taken_over_from': x.taken_over_from,
+                'taken_over_at': _iso(x.taken_over_at), 'expires_at': _iso(x.expires_at)}
                for x in SchedulerLease.objects.all()],
     'tasks': {t.task_type: {'last_status': t.last_status, 'run_count': t.run_count,
                             'last_run_at': _iso(t.last_run_at), 'next_run_at': _iso(t.next_run_at)}

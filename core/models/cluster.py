@@ -30,6 +30,10 @@ class SchedulerLease(models.Model):
     previous_holder = models.CharField(max_length=200, blank=True, default='')
     takeovers = models.PositiveIntegerField(
         default=0, help_text='Times the lease was taken from a holder that let it expire.')
+    taken_over_from = models.CharField(
+        max_length=200, blank=True, default='',
+        help_text='The holder the latest takeover replaced (a runner that stopped renewing).')
+    taken_over_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'core_scheduler_lease'
