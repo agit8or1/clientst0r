@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1288 complete, 18 substantial, 5 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 1303 of 1322 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.5%** | 998 of 1322 features implemented, tested and without a known gap |
+| **Development completion** | **98.7%** | 1289 complete, 18 substantial, 5 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1304 of 1322 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.6%** | 999 of 1322 features implemented, tested and without a known gap |
 
 1322 current features counted; 147 future and 5 withdrawn features are excluded (1474 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 150 | 98.7% | 96.7% | 86.0% |
+| PSA | 150 | 99.3% | 97.3% | 86.7% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -629,7 +629,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 **Next:** On-device check of the mobile write flows (8.17) and app tests  
 **Note:** 8.17 write flows added v3.17.885; the app screens have no automated tests yet (8.4, 8.15, 8.17)
 
-- **8.22 Mobile app token lifetime set from the environment, with a default expiry** *(planned)* — the token model reads `MOBILE_TOKEN_TTL_DAYS`, but `config/settings.py` never sets it from the environment, so mobile tokens last until revoked on every install. Read it from `.env` with a documented default, show the active value on the security features page, and keep revocation as today. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **8.22 Mobile app token lifetime set from the environment, with a default expiry** *(shipped v3.17.NEXT — `MOBILE_TOKEN_TTL_DAYS` is read from `.env` (`config/settings.py` via `api_mobile/token_ttl.py`): default 90 days from sign-in or refresh, 1–3650 allowed, `0` = no expiry only when written explicitly (Security features shows the sign-in row as Partial), an invalid value uses the default with a logged warning and is named on the page; an expired token gets the same `401 Invalid token.` as a revoked or unknown one; revocation unchanged. Upgrade: tokens issued without an expiry are not cut off — migration `api_mobile` 0004 (or the token's next use, for one that still has none, e.g. after switching from 0) sets last use (or issue) + lifetime, never sooner than 7 days from that moment, so active users keep a full lifetime and long-unused tokens stop after a 7-day grace; tests `api_mobile/tests_token_ttl.py`)* — the token model reads `MOBILE_TOKEN_TTL_DAYS`, but `config/settings.py` never sets it from the environment, so mobile tokens last until revoked on every install. Read it from `.env` with a documented default, show the active value on the security features page, and keep revocation as today. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-8).
 

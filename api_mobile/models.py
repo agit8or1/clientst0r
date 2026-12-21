@@ -22,6 +22,8 @@ from django.utils import timezone
 
 from vault.secret_fields import hash_token
 
+from .token_ttl import active_ttl_days, legacy_expiry
+
 
 class MobileAuthToken(models.Model):
     HASH_PURPOSE = 'api_mobile.token'
@@ -69,8 +71,8 @@ class MobileAuthToken(models.Model):
     def issue(cls, user, *, device_label='', ttl_days=None, mfa_verified=False):
         """Create a token. Returns (raw_token, row); the raw token is not kept."""
         raw = secrets.token_urlsafe(32)
-        ttl_days = ttl_days if ttl_days is not None else getattr(
-            settings, 'MOBILE_TOKEN_TTL_DAYS', None)
+        # 8.22: MOBILE_TOKEN_TTL_DAYS (default 90; 0 = no expiry, explicit only).
+        ttl_days = ttl_days if ttl_days is not None else active_ttl_days()
         row = cls.objects.create(
             user=user,
             key_hash=cls.hash(raw),
@@ -110,6 +112,21 @@ class MobileAuthToken(models.Model):
         if self.expires_at and self.expires_at <= timezone.now():
             return False
         return True
+
+    def apply_ttl_if_unset(self, now=None):
+        """8.22: a token issued while no expiry applied (before the upgrade, or
+        while MOBILE_TOKEN_TTL_DAYS was 0) gets one now that expiry is on —
+        last use + lifetime, never sooner than the grace period (token_ttl).
+        Revoked tokens and installs with expiry off are left alone."""
+        if self.expires_at is not None or self.revoked_at is not None:
+            return
+        ttl = active_ttl_days()
+        if not ttl:
+            return
+        now = now or timezone.now()
+        expiry = legacy_expiry(self.created_at, self.last_used_at, ttl, now)
+        type(self).objects.filter(pk=self.pk, expires_at__isnull=True).update(expires_at=expiry)
+        self.expires_at = expiry
 
     def revoke(self):
         if self.revoked_at is None:

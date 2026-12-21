@@ -86,12 +86,12 @@ FEATURES = [
         'status': 'on_by_default',
         'protects': 'Unattended or stolen browser sessions.',
         'default': 'Signed out after 60 minutes idle and 8 hours after sign-in.',
-        'prerequisites': 'None. Mobile app tokens are separate: they last until revoked unless '
-                         'MOBILE_TOKEN_TTL_DAYS is set.',
+        'prerequisites': 'None. Mobile app tokens are separate: they expire 90 days after sign-in or '
+                         'refresh (MOBILE_TOKEN_TTL_DAYS; 0 = until revoked, shown as a warning).',
         'detail': 'Session cookies are Secure and HttpOnly behind HTTPS; HSTS is one year.',
         'link': 'core:settings_security',
         'doc': 'docs/CLIENT_DATA_PROTECTION.md#sign-in',
-        'tests': ['core.tests.test_security_policy'],
+        'tests': ['core.tests.test_security_policy', 'api_mobile.tests_token_ttl'],
     },
     {
         'key': 'network_firewall',
@@ -502,10 +502,24 @@ def _password_policy(org):
 
 def _sessions(org):
     (idle, maximum), env = _policy('session_idle_timeout_minutes', 'session_timeout_minutes')
-    ttl = getattr(settings, 'MOBILE_TOKEN_TTL_DAYS', None)
-    text = (f"Idle {idle['value']} min, maximum {maximum['value']} min. Mobile tokens: "
-            f"{f'{ttl} days' if ttl else 'until revoked'}.")
-    return ('on' if ttl else 'partial'), text, env + (['MOBILE_TOKEN_TTL_DAYS'] if ttl else [])
+    from api_mobile.token_ttl import ENV_NAME, active_ttl_days, parse_ttl_days
+    ttl = active_ttl_days()
+    raw = _environ().get(ENV_NAME)
+    invalid = parse_ttl_days(raw, log=False)[1] if raw is not None else None
+    text = f"Idle {idle['value']} min, maximum {maximum['value']} min. "
+    if invalid:
+        # 8.22: an invalid .env value is ignored (default used); say so, never "on".
+        text += (f"Mobile tokens: {ttl} days — the {ENV_NAME} value in .env is not valid ({invalid}) "
+                 f"and is ignored; fix or remove it.")
+        state = 'partial'
+    elif ttl == 0:
+        text += (f"Mobile tokens: no expiry ({ENV_NAME}=0) — they last until revoked. "
+                 f"Set a lifetime in days, e.g. 90.")
+        state = 'partial'
+    else:
+        text += f"Mobile tokens: expire {ttl} days after sign-in or refresh."
+        state = 'on'
+    return state, text, env + ([ENV_NAME] if raw is not None else [])
 
 
 def _network_firewall(org):

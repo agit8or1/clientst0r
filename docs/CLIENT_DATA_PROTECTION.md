@@ -103,12 +103,31 @@ ticket action yet.
 | Lockout | 5 failures (same username + address) → 30 minutes | Administration → Security → Security Settings, or `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_TIME` |
 | Passwords | 12+ characters with a special character; Argon2 hashes | Administration → Security → Security Settings, or `PASSWORD_MIN_LENGTH` / `PASSWORD_REQUIRE_SPECIAL` |
 | Sessions | 60 minutes idle, 8 hours after sign-in | Administration → Security → Security Settings, or `SESSION_IDLE_TIMEOUT` / `SESSION_COOKIE_AGE` |
+| Mobile app tokens | Expire 90 days after sign-in or refresh; revocable any time | `MOBILE_TOKEN_TTL_DAYS` in `.env` (1–3650 days; `0` = until revoked) |
 | IP / country firewall | Off | Administration → Security → Firewall & GeoIP |
 | HTTPS | HSTS one year; Secure, HttpOnly cookies | `SECURE_HSTS_SECONDS` |
 
 An environment variable always wins over the saved setting, and the settings
 page shows that field read-only. Source: `core/security_policy.py`; tests
 `core/tests/test_security_policy.py`, `accounts/tests_release_650.py`.
+
+**Mobile app token lifetime** (v3.17.NEXT, roadmap 8.22). Each sign-in and each
+refresh issues a token that expires `MOBILE_TOKEN_TTL_DAYS` days later (default
+90). An expired token is refused with the same `401 Invalid token.` as a revoked
+or unknown one, so a caller can't tell which. `0` turns expiry off — tokens then
+last until revoked — and is only used when written explicitly; Security
+features then shows the sign-in row as Partial. A value that isn't a whole
+number from 1 to 3650 (or 0) is ignored: the default applies, a warning is
+logged at startup and Security features names the bad value. Revocation is
+unchanged (sign-out, "sign out all devices", deactivating the user).
+
+Tokens issued before the upgrade (or while the value was 0) had no expiry. They
+are not cut off: the upgrade migration (`api_mobile` 0004) — or, for a token
+that still has none, its next use — sets the expiry to its last use (or issue)
+plus the lifetime, but never sooner than 7 days from that moment. Someone using
+the app keeps working for a full lifetime; a token unused for longer than the
+lifetime stops after the 7-day grace. Source: `api_mobile/token_ttl.py`; tests
+`api_mobile/tests_token_ttl.py`.
 
 ## A shared ticket seen by the customer
 
@@ -364,10 +383,9 @@ Known gaps, stated plainly:
   sign-in only when its provider is set to accept the identity provider's MFA
   and the token shows it (recorded as `oidc_sso_2fa_accepted`). Other single
   sign-on sessions still need the code.
-- **Mobile app tokens last until revoked.** The token code honours a
-  `MOBILE_TOKEN_TTL_DAYS` Django setting, but the settings file does not read
-  it from the environment yet, so on a standard install it cannot be set in
-  `.env` (roadmap 8.22).
+- **Mobile app tokens expire after 90 days by default** (v3.17.NEXT). The
+  lifetime is `MOBILE_TOKEN_TTL_DAYS` in `.env`; `0` keeps tokens until revoked
+  and is flagged on Security features. See [Sign-in](#sign-in).
 - **Content Security Policy is enforced by default** (v3.17.890). `CSP_REPORT_ONLY=True`
   switches to report-only as a temporary fallback; violations go to the `security.csp` log.
   Images load only from this server and the dashboard map tiles; add other image hosts with

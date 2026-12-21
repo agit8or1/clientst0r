@@ -26,6 +26,9 @@ class MobileTokenAuthentication(BaseAuthentication):
             raise exceptions.AuthenticationFailed('Invalid token header.')
 
         row = MobileAuthToken.lookup(raw)
+        if row is not None:
+            # 8.22: give a token from before expiry applied its expiry first.
+            row.apply_ttl_if_unset()
         # One message for every failure: the response must not tell a
         # prober whether a token exists, was revoked, or has expired.
         if row is None or not row.is_active or not row.user.is_active:

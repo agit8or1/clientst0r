@@ -22063,16 +22063,29 @@
    "title": "REST API additions: /api/v2/mobile/locations/, /api/v2/mobile/timeclock/, /api/v2/mobile/active-ticket/."
   },
   "8.22": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api_mobile/token_ttl.py",
+    "api_mobile/models.py",
+    "api_mobile/authentication.py",
+    "api_mobile/migrations/0004_mobile_token_expiry.py",
+    "config/settings.py",
+    "core/security_features.py"
+   ],
+   "implementation_note": "MOBILE_TOKEN_TTL_DAYS read from .env (default 90, 1-3650, 0 = no expiry explicitly, invalid -> default + logged warning); issue() applies it on sign-in and refresh; the auth boundary refuses expired tokens with the same 401 as revoked/unknown; tokens without an expiry get last use (or issue) + lifetime, never sooner than 7 days (migration 0004, or next use); Security features shows the active value, Partial for 0 or an invalid value. Revocation unchanged.",
    "phase": "8",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-21 code review (dev/w1-mobile-ttl)",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "api_mobile/tests_token_ttl.py::EnvParsingTests",
+    "api_mobile/tests_token_ttl.py::LegacyExpiryRuleTests",
+    "api_mobile/tests_token_ttl.py::ExpiryAtAuthBoundaryTests",
+    "api_mobile/tests_token_ttl.py::UpgradeMigrationTests",
+    "api_mobile/tests_token_ttl.py::SecurityFeaturesShowsLifetimeTests"
+   ],
+   "testing": "automated",
    "title": "Mobile app token lifetime set from the environment, with a default expiry"
   },
   "80.1": {

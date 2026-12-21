@@ -520,6 +520,11 @@ SESSION_ABSOLUTE_TIMEOUT = _env_int('SESSION_COOKIE_AGE')  # seconds, or None
 SESSION_COOKIE_AGE = SESSION_ABSOLUTE_TIMEOUT or 7 * 24 * 3600
 SESSION_EXPIRE_AT_BROWSER_CLOSE = os.getenv('SESSION_EXPIRE_AT_BROWSER_CLOSE', 'True').lower() == 'true'
 SESSION_IDLE_TIMEOUT = _env_int('SESSION_IDLE_TIMEOUT')  # seconds, or None → saved setting (default 60 min)
+# Mobile app token lifetime in days (8.22): default 90; 0 = no expiry (shown as a
+# warning on the security features page); invalid → default + logged warning.
+# Validation and the upgrade rule for older tokens: api_mobile/token_ttl.py.
+from api_mobile.token_ttl import settings_ttl_days as _mobile_token_ttl_days  # noqa: E402
+MOBILE_TOKEN_TTL_DAYS = _mobile_token_ttl_days(os.getenv('MOBILE_TOKEN_TTL_DAYS'))
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_HTTPONLY = False  # Must be False so JS can read csrftoken cookie for AJAX POST requests
