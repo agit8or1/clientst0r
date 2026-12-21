@@ -150,8 +150,8 @@ class Revision3Routes:
         # Remote launch (P6): control only, on Rem0te's host, short-lived.
         if 'remote_control' in listed:
             url = rmm_actions.launch(self.tech_a, t, dev.pk, 'control')
-            check(urlsplit(url).scheme == 'https' or urlsplit(url).hostname in ('127.0.0.1', 'localhost'),
-                  'the control launch link is Rem0te\'s own page', urlsplit(url).hostname)
+            check(urlsplit(url).scheme == 'https' and urlsplit(url).hostname == urlsplit(self.r_url).hostname,
+                  'the control launch link is an https page on Rem0te\'s own host', url.split('?')[0])
         try:
             rmm_actions.launch(self.tech_a, t, dev.pk, 'view')
             check(False, 'a view-only launch is refused')

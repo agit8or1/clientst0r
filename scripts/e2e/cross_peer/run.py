@@ -320,8 +320,9 @@ class Harness(remediation_chain.RemediationChain, revision3_routes.Revision3Rout
             'VERSION_FILE': str(self.src / 'version.json'), 'MONITOR_SWEEP_SECONDS': '2',
             'MONITOR_OFFLINE_HOLD_SECONDS': '4', 'HBBS_PRESENCE_HOST': '127.0.0.2',
             # The public address launch links are issued on (s14; Rem0te refuses with
-            # PUBLIC_URL_NOT_SET without one).
-            'FRONTEND_URL': self.r_url,
+            # PUBLIC_URL_NOT_SET without one). https, as an operator configures it:
+            # Clientst0r shows only https links on the paired host; nothing opens it.
+            'FRONTEND_URL': self.r_url.replace('http://', 'https://', 1),
         })
         env.update(self.r_extra_env)
         self.procs['rem0te'] = Proc('rem0te', [self.a.node, 'dist/main.js'], env,
