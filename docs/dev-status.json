@@ -307,8 +307,8 @@
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.0,
-        "ready": 279,
+        "readiness_pct": 65.5,
+        "ready": 281,
         "tested": 423,
         "tested_share_of_implemented_pct": 99.3,
         "testing_pct": 98.6
@@ -390,8 +390,8 @@
         "substantial": 18
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.5,
-      "ready": 998,
+      "readiness_pct": 75.6,
+      "ready": 1000,
       "scope": {
         "current": 1322,
         "future": 147,
