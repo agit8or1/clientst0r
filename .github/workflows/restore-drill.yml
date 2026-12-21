@@ -7,10 +7,6 @@
 name: Restore drill (MariaDB)
 
 on:
-  # TEMPORARY (59.13 first run): a workflow must be on the default branch to be dispatched by name; removed again
-  # in the next commit on this branch.
-  push:
-    branches: [dev/w3-restore]
   workflow_dispatch:
     inputs:
       tier:

@@ -17636,17 +17636,35 @@
    "title": "High-availability reference architecture, tested"
   },
   "59.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/bench/restore_drill.py",
+    "scripts/bench/restore_drill_django.py",
+    "scripts/bench/restore_drill_guard.py",
+    "scripts/bench/restore_drill_settings.py",
+    ".github/workflows/restore-drill.yml",
+    "docs/BACKUP_AND_RESTORE.md",
+    "docs/optimization/restore/tier500-sqlite.json",
+    "docs/optimization/restore/tier500-mysql.json"
+   ],
+   "implementation_note": "Drill seeds the scale500 dataset (153.150 generator) plus synthetic uploads with Attachment rows, a vault root key file with recovery kit and envelope v3 entries, sets up the off-host backup to a mounted directory, runs manage.py offhost_backup run, restores onto a new empty install directory with the documented procedure (check-archive, decrypt, tar, key fingerprints, database copy or mysql load, media, vault_keys restore-kit, migrate, gunicorn until /health/ 200) and verifies every table's row count, every upload checksum, attachment rows, 700 sampled vault entries, keystore ready and 7 pages through gunicorn; JSON+Markdown per run. Guard: disposable marked directories under /var/tmp or TMPDIR, never the production install; scratch MariaDB names on localhost. Clean host = new install directory on the same machine and code checkout; transfer is a local copy. Docs defect found and fixed: the off-host restore steps lacked restoring the vault root key file.",
    "phase": "59",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-21 w3-restore",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Timed restore drill at production scale"
+   "test_evidence": [
+    "scripts/bench/test_restore_drill.py::RestoreDrillGuardTests",
+    "scripts/bench/test_restore_drill.py::RestoreDrillFileHelperTests",
+    "scripts/bench/test_restore_drill.py::RestoreDrillReportTests"
+   ],
+   "testing": "automated",
+   "title": "Timed restore drill at production scale",
+   "verification": {
+    "by": "Claude Code (scripts/bench/restore_drill.py)",
+    "date": "2026-12-21",
+    "note": "SQLite 3.45.1 on the 40-CPU / 31 GB development VM, 500 customers / 10,000 endpoints / 100,000 tickets (934,811 rows, 308 MB database) plus 2,048 MB uploads: backup 120 s, archive 2,101 MB, recovery 128.9 s (repeat run 127.7 s), verification PASS (955 tables, 1,742 files, 700/700 vault entries, keystore ready, /health/ and 7 pages 200). MariaDB 10.11.20 in CI run 50873941106 (4-CPU runner) with 1,024 MB uploads: backup 36 s, archive 1,039 MB, recovery 51.6 s, verification PASS (939 tables, 928 files, 700/700 vault entries). Before vault_keys restore-kit only the 200 legacy entries opened (all 500 envelope entries failed) on both engines."
+   }
   },
   "59.14": {
    "implementation": "complete",
@@ -17668,6 +17686,32 @@
    ],
    "testing": "automated",
    "title": "Integration validation register"
+  },
+  "59.21": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — added 2026-12-21 from the 59.13 restore drill: check-archive and the restore steps decrypt and unpack the archive twice (55 of 129 s on SQLite at scale500).",
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 w3-restore",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Single-pass verified restore of an off-host archive"
+  },
+  "59.22": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — added 2026-12-21: core/management/commands/backup.py and restore.py pass --password= to mysqldump/mysql and encrypt the whole archive in memory (read in the code on main 67db572c4); not exercised by the 59.13 drill.",
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-21 w3-restore",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "manage.py backup / restore MariaDB path without the password on the command line"
   },
   "6.1": {
    "implementation": "complete",

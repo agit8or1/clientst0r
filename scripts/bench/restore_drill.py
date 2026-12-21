@@ -58,7 +58,7 @@ WRITTEN_BY_BACKUP = ('core_offhost_backup_run', 'core_offhost_backup_config', 'a
 
 NOTES = [
     'Settings: scripts/bench/restore_drill_settings.py, i.e. config.settings with the production database options '
-    '(SQLite WAL), without the 2FA, lockout and IP firewall middleware (the pages are fetched with a session the drill '
+    '(SQLite: WAL journal; MariaDB: the production connection options), without the 2FA, lockout and IP firewall middleware (the pages are fetched with a session the drill '
     'creates), in-memory cache and mail. Pages are served by gunicorn (2 sync workers) on 127.0.0.1.',
     'Each management command is its own process; Django start-up and system checks take several seconds of every '
     'command phase (migrations is `migrate` plus `migrate --check`, both no-ops on the same version).',
