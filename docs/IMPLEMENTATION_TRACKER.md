@@ -71,7 +71,7 @@ Recorded only; this analysis did not change their entries. They are being finish
 | CP-12.1 | 12 | Scale acceptance at 60/1,200, 250/5,000, 500/10,000 across the main pages on SQLite and MariaDB | usability | `scripts/bench/` | new, planned | **153.150** |
 | CP-12.2 | 12 | High-availability reference architecture with a recorded failover test | usability | MariaDB path (51.158) | new, planned | **59.12** |
 | CP-12.3 | 12 | Timed restore drill at 500/10,000 | usability | CP-12.1 dataset | new, planned | **59.13** |
-| CP-12.4 | 12 | Record the coverage ratchet baseline from run 50617779543 (83.71%, first complete run on `main`) | usability | owner review | new (tracker only) | 117.154, 117.155 |
+| CP-12.4 | 12 | Record the coverage ratchet baseline (run 50827398169 on v3.17.914: 84.01%, replacing the earlier proposal of 83.71% from run 50617779543) | usability | owner approved 2026-12-21 | done on dev/w1-coverage-baseline (mode enforce) | 117.154, 117.155 |
 | CP-13.1 | 13 | One calculation layer; report pages and a definitions page on the same metric definitions | reporting | 110.4 (shipped) | future scope | 110.1–110.3, 110.7, 110.8 |
 | CP-13.2 | 13 | Dashboard visual acceptance against the owner's mockup | usability | mockup image | blocked (owner) | 152.16 |
 | CP-13.3 | 13 | Wallboard presentation mode, preset boards, board editor | reporting | 82 | future scope | 83.1–83.7 |

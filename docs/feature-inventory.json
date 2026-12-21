@@ -28202,9 +28202,8 @@
    ],
    "implementation_note": "Report-only (WARNING) while no CI baseline is recorded; enforce mode fails a drop of more than the tolerance (0.1 points); malformed or empty reports are never a pass.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Report-only until the first full CI run on main is recorded in scripts/ci/coverage-baseline.json and the ratchet is armed; first CI run pending.",
-   "reviewed": "2026-12-17",
+   "readiness": "ready",
+   "reviewed": "2026-12-21 dev/w1-coverage-baseline (owner approved the baseline)",
    "scope": "current",
    "test_evidence": [
     "scripts/ci/test_coverage_ratchet.py::RatchetTests"
@@ -28223,9 +28222,8 @@
    ],
    "implementation_note": "Four SQLite shards under coverage.py 7.18.0 (own hash lock, pip-audited in security.yml), combined report in the job summary, coverage.xml/json/txt artifact for 30 days; .coveragerc measures every app plus config and agit8or_connect, omitting only tests, migrations, venv, static and vendored code. Local full-suite measurement 2026-12-17 (SQLite, --parallel 4, coverage.py 7.18.0): 83.45%, 229,594 of 275,112 production lines, 15,917 tests; recorded in docs/QUALITY_BASELINE.md as reference only (not the CI baseline).",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "First CI run pending: implemented, not yet verified on GitHub Actions.",
-   "reviewed": "2026-12-18",
+   "readiness": "ready",
+   "reviewed": "2026-12-21 dev/w1-coverage-baseline (owner approved the baseline)",
    "scope": "current",
    "test_evidence": [
     "scripts/ci/test_coverage_ratchet.py::RepositoryCoverageConfigTests",
