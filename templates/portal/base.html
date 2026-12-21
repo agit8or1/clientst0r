@@ -2,6 +2,7 @@
 {% load i18n %}
 {% load portal_theme %}
 {% load payments_portal %}
+{% load portal_comanaged %}
 {% load customer360_portal %}
 {% load threat_exposure_tags %}
 {% portal_theme_mode as theme_mode %}
@@ -45,6 +46,10 @@
             <nav class="portal-nav" id="portal-nav" aria-label="Portal">
                 {% if request.portal_psa_enabled is not False %}
                 <a href="{% url 'portal:ticket_list' %}" {% if current == 'ticket_list' or current == 'ticket_detail' %}aria-current="page"{% endif %}><i class="fas fa-ticket" aria-hidden="true"></i> My Tickets</a>
+                {% endif %}
+                {% if request|portal_comanaged %}
+                <a href="{% url 'portal:comanaged_asset_list' %}" {% if current and current|slice:':16' == 'comanaged_asset_' %}aria-current="page"{% endif %}><i class="fas fa-server" aria-hidden="true"></i> Assets</a>
+                <a href="{% url 'portal:comanaged_doc_list' %}" {% if current and current|slice:':14' == 'comanaged_doc_' %}aria-current="page"{% endif %}><i class="fas fa-file-lines" aria-hidden="true"></i> Documentation</a>
                 {% endif %}
                 <a href="{% url 'portal:kb_list' %}" {% if current == 'kb_list' or current == 'kb_detail' %}aria-current="page"{% endif %}><i class="fas fa-book" aria-hidden="true"></i> Knowledge Base</a>
                 <a href="{% url 'portal:vault_list' %}" {% if current == 'vault_list' or current == 'org_admin_vault' or current == 'org_admin_vault_item' %}aria-current="page"{% endif %}><i class="fas fa-key" aria-hidden="true"></i> Credentials</a>

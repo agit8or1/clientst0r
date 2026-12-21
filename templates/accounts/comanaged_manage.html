@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Co-managed IT access - {{ organization.name }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.id %}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Co-managed IT access</li>{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-2"><i class="fas fa-people-arrows me-2" aria-hidden="true"></i>Co-managed IT access: {{ organization.name }}</h1>
+<p class="text-body-secondary">The customer's own IT staff sign in to the customer portal and work this customer's tickets,
+    assets and documentation. They never see internal notes, other customers, billing administration or your settings;
+    credentials stay on the vault sharing rules and approvals. Every change here and every action they take is recorded
+    in the audit log.</p>
+
+{% if not portal_enabled %}
+<div class="alert alert-warning" role="status"><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>
+    The customer portal is off for this customer, so co-managed IT users cannot sign in until it is switched on in the
+    customer's ticketing settings.</div>
+{% endif %}
+{% if not is_comanaged_type and not access.enabled %}
+<div class="alert alert-info" role="status">This customer's service type is not Co-Managed. You can still switch co-managed access on here.</div>
+{% endif %}
+
+<div class="card mb-4">
+    <div class="card-header"><strong>Access for this customer</strong></div>
+    <div class="card-body">
+        {% if can_switch %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="settings">
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" id="cm-enabled" name="enabled" {% if access.enabled %}checked{% endif %}>
+                <label class="form-check-label" for="cm-enabled">Co-managed access on</label>
+            </div>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" id="cm-assets" name="allow_asset_edit" {% if access.allow_asset_edit %}checked{% endif %}>
+                <label class="form-check-label" for="cm-assets">Co-managed IT may add and edit assets (inventory fields only)</label>
+            </div>
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="cm-docs" name="allow_doc_edit" {% if access.allow_doc_edit %}checked{% endif %}>
+                <label class="form-check-label" for="cm-docs">Co-managed IT may write documentation and edit documents the customer's users wrote</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </form>
+        {% else %}
+        <p class="mb-0">Co-managed access is <strong>{% if access.enabled %}on{% else %}off{% endif %}</strong>.
+            Asset editing {% if access.allow_asset_edit %}on{% else %}off{% endif %}; documentation editing
+            {% if access.allow_doc_edit %}on{% else %}off{% endif %}. Changing it needs the organization settings permission.</p>
+        {% endif %}
+        {% if access.updated_by %}<p class="small text-body-secondary mt-2 mb-0">Last changed by {{ access.updated_by.username }} <span data-utc="{{ access.updated_at|date:'c' }}">{{ access.updated_at|date:'Y-m-d H:i' }}</span>.</p>{% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><strong>Co-managed IT users</strong></div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th class="text-end">Co-managed IT</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            {% with m=row.membership %}
+            <tr>
+                <td>{{ m.user.username }}{% if m.user.email %} <span class="text-body-secondary small">{{ m.user.email }}</span>{% endif %}</td>
+                <td>{% if m.role_template %}{{ m.role_template.name }}{% else %}{{ m.get_role_display }}{% endif %}</td>
+                <td>{% if m.is_active and m.user.is_active %}Active{% else %}Suspended{% endif %}</td>
+                <td class="text-end">
+                    {% if row.via_addon %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="revoke"><input type="hidden" name="membership_id" value="{{ m.pk }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form>
+                    {% elif row.holds %}
+                    <span class="text-body-secondary small">Through the member's role</span>
+                    {% elif role and m.is_active %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="grant"><input type="hidden" name="membership_id" value="{{ m.pk }}">
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Add</button></form>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-body-secondary py-4">This customer has no customer-side members yet. Invite them to the portal from the customer's members first.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-body-secondary mt-2">Adding the role follows the usual delegation rules: you can only hand out permissions you hold here.</p>
+{% endblock %}

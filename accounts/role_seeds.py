@@ -131,7 +131,7 @@ THREAT_CUSTOMER = ('threat_view_scores', 'threat_view_history')
 _OWNER = {k: True for k in ALL_KEYS}
 _OWNER.update(network_discovery_generate=False, vault_extension_use=False, vault_extension_offline_cache=False,
               portal_billing_contact=False, portal_contract_review=False, docs_view_internal=False,
-              portal_contract_sign=False, office_edit_in_m365=False,
+              portal_contract_sign=False, office_edit_in_m365=False, portal_comanaged_it=False,
               manage_sso_settings=False, process_refunds=False, manage_payment_providers=False,
               view_app_connections=False, manage_app_connections=False,
               # Vault security (accounts 0081, 151.2): off on every role, Owner included;
@@ -391,6 +391,15 @@ def _definitions() -> List[RoleDef]:
                 'Add-on customer role: approves the request types that name this person as an approver. '
                 'Not a default approver for request types without named approvers (Request Approver is).',
                 _on('portal_approve_requests')),
+        # 77.10: co-managed IT staff of a customer (accounts 0086). Effective
+        # only while co-managed access is on for the customer.
+        RoleDef('customer_comanaged_it', 'Co-managed IT', 'customer',
+                "Add-on customer role for the customer's own IT staff: works the organization's tickets "
+                '(file, reply; never internal notes) and, while the MSP has co-managed access on for the '
+                "customer, its assets and documentation in the portal. No billing, other customers or MSP "
+                'settings; credentials only through the vault sharing rules and approvals.',
+                _on('portal_comanaged_it', 'portal_tickets_view_org', 'portal_tickets_create',
+                    'portal_tickets_reply')),
         RoleDef('customer_agreement_evidence_viewer', 'Agreement Evidence Viewer', 'customer',
                 "Add-on customer role: sees coworkers' agreement signatures and downloads their evidence "
                 '(signature, e-mail, IP address, browser).', _on('portal_agreements_view_org')),

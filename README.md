@@ -731,15 +731,15 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.8%** | 1292 complete, 20 substantial, 5 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 1309 of 1325 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **98.9%** | 1293 complete, 20 substantial, 5 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.9%** | 1310 of 1325 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.7%** | 1003 of 1325 features implemented, tested and without a known gap |
 
 1325 current features counted; 147 future and 5 withdrawn features are excluded (1477 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 150 | 99.3% | 97.3% | 86.7% |
+| PSA | 150 | 100.0% | 98.0% | 86.7% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |

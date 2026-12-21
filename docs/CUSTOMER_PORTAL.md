@@ -471,6 +471,46 @@ administrator who needs that is asked to contact you, because the staff pages ar
 3. Other sessions: sign out of every other browser without changing the password.
 <!-- /guide-figure -->
 
+## Co-managed IT access
+
+For customers with their own IT staff, the MSP can let those people work the customer's tickets, assets and
+documentation in the portal (roadmap 77.10). Off by default for every customer.
+
+**Switching it on (MSP).** Open the customer, **More → Co-managed IT access**
+(`/accounts/organizations/<id>/co-managed/`). Staff with the organization settings permission at that customer (or a
+superuser) turn **Co-managed access** on, and separately allow co-managed IT users to **add and edit assets** and to
+**write documentation**. The page warns when the customer's portal is off or the customer's service type is not
+Co-Managed (the type is a hint; the switch decides). Each change is in the audit log with its before and after values.
+
+**Choosing the people.** The same page lists the customer's own members (never MSP staff). **Add** gives a member the
+built-in **Co-managed IT** add-on role; **Remove** takes it away. Invite new people to the portal first (the customer's
+members page). Adding the role follows the usual delegation rules (accounts.delegation): you can only hand out
+permissions you hold at that customer, so in practice a superuser or someone holding the Co-managed IT permission
+assigns it. Both are audited.
+
+**What a co-managed IT user gets** (only while the switch is on, and only at that customer):
+
+- **Tickets**: every ticket shared with the customer, filing tickets and public replies (the role includes the
+  organization's tickets, filing and replying). Internal notes and internal attachments are never shown, and a reply
+  from the portal is always public.
+- **Assets** (Portal → Assets): the customer's assets with inventory fields only: name, type, tag, serial, make and
+  model, hostname, IP and MAC address, operating system, CPU, memory, storage, firmware, purchase and warranty dates,
+  vendor end of life and support. Notes, custom fields, purchase cost and supplier references are not shown. With
+  asset editing on, they add assets and edit those fields; there is no delete.
+- **Documentation** (Portal → Documentation): the customer's documents shared in the portal and published (with
+  technician-only blocks removed), and documents the customer's own users wrote. Never the global knowledge base,
+  templates, drafts or MSP-internal documents. With documentation editing on, they write new documents (Markdown) and
+  edit documents the customer's users wrote; documents the MSP wrote are read-only to them.
+- **Credentials**: nothing extra. The Credentials page and its reveal follow the vault sharing rule, the vault
+  policy and approvals exactly as for any portal user.
+
+They never get billing (the role holds no billing permission), approvals, contracts, other customers, staff pages or
+the API (a portal user opening a staff address is sent back to the portal). Every request a co-managed IT user makes
+on portal pages is written to the audit log (channel `portal_comanaged`): page views as reads, and each asset or
+document change with the changed field names. Another customer's asset or document id answers 404.
+
+Not yet: changing a ticket's status, priority or assignment from the portal, and deleting assets.
+
 ## What customers never see
 
 Checked against the code, in the order a customer could try to reach it:

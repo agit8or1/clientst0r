@@ -534,6 +534,9 @@ PERMISSIONS: List[Permission] = [
        UNIMPLEMENTED),
     _p('portal_contract_sign', 'portal', 'sign', X, True,
        'Authorized contract signer: sign contracts for the customer', ENFORCED),
+    _p('portal_comanaged_it', 'portal', 'edit', X, True,
+       "Co-managed IT: work the customer's tickets, assets and documentation in the portal while the MSP "
+       'has co-managed access on for the customer (never internal notes, billing or other customers)'),
 ]
 
 REGISTRY: Dict[str, Permission] = {p.key: p for p in PERMISSIONS}

@@ -111,3 +111,34 @@ class PortalStatusPhrase(models.Model):
 
     def __str__(self):
         return f'{self.status} → {self.get_phrase_display()}'
+
+
+class CoManagedAccess(models.Model):
+    """Co-managed IT access for one customer (roadmap 77.10).
+
+    Off by default. While `enabled` is on, the customer's users who hold the
+    "Co-managed IT" permission (RoleTemplate.portal_comanaged_it) work the
+    customer's assets and documentation in the portal (portal/comanaged.py);
+    editing each is a separate switch. The MSP turns it on per customer
+    (accounts/comanaged_views.py); every change is audited.
+    """
+    organization = models.OneToOneField(
+        'core.Organization', on_delete=models.CASCADE, related_name='comanaged_access')
+    enabled = models.BooleanField(
+        default=False, help_text="The customer's Co-managed IT users may use the co-managed portal pages.")
+    allow_asset_edit = models.BooleanField(
+        default=False, help_text='Co-managed IT users may add and edit assets (inventory fields only).')
+    allow_doc_edit = models.BooleanField(
+        default=False, help_text='Co-managed IT users may write documentation and edit documents written '
+                                 "by the customer's own users.")
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'co-managed access'
+        verbose_name_plural = 'co-managed access'
+
+    def __str__(self):
+        return f'Co-managed access for {self.organization} ({"on" if self.enabled else "off"})'

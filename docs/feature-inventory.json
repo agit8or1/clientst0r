@@ -21029,16 +21029,27 @@
    "title": "Multi-location views"
   },
   "77.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "portal/comanaged.py",
+    "portal/comanaged_views.py",
+    "portal/models.py",
+    "accounts/comanaged_views.py",
+    "accounts/migrations/0086_roletemplate_portal_comanaged_it.py",
+    "portal/migrations/0004_comanaged_access.py"
+   ],
+   "implementation_note": "Per-customer switch portal.CoManagedAccess (off by default; asset / documentation editing separate), MSP page accounts:comanaged_manage (switch, add / remove the built-in Co-managed IT add-on role under the delegation rules, never MSP staff), RoleTemplate.portal_comanaged_it. Portal: organization tickets with filing and public replies (existing pages, internal notes filtered), new asset and documentation list / detail / add / edit pages filtered on the portal membership's organization (asset inventory fields only; documents by the customer rule, MSP-written documents read-only, internal blocks stripped), credentials only through the existing portal vault path. Every co-managed IT request on portal pages and every switch / role change is audited. Not included: ticket status / priority / assignment changes and asset delete.",
    "phase": "77",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Automated tests only: no browser walk-through with a real co-managed customer yet. Co-managed IT users reply to tickets but cannot change status, priority or assignment, and cannot delete assets. The role can be handed out only by a superuser or someone holding portal_comanaged_it (delegation subset rule; the built-in Owner role does not hold it).",
+   "reviewed": "2026-12-21 W2-B dev/w2-comanaged",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_comanaged.py::CoManagedPortalTests",
+    "portal/tests_comanaged.py::CoManagedRoleSeedTests",
+    "accounts/tests_comanaged.py::CoManagedManageTests"
+   ],
+   "testing": "automated",
    "title": "Co-managed IT access"
   },
   "78.1": {

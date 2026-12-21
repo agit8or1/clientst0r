@@ -293,6 +293,8 @@ def derive_legacy_flags(ns, role):
         'netconfig_view_configs': g('vault_view_password'),
         'integrations_view_synced_psa': g('integrations_view'),
         'docs_view_internal': False,
+        # Co-managed IT (77.10): new, explicit grants only.
+        'portal_comanaged_it': False,
         # Edit in Microsoft 365: new, customer users only when explicitly
         # granted (MSP staff follow their edit permission on the file).
         'office_edit_in_m365': False,
@@ -1333,6 +1335,11 @@ class RoleTemplate(BaseModel):
         help_text='Portal: contract reviewer.')
     portal_contract_sign = models.BooleanField(default=False,
         help_text='Portal: authorized contract signer.')
+    # 77.10: co-managed IT. Effective only while the MSP has switched
+    # co-managed access on for the customer (portal.CoManagedAccess).
+    portal_comanaged_it = models.BooleanField(default=False,
+        help_text="Portal: co-managed IT (work the customer's tickets, assets and documentation while "
+                  'co-managed access is on for the customer).')
 
     # --- role lifecycle --------------------------------------------------------
     AUDIENCE_CHOICES = [('internal', 'Internal (MSP staff)'), ('customer', 'Customer portal'),

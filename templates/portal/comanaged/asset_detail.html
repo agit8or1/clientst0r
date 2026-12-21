@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ asset.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'portal:comanaged_asset_list' %}">Assets</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ asset.name }}</li>
+    </ol>
+</nav>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="mb-0">{{ asset.name }}</h1>
+    {% if can_edit %}<a href="{% url 'portal:comanaged_asset_edit' asset.pk %}" class="btn btn-outline-primary"><i class="fas fa-pen me-1" aria-hidden="true"></i>Edit</a>{% endif %}
+</div>
+<div class="card">
+    <div class="card-body">
+        <dl class="row mb-0">
+            {% for label, value in rows %}
+            <dt class="col-sm-4">{{ label|capfirst }}</dt>
+            <dd class="col-sm-8">{% if value is None or value == '' %}—{% else %}{{ value }}{% endif %}</dd>
+            {% endfor %}
+        </dl>
+    </div>
+</div>
+<p class="text-muted small mt-2">Last updated <span data-utc="{{ asset.updated_at|date:'c' }}">{{ asset.updated_at|date:'Y-m-d H:i' }}</span></p>
+{% endblock %}
