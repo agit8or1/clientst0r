@@ -65,19 +65,47 @@ class _Tracked(BaseModel):
 
 
 class TechnologyRoadmapItem(_Tracked):
+    """A planned technology change (116.20), also the initiative of the
+    customer's IT roadmap and budget (116.43): one-time and recurring cost,
+    owner, and a link to the record it was raised from (an asset's
+    lifecycle, a technology-standard gap or a risk finding)."""
+    STATUS_PLANNED = 'planned'
     STATUS_PROPOSED = 'proposed'
     STATUS_APPROVED = 'approved'
     STATUS_SCHEDULED = 'scheduled'
+    STATUS_IN_PROGRESS = 'in_progress'
     STATUS_DONE = 'done'
+    STATUS_DEFERRED = 'deferred'
     STATUS_DECLINED = 'declined'
     STATUS_CHOICES = [
+        (STATUS_PLANNED, 'Planned'),
         (STATUS_PROPOSED, 'Proposed'),
         (STATUS_APPROVED, 'Approved'),
         (STATUS_SCHEDULED, 'Scheduled'),
+        (STATUS_IN_PROGRESS, 'In progress'),
         (STATUS_DONE, 'Done'),
+        (STATUS_DEFERRED, 'Deferred'),
         (STATUS_DECLINED, 'Declined'),
     ]
-    OPEN_STATUSES = (STATUS_PROPOSED, STATUS_APPROVED, STATUS_SCHEDULED)
+    OPEN_STATUSES = (STATUS_PLANNED, STATUS_PROPOSED, STATUS_APPROVED, STATUS_SCHEDULED, STATUS_IN_PROGRESS)
+    # 116.43: statuses whose costs count in the budget (deferred and declined
+    # items are listed apart and never added up).
+    BUDGET_STATUSES = OPEN_STATUSES + (STATUS_DONE,)
+
+    RECURRING_MONTHLY = 'monthly'
+    RECURRING_ANNUAL = 'annual'
+    RECURRING_CHOICES = [(RECURRING_MONTHLY, 'Per month'), (RECURRING_ANNUAL, 'Per year')]
+
+    # 116.43: where an initiative came from (customer360.it_budget suggestions).
+    SOURCE_LIFECYCLE = 'lifecycle'
+    SOURCE_STANDARD_GAP = 'standard_gap'
+    SOURCE_RISK_FINDING = 'risk_finding'
+    SOURCE_KIND_CHOICES = [
+        ('', 'Entered by hand'),
+        (SOURCE_LIFECYCLE, 'Lifecycle replacement'),
+        (SOURCE_STANDARD_GAP, 'Technology standard gap'),
+        (SOURCE_RISK_FINDING, 'Risk finding'),
+    ]
 
     PRIORITY_CHOICES = [
         ('critical', 'Critical'),
@@ -114,6 +142,27 @@ class TechnologyRoadmapItem(_Tracked):
         max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))],
         help_text='Rough estimate for planning; not a quote')
     currency = models.CharField(max_length=3, default='USD', editable=False)
+    # 116.43 recurring cost (a subscription, licence or service the change adds).
+    recurring_cost = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))],
+        help_text='Recurring cost the change adds, for planning; empty when unknown')
+    recurring_period = models.CharField(max_length=8, choices=RECURRING_CHOICES, default=RECURRING_MONTHLY)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text='Who is responsible for this initiative')
+
+    # 116.43: the record this initiative was accepted from. source_key names
+    # the suggestion (customer360.it_budget), so an accepted suggestion is
+    # not offered again; the generic link leads to the record itself (an
+    # asset, a technology standard or a threat_exposure finding). Set only
+    # by the server from a suggestion it computed for this customer.
+    source_kind = models.CharField(max_length=14, choices=SOURCE_KIND_CHOICES, blank=True, default='',
+                                   editable=False)
+    source_key = models.CharField(max_length=80, blank=True, default='', editable=False, db_index=True)
+    source_content_type = models.ForeignKey(
+        'contenttypes.ContentType', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        editable=False)
+    source_object_id = models.PositiveBigIntegerField(null=True, blank=True, editable=False)
 
     assets = models.ManyToManyField('assets.Asset', blank=True, related_name='technology_roadmap_items')
     # The lifecycle finding this item was raised from (findings are computed
@@ -173,6 +222,23 @@ class TechnologyRoadmapItem(_Tracked):
     @property
     def is_open(self):
         return self.status in self.OPEN_STATUSES
+
+    @property
+    def counts_in_budget(self):
+        return self.status in self.BUDGET_STATUSES
+
+    @property
+    def recurring_annual(self):
+        """The recurring cost per year (Decimal), or None when unknown."""
+        if self.recurring_cost is None:
+            return None
+        if self.recurring_period == self.RECURRING_ANNUAL:
+            return self.recurring_cost
+        return self.recurring_cost * 12
+
+    @property
+    def has_estimate(self):
+        return self.estimated_cost is not None or self.recurring_cost is not None
 
 
 class TechnologyBudgetLine(_Tracked):

@@ -21,6 +21,7 @@
                     <div class="col-md-4">{% with field=form.priority %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
                     <div class="col-md-4">{% with field=form.status %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
                 </div>
+                {% with field=form.owner %}{% include "customer360/cloud/_field.html" %}{% endwith %}
             </div>
         </fieldset>
         <fieldset class="card mb-3">
@@ -31,17 +32,22 @@
                     <div class="col-md-4">{% with field=form.target_quarter %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
                     <div class="col-md-4">{% with field=form.target_date %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
                 </div>
-                {% with field=form.estimated_cost %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                <div class="row">
+                    <div class="col-md-4">{% with field=form.estimated_cost %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.recurring_cost %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.recurring_period %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                <p class="small text-muted mb-0">Leave a cost empty when it is not known; the IT budget counts it as a line without an estimate.</p>
             </div>
         </fieldset>
         <fieldset class="card mb-3">
             <legend class="card-header h6 mb-0">Assets and lifecycle finding</legend>
             <div class="card-body">
                 {% with field=form.assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}
-                <div class="row">
+                {% if form.source_finding %}<div class="row">
                     <div class="col-md-6">{% with field=form.source_finding %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
                     <div class="col-md-6">{% with field=form.source_asset %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
-                </div>
+                </div>{% else %}<p class="small text-muted mb-0">Raised from a {{ item.get_source_kind_display|lower }} suggestion; the link to its source stays as it is.</p>{% endif %}
             </div>
         </fieldset>
         <div class="d-flex gap-2 mb-4">

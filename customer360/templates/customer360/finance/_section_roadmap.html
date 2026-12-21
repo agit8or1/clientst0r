@@ -43,3 +43,22 @@
         {% else %}<p class="text-muted mb-0">No open roadmap items.</p>{% endif %}
     </div>
 </section>
+<section class="card mb-3" aria-labelledby="c360-itbudget-heading" data-c360-card="it-budget">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-itbudget-heading"><i class="fas fa-calculator" aria-hidden="true"></i> IT budget plan</h2>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:it_budget' organization.pk %}">Budget and suggestions</a>
+    </div>
+    <div class="card-body">
+        {% with p=ws.budget.plan %}
+        {% if p %}
+        <ul class="list-unstyled mb-1">
+            {% for t in p.totals %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom"><span>{{ t.year }}</span>
+                <span class="small">{{ t.one_time_display }} one-time · {{ t.recurring_display }} recurring{% if t.missing %} · <span class="text-warning-emphasis">{{ t.missing }} without an estimate</span>{% endif %}</span></li>
+            {% endfor %}
+        </ul>
+        <p class="small text-muted mb-0">{{ ws.budget.count }} initiative{{ ws.budget.count|pluralize }} counted, {{ p.currency }}{% if p.unscheduled %}; {{ p.unscheduled }} without a target year{% endif %}{% if ws.budget.other_currencies %}; also in {{ ws.budget.other_currencies|join:", " }}{% endif %}.</p>
+        {% else %}<p class="text-muted mb-0">No initiatives with costs yet. The budget page suggests lines from asset lifecycle dates, technology-standard gaps and risk findings.</p>{% endif %}
+        {% endwith %}
+    </div>
+</section>

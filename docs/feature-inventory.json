@@ -5087,16 +5087,33 @@
    }
   },
   "116.43": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-20 from the competitive readiness gap analysis (docs/IMPLEMENTATION_TRACKER.md); verified absent in the code on main 0c2d64062.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/it_budget.py",
+    "customer360/views_it_budget.py",
+    "customer360/migrations/0021_it_roadmap_budget.py",
+    "customer360/models/finance.py",
+    "customer360/roadmap_section.py",
+    "customer360/portal_exposure.py",
+    "reports/it_roadmap_section.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — initiatives are customer360.TechnologyRoadmapItem (116.20) with recurring_cost/recurring_period (Decimal), owner, statuses planned/in progress/deferred added, and source_kind/source_key/generic source link set only by the server (0021). customer360.it_budget: build_plan (per currency, category x year one-time and recurring, recurring pro rata from the target quarter, quarters, lines without an estimate counted, deferred/declined apart, no conversion between currencies); suggestions from asset lifecycle dates (EOL, end of support, warranty, OS end of support; estimate = applying standard's budget_amount or the asset's purchase_cost, else None), standard gaps (customer360.standards.assess_asset) and open threat_exposure findings (module on + threat_view_details); accept() recomputes the suggestion server-side, creates a proposed item linked to its source, audited. Pages: /customers/360/<org>/it-budget/ (access.can_view), accept (POST, assets_edit), export.csv (reports_export, core.csv_safe, audit.guard.audited_export). Customer 360 Lifecycle & Roadmap tab card; QBR optional section it_roadmap (threat_exposure.report_builder provider registered from reports.apps); portal switch show_roadmap_budget off by default.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Not verified by hand in a browser (budget page, Customer 360 card, QBR PDF section, portal section); the business review section exists only in the Threat & Exposure quarterly business review, so it needs that module on.",
+   "reviewed": "2026-12-21 W2-A build",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_it_budget.py::AcceptTests",
+    "customer360/tests/test_it_budget.py::BuildPlanTests",
+    "customer360/tests/test_it_budget.py::ExportTests",
+    "customer360/tests/test_it_budget.py::FormTests",
+    "customer360/tests/test_it_budget.py::PageTests",
+    "customer360/tests/test_it_budget.py::PortalBudgetTests",
+    "customer360/tests/test_it_budget.py::ReportSectionTests",
+    "customer360/tests/test_it_budget.py::SuggestionTests"
+   ],
+   "testing": "automated",
    "title": "Customer IT roadmap and budget"
   },
   "117.1": {
