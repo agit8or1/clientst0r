@@ -1740,3 +1740,87 @@ class DashboardWidgetBudgetTests(PageBudgetBase):
             self.data(12)
             many = self.counts(org)
             self.assertEqual(few, many, org and org.name)
+
+
+# 153.150 scale acceptance: query ceilings for the pages and API lists of the tier benchmark
+# (scripts/bench/scale_acceptance.py), at a small dataset, and the same count at a dataset several times larger.
+# Measured counts are recorded in docs/optimization/scale/*.md; the ceilings below are the measured count plus headroom.
+SCALE_PAGE_BUDGETS = {
+    # name: (path builder key, superuser ceiling)
+    'assets:asset_list': 22,
+    'vault:password_list': 13,
+    'accounts:organization_detail': 62,
+    'psa:billing_review': 22,
+    'core:dashboard_kpis': 20,
+    'api:asset-list': 14,
+    'api:password-list': 14,
+    'api:organization-list': 14,
+    'api:contact-list': 14,
+    'api:document-list': 14,
+}
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, AGIT8OR_CONNECT_ENABLED=True)
+class ScaleTierBudgetTests(PageBudgetBase):
+    """153.150: the asset list, vault list, Customer 360, billing queue, dashboard figures, portal and the main API
+    lists run the same number of queries when assets, vault entries, contacts, documents, comments and invoices grow
+    several times over (the benchmark's three tiers differ by 8x in endpoints), and stay under a ceiling."""
+
+    def grow(self, org, start, n):
+        from assets.models import Asset, Contact
+        from docs.models import Document
+        from psa.models import Invoice
+        from vault.models import Password
+        for i in range(start, start + n):
+            Asset.objects.create(organization=org, name=f'Scale PC {i}', asset_type='desktop')
+            Password.objects.create(organization=org, title=f'Scale entry {i}', encrypted_password='dummy')
+            Contact.objects.create(organization=org, first_name='Sam', last_name=f'Scale{i}',
+                                   email=f'scale{i}@scale.example')
+            Document.objects.create(organization=org, title=f'Scale doc {i}', slug=f'scale-doc-{org.pk}-{i}',
+                                    body='x')
+        for t in self.tickets(n, org=org):
+            self.work(t, 1)
+
+    def counts(self, org):
+        self.login(self.superuser, org)
+        out = {}
+        for name in SCALE_PAGE_BUDGETS:
+            path = reverse(name, args=[org.pk]) if name == 'accounts:organization_detail' else reverse(name)
+            response, n = self.warm_count(path)
+            self.assertEqual(response.status_code, 200, (name, response.status_code))
+            out[name] = n
+        return out
+
+    def test_pages_stay_within_budget_and_do_not_grow_with_the_dataset(self):
+        org = self.orgs[0]
+        self.tickets(1, org=org)
+        self.grow(org, 0, 3)
+        few = self.counts(org)
+        self.grow(org, 3, 24)
+        many = self.counts(org)
+        self.assertEqual(few, many)
+        for name, ceiling in SCALE_PAGE_BUDGETS.items():
+            with self.subTest(page=name):
+                self.assertLessEqual(many[name], ceiling, f'{name} ran {many[name]} queries (budget {ceiling})')
+
+    def test_portal_pages_do_not_grow_with_the_customers_tickets(self):
+        from accounts.models import Membership, Role
+        from psa.tests._base import grant_portal
+        org = self.orgs[0]
+        user = User.objects.create_user('scale_portal', 'scale_portal@x.com', 'pw')
+        grant_portal(Membership.objects.create(user=user, organization=org, role=Role.READONLY, is_active=True))
+        self.login(user, org)
+        path = reverse('portal:ticket_list')
+        for t in self.tickets(2, org=org):
+            t.requester_email = 'scale_portal@x.com'
+            t.client_can_view = True
+            t.save()
+        _r, few = self.warm_count(path)
+        for t in self.tickets(20, org=org):
+            t.requester_email = 'scale_portal@x.com'
+            t.client_can_view = True
+            t.save()
+        response, many = self.warm_count(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(few, many)
+        self.assertLessEqual(many, 20)

@@ -100,6 +100,21 @@ ENDPOINTS = [
     ('mobile API: assets', 'api_mobile:asset_list', None, 'mobile', ''),
     ('portal home (ticket list)', 'portal:ticket_list', None, 'portal', ''),
     ('portal knowledge base', 'portal:kb_list', None, 'portal', ''),
+    # 153.150 scale acceptance: the pages and API lists the tiers are judged on that were not above.
+    ('billing queue (Ready for Billing)', 'psa:billing_review', None, 'super', ''),
+    ('Customer 360 tabs', 'customer360:workspace_tabs', 'org', 'super_org', ''),
+    ('portal ticket detail', 'portal:ticket_detail', 'ticket', 'portal', ''),
+    ('API: contacts', 'api:contact-list', None, 'super', ''),
+    ('API: vault entries (metadata)', 'api:password-list', None, 'super', ''),
+    ('API: documents', 'api:document-list', None, 'super', ''),
+]
+
+# The pages of the 153.150 acceptance run (labels above), in the order of the roadmap text.
+SCALE_LABELS = [
+    'dashboard (superuser)', 'dashboard (scoped L1 tech)', 'dashboard figures refresh', 'ticket list',
+    'ticket list (scoped L1)', 'ticket detail', 'client detail / Client 360 workspace', 'Customer 360 tabs',
+    'asset list', 'vault list', 'billing queue', 'portal home', 'portal ticket detail', 'API: organizations',
+    'API: assets', 'API: contacts', 'API: vault entries', 'API: documents', 'mobile API: tickets',
 ]
 
 
@@ -213,6 +228,15 @@ def make_clients(ctx):
     return clients
 
 
+def _db_label(sqlite3):
+    from django.db import connection
+    if connection.vendor == 'sqlite':
+        return 'SQLite ' + sqlite3.sqlite_version
+    with connection.cursor() as cur:
+        cur.execute('SELECT VERSION()')
+        return f'{connection.vendor} {cur.fetchone()[0]}'
+
+
 def _versions(db):
     import django
     import sqlite3
@@ -239,7 +263,7 @@ def _versions(db):
     except OSError:
         pass
     return {'commit': sha, 'app_version': VERSION, 'python': platform.python_version(),
-            'django': django.get_version(), 'database': 'SQLite ' + sqlite3.sqlite_version,
+            'django': django.get_version(), 'database': _db_label(sqlite3),
             'platform': platform.platform(), 'cpu': cpu, 'cpus': os.cpu_count(), 'ram_gb': mem}
 
 
@@ -258,18 +282,30 @@ def main(argv=None):
 
     import dashboard_bench
     dashboard_bench.setup(db)
+    out = run_endpoints(db, marker, args.runs, args.only, args.json)
+    if args.merge_into:
+        merge_into(pathlib.Path(args.merge_into), marker['profile'], out)
+    return out
+
+
+def run_endpoints(db, marker, runs, only_arg=None, json_path=None, labels=None):
+    """Measure the endpoints on the (already configured and guarded) database and return {'meta', 'endpoints'}.
+    `labels` limits to endpoints whose label starts with one of the given prefixes (SCALE_LABELS)."""
     from rest_framework.throttling import BaseThrottle
     BaseThrottle.allow_request = lambda self, request, view: True
     from django.urls import NoReverseMatch, reverse
 
     ctx = context_ids()
     clients = make_clients(ctx)
-    only = [s.strip().lower() for s in (args.only or '').split(',') if s.strip()]
+    only = [s.strip().lower() for s in (only_arg or '').split(',') if s.strip()]
+    prefixes = [x.lower() for x in (labels or [])]
     results = []
     load_start = os.getloadavg()
     t0 = time.perf_counter()
     for label, name, arg_key, viewer, qs in ENDPOINTS:
         if only and not any(s in label.lower() for s in only):
+            continue
+        if prefixes and not any(label.lower().startswith(x) for x in prefixes):
             continue
         row = {'label': label, 'url_name': name, 'viewer': viewer}
         try:
@@ -282,7 +318,7 @@ def main(argv=None):
         client, headers = clients[viewer]
         row['path'] = path
         try:
-            row.update(measure(lambda: client.get(path, **headers), args.runs))
+            row.update(measure(lambda: client.get(path, **headers), runs))
             row['state'] = 'MEASURED' if row['status'] == 200 else f'HTTP {row["status"]}'
         except Exception as exc:  # noqa: BLE001 - recorded, never reported as a measurement
             row.update(state='ERROR', reason=repr(exc)[:300])
@@ -295,7 +331,8 @@ def main(argv=None):
             print(f"{label:<40} {row['state']}: {row.get('reason')}", flush=True)
     meta = {
         'profile': marker['profile'], 'requested': marker.get('requested'), 'dataset': marker.get('counts'),
-        'database_file': str(db), 'size_mb': round(db.stat().st_size / 1e6, 1), 'runs': args.runs,
+        'database_file': str(db), 'size_mb': round(db.stat().st_size / 1e6, 1) if db.is_file() else None,
+        'runs': runs,
         'percentiles': 'nearest rank over the warm runs; P99 equals the slowest run below 100 runs',
         'settings': 'scripts/demo/demo_settings.py (no 2FA, lockout or firewall middleware), cached template '
                     'loader, LocMem cache, DRF throttles off, in-process test client (single process)',
@@ -305,10 +342,8 @@ def main(argv=None):
         'seconds': round(time.perf_counter() - t0, 1),
     }
     out = {'meta': meta, 'endpoints': results}
-    if args.json:
-        pathlib.Path(args.json).write_text(json.dumps(out, indent=1, default=str) + '\n')
-    if args.merge_into:
-        merge_into(pathlib.Path(args.merge_into), marker['profile'], out)
+    if json_path:
+        pathlib.Path(json_path).write_text(json.dumps(out, indent=1, default=str) + '\n')
     print('meta', json.dumps(meta, default=str), flush=True)
     return out
 
