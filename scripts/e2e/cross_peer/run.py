@@ -298,6 +298,9 @@ class Harness(remediation_chain.RemediationChain, revision3_routes.Revision3Rout
             'INTEGRATION_LEASE_MS': '8000', 'TRUSTED_PROXIES': 'loopback', 'AUDIT_SEALER': 'off',
             'VERSION_FILE': str(self.src / 'version.json'), 'MONITOR_SWEEP_SECONDS': '2',
             'MONITOR_OFFLINE_HOLD_SECONDS': '4', 'HBBS_PRESENCE_HOST': '127.0.0.2',
+            # The public address launch links are issued on (s14; Rem0te refuses with
+            # PUBLIC_URL_NOT_SET without one).
+            'FRONTEND_URL': self.r_url,
         })
         env.update(self.r_extra_env)
         self.procs['rem0te'] = Proc('rem0te', [self.a.node, 'dist/main.js'], env,
