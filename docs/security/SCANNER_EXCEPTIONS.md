@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 167 code findings and 2 dependency advisories in the register, 23 in-code suppressions, 255 reviewed gitleaks findings.
+Totals: 170 code findings and 2 dependency advisories in the register, 23 in-code suppressions, 255 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -54,6 +54,7 @@ Totals: 167 code findings and 2 dependency advisories in the register, 23 in-cod
 | B703 | `psa/templatetags/ticket_conversation.py` | 1 | The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants. | security maintainers | 2027-06-10 |
 | B613 | `psa_ai/services/guardrails.py` | 1 | The bidirectional-control characters are inside a character class that strips them from untrusted text before it reaches a model. | security maintainers | 2027-06-10 |
 | B108 | `scripts/bench/bench_profiles.py` | 1 | '/var/tmp' is an allow-list entry of the benchmark guard (where a disposable benchmark database may live), not a temporary file: nothing is created there by this module, and the guard refuses any database outside the allowed roots, named db.sqlite3 or without its marker file (153.3). | maintainers | 2027-06-18 |
+| B108 | `scripts/bench/scale_acceptance.py` | 2 | Developer benchmark defaults (scratch MariaDB demo directory and the migrated template) under /var/tmp, the location the benchmark guard allows for disposable databases (bench_profiles, 153.3/153.150); both can be overridden and the guard refuses any other database. | maintainers | 2027-06-21 |
 | B310 | `scripts/browser_tests/form_friction.py` | 1 | Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it. | security maintainers | 2027-06-10 |
 | B310 | `scripts/browser_tests/workspace_nav.py` | 1 | Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it. | security maintainers | 2027-06-10 |
 | B310 | `scripts/docs_check.py` | 1 | Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it. | security maintainers | 2027-06-10 |
@@ -208,6 +209,8 @@ Totals: 167 code findings and 2 dependency advisories in the register, 23 in-cod
 | js/xss-through-dom | `templates/threat_exposure/network/scope.html` | 1 | The scope switcher navigates to a server-rendered option value only when it is a same-origin path (leading single slash, checked again with URL().origin); no markup is written. | security maintainers | 2027-06-15 |
 | py/weak-sensitive-data-hashing | `threat_exposure/ti_cache.py` | 1 | SHA-256 over the sorted customer ids that scope a cached threat-intelligence result: a cache key, not a credential. | security maintainers | 2027-06-17 |
 | py/weak-sensitive-data-hashing | `vault/breach_checker.py` | 1 | The breached-password range API defines SHA-1 for its k-anonymity lookup; only a five-character prefix of the digest leaves the server and the digest is never stored or used for verification (usedforsecurity=False). | security maintainers | 2027-06-11 |
+| py/weak-sensitive-data-hashing | `vault/metadata.py` | 1 | Blind index for exact-match search on encrypted metadata: HMAC-SHA256 keyed per organization and field with a key derived from the vault key (151.17); a deterministic keyed MAC is required for equality search and nothing here is a password hash or is stored as one. | security maintainers | 2027-06-21 |
+| py/weak-sensitive-data-hashing | `vault/password_health.py` | 1 | Password reuse check: HMAC-SHA256 under a random 32-byte key created for this one check and discarded after it; digests are compared in memory only and never stored, so a slow password hash would add nothing (151.20). | security maintainers | 2027-06-21 |
 
 ## In-code suppressions
 

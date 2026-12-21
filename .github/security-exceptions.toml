@@ -1556,3 +1556,30 @@ count = 2
 reason = "CI-only upgrade rehearsal tool: runs sys.executable with fixed code or manage.py sqlmigrate as an argument list (no shell); the paths come from rehearse.sh and the app and migration names from Django's own MigrationLoader of the checkout under test (51.158, reviewed 2026-12-21)."
 owner = "security maintainers"
 expires = 2027-06-21
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "vault/metadata.py"
+count = 1
+reason = "Blind index for exact-match search on encrypted metadata: HMAC-SHA256 keyed per organization and field with a key derived from the vault key (151.17); a deterministic keyed MAC is required for equality search and nothing here is a password hash or is stored as one."
+owner = "security maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "vault/password_health.py"
+count = 1
+reason = "Password reuse check: HMAC-SHA256 under a random 32-byte key created for this one check and discarded after it; digests are compared in memory only and never stored, so a slow password hash would add nothing (151.20)."
+owner = "security maintainers"
+expires = 2027-06-21
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "scripts/bench/scale_acceptance.py"
+count = 2
+reason = "Developer benchmark defaults (scratch MariaDB demo directory and the migrated template) under /var/tmp, the location the benchmark guard allows for disposable databases (bench_profiles, 153.3/153.150); both can be overridden and the guard refuses any other database."
+owner = "maintainers"
+expires = 2027-06-21
