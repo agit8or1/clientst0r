@@ -330,7 +330,8 @@ def run_restore(d, archive):
     d.timed('migrations', migrations, d)
     d.timed('start_app', start_app, d)
     d.sizes.update(archive_bytes=archive.stat().st_size, decrypted_tar_bytes=plain.stat().st_size,
-                   extracted_bytes=G.dir_size(backup))
+                   extracted_bytes=G.dir_size(backup),
+                   database_in_archive_bytes=(backup / d.manifest['db']['file']).stat().st_size)
     return backup
 
 
@@ -482,6 +483,8 @@ def _reset_previous_run(d):
     _remove(d.target)
     for leftover in d.offhost.glob('clientst0r-offhost-*.csbk') if d.offhost.is_dir() else ():
         leftover.unlink()
+    if d.source.is_dir():
+        d.offhost.mkdir(exist_ok=True, mode=0o700)   # the backup destination ("the share") of a reused source
 
 
 def prepare_work(args):
@@ -548,12 +551,13 @@ def main(argv=None):
 
 def finish(d, args, verification, load_start):
     keep = {'none': None, 'source': 'source', 'all': 'all'}[args.keep]
+    found_versions = versions(d)   # before the cleanup: on MariaDB it uses the client option file in tmp/
     cleanup(d, keep)
     if keep is None:
         shutil.rmtree(d.source, ignore_errors=True)
         shutil.rmtree(d.escrow, ignore_errors=True)
     profile = bench_profiles.TIERS[args.tier]
-    meta = {**machine(), **versions(d), 'tier': args.tier, 'engine': d.engine,
+    meta = {**machine(), **found_versions, 'tier': args.tier, 'engine': d.engine,
             'requested': bench_profiles.PROFILES[profile], 'dataset': _dataset(d),
             'media_mb_requested': args.media_mb, 'date': datetime.date.today().isoformat(),
             'load_average_start': [round(x, 2) for x in load_start],
