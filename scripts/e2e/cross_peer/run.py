@@ -323,6 +323,8 @@ class Harness(remediation_chain.RemediationChain, revision3_routes.Revision3Rout
             # PUBLIC_URL_NOT_SET without one). https, as an operator configures it:
             # Clientst0r shows only https links on the paired host; nothing opens it.
             'FRONTEND_URL': self.r_url.replace('http://', 'https://', 1),
+            # Passkeys are created for the approval signer's RP ID (s12 roster enrolment).
+            'WEBAUTHN_RP_ID': remediation_chain.SIGNER_RP_ID,
         })
         env.update(self.r_extra_env)
         self.procs['rem0te'] = Proc('rem0te', [self.a.node, 'dist/main.js'], env,

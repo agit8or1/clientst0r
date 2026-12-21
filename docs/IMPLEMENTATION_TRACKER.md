@@ -47,7 +47,7 @@ Recorded only; this analysis did not change their entries. They are being finish
 | CP-4.1 | 4 | Rem0te revision-3 routes into the cross-peer suite; fixes P4/P5 and computer summary P10 | integrations | Rem0te 0.158+ | in progress on branch | 51.113 (63.11, 63.13, 63.15 counted there) |
 | CP-4.2 | 4 | Newer Rem0te monitor kinds as contract kinds | integrations | Rem0te contract revision | blocked (peer) | 63.16 |
 | CP-4.3 | 4 | More remediable catalog actions from a ticket (disk clean-up, reboot, update install) | integrations | Rem0te R8 | blocked (peer) | INTEGRATION_COORDINATION §13 |
-| CP-4.4 | 4 | Fix the scheduled cross-peer `main` leg: s12 approval enrolment refused (approval signer RP ID changed on Rem0te `main`) | integrations | Rem0te documents the new RP ID | new (tracker only; test-harness fix in `scripts/e2e/cross_peer/rem0te_approval.mjs`) | 117.17 |
+| CP-4.4 | 4 | Fix the scheduled cross-peer `main` leg: s12 approval enrolment refused (approval signer RP ID changed on Rem0te `main`) | integrations | — (Rem0te documents it: WEBAUTHN_RP_ID = APPROVAL_RP_ID, `rpIdProblem` in its approval signer) | harness fix 2026-12-21 on dev/w1-crosspeer-main: the test Rem0te creates passkeys for the signer's RP ID (`scripts/e2e/cross_peer/run.py`, `remediation_chain.SIGNER_RP_ID`); CI result recorded on merge | 117.17 |
 | CP-5.1 | 5 | Ranked full-text search, document attachments and share links, per-asset field history | documentation | 113.30 | future scope | 107.* |
 | CP-6.1 | 6 | Vault rotation, password health, host-proof sharing | security | — | in progress on branch | 151.19, 151.20 |
 | CP-6.2 | 6 | Remaining record-scope and authorization review items | security | owner decisions INV B-4/B-5 | in progress on branch | 117.4, 117.49 |

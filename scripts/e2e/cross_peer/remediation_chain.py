@@ -35,6 +35,10 @@ H = {}
 
 ACTION = 'windows.service.start@1'
 SIGNER_ORIGIN = 'https://approve.cross-peer.invalid'  # never resolved: the harness talks to 127.0.0.1
+# The approval signer's RP ID. Rem0te's portal must create passkeys for the same
+# RP ID (WEBAUTHN_RP_ID = APPROVAL_RP_ID, Rem0te docs/approved-actions.md); since
+# 2026-12 Rem0te refuses to enrol a passkey created for any other RP ID.
+SIGNER_RP_ID = 'approve.cross-peer.invalid'
 
 
 def bind(**helpers):
@@ -64,7 +68,7 @@ class RemediationChain:
 
     def signer_env(self):
         env = dict(os.environ, APPROVAL_SIGNER_DIR=str(self.work / 'signer'), APPROVAL_ORIGIN=SIGNER_ORIGIN,
-                   APPROVAL_RP_ID='approve.cross-peer.invalid',
+                   APPROVAL_RP_ID=SIGNER_RP_ID,
                    APPROVAL_PUBLIC_PORT=str(self.a.signer_public_port),
                    APPROVAL_INTERNAL_PORT=str(self.a.signer_internal_port))
         env.pop('DATABASE_URL', None)  # the signer has no database
