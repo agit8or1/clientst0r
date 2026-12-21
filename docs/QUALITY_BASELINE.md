@@ -13,10 +13,16 @@ every app (every directory with an `apps.py`), `config/` and `agit8or_connect/`;
 migrations, the virtualenv, static files and vendored code. Files no test imports count as 0%, they are not
 left out. Line coverage, no branch coverage.
 
-**CI baseline: not yet recorded.** `scripts/ci/coverage-baseline.json` still has `"percent": null` and the
-ratchet is in `report-only` mode; it is armed from the first complete run on `main` (below).
+**CI baseline: 84.01%, enforced** (recorded 2026-12-21 after owner review). A later CI run more than 0.1 points
+below it fails the Coverage workflow (`scripts/ci/coverage-baseline.json`, mode `enforce`).
 
-**First complete CI run (branch, reference until the run on main):**
+| | |
+|---|---|
+| Run | Coverage run [50827398169](https://github.com/agit8or1/clientst0r/actions/runs/50827398169), 2026-12-21, `main` on commit e14915a7b (v3.17.914) |
+| Tests | four shards, 16,878 run, 29 skipped, 0 failures; every shard printed its summary line |
+| **Total** | **84.01%**: 238,827 of 284,275 production lines covered |
+
+**First complete CI run (branch, reference only):**
 
 | | |
 |---|---|

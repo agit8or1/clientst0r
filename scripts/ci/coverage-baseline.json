@@ -4,9 +4,22 @@
   "report-only until the first full CI run on main is recorded: then set percent and measured from that run and mode to enforce (docs/QUALITY_BASELINE.md).",
   "A reduction is explained by lowering percent in the same commit and adding a history entry with the reason; never by omitting production files in .coveragerc."
  ],
- "mode": "report-only",
- "percent": null,
+ "mode": "enforce",
+ "percent": 84.01,
  "tolerance": 0.1,
- "measured": null,
- "history": []
+ "measured": {
+  "date": "2026-12-21",
+  "commit": "e14915a7b99e1fce45bb0046bac9405a2bcf2200",
+  "run_url": "https://github.com/agit8or1/clientst0r/actions/runs/50827398169",
+  "lines_valid": 284275,
+  "lines_covered": 238827
+ },
+ "history": [
+  {
+   "date": "2026-12-21",
+   "from": null,
+   "to": 84.01,
+   "reason": "First complete CI coverage run on main (v3.17.914, run 50827398169): four shards, 16,878 tests, 29 skipped, 0 failures; ratchet armed after owner review."
+  }
+ ]
 }
