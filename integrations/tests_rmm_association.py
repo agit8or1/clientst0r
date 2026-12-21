@@ -936,3 +936,21 @@ class AssetFromDeviceTypeTests(_Base):
             self.assertEqual(asset.asset_type, want, device_type)
             self.assertIn(asset.asset_type, valid)
         self.assertIn('workstation', STANDARD_WORKSTATION_TYPES)
+
+
+class InvalidAssetTypeMigrationTests(_Base):
+    """assets 0032: the invalid types written by older RMM imports are fixed."""
+
+    def test_forwards_converts_only_invalid_values(self):
+        import importlib
+        from django.apps import apps as global_apps
+        mig = importlib.import_module('assets.migrations.0032_rmm_invalid_asset_types')
+        net = Asset.objects.create(organization=self.a, name='core sw', asset_type='other')
+        Asset.objects.filter(pk=net.pk).update(asset_type='network')
+        pc = Asset.objects.create(organization=self.a, name='pc', asset_type='other')
+        Asset.objects.filter(pk=pc.pk).update(asset_type='computer')
+        srv = Asset.objects.create(organization=self.a, name='srv', asset_type='server')
+        mig.forwards(global_apps, None)
+        self.assertEqual(Asset.objects.get(pk=net.pk).asset_type, 'other')
+        self.assertEqual(Asset.objects.get(pk=pc.pk).asset_type, 'workstation')
+        self.assertEqual(Asset.objects.get(pk=srv.pk).asset_type, 'server')

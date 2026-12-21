@@ -15989,7 +15989,8 @@
     "integrations/tests_tenant_scope_matrix.py::RMMScopeHelperMatrixTests",
     "integrations/tests_tenant_scope_matrix.py::RMMScopeSurfaceMatrixTests",
     "compliance/tests.py::EvidencePackTests",
-    "integrations/tests_rmm_association.py::AssetFromDeviceTypeTests"
+    "integrations/tests_rmm_association.py::AssetFromDeviceTypeTests",
+    "integrations/tests_rmm_association.py::InvalidAssetTypeMigrationTests"
    ],
    "testing": "automated",
    "title": "RMM data follows one customer and device rule everywhere"
