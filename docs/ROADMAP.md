@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.8%** | 1290 complete, 19 substantial, 5 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 1306 of 1322 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **98.9%** | 1291 complete, 19 substantial, 5 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.9%** | 1307 of 1322 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.8%** | 1002 of 1322 features implemented, tested and without a known gap |
 
 1322 current features counted; 147 future and 5 withdrawn features are excluded (1474 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 187 | 99.3% | 99.5% | 86.6% |
+| Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 429 | 98.3% | 98.6% | 65.5% |
 | Integrations | 127 | 98.0% | 98.4% | 55.1% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
@@ -4741,7 +4741,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
   still unknown, never overwrites a recorded requirement and never marks anything configured or verified)* — requested
   2026-12-14: "For clients, have a suggested checklist for security. Dns filtering, ip reputation blocking inbound
   and outbound, etc". Extends 116.17 (shipped v3.17.848).
-- **116.43 Customer IT roadmap and budget** *(planned)* — per customer, initiatives with target quarter, estimated one-time and recurring cost and status, a multi-year budget by category built from lifecycle replacements (asset end of life, warranty), technology-standard gaps and risk findings, each line linked to its source record; shown on Customer 360, in business review reports and (optionally) in the portal. Today there is no budget or initiative model. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **116.43 Customer IT roadmap and budget** *(shipped v3.17.NEXT — initiatives are the 116.20 roadmap items, extended with a recurring cost (per month or year), an owner, the statuses planned, in progress and deferred, and a server-set link to the record they were accepted from (customer360 0021); `/customers/360/<customer>/it-budget/`: multi-year budget (3–5 years) per currency by category and year (one-time and recurring, recurring from the target quarter on) and one-time per quarter, deferred and declined items listed apart, lines without an estimate counted per year; suggestions computed from asset end of life, end of support, warranty end and OS end of support (estimate from the applying standard's budget or the asset's purchase cost, else "No estimate"), technology-standard gaps and open Threat & Exposure findings (their own estimates; module on and `threat_view_details`), accepted only by a technician (`assets_edit`, recomputed on the server, audited) into a proposed item linked to its source; IT budget plan card on the Lifecycle & Roadmap tab; CSV behind `reports_export` (formula-safe, audited); optional `it_roadmap` section of the Threat & Exposure quarterly business review (`reports/it_roadmap_section.py`); portal "IT budget plan" switch, off by default (`customer360/tests/test_it_budget.py`). Remaining: not verified by hand in a browser; the business review section exists only in the Threat & Exposure QBR (module off by default))* — per customer, initiatives with target quarter, estimated one-time and recurring cost and status, a multi-year budget by category built from lifecycle replacements (asset end of life, warranty), technology-standard gaps and risk findings, each line linked to its source record; shown on Customer 360, in business review reports and (optionally) in the portal. Extends the 116.20 roadmap items (shipped v3.17.851); audit 2026-12-21: the 2026-12-20 note "no budget or initiative model" missed TechnologyRoadmapItem / TechnologyBudgetLine, which this item builds on. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 </details>
 

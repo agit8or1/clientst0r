@@ -21,7 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import access, finance, lifecycle, roadmap_conversions as conversions
+from . import access, finance, it_budget, lifecycle, roadmap_conversions as conversions
 from .forms_finance import BudgetLineForm, RoadmapItemForm
 from .models import TechnologyBudgetLine, TechnologyRoadmapItem
 
@@ -29,7 +29,9 @@ BUDGET_AUDITED = ('title', 'kind', 'category', 'amount', 'currency', 'fiscal_yea
                   'quote_id', 'requisition_id', 'roadmap_item_id', 'notes')
 ROADMAP_AUDITED = ('title', 'description', 'category', 'priority', 'status', 'target_year', 'target_quarter',
                    'target_date', 'estimated_cost', 'source_finding', 'source_asset_id', 'quote_id', 'ticket_id',
-                   'project_id', 'opportunity_id', 'requisition_id', 'approval_id')
+                   'project_id', 'opportunity_id', 'requisition_id', 'approval_id',
+                   # 116.43
+                   'recurring_cost', 'recurring_period', 'owner_id', 'source_kind', 'source_key')
 
 
 def _snapshot(obj, fields, m2m=()):
@@ -177,7 +179,7 @@ def lifecycle_findings(request, org_id):
 
 def _item_or_404(org, pk):
     return get_object_or_404(TechnologyRoadmapItem.objects.select_related(
-        'source_asset', 'quote', 'ticket__status', 'project', 'opportunity', 'requisition', 'approval'),
+        'source_asset', 'owner', 'source_content_type', 'quote', 'ticket__status', 'project', 'opportunity', 'requisition', 'approval'),
         pk=pk, organization=org)
 
 
@@ -219,6 +221,9 @@ def roadmap_detail(request, org_id, pk):
         'finding': finding,
         'finding_label': dict(TechnologyRoadmapItem.FINDING_CHOICES).get(item.source_finding, ''),
         'cost_display': finance.money(item.estimated_cost, item.currency) if item.estimated_cost is not None else '',
+        'recurring_display': (finance.money(item.recurring_cost, item.currency)
+                              if item.recurring_cost is not None else ''),
+        'source_link': it_budget.source_link(request, item),
         'can_edit': can_edit,
         'show_budget': can_budget, 'budget_lines': budget_lines,
         'can_convert_quote': can_edit and not item.quote_id and not item.archived and finance.can_quote(request, org),

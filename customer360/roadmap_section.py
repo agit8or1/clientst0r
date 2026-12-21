@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from django.db.models import Exists, OuterRef, Q
 
-from . import access, finance, lifecycle
+from . import access, finance, it_budget, lifecycle
 
 SECTION_ROWS = 8
 
@@ -66,4 +66,6 @@ def section_context(request, org):
         'roadmap_items': items[:SECTION_ROWS],
         'roadmap_more': len(items) > SECTION_ROWS,
         'can_edit': access.can_edit(request, org),
+        # 116.43 IT budget card (initiatives only; suggestions on the full page).
+        'budget': it_budget.year_summary(org, it_budget.horizon()),
     }

@@ -16,6 +16,7 @@
             </select>
             <button type="submit" class="btn btn-outline-secondary btn-sm">Show</button>
         </form>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:it_budget' organization.pk %}">IT budget</a>
         <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:lifecycle_findings' organization.pk %}">Lifecycle findings</a>
         {% if show_archived %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:roadmap_list' organization.pk %}">Current</a>
         {% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:roadmap_list' organization.pk %}?archived=1">Archived</a>{% endif %}

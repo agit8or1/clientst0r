@@ -1,4 +1,4 @@
-"""116.19 budget line and 116.20 roadmap item forms.
+"""116.19 budget line and 116.20 / 116.43 roadmap item (initiative) forms.
 
 Every choice list is limited to the customer being edited (quotes and
 requisitions for that customer, its own roadmap items and assets), so a
@@ -68,16 +68,28 @@ class BudgetLineForm(forms.ModelForm):
             organization=organization, archived=False).order_by('title')
 
 
+def _owner_choices():
+    """MSP staff (superusers and User Type Staff); clean_owner checks the
+    chosen person may see the customer."""
+    from django.contrib.auth import get_user_model
+    from psa.visibility import msp_staff_q
+    return get_user_model().objects.filter(msp_staff_q(), is_active=True).order_by('username')
+
+
 class RoadmapItemForm(forms.ModelForm):
     class Meta:
         model = TechnologyRoadmapItem
-        fields = ['title', 'description', 'category', 'priority', 'status', 'target_year', 'target_quarter',
-                  'target_date', 'estimated_cost', 'assets', 'source_finding', 'source_asset']
+        fields = ['title', 'description', 'category', 'priority', 'status', 'owner', 'target_year', 'target_quarter',
+                  'target_date', 'estimated_cost', 'recurring_cost', 'recurring_period', 'assets', 'source_finding',
+                  'source_asset']
         labels = {
+            'owner': 'Owner',
+            'estimated_cost': 'Estimated one-time cost',
+            'recurring_cost': 'Estimated recurring cost',
+            'recurring_period': 'Recurring per',
             'target_year': 'Target year',
             'target_quarter': 'Target quarter',
             'target_date': 'Target date',
-            'estimated_cost': 'Estimated cost',
             'assets': 'Linked assets',
             'source_finding': 'Raised from lifecycle finding',
             'source_asset': 'Asset of that finding',
@@ -92,6 +104,9 @@ class RoadmapItemForm(forms.ModelForm):
             'target_quarter': forms.Select(attrs=_SELECT),
             'target_date': _date(),
             'estimated_cost': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'recurring_cost': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'recurring_period': forms.Select(attrs=_SELECT),
+            'owner': forms.Select(attrs=_SELECT),
             'assets': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 6}),
             'source_finding': forms.Select(attrs=_SELECT),
             'source_asset': forms.Select(attrs=_SELECT),
@@ -105,6 +120,25 @@ class RoadmapItemForm(forms.ModelForm):
         assets = Asset.objects.filter(organization=organization).only('id', 'name').order_by('name')
         self.fields['assets'].queryset = assets
         self.fields['source_asset'].queryset = assets
+        self.fields['recurring_period'].required = False
+        self.fields['owner'].queryset = _owner_choices()
+        self.fields['owner'].label_from_instance = lambda u: u.get_full_name() or u.get_username()
+        if self.instance.pk and self.instance.source_kind:
+            # 116.43: accepted from a suggestion; the source link is the server's.
+            for name in ('source_finding', 'source_asset'):
+                self.fields.pop(name, None)
+
+    def clean_recurring_period(self):
+        return self.cleaned_data.get('recurring_period') or TechnologyRoadmapItem.RECURRING_MONTHLY
+
+    def clean_owner(self):
+        owner = self.cleaned_data.get('owner')
+        if owner is None or owner.is_superuser:
+            return owner
+        from accounts.permission_utils import has_perm_for_org
+        if not has_perm_for_org(owner, self.organization, 'assets_view'):
+            raise forms.ValidationError('Pick someone who may see this customer.')
+        return owner
 
     def clean(self):
         cleaned = super().clean()

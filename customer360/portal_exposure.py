@@ -12,6 +12,10 @@ explicit list of customer-safe fields:
   correction";
 * technology roadmap — title, category, priority, status and target (never
   cost estimates);
+* IT budget plan (116.43, its own switch) — the roadmap items' one-time
+  and recurring cost estimates and the yearly totals of the items that count
+  in the budget, with how many lines have no estimate (no budget lines,
+  sources, owners or notes);
 * security summary — counts of security controls by verification result;
 * backup summary — plan names with offsite / encrypted / immutable flags and
   DR plan names (no schedules, targets, procedures or provider accounts);
@@ -121,6 +125,17 @@ def _roadmap(org):
                 .order_by('target_year', 'target_quarter', 'title')[:200])
 
 
+def _roadmap_budget(org):
+    from . import finance, it_budget
+    counted, _apart = it_budget.budget_items(org)
+    years = it_budget.horizon()
+    rows = [{'title': i.title, 'target': i.target_label, 'status': i.get_status_display(),
+             'one_time': finance.money(i.estimated_cost, i.currency) if i.estimated_cost is not None else '',
+             'recurring': (f'{finance.money(i.recurring_cost, i.currency)} {i.get_recurring_period_display().lower()}'
+                           if i.recurring_cost is not None else '')} for i in counted[:200]]
+    return {'plans': it_budget.build_plan([it_budget.item_line(i) for i in counted], years), 'rows': rows}
+
+
 def _security(org):
     from django.db.models import Count
     from .models import SecurityControl
@@ -167,6 +182,8 @@ def portal_profile(request):
         ctx['contacts'] = _contacts(org)
     if exp.show_roadmap:
         ctx['roadmap'] = _roadmap(org)
+    if exp.show_roadmap_budget:
+        ctx['roadmap_budget'] = _roadmap_budget(org)
     if exp.show_security_summary:
         ctx['security'] = _security(org)
     if exp.show_backup_summary:

@@ -88,6 +88,7 @@ SECTIONS = {
     'intel_history': 'Historical exposure and risk improvement',
     'intel_vendor': 'Vendor risk',
     'intel_coverage': 'Inventory completeness, integration coverage and documentation gaps',
+    'it_roadmap': 'IT roadmap and budget',  # 116.43 (provider in reports/it_roadmap_section.py)
 }
 INTEL_SECTIONS = ('intel_summary', 'intel_kev', 'intel_exposure', 'intel_patches', 'intel_campaigns', 'intel_aging',
                   'intel_history', 'intel_vendor', 'intel_coverage')  # 119.28
@@ -132,7 +133,8 @@ REPORT_TYPES = {
 }
 # 119.28: the QBR can include the intelligence sections.
 REPORT_TYPES['qbr'] = REPORT_TYPES['qbr'][:3] + (
-    REPORT_TYPES['qbr'][3] + ('intel_summary', 'intel_campaigns', 'intel_history'),) + REPORT_TYPES['qbr'][4:]
+    REPORT_TYPES['qbr'][3] + ('intel_summary', 'intel_campaigns', 'intel_history',
+                              'it_roadmap'),) + REPORT_TYPES['qbr'][4:]  # 116.43 IT roadmap and budget
 TYPE_CHOICES = tuple((k, v[0]) for k, v in REPORT_TYPES.items())
 
 PROVIDERS = {}
@@ -143,6 +145,7 @@ OPTIONAL_SECTIONS = {
     'projected': ('118.21', 'A projected risk reduction is not available yet.'),
     **{k: ('119.28', 'Threat intelligence data is not available (the module area is off or nothing is recorded).')
        for k in INTEL_SECTIONS},
+    'it_roadmap': ('116.43', 'No initiative is on the customer\'s IT roadmap yet.'),
 }
 
 LIST_LIMIT = 25

@@ -1,0 +1,28 @@
+{# 116.43 one currency's budget table. p: customer360.it_budget._currency_plan #}
+<h3 class="h6 mt-2">{{ p.currency }} <span class="small text-muted">· total {{ p.grand_total_display }}</span></h3>
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <caption class="visually-hidden">{{ caption }} in {{ p.currency }} by category and year</caption>
+    <thead>
+        <tr><th scope="col" rowspan="2">Category</th>{% for y in p.years %}<th scope="colgroup" colspan="2" class="text-center">{{ y }}</th>{% endfor %}<th scope="col" rowspan="2" class="text-end">Total</th></tr>
+        <tr>{% for y in p.years %}<th scope="col" class="text-end small">One-time</th><th scope="col" class="text-end small">Recurring</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for r in p.rows %}
+    <tr><th scope="row">{{ r.label }}</th>{% for c in r.cells %}<td class="text-end">{{ c.one_time_display }}</td><td class="text-end">{{ c.recurring_display }}</td>{% endfor %}<td class="text-end">{{ r.total_display }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+    <tr><th scope="row">Total</th>{% for t in p.totals %}<td class="text-end fw-semibold">{{ t.one_time_display }}</td><td class="text-end fw-semibold">{{ t.recurring_display }}</td>{% endfor %}<td class="text-end fw-semibold">{{ p.grand_total_display }}</td></tr>
+    <tr><th scope="row" class="small">Lines without an estimate</th>{% for t in p.totals %}<td colspan="2" class="text-end small" data-missing="{{ t.year }}">{{ t.missing }}</td>{% endfor %}<td></td></tr>
+    </tfoot>
+</table>
+</div>
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <caption class="small">One-time cost per quarter ({{ p.currency }})</caption>
+    <thead><tr><th scope="col">Year</th><th scope="col" class="text-end">Q1</th><th scope="col" class="text-end">Q2</th><th scope="col" class="text-end">Q3</th><th scope="col" class="text-end">Q4</th><th scope="col" class="text-end">No quarter</th></tr></thead>
+    <tbody>{% for q in p.quarters %}<tr><th scope="row">{{ q.year }}</th>{% for c in q.cells %}<td class="text-end">{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+</div>
+<p class="small text-muted mb-3">{{ p.line_count }} line{{ p.line_count|pluralize }}; <strong data-missing-total>{{ p.missing }} without an estimate</strong>{% if p.unscheduled %}; {{ p.unscheduled }} without a target year (not in the years above){% endif %}{% if p.later %}; {{ p.later }} after {{ p.years|last }}{% endif %}.</p>

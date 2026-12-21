@@ -55,7 +55,7 @@ IGNORED_SUFFIXES = ('_notified_key', '_notified_at')
 # 116.29 field protection: {model key: fields or '__all__'}.
 FINANCIAL_FIELDS = {
     'customer360.technologybudgetline': '__all__',
-    'customer360.technologyroadmapitem': ('estimated_cost', 'currency'),
+    'customer360.technologyroadmapitem': ('estimated_cost', 'currency', 'recurring_cost', 'recurring_period'),
     'customer360.customervendoraccount': ('billing_responsibility', 'billing_party', 'renewal_terms'),
     'customer360.cloudservice': ('billing_cycle',),
 }

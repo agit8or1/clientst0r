@@ -1,0 +1,11 @@
+{# 116.43 one initiative row. i: TechnologyRoadmapItem with cost_display / recurring_display #}
+<tr{% if apart %} class="text-muted"{% endif %}>
+    <td><a href="{% url 'customer360:roadmap_detail' organization.pk i.pk %}">{{ i.title }}</a>{% if apart %} <span class="small">(not counted)</span>{% endif %}</td>
+    <td>{{ i.target_label|default:"Not set" }}</td>
+    <td>{{ i.get_category_display }}</td>
+    <td>{{ i.get_status_display }}</td>
+    <td>{% if i.owner %}{{ i.owner.get_full_name|default:i.owner.get_username }}{% else %}—{% endif %}</td>
+    <td class="text-end">{{ i.cost_display|default:"No estimate" }}</td>
+    <td class="text-end">{% if i.recurring_display %}{{ i.recurring_display }} {% if i.recurring_period == 'annual' %}per year{% else %}per month{% endif %}{% else %}—{% endif %}</td>
+    <td>{% if i.source_kind %}{{ i.get_source_kind_display }}{% else %}—{% endif %}</td>
+</tr>

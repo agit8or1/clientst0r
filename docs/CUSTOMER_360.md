@@ -539,8 +539,9 @@ finding). Replaced assets raise none.
 5. Open roadmap items. Open one to turn it into a draft quote, a planned budget line, a ticket, a project, an opportunity, a requisition or a customer approval request.
 <!-- /guide-figure -->
 
-**Roadmap items** have a priority, target year and quarter or date, estimated cost, status (proposed, approved,
-scheduled, done, declined), category, linked assets and the finding they came from. On an item's page,
+**Roadmap items** have a priority, target year and quarter or date, an estimated one-time cost and an estimated
+recurring cost (per month or per year), status (planned, proposed, approved, scheduled, in progress, done, deferred,
+declined), an owner, category, linked assets and the finding or record they came from. On an item's page,
 **Conversions** offers:
 
 - **Create draft quote** — a draft quote for the customer with one line at the estimate, for people who may draft
@@ -581,6 +582,43 @@ an approval, the record it names) leads back to the item. The page of a ticket, 
 opportunity made from an item also shows **From the technology roadmap** with a link to the item, for staff who may
 read that customer in Customer 360. An item has at most one record of each kind (apart from approvals asked
 again); pressing a button again leads to the existing one. A customer-facing roadmap is planned.
+
+### IT roadmap and budget
+
+**IT budget** (from the roadmap list, or **Budget and suggestions** on the IT budget plan card of the Lifecycle &
+Roadmap tab) turns the roadmap items into a multi-year budget: per category and year the one-time and the recurring
+cost, and the one-time cost per quarter, for the current year and the next two to four (choose 3, 4 or 5 years).
+
+- Items that are planned, proposed, approved, scheduled, in progress or done count. Deferred and declined items are
+  listed but never added up.
+- A recurring cost counts from the item's target quarter on: the part of that year that is left, then whole years.
+- A cost left empty stays unknown: it adds nothing, and every year shows how many of its lines have no estimate.
+  Items without a target year are counted apart. Amounts in different currencies get their own table and are never
+  converted.
+
+**Suggestions** are worked out from the customer's records each time the page opens and are never saved on their
+own:
+
+- **Lifecycle replacements** — assets reaching end of life, end of vendor support, warranty end or the end of their
+  operating system's support within the years shown (a date already passed is due in the current quarter and marked
+  overdue). The estimate is the budget of the technology standard that applies to the asset, otherwise the asset's
+  recorded purchase cost; the suggestion says which. With neither it shows **No estimate** — no figure is made up.
+- **Technology standard gaps** — assets outside their standard (prohibited, not approved, below the minimum
+  specification), with the standard's budget as estimate when it has one.
+- **Risk findings** — open Threat & Exposure findings (not accepted risks, not awaiting verification) with their own
+  one-time and monthly estimates, while that module is on and for people who may see the findings.
+
+Lifecycle and standard suggestions need *View assets*. **Accept** (people who may change the roadmap, *Edit assets*)
+turns a suggestion into a proposed roadmap item with the estimate, target quarter and priority, linked to its source
+record (the asset, the standard or the finding — shown on the item's page as **Source**), and records it in the audit
+log. A record already on the roadmap is not suggested again.
+
+**Export CSV** (needs *Export reports* at the customer) downloads the items and the open suggestions; the download
+is recorded in the audit log. The quarterly business review report of Threat & Exposure (when that module is on)
+can include an **IT roadmap and budget** section with the yearly totals and the items (the internal version adds
+source and owner). In the customer portal, the **IT budget plan** switch of the portal profile settings (off by
+default, separate from the roadmap switch, which never shows costs) shows the customer the items' estimates and the
+yearly totals.
 
 ## Technology Standards
 

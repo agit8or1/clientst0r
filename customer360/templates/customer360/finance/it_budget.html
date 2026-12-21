@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}IT roadmap and budget - {{ organization.name }}{% endblock %}
+
+{% block content %}
+{% url 'customer360:roadmap_list' organization.pk as parent_url %}
+{% include "customer360/finance/_crumbs.html" with parent_label="Technology roadmap" here="IT budget" %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="fas fa-calculator" aria-hidden="true"></i> IT roadmap and budget</h1>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <form method="get" class="d-flex gap-2 align-items-center">
+            <label class="small" for="itb-years">Years</label>
+            <select class="form-select form-select-sm" id="itb-years" name="years">
+                {% for n in year_choices %}<option value="{{ n }}"{% if n == year_count %} selected{% endif %}>{{ n }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Show</button>
+        </form>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:roadmap_list' organization.pk %}">Whole roadmap</a>
+        {% if can_export %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:it_budget_export' organization.pk %}?years={{ year_count }}"><i class="fas fa-file-csv" aria-hidden="true"></i> Export CSV</a>{% endif %}
+        {% if can_edit %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:roadmap_create' organization.pk %}"><i class="fas fa-plus" aria-hidden="true"></i> Add initiative</a>{% endif %}
+    </div>
+</div>
+<p class="text-muted small">Initiatives are the customer's roadmap items. Planned, proposed, approved, scheduled, in-progress and done items count; deferred and declined items are listed apart. A recurring cost counts from its target quarter on. Costs are planning estimates, not quotes; a line without an estimate adds nothing and is counted as missing. Amounts in different currencies are never converted.</p>
+
+<section class="card mb-3" aria-labelledby="itb-plan-heading">
+    <div class="card-header"><h2 class="h6 mb-0" id="itb-plan-heading">Budget by category and year</h2></div>
+    <div class="card-body">
+    {% for p in plans %}
+        {% include "customer360/finance/_it_budget_table.html" with p=p caption="Budget of the initiatives" %}
+    {% empty %}
+        <p class="text-muted mb-0">No initiatives count in the budget yet.{% if can_edit and suggestions %} Accept a suggestion below or add an initiative.{% endif %}</p>
+    {% endfor %}
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="itb-items-heading">
+    <div class="card-header"><h2 class="h6 mb-0" id="itb-items-heading">Initiatives <span class="badge bg-secondary">{{ items|length }}</span></h2></div>
+    <div class="card-body">
+    {% if items or apart %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <caption class="visually-hidden">Initiatives of {{ organization.name }}</caption>
+        <thead><tr><th scope="col">Initiative</th><th scope="col">Target</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Owner</th><th scope="col" class="text-end">One-time</th><th scope="col" class="text-end">Recurring</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+        {% for i in items %}{% include "customer360/finance/_it_budget_item_row.html" with i=i %}{% endfor %}
+        {% for i in apart %}{% include "customer360/finance/_it_budget_item_row.html" with i=i apart=True %}{% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}<p class="text-muted mb-0">No initiatives yet.</p>{% endif %}
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="itb-sugg-heading">
+    <div class="card-header"><h2 class="h6 mb-0" id="itb-sugg-heading">Suggestions <span class="badge bg-secondary">{{ suggestions|length }}</span></h2></div>
+    <div class="card-body">
+        <p class="small text-muted">Computed from asset lifecycle dates, technology-standard gaps and open risk findings. Nothing is added to the plan until a technician accepts a suggestion; it then becomes a proposed initiative linked to its source. Replacement estimates come from the applying technology standard's budget or the asset's recorded purchase cost, and say which; otherwise they show "No estimate".{% if suggestions_missing %} <strong>{{ suggestions_missing }} suggestion{{ suggestions_missing|pluralize }} without an estimate.</strong>{% endif %}</p>
+        {% for n in notes %}<p class="small text-muted mb-2"><i class="fas fa-info-circle" aria-hidden="true"></i> {{ n }}</p>{% endfor %}
+        {% if suggestions %}
+        {% for p in suggested_plans %}
+        <details class="mb-3"><summary>Totals if every suggestion were accepted ({{ p.currency }})</summary>
+            {% include "customer360/finance/_it_budget_table.html" with p=p caption="Totals of the suggestions" %}
+        </details>
+        {% endfor %}
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <caption class="visually-hidden">Suggested initiatives</caption>
+            <thead><tr><th scope="col">Suggestion</th><th scope="col">Why</th><th scope="col">Target</th><th scope="col" class="text-end">One-time</th><th scope="col" class="text-end">Recurring</th><th scope="col">Source</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Action</span></th>{% endif %}</tr></thead>
+            <tbody>
+            {% for s in suggestions %}
+            <tr data-suggestion="{{ s.key }}">
+                <td>{{ s.title }}<br><span class="badge bg-secondary">{{ s.kind_label }}</span> <span class="small text-muted">{{ s.priority|title }} priority</span></td>
+                <td class="small">{{ s.detail }}</td>
+                <td>{{ s.target_label }}{% if s.overdue %} <span class="badge bg-danger">Overdue</span>{% endif %}</td>
+                <td class="text-end">{% if s.one_time_display %}{{ s.one_time_display }}{% if s.basis %}<br><span class="small text-muted">{{ s.basis }}</span>{% endif %}{% else %}<span class="text-muted">No estimate</span>{% endif %}</td>
+                <td class="text-end">{% if s.recurring_display %}{{ s.recurring_display }} {% if s.recurring_period == 'annual' %}per year{% else %}per month{% endif %}{% else %}—{% endif %}</td>
+                <td>{% if s.source_url %}<a href="{{ s.source_url }}">{{ s.source_label }}</a>{% else %}{{ s.source_label }}{% endif %}</td>
+                {% if can_edit %}<td>
+                    <form method="post" action="{% url 'customer360:it_budget_accept' organization.pk %}">{% csrf_token %}
+                        <input type="hidden" name="key" value="{{ s.key }}"><input type="hidden" name="years" value="{{ year_count }}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Accept<span class="visually-hidden">: {{ s.title }}</span></button>
+                    </form>
+                </td>{% endif %}
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}<p class="text-muted mb-0">No suggestions for the years shown.</p>{% endif %}
+    </div>
+</section>
+{% endblock %}

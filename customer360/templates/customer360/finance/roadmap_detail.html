@@ -19,7 +19,9 @@
                 <dt class="col-sm-4">Priority</dt><dd class="col-sm-8">{{ item.get_priority_display }}</dd>
                 <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ item.get_category_display }}</dd>
                 <dt class="col-sm-4">Target</dt><dd class="col-sm-8">{{ item.target_label|default:"Not set" }}</dd>
-                <dt class="col-sm-4">Estimated cost</dt><dd class="col-sm-8">{{ cost_display|default:"Not estimated" }}</dd>
+                <dt class="col-sm-4">Owner</dt><dd class="col-sm-8">{% if item.owner %}{{ item.owner.get_full_name|default:item.owner.get_username }}{% else %}Not set{% endif %}</dd>
+                <dt class="col-sm-4">One-time cost</dt><dd class="col-sm-8">{{ cost_display|default:"Not estimated" }}</dd>
+                <dt class="col-sm-4">Recurring cost</dt><dd class="col-sm-8">{% if recurring_display %}{{ recurring_display }} {{ item.get_recurring_period_display|lower }}{% else %}Not estimated{% endif %}</dd>
             </dl>
             {% if item.description %}<hr><p class="mb-0">{{ item.description|linebreaksbr }}</p>{% endif %}
         </div>
@@ -29,6 +31,9 @@
         <div class="card-body">
             {% if assets %}<ul class="mb-0">{% for a in assets %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a></li>{% endfor %}</ul>
             {% else %}<p class="text-muted mb-0">No assets linked.</p>{% endif %}
+            {% if source_link %}
+            <p class="mt-3 mb-0" data-c360-source="{{ item.source_kind }}"><strong>Source ({{ source_link.kind_label|lower }}):</strong> {% if source_link.url %}<a href="{{ source_link.url }}">{{ source_link.label }}</a>{% else %}{{ source_link.label }}{% endif %}</p>
+            {% endif %}
             {% if item.source_finding %}
             <p class="mt-3 mb-0"><strong>Raised from:</strong> {{ finding_label }}{% if item.source_asset %} on <a href="{% url 'assets:asset_detail' item.source_asset.pk %}">{{ item.source_asset.name }}</a>{% endif %}
                 {% if finding %}— {{ finding.detail }}{% else %}<span class="text-muted">(no longer found in the asset's current data)</span>{% endif %}</p>

@@ -149,6 +149,9 @@ class PortalExposure(models.Model):
         ('purchasing_preferences', 'Purchasing preferences', 'The customer proposes purchasing preferences.'),
         ('show_roadmap', 'Technology roadmap', 'Roadmap items with category, priority, status and target; no '
                                                'cost estimates.'),
+        ('show_roadmap_budget', 'IT budget plan', 'Roadmap items with their one-time and recurring cost '
+                                                  'estimates and the yearly totals (116.43); nothing else '
+                                                  'financial.'),
         ('show_security_summary', 'Security summary', 'Counts of security controls by verification result only.'),
         ('show_backup_summary', 'Backup summary', 'Backup and recovery plan names with offsite, encrypted and '
                                                   'immutable flags.'),
@@ -165,6 +168,7 @@ class PortalExposure(models.Model):
     verify_contacts = models.BooleanField(default=False)
     purchasing_preferences = models.BooleanField(default=False)
     show_roadmap = models.BooleanField(default=False)
+    show_roadmap_budget = models.BooleanField(default=False)  # 116.43
     show_security_summary = models.BooleanField(default=False)
     show_backup_summary = models.BooleanField(default=False)
     show_contracts = models.BooleanField(default=False)

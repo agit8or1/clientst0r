@@ -37,6 +37,21 @@
 </div></section>
 {% endif %}
 
+{% if exp.show_roadmap_budget %}
+<section class="card mb-3" aria-labelledby="p-budget"><div class="card-body">
+    <h2 class="h5" id="p-budget">IT budget plan</h2>
+    <p class="small text-muted">Planning estimates, not quotes. A line without an estimate adds nothing to the totals.</p>
+    {% for p in roadmap_budget.plans %}
+    <div class="table-responsive"><table class="table table-sm mb-2">
+        <caption class="small">Yearly totals ({{ p.currency }})</caption>
+        <thead><tr><th scope="col">Year</th><th scope="col" class="text-end">One-time</th><th scope="col" class="text-end">Recurring</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">Without an estimate</th></tr></thead>
+        <tbody>{% for t in p.totals %}<tr><th scope="row">{{ t.year }}</th><td class="text-end">{{ t.one_time_display }}</td><td class="text-end">{{ t.recurring_display }}</td><td class="text-end">{{ t.total_display }}</td><td class="text-end">{{ t.missing }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% empty %}<p class="text-muted mb-0">No planned costs.</p>{% endfor %}
+    {% if roadmap_budget.rows %}<ul class="list-unstyled mb-0">{% for r in roadmap_budget.rows %}<li class="border-bottom py-1"><strong>{{ r.title }}</strong> <span class="small text-muted">{{ r.status }}{% if r.target %} · {{ r.target }}{% endif %} · {% if r.one_time %}{{ r.one_time }} one-time{% else %}no one-time estimate{% endif %}{% if r.recurring %} · {{ r.recurring }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+</div></section>
+{% endif %}
+
 {% if exp.show_security_summary %}
 <section class="card mb-3" aria-labelledby="p-sec"><div class="card-body">
     <h2 class="h5" id="p-sec">Security summary</h2>
