@@ -38,5 +38,6 @@ from .commerce import (
     AccountingWebhookEvent, PaymentConnection, WarrantyConnection, TaxConnection,
 )
 from .sync_health import (
+    ValidationRun, AppendOnlyError, _AppendOnlyQuerySet,
     IntegrationSyncHealth, NetworkAssetLink, Rem0teIdentity, Rem0teReplayGuard, IntegrationStripPreference,
 )

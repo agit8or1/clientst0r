@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.9%** | 1291 complete, 19 substantial, 5 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.9%** | 1307 of 1322 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.8%** | 1002 of 1322 features implemented, tested and without a known gap |
+| **Development completion** | **99.0%** | 1292 complete, 19 substantial, 5 partial, 0 early, 6 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.9%** | 1308 of 1322 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.9%** | 1003 of 1322 features implemented, tested and without a known gap |
 
 1322 current features counted; 147 future and 5 withdrawn features are excluded (1474 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 429 | 98.3% | 98.6% | 65.5% |
 | Integrations | 127 | 98.0% | 98.4% | 55.1% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 185 | 97.2% | 97.3% | 67.6% |
+| Usability | 185 | 97.7% | 97.8% | 68.1% |
 
 <!-- /generated:progress -->
 
@@ -2116,7 +2116,7 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   ([method](DEVELOPMENT_STATUS.md)).
 - **59.12 High-availability reference architecture, tested** *(planned)* — a documented supported topology (database server with replica or managed database, two or more web hosts behind a load balancer, shared media storage, exactly one scheduler runner) and a recorded failover test; today only single-host installs are documented. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 - **59.13 Timed restore drill at production scale** *(planned)* — restore database, media and vault keys of a 500-customer / 10,000-endpoint dataset on a clean host and record the recovery time; existing restore verification (weekly off-host check, `vault_migrate restore-test`) does not time a large restore. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
-- **59.14 Integration validation register** *(planned)* — every integration records its last live or sandbox run (date, by, provider version, result) and Administration → Integrations labels integrations without one as "built from the vendor documentation, not yet verified against a live account". Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+- **59.14 Integration validation register** *(shipped v3.17.915 — append-only `ValidationRun` rows (kind live or sandbox, run date, recorded by, provider version, result passed/partial/failed, notes, evidence link or reference), Administration → Integrations → Validation register listing every integration of the catalogue with its latest run or the label, the same compact label on each integration card, recording limited to superusers and integrations administrators and audit-logged, `manage.py record_validation_run` for scripted harnesses; runs are never edited or deleted, a correction is a newer run; no run is seeded, so every integration stays unverified until one is recorded; `integrations/tests_validation_register.py` ValidationRegisterTests)* — every integration records its last live or sandbox run (date, by, provider version, result) and Administration → Integrations labels integrations without one as "built from the vendor documentation, not yet verified against a live account". Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
 
 </details>
 
