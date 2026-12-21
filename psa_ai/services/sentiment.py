@@ -64,6 +64,11 @@ RUN_BATCH = 20
 MAX_ATTEMPTS = 3
 MAX_OUTPUT_TOKENS = 300
 STALE_RUNNING = timedelta(minutes=15)
+# Transactions can commit out of id order (MariaDB/MySQL under concurrency),
+# so a message may appear with an id behind the cursor. Every scan also
+# looks back over messages written in this window; message_key keeps each
+# message to one row.
+LOOKBACK = timedelta(minutes=15)
 REASON_CHARS = 200
 TREND_DELTA = 15
 
@@ -186,7 +191,9 @@ def _queue(ticket, comment, at, key, cache) -> bool:
 
 def queue_new(limit=SCAN_BATCH) -> int:
     """Queue customer messages written since the switch was turned on.
-    Each comment and ticket is looked at once (the cursors only move on)."""
+    The cursors only move on; each scan also re-checks messages of the last
+    LOOKBACK behind them (committed late, out of id order) that have no row
+    yet. The unique message_key keeps every message to one row."""
     from psa.conversation import _Directory
     from psa.models import Ticket, TicketComment
     from psa_ai.models import AISentimentState
@@ -198,17 +205,27 @@ def queue_new(limit=SCAN_BATCH) -> int:
         return 0
     state = _state(since)
     cache, queued, dirs = {}, 0, {}
+    from django.db.models import Exists, OuterRef
+    from psa_ai.models import CustomerSentiment
+    window = max(since, timezone.now() - LOOKBACK)
+    ticket_fields = ('organization', 'created_by', 'contact')
+    comment_fields = ('ticket', 'ticket__organization', 'author', 'author__profile')
     tickets = list(Ticket.objects.filter(pk__gt=state.ticket_cursor, created_at__gte=since)
-                   .select_related('organization', 'created_by', 'contact').order_by('pk')[:limit])
-    for t in tickets:
+                   .select_related(*ticket_fields).order_by('pk')[:limit])
+    late_tickets = list(Ticket.objects.filter(pk__lte=state.ticket_cursor, created_at__gte=window)
+                        .exclude(Exists(CustomerSentiment.objects.filter(ticket=OuterRef('pk'), comment=None)))
+                        .select_related(*ticket_fields).order_by('pk')[:limit])
+    for t in late_tickets + tickets:
         d = dirs.setdefault(t.pk, _Directory(t))
         if is_customer_opening(t, d):
             queued += _queue(t, None, t.created_at, f't:{t.pk}', cache)
-    comments = list(TicketComment.objects.filter(pk__gt=state.comment_cursor, created_at__gte=since,
-                                                 is_internal=False, is_system=False)
-                    .select_related('ticket', 'ticket__organization', 'author', 'author__profile')
-                    .order_by('pk')[:limit])
-    for c in comments:
+    public = TicketComment.objects.filter(is_internal=False, is_system=False)
+    comments = list(public.filter(pk__gt=state.comment_cursor, created_at__gte=since)
+                    .select_related(*comment_fields).order_by('pk')[:limit])
+    late_comments = list(public.filter(pk__lte=state.comment_cursor, created_at__gte=window)
+                         .exclude(Exists(CustomerSentiment.objects.filter(comment=OuterRef('pk'))))
+                         .select_related(*comment_fields).order_by('pk')[:limit])
+    for c in late_comments + comments:
         d = dirs.setdefault(c.ticket_id, _Directory(c.ticket))
         if is_customer_comment(c, d):
             queued += _queue(c.ticket, c, c.created_at, f'c:{c.pk}', cache)

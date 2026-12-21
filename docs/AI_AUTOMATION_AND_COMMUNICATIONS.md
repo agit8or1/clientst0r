@@ -182,7 +182,8 @@ ticket (no priority, status or assignment changes) and takes no other action: it
   *Ticket AI Analysis Job Recovery* (`poll_analysis_jobs`) queues new messages and analyses up to 20 at a time
   (`manage.py customer_sentiment` does the same by hand). With `AI_GATEWAY_MODE=worker` the provider calls run in
   the `ai_gateway_worker` service. Network and provider errors are retried up to three times with growing delays.
-  Each message is analysed at most once.
+  Each message is analysed at most once. Messages from a customer that was not eligible when they arrived (no AI
+  policy or no usable model) are not analysed later.
 - **Strict output:** the answer must be exactly one JSON object with `label`, `score` and `reason`, the label from
   the fixed set and the score a whole number from 0 to 100. Anything else is stored as *failed* and logged; it is
   never guessed.

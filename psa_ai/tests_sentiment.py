@@ -67,7 +67,10 @@ class SentimentBase(TestCase):
     def setUpClass(cls):
         super().setUpClass()
         if not (Path(KEY_DIR) / 'private.key').exists():
-            gateway_keys.generate(Path(KEY_DIR))
+            try:
+                gateway_keys.generate(Path(KEY_DIR))
+            except gateway_keys.GatewayKeyError:
+                pass  # another test process created it first
 
     def setUp(self):
         _setup_seed()
@@ -211,6 +214,36 @@ class AnalysisTests(SentimentBase):
         self.run_tick()
         self.assertEqual(CustomerSentiment.objects.count(), 1)
         self.assertEqual(len(self.calls), 1)
+
+    def test_late_committed_message_behind_the_cursor_is_queued_once(self):
+        from psa_ai.models import AISentimentState
+        first = self.customer_says(body='First message')
+        later = self.customer_says(body='Committed late, out of id order')
+        sentiment.queue_new()
+        CustomerSentiment.objects.filter(comment=first).delete()
+        # The cursor has passed `first` as if it had committed after `later`.
+        self.assertGreaterEqual(AISentimentState.objects.get().comment_cursor, later.pk)
+        self.assertEqual(sentiment.queue_new(), 1)
+        self.assertEqual(CustomerSentiment.objects.filter(comment=first).count(), 1)
+        self.assertEqual(sentiment.queue_new(), 0)
+        self.run_tick()
+        self.run_tick()
+        self.assertEqual(CustomerSentiment.objects.filter(comment=first).count(), 1)
+        self.assertEqual(sum('First message' in c['text'] for c in self.calls), 1)
+
+    def test_lookback_is_bounded_to_the_window(self):
+        old = self.customer_says(body='Older than the window')
+        sentiment.queue_new()
+        CustomerSentiment.objects.filter(comment=old).delete()
+        TicketComment.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(minutes=30))
+        # The switch has been on for an hour; the cursor already passed `old`.
+        since = timezone.now() - timedelta(hours=1)
+        AIInstallationSettings.objects.filter(pk=1).update(sentiment_enabled_at=since)
+        from psa_ai.models import AISentimentState
+        AISentimentState.objects.update(cursor_since=since)
+        self.assertGreaterEqual(AISentimentState.objects.get().comment_cursor, old.pk)
+        self.assertEqual(sentiment.queue_new(), 0)
+        self.assertFalse(CustomerSentiment.objects.filter(comment=old).exists())
 
     def test_inbound_email_from_the_customer(self):
         self.customer_says(author=None, source='email', author_email='pat@alpha.test', author_name='Pat')

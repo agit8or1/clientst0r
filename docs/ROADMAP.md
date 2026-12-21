@@ -1945,7 +1945,10 @@ work. Contract: `docs/contracts/ticket-rmm-v1/`.
   technician (off by default); "Customer sentiment" report (unhappy customers, per-customer counts and trend,
   flagged messages, CSV behind `reports_export`, scoped to the technician's customers, unknown shown as
   unknown); retention with the AI history window. *(shipped v3.17.NEXT — on dev/ai-sentiment; tested with
-  mocked providers only, no run against a real provider account or Ollama server yet)*
+  mocked providers only, no run against a real provider account or Ollama server yet; known gap: a message
+  from a customer that was not eligible when it was scanned (no AI policy, no usable model) is not analysed
+  later when the customer becomes eligible; each scan re-checks the last 15 minutes for messages committed
+  out of id order)*
 
 **Sizing:** **L** — 56.1–56.4 shipped; Clientst0r side of 56.5–56.6 shipped
 v3.17.658; the RMM side waits on rem0te.
