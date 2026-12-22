@@ -12,7 +12,7 @@ already holds — so rotation does not depend on TLS alone.
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable
+from typing import Dict, Iterable, List, Optional
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -73,7 +73,7 @@ def thumbprint(key) -> str:
     return sha256_b64url(canonical_json({'crv': 'Ed25519', 'kty': 'OKP', 'x': x}))
 
 
-def public_jwk(key, kid: str | None = None) -> dict:
+def public_jwk(key, kid: Optional[str] = None) -> dict:
     """The public JWK. `kid` defaults to (and must equal) the thumbprint."""
     tp = thumbprint(key)
     if kid is not None and kid != tp:
@@ -108,7 +108,7 @@ def fingerprint(key) -> str:
     return ' '.join(tp[i:i + 4] for i in range(0, len(tp), 4))
 
 
-def keyring(jwks) -> dict[str, Ed25519PublicKey]:
+def keyring(jwks) -> Dict[str, Ed25519PublicKey]:
     """{kid: key} from a JWKS dict or a list of JWKs; invalid entries skipped."""
     entries = jwks.get('keys', []) if isinstance(jwks, dict) else (jwks or [])
     out = {}
@@ -128,8 +128,8 @@ def keys_digest(jwks_keys: Iterable[dict]) -> str:
     return sha256_hex(canonical_json(norm))
 
 
-def endorsed_jwks(signing_key: Ed25519PrivateKey, public_keys: list[dict], issuer: str, connection_id: str,
-                  now: int | None = None, lifetime: int = 3600) -> dict:
+def endorsed_jwks(signing_key: Ed25519PrivateKey, public_keys: List[dict], issuer: str, connection_id: str,
+                  now: Optional[int] = None, lifetime: int = 3600) -> dict:
     """A JWKS for one connection, endorsed by `signing_key` (which must be one
     the peer already trusts — the current active key)."""
     from .jws import sign_compact
@@ -141,8 +141,8 @@ def endorsed_jwks(signing_key: Ed25519PrivateKey, public_keys: list[dict], issue
     return {'keys': keys, 'endorsement': endorsement}
 
 
-def verify_endorsed_jwks(document: dict, trusted: dict[str, Ed25519PublicKey], issuer: str, connection_id: str,
-                         now: int | None = None) -> dict[str, Ed25519PublicKey]:
+def verify_endorsed_jwks(document: dict, trusted: Dict[str, Ed25519PublicKey], issuer: str, connection_id: str,
+                         now: Optional[int] = None) -> Dict[str, Ed25519PublicKey]:
     """The keyring of a fetched JWKS, only if its endorsement verifies with a
     key in `trusted`. A JWKS whose endorsement is missing, signed by an
     unknown key, stale, or for another connection is refused as a whole."""

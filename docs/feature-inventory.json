@@ -21925,16 +21925,23 @@
    "title": "Extended MSP contracts (company details, sites, contacts, assets, inventories)"
   },
   "79.76": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "agit8or_connect/tokens.py",
+    "agit8or_connect/replay.py",
+    "agit8or_connect/pairing.py",
+    "docs/agit8or-connect/PIN.json"
+   ],
+   "implementation_note": "13 modules byte-identical to SDK 1.3.0-rc.1 (PIN.json hub_kit aligned_modules); errors.py, http.py and __init__.py keep recorded local differences (hub_kit local_differences); reference_peer.py and the other SDK-only modules not aligned yet.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "errors.py keeps the 79.27 connection_suspended / connection_revoked codes the SDK lacks; http.py kept until the SDK stops allowing local-use NAT64 with allow_private; reference_peer.py and SDK-only modules (addresses, approvals, catalog, destinations, extensions, keystore, lifecycle, proxy, ratelimit, sources, sync, transport, storage, harness, tools) not aligned.",
    "reviewed": "2026-12-22 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "agit8or_connect/tests/test_sdk_alignment.py::SdkAlignmentTests"
+   ],
+   "testing": "automated",
    "title": "In-repository SDK aligned with the public SDK"
   },
   "79.77": {

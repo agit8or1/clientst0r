@@ -1,6 +1,6 @@
 """Canonical JSON, base64url and digests.
 
-Canonical JSON (PROTOCOL.md §3.1) is the same encoding Rem0te's contract
+Canonical JSON (PROTOCOL.md §3.1) is the same encoding an earlier signed-request contract
 ticket-rmm-v1 already uses: object keys sorted by UTF-16 code units, no
 insignificant whitespace, strings escaped exactly as ECMAScript's
 JSON.stringify escapes them, numbers formatted as ECMAScript formats them;

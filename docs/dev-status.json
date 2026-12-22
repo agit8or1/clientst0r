@@ -314,13 +314,13 @@
         "testing_pct": 98.6
       },
       {
-        "development_pct": 94.8,
+        "development_pct": 95.1,
         "features": 134,
         "implementation": {
           "complete": 123,
           "early": 0,
-          "not_started": 5,
-          "partial": 2,
+          "not_started": 4,
+          "partial": 3,
           "substantial": 4
         },
         "implemented_untested": 1,
@@ -328,9 +328,9 @@
         "label": "Integrations",
         "readiness_pct": 53.0,
         "ready": 71,
-        "tested": 128,
+        "tested": 129,
         "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 95.5
+        "testing_pct": 96.3
       },
       {
         "development_pct": 100.0,
@@ -385,8 +385,8 @@
       "implementation": {
         "complete": 1302,
         "early": 0,
-        "not_started": 11,
-        "partial": 6,
+        "not_started": 10,
+        "partial": 7,
         "substantial": 20
       },
       "implemented_untested": 7,
@@ -397,9 +397,9 @@
         "future": 148,
         "withdrawn": 5
       },
-      "tested": 1320,
+      "tested": 1321,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.6,
+      "testing_pct": 98.7,
       "total": 1492
     },
     "source": "docs/feature-inventory.json"

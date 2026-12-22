@@ -28,7 +28,7 @@
   "notes": [
     "Every vendored vector file is byte-identical to the tagged release (agit8or_connect/tests/test_public_pin.py).",
     "openapi.yaml here describes Clientst0r's own /connect/v1 surface; it omits the optional extensions Clientst0r does not advertise.",
-    "The in-repository agit8or_connect package predates the public SDK hardening and is not a copy of SDK 1.2.0; aligning it is separate work."
+    "The in-repository agit8or_connect package is being aligned with the public SDK 1.3.0-rc.1 (hub_kit.commit) module by module (roadmap 79.76): hub_kit.aligned_modules are byte-identical to the SDK; hub_kit.local_differences lists the modules that keep a local difference and why."
   ],
   "hub_kit": {
     "commit": "34da9982e3990275e0b738a4558086252b5474b1",
@@ -40,7 +40,27 @@
     "adopted_modules": {
       "python/agit8or_connect/directory.py": "agit8or_connect/directory.py"
     },
-    "omitted": "The kit's python/agit8or_connect/ sources are not copied: Clientst0r keeps its own agit8or_connect package (see notes). Their digests stay in kit/SHA256SUMS.json, so a regenerated kit can be compared file by file; only the modules in adopted_modules are used, byte-identical.",
+    "aligned_modules": {
+      "python/agit8or_connect/audit.py": "agit8or_connect/audit.py",
+      "python/agit8or_connect/canonical.py": "agit8or_connect/canonical.py",
+      "python/agit8or_connect/discovery.py": "agit8or_connect/discovery.py",
+      "python/agit8or_connect/jws.py": "agit8or_connect/jws.py",
+      "python/agit8or_connect/keys.py": "agit8or_connect/keys.py",
+      "python/agit8or_connect/pairing.py": "agit8or_connect/pairing.py",
+      "python/agit8or_connect/quick_connect.py": "agit8or_connect/quick_connect.py",
+      "python/agit8or_connect/replay.py": "agit8or_connect/replay.py",
+      "python/agit8or_connect/rotation.py": "agit8or_connect/rotation.py",
+      "python/agit8or_connect/scopes.py": "agit8or_connect/scopes.py",
+      "python/agit8or_connect/tenants.py": "agit8or_connect/tenants.py",
+      "python/agit8or_connect/tokens.py": "agit8or_connect/tokens.py",
+      "python/agit8or_connect/webhooks.py": "agit8or_connect/webhooks.py"
+    },
+    "local_differences": {
+      "agit8or_connect/errors.py": "Keeps CONNECTION_SUSPENDED and CONNECTION_REVOKED ('connection_suspended' / 'connection_revoked', 401 on the token endpoint for a caller whose client assertion verifies, roadmap 79.27): connect/auth.py and agit8or_connect/reference_peer.py raise them and connect/health.py, connect/destinations.py and connect/diagnostics.py classify them; SDK 1.3.0-rc.1 has no equivalent code. Otherwise identical to the SDK apart from a specification file name in a comment.",
+      "agit8or_connect/__init__.py": "Docstring only, plus __version__: its paths name this repository's docs (docs/agit8or-connect/PROTOCOL.md) and it lists the adopted directory module; __version__ stays '1.1.0' (not '1.3.0rc1') because errors.py and reference_peer.py are not aligned yet.",
+      "agit8or_connect/http.py": "Kept local. SDK http.py classifies addresses through the new addresses.py tables, which treat local-use NAT64 64:ff9b:1::/48 as private, so MinimalGuardedTransport would reach it with allow_private where the local check refuses it (every other difference tightens: 6to4 relay, site-local, 3fff::/20, 192.0.0.0/24, a whole-request deadline and a request-body cap); the local default_transport() also prefers Clientst0r's SafeHttpTransport (adapters/safe_http.py). Clientst0r's Connect traffic never uses this module's transport (connect/transport.py builds SafeHttpTransport), but a check is never loosened: adopt once the SDK refuses or separately gates local-use NAT64."
+    },
+    "omitted": "The kit's python/agit8or_connect/ sources are not copied into the kit directory: Clientst0r keeps its own agit8or_connect package. Their digests stay in kit/SHA256SUMS.json, so a regenerated kit can be compared file by file; adopted_modules and aligned_modules are byte-identical to them (agit8or_connect/tests/test_hub_kit.py, test_sdk_alignment.py).",
     "sdk_version": "1.3.0rc1",
     "protocol_revision": "1.1"
   }
