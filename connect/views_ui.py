@@ -104,6 +104,45 @@ def _orgs(request):
         if hasattr(Organization, 'is_active') else Organization.objects.order_by('name')
 
 
+def _dashboard_rows(conns):
+    """One row per connection for the dashboard, from local records only: a
+    fixed number of grouped queries however many connections there are (no
+    per-connection queries, and never a call to the other application)."""
+    from django.db.models import Count, Max
+    from .models import CustomerLink, InboundEvent, OutboundEvent, TenantGrant
+    from . import status
+    ids = [c.pk for c in conns]
+
+    def grouped(qs, **aggs):
+        return {r['connection']: r for r in qs.filter(connection__in=ids).values('connection').annotate(**aggs)}
+
+    grants = grouped(TenantGrant.objects.filter(active=True), n=Count('pk'))
+    links = grouped(CustomerLink.objects.all(), n=Count('pk'))
+    out = grouped(OutboundEvent.objects.all(), last=Max('delivered_at'))
+    states = {}
+    for r in OutboundEvent.objects.filter(connection__in=ids, status__in=(OutboundEvent.QUEUED,
+                                                                          OutboundEvent.DEAD)) \
+            .values('connection', 'status').annotate(n=Count('pk')):
+        states[(r['connection'], r['status'])] = r['n']
+    inbound = grouped(InboundEvent.objects.all(), last=Max('received_at'))
+    rows = []
+    for c in conns:
+        rows.append({
+            'conn': c, 'display': status.display(c),
+            'label': catalog.app_type_label(c.remote_app_type),
+            'icon': (catalog.APPLICATIONS_BY_TYPE.get(c.remote_app_type) or {}).get('icon', 'fa-plug'),
+            'capabilities': sorted((c.negotiated_extensions or {}).items()),
+            'grants': (grants.get(c.pk) or {}).get('n', 0),
+            'links': (links.get(c.pk) or {}).get('n', 0),
+            'queued': states.get((c.pk, OutboundEvent.QUEUED), 0),
+            'dead': states.get((c.pk, OutboundEvent.DEAD), 0),
+            'last_in': (inbound.get(c.pk) or {}).get('last'),
+            'last_out': (out.get(c.pk) or {}).get('last'),
+            'conflicts': (c.directory_last_counts or {}).get('conflict', 0),
+        })
+    return rows
+
+
 @page()
 def index(request):
     from .models import Connection, PairingInvitation, PairingRequest
@@ -112,7 +151,7 @@ def index(request):
     for c in conns:
         c.display = status.display(c)
     return render(request, 'connect/index.html', _ctx(
-        request, applications=catalog.APPLICATIONS, connections=conns,
+        request, applications=catalog.APPLICATIONS, connections=conns, rows=_dashboard_rows(conns),
         failed=Connection.objects.filter(state=Connection.FAILED)[:10],
         pending=PairingRequest.objects.filter(status__in=(PairingRequest.PENDING, PairingRequest.AWAITING_SECOND))
         .select_related('connection'),
@@ -442,7 +481,7 @@ def _requestable(conn):
 def _health_ctx(conn):
     """Displayed status, health dimensions, schedule and diagnostics (D)."""
     from .models import OutboundEvent
-    from . import health, status
+    from . import directory, health, status
     runs = list(conn.diagnostic_runs.all()[:2])
     dims = conn.health_dims or {}
     return {'display': status.display(conn),
@@ -451,6 +490,9 @@ def _health_ctx(conn):
                                          'operational': 'Events'}[d], **(dims.get(d) or {})} for d in health.DIMS],
             'diag_latest': runs[0] if runs else None, 'diag_previous': runs[1] if len(runs) > 1 else None,
             'dead_letters': conn.outbound_events.filter(status=OutboundEvent.DEAD).order_by('-next_attempt_at')[:20],
+            'failed_count': conn.outbound_events.filter(status=OutboundEvent.DEAD).count()
+            if conn.state not in (conn.REVOKED, conn.FAILED) else 0,
+            'directory_sync': conn.state == conn.ACTIVE and directory.negotiated(conn),
             'queued_count': conn.outbound_events.filter(status=OutboundEvent.QUEUED).count(),
             'cancelled_count': conn.outbound_events.filter(status=OutboundEvent.CANCELLED).count()}
 
@@ -601,6 +643,34 @@ def _detail_post(request, conn):
             ev = get_object_or_404(OutboundEvent, pk=request.POST.get('event'), connection=conn)
             events.requeue(ev, request.user)
             messages.info(request, 'Requeued with the same event id; it is delivered in order with the rest.')
+        elif op == 'sync':
+            # 79.74: "Synchronize now" = one customer directory preview (reviewed,
+            # nothing is imported by it).
+            from . import directory
+            if conn.state != conn.ACTIVE or not directory.negotiated(conn):
+                messages.warning(request, 'Synchronization needs an active connection whose other application '
+                                          'offers customer directory sharing.')
+                return back
+            refused = _audit_first(request, 'directory synchronize now', conn.pk)
+            if refused is not None:
+                return refused
+            pv = directory.preview(conn, request.user)
+            if pv.error:
+                messages.warning(request, f'Synchronization failed: {pv.error}')
+            else:
+                messages.success(request, 'Synchronized: review the result under Customers.')
+        elif op == 'retry_failed':
+            from .models import OutboundEvent
+            from . import events
+            refused = _audit_first(request, 'retry failed events', conn.pk)
+            if refused is not None:
+                return refused
+            n = 0
+            for ev in conn.outbound_events.filter(status=OutboundEvent.DEAD).select_related('connection')[:500]:
+                events.requeue(ev, request.user)
+                n += 1
+            messages.info(request, f'{n} failed event(s) requeued with their original ids.' if n else
+                                   'There are no failed events.')
         elif op == 'rotate':
             ok = lifecycle.rotate(conn, request.user)
             (messages.success if ok else messages.warning)(
