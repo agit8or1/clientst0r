@@ -54,9 +54,11 @@ def _health(name, entries, now):
             'at': at, 'counts': counts}
 
 
-def organization_rows(org_ids=None, limit=500):
+def organization_rows(org_ids=None, limit=500, within=None):
     """One row per organization that has at least one connected-application
-    relationship (customer link or tenant grant), or the given ids."""
+    relationship (customer link or tenant grant), or the given ids. `within`
+    (a set of organization ids, None = no restriction) limits the result to
+    the customers the viewer may reach (core.tenancy.accessible_org_ids)."""
     from core.models import Organization
     from .models import Connection, CustomerLink, TenantGrant
     links = CustomerLink.objects.select_related('connection').exclude(connection__state=Connection.FAILED)
@@ -65,9 +67,15 @@ def organization_rows(org_ids=None, limit=500):
     if org_ids is not None:
         links, grants = links.filter(organization_id__in=org_ids), grants.filter(organization_id__in=org_ids)
         ids = set(org_ids)
+    elif within is not None:
+        links, grants = links.filter(organization_id__in=within), grants.filter(organization_id__in=within)
+        ids = set(links.values_list('organization_id', flat=True)) | set(grants.values_list('organization_id',
+                                                                                             flat=True))
     else:
         ids = set(links.values_list('organization_id', flat=True)) | set(grants.values_list('organization_id',
                                                                                              flat=True))
+    if within is not None:
+        ids &= set(within)
     orgs = {o.pk: o for o in Organization.objects.filter(pk__in=ids).order_by('name')[:limit]}
     rows = {oid: {'org': org, 'apps': {}, 'connections': {}, 'last_sync': None, 'errors': [], 'conflicts': 0,
                   'alerts_30d': 0, 'open_alerts': 0, 'linked_tickets': 0, 'open_tickets': 0,

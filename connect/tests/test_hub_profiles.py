@@ -290,3 +290,44 @@ class ProfileSettingsUiTests(ProfileTestCase):
         self.send(example('rem0te-clientst0r-1', 'health.json'))
         self.assertEqual(self.ui.get(reverse('connect:hub')).status_code, 200)
         self.assertEqual(self.ui.get(reverse('connect:hub_org', args=[self.org_a.pk])).status_code, 200)
+
+
+class HubCustomerBoundaryTests(ProfileTestCase):
+    """A technician limited to some customers sees only those on the hub pages (regression)."""
+
+    def scoped_tech(self, orgs):
+        from django.contrib.auth.models import User
+        from django.test import Client
+        from accounts.models import RoleTemplate, UserProfile, UserType
+        from accounts.testing import technician_keys
+        role = RoleTemplate.objects.create(name='hub scoped role')
+        keys = technician_keys()
+        for f in RoleTemplate.permission_field_names():
+            setattr(role, f, f in keys)
+        role.view_app_connections = True
+        role.save()
+        user = User.objects.create_user('hub-scoped-tech', password='pw-Tech-1!x')
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+        profile.user_type = UserType.STAFF
+        profile.global_role_template = role
+        profile.client_scope = UserProfile.CLIENT_SCOPE_SELECTED
+        profile.save()
+        profile.scope_organizations.set(orgs)
+        c = Client()
+        c.force_login(user)
+        return c
+
+    def test_other_customers_are_not_reachable(self):
+        from django.urls import reverse
+        other = self.make_peer('rem0te', 'https://rmm6.test', tenants={'cust-1': 'Other Customer Co'})
+        self.pair_inbound(other, org=self.org_b)
+        c = self.scoped_tech([self.org_a])
+        self.assertEqual(c.get(reverse('connect:hub_org', args=[self.org_a.pk])).status_code, 200)
+        self.assertEqual(c.get(reverse('connect:hub_org', args=[self.org_b.pk])).status_code, 404)
+        page = c.get(reverse('connect:hub'))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, self.org_a.name)
+        self.assertNotContains(page, self.org_b.name)
+        # an unrestricted administrator still sees both
+        full = self.ui.get(reverse('connect:hub'))
+        self.assertContains(full, self.org_b.name)

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from . import catalog, directory, hub
@@ -281,8 +282,10 @@ def settings_view(request, pk):
 
 @page()
 def hub_view(request):
-    """Organizations with connected-application relationships."""
-    rows = hub.organization_rows()
+    """Organizations with connected-application relationships, limited to the
+    customers this user may reach."""
+    from core.tenancy import accessible_org_ids
+    rows = hub.organization_rows(within=accessible_org_ids(request))
     q = (request.GET.get('q') or '').strip()[:100].casefold()
     if q:
         rows = [r for r in rows if q in r['org'].name.casefold()]
@@ -295,6 +298,10 @@ def hub_view(request):
 @page()
 def hub_org(request, org_id):
     from core.models import Organization
+    from core.tenancy import accessible_org_ids
+    allowed = accessible_org_ids(request)
+    if allowed is not None and org_id not in allowed:
+        raise Http404          # another customer's page: indistinguishable from a missing one
     org = get_object_or_404(Organization, pk=org_id)
     rows = hub.organization_rows([org.pk])
     return render(request, 'connect/hub_org.html', _ctx(request, org=org, row=rows[0] if rows else None,
