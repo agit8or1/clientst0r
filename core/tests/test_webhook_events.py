@@ -86,7 +86,8 @@ class EnvelopeAndScopingTests(WebhookEventTestBase):
         self.assertEqual(len(self.session.calls), 1)
         call = self.session.calls[0]
         body = json.loads(call['data'])
-        self.assertEqual(set(body), {'event', 'timestamp', 'organization', 'data', 'webhook_id'})
+        # event_id: every event is stored in the outbox since 59.19 (idempotency key).
+        self.assertEqual(set(body), {'event', 'event_id', 'timestamp', 'organization', 'data', 'webhook_id'})
         self.assertEqual(body['event'], 'asset.created')
         self.assertEqual(body['organization'], 'acme')
         self.assertEqual(body['webhook_id'], hook.pk)
@@ -388,20 +389,22 @@ class AsyncWorkerTests(TestCase):
             seen.append(job)
             done.set()
 
-        with mock.patch.object(webhook_events, '_subscribed_hook_ids', return_value=[1]), \
-             mock.patch.object(webhook_events, '_deliver_job', side_effect=fake_deliver), \
+        with mock.patch.object(webhook_events, '_deliver_job', side_effect=fake_deliver), \
              mock.patch.object(webhook_events, 'db_connection'):
-            webhook_events._after_commit('asset.created', 1, {'asset_id': 5})
+            webhook_events.queue_job(('__webhook_outbox__', [1], None))
             self.assertTrue(done.wait(5))
             worker = webhook_events._worker
             if worker is not None:
                 worker.join(10)
-        self.assertEqual(seen, [('asset.created', [1], {'asset_id': 5})])
+        self.assertEqual(seen, [('__webhook_outbox__', [1], None)])
         self.assertIsNone(webhook_events._worker)
 
-    def test_no_subscribers_starts_no_thread(self):
+    def test_no_subscribers_stores_nothing_and_starts_no_thread(self):
         from core import webhook_events
+        from core.models import WebhookOutbox
         with mock.patch.object(webhook_events, '_subscribed_hook_ids', return_value=[]), \
-             mock.patch.object(webhook_events.threading, 'Thread') as thread:
-            webhook_events._after_commit('asset.created', 1, {})
+             mock.patch.object(webhook_events.threading, 'Thread') as thread, \
+             self.captureOnCommitCallbacks(execute=True):
+            webhook_events.fire('asset.created', 1, {})
         thread.assert_not_called()
+        self.assertFalse(WebhookOutbox.objects.exists())

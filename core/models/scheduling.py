@@ -176,7 +176,10 @@ class ScheduledTask(models.Model):
         # 151.13: suspicious vault access detection counters older than a day.
         ('vault_detection_prune', 'Vault Detection Counter Cleanup'),
         # 51.98: stored outbound webhook events (vault) delivered with retries.
-        ('webhook_outbox', 'Webhook Outbox Delivery (vault events)'),
+        ('webhook_outbox', 'Webhook Outbox Delivery'),
+        # 59.19: stored push and vault incident notifications; queued Snyk scans.
+        ('delivery_outbox', 'Push and Vault Notification Outbox Delivery'),
+        ('snyk_scan_queue', 'Queued Snyk Scans (started from the browser)'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -1211,8 +1214,27 @@ class ScheduledTask(models.Model):
             # Roadmap 51.98: vault webhook events are stored with the change
             # and delivered from here when the first attempt did not land.
             'task_type': 'webhook_outbox',
-            'description': 'Deliver stored vault webhook events that are due, retrying with backoff '
+            'description': 'Deliver stored webhook events that are due, retrying with backoff '
                            '(does nothing when none is waiting)',
+            'interval_minutes': 1,
+            'enabled': True,
+        },
+        {
+            # Roadmap 59.19: browser and mobile pushes and vault incident
+            # notifications are stored with the change and delivered from here
+            # when the first attempt did not land.
+            'task_type': 'delivery_outbox',
+            'description': 'Deliver stored push and vault incident notifications that are due, retrying with '
+                           'backoff (does nothing when none is waiting)',
+            'interval_minutes': 1,
+            'enabled': True,
+        },
+        {
+            # Roadmap 59.19: Snyk scans started from the browser that no web
+            # process started (or whose worker died mid-scan).
+            'task_type': 'snyk_scan_queue',
+            'description': 'Run Snyk scans started from the browser that are still queued, or whose worker '
+                           'stopped (does nothing when none is waiting)',
             'interval_minutes': 1,
             'enabled': True,
         },

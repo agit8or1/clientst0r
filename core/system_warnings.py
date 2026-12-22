@@ -80,6 +80,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_vault_rotation_jobs())
     warnings.extend(_warnings_from_vault_api_read_scope())
     warnings.extend(_warnings_from_vault_security())
+    warnings.extend(_warnings_from_delivery_outbox())
 
     # Filter by min severity, then sort.
     filtered = [w for w in warnings if SEVERITY_RANK.get(w['severity'], 9) <= threshold]
@@ -591,6 +592,15 @@ def _warnings_from_vault_security():
     suspensions (roadmap 151.13)."""
     try:
         from vault.detection import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_delivery_outbox():
+    """Webhook, push or vault notifications that gave up after retries (59.19)."""
+    try:
+        from core.delivery_outbox import system_warnings
         return system_warnings()
     except Exception:
         return []

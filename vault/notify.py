@@ -2,9 +2,16 @@
 Vault security incident notifications (roadmap 151.13, WP-09; ARCHITECTURE.md 6.4).
 
 One notification per incident (vault.detection notifies only the evaluator
-that created it). Channels, all after the triggering transaction commits and
-off the request path (one bounded background worker; a full queue drops the
-notification with a log line rather than slowing a request):
+that created it). Durable since 59.19: the notification is a
+`core.DeliveryOutbox` row (kind `vault_incident`, payload the event and the
+incident id only) written in the triggering transaction, tried right after
+commit on the background worker and then by the scheduler (`delivery_outbox`
+task) with backoff. Each channel below is a step recorded in the row's
+`progress` when it is done, in the same transaction as the step's own rows
+(push and webhook rows, ticket, mirror), so a retry after a crash does not
+repeat it; an e-mail that went out just before a crash can be sent twice
+(SMTP has no idempotency key). A failed e-mail is retried with the row; the
+other channels record their own failures. Channels, all off the request path:
 
   web push   psa.webpush.notify_user to security administrators (users holding
              vault_security_admin where the incident applies; superusers);
@@ -35,18 +42,10 @@ severity, customer name, incident id and a link.
 from __future__ import annotations
 
 import logging
-import queue
-import threading
 
-from django.conf import settings as django_settings
 from django.db import DEFAULT_DB_ALIAS, transaction
 
 logger = logging.getLogger('vault')
-
-QUEUE_MAX = 200
-_queue: 'queue.Queue[tuple]' = queue.Queue(maxsize=QUEUE_MAX)
-_worker = None
-_lock = threading.Lock()
 
 SEVERITY_RANK = {'low': 0, 'medium': 1, 'high': 2, 'critical': 3}
 EMAIL_MIN_SEVERITY = 'high'
@@ -79,57 +78,24 @@ def digest_due(*, using=None) -> None:
     _dispatch('digest', 0, using)
 
 
-def _async() -> bool:
-    return bool(getattr(django_settings, 'VAULT_NOTIFY_ASYNC',
-                        getattr(django_settings, 'WEBHOOK_DELIVERY_ASYNC', True)))
-
-
 def _dispatch(kind, incident_id, using):
+    """Store the notification in the current transaction (59.19)."""
     alias = using or DEFAULT_DB_ALIAS
     try:
-        transaction.on_commit(lambda: _submit((kind, int(incident_id), alias)), using=alias, robust=True)
+        from core import delivery_outbox
+        delivery_outbox.enqueue('vault_incident', {'event': kind, 'incident_id': int(incident_id)}, using=alias)
     except Exception:  # noqa: BLE001
         logger.warning('Could not queue a vault incident notification')
 
 
-def _submit(job):
-    if not _async():
-        deliver(*job)
-        return
-    global _worker
-    with _lock:
-        try:
-            _queue.put_nowait(job)
-        except queue.Full:
-            logger.warning('Vault incident notification queue full; incident %s not notified', job[1])
-            return
-        if _worker is None:
-            _worker = threading.Thread(target=_drain, name='vault-notify', daemon=False)
-            _worker.start()
-
-
-def _drain():
-    global _worker
-    from django.db import connections
-    try:
-        while True:
-            try:
-                job = _queue.get(timeout=5)
-            except queue.Empty:
-                with _lock:
-                    if _queue.empty():
-                        _worker = None
-                        return
-                continue
-            try:
-                deliver(*job)
-            except Exception:  # noqa: BLE001
-                logger.warning('Vault incident notification failed (%s)', job[0])
-    finally:
-        try:
-            connections.close_all()
-        except Exception:  # noqa: BLE001
-            pass
+def deliver_outbox_row(row):
+    """`core.delivery_outbox` handler for kind `vault_incident`."""
+    from core.delivery_outbox import Retry, save_progress
+    payload = row.payload or {}
+    done = deliver(payload.get('event'), payload.get('incident_id') or 0, using=row._state.db,
+                   skip=set(row.progress or {}), on_done=lambda step, value: save_progress(row, step, value))
+    if done.get('email_failed'):
+        raise Retry('The e-mail could not be sent.')
 
 
 # --- content (no secrets) --------------------------------------------------------
@@ -219,9 +185,41 @@ def security_admins(organization=None, *, using=None):
 
 # --- delivery ----------------------------------------------------------------------
 
-def deliver(kind, incident_id, using=None) -> dict:
+class _EmailFailed(Exception):
+    pass
+
+
+def _step(name, fn, alias, skip, on_done, done):
+    """Run one channel unless an earlier attempt finished it; record it in the
+    same transaction as its own writes."""
+    if name in skip:
+        return
+    try:
+        with transaction.atomic(using=alias):
+            done[name] = fn()
+            if on_done is not None:
+                on_done(name, done[name])
+    except _EmailFailed:
+        done['email_failed'] = True
+
+
+def _push_all(recipients, subject, incident):
+    n = 0
+    try:
+        from psa.webpush import notify_user
+        for user in recipients:
+            n += notify_user(user, subject, f'{rule_label(incident.rule_key)}',
+                             url=incident_url(incident), tag=f'vault-incident-{incident.pk}') or 0
+    except Exception:  # noqa: BLE001
+        logger.warning('Vault incident push notification failed')
+    return n
+
+
+def deliver(kind, incident_id, using=None, *, skip=(), on_done=None) -> dict:
     """Send every channel for one incident event. Returns what was done (for
-    the caller's log and tests). Each channel fails on its own."""
+    the caller's log and tests). Each channel fails on its own. `skip` lists
+    channels an earlier attempt finished; `on_done(channel, result)` is
+    called inside each channel's transaction (the outbox records progress)."""
     from .models_security import VaultSecurityIncident, VaultSecuritySettings
     alias = using or DEFAULT_DB_ALIAS
     if kind == 'digest':
@@ -235,21 +233,22 @@ def deliver(kind, incident_id, using=None) -> dict:
     org = incident.organization if incident.organization_id else None
     recipients = security_admins(org, using=alias)
     subject, body = build_message(incident, kind)
-    try:
-        from psa.webpush import notify_user
-        for user in recipients:
-            done['push'] += notify_user(user, subject, f'{rule_label(incident.rule_key)}',
-                                        url=incident_url(incident), tag=f'vault-incident-{incident.pk}') or 0
-    except Exception:  # noqa: BLE001
-        logger.warning('Vault incident push notification failed')
-    if kind == 'opened' and settings.notify_email and \
-            SEVERITY_RANK.get(incident.severity, 0) >= SEVERITY_RANK[EMAIL_MIN_SEVERITY]:
-        done['email'] = _send_email(recipients, subject, body)
+    strict = on_done is not None  # stored delivery: a failed e-mail is retried
+
+    def email():
+        if kind == 'opened' and settings.notify_email and \
+                SEVERITY_RANK.get(incident.severity, 0) >= SEVERITY_RANK[EMAIL_MIN_SEVERITY]:
+            return _send_email(recipients, subject, body, strict=strict)
+        return 0
+
+    steps = [('push', lambda: _push_all(recipients, subject, incident)), ('email', email)]
     if org is not None:
-        done['webhook'] = _fire_webhook(kind, incident, org)
+        steps.append(('webhook', lambda: _fire_webhook(kind, incident, org)))
     if kind == 'opened':
-        done['ticket'] = _open_ticket(incident, settings, alias)
-    done['mirror'] = _mirror_security_alerts(kind, incident, alias)
+        steps.append(('ticket', lambda: _open_ticket(incident, settings, alias)))
+    steps.append(('mirror', lambda: _mirror_security_alerts(kind, incident, alias)))
+    for name, fn in steps:
+        _step(name, fn, alias, set(skip or ()), on_done, done)
     return done
 
 
@@ -399,7 +398,9 @@ def digest_message(incidents, since):
     return subject, '\n'.join(lines)
 
 
-def _send_email(recipients, subject, body) -> int:
+def _send_email(recipients, subject, body, strict=False) -> int:
+    """Number of messages sent. With `strict` (stored delivery), a send
+    failure raises so the outbox row retries the e-mail."""
     try:
         from core.mailer import default_from_email, get_smtp_connection, send_to_recipients
         from core.models import SystemSetting
@@ -411,8 +412,10 @@ def _send_email(recipients, subject, body) -> int:
         if connection is None:
             return 0
         return send_to_recipients(connection, default_from_email(system), emails, subject, body)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
         logger.warning('Vault incident e-mail failed')
+        if strict:
+            raise _EmailFailed() from exc
         return 0
 
 

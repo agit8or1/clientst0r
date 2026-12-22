@@ -215,7 +215,7 @@ class Webhook(models.Model):
 class WebhookOutbox(models.Model):
     """A stored outbound webhook event, one per subscribed webhook (51.98).
 
-    Vault events (`password.*`, `vault.*`) are written here in the same
+    Every event (vault events since 51.98, all others since 59.19) is written here in the same
     transaction as the change that caused them, so a restart between the
     commit and the delivery loses nothing. `core.webhook_outbox` delivers a
     row right after commit and again from the scheduler until the receiver
@@ -253,6 +253,63 @@ class WebhookOutbox(models.Model):
 
     def __str__(self):
         return f'{self.event_type} → webhook {self.webhook_id} ({self.status})'
+
+
+class DeliveryOutbox(models.Model):
+    """A stored background delivery other than a webhook (roadmap 59.19).
+
+    Same shape and life cycle as `WebhookOutbox` (51.98): written in the same
+    transaction as the change that caused it, tried right after commit and
+    then by the scheduler (`delivery_outbox` task) until it is delivered,
+    retried with backoff, `dead` after the last attempt, `cancelled` when the
+    target went away. `kind` names the handler (`core.delivery_outbox.KINDS`):
+    web push to one browser subscription, a mobile (Expo) push, or a vault
+    security incident notification. `payload` holds ids and display text
+    only: never a secret, a credential or a push token (devices and
+    subscriptions are looked up again at send time). `progress` records the
+    steps of a multi-step delivery that are already done, so a retry after a
+    crash does not repeat them. `expires_at` drops a delivery that would
+    arrive too late to be useful (a push older than its time to live)."""
+    KIND_WEBPUSH = 'webpush'
+    KIND_EXPO_PUSH = 'expo_push'
+    KIND_VAULT_INCIDENT = 'vault_incident'
+    KIND_CHOICES = [
+        (KIND_WEBPUSH, 'Browser push notification'),
+        (KIND_EXPO_PUSH, 'Mobile app push notification'),
+        (KIND_VAULT_INCIDENT, 'Vault security incident notification'),
+    ]
+    STATUS_PENDING = WebhookOutbox.STATUS_PENDING
+    STATUS_DELIVERED = WebhookOutbox.STATUS_DELIVERED
+    STATUS_DEAD = WebhookOutbox.STATUS_DEAD
+    STATUS_CANCELLED = WebhookOutbox.STATUS_CANCELLED
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Waiting for delivery'),
+        (STATUS_DELIVERED, 'Delivered'),
+        (STATUS_DEAD, 'Gave up after retries'),
+        (STATUS_CANCELLED, 'Not sent (target removed or switched off)'),
+    ]
+
+    event_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    payload = models.JSONField(default=dict)
+    progress = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField()
+    claimed_until = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=500, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'delivery_outbox'
+        ordering = ['created_at']
+        indexes = [models.Index(fields=['status', 'next_attempt_at'], name='delivery_outbox_due')]
+        verbose_name_plural = 'Delivery outbox'
+
+    def __str__(self):
+        return f'{self.get_kind_display()} {self.event_id} ({self.status})'
 
 
 class WebhookDelivery(models.Model):

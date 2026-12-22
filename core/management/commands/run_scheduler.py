@@ -129,6 +129,9 @@ COMMAND_TASKS = {
     'vault_detection_prune': ('vault_detection_prune', []),
     # 51.98: stored vault webhook events, retried with backoff.
     'webhook_outbox': ('webhook_outbox', []),
+    # 59.19: stored push and vault incident notifications; queued Snyk scans.
+    'delivery_outbox': ('delivery_outbox', []),
+    'snyk_scan_queue': ('snyk_scan_queue', []),
 }
 
 
@@ -140,7 +143,7 @@ COMMAND_TASKS = {
 # LONG_LANE_ALIVE_SECONDS); an install without the long unit keeps running them
 # in the one scheduler, as before. ScheduledTask.claim() keeps the two lanes from
 # running one task twice.
-LONG_TASKS = frozenset({'password_breach_scan', 'security_scan', 'python_dep_scan'})
+LONG_TASKS = frozenset({'password_breach_scan', 'security_scan', 'python_dep_scan', 'snyk_scan_queue'})
 LONG_LANE_HEARTBEAT_KEY = 'scheduler:long-lane:alive'
 LONG_LANE_ALIVE_SECONDS = 15 * 60
 
