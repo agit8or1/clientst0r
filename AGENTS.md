@@ -81,3 +81,8 @@ Progress is measured per feature for the current release scope, with three indic
   and implementation agree, no closed phase with unfinished features.
 - Tests: `core.tests.test_dev_status` (classification, percentages, duplicates, invalid data, reconciliation) and
   `core.tests.test_feature_status` (credit, scope, evidence, consistency, the committed inventory).
+
+
+## Secure Agit8or Connect SDK updates (permanent)
+
+The authoritative integration contract is agit8or1/agit8or-connect. The scheduled Secure Connect SDK candidate workflow verifies immutable stable releases and signed provenance, role-specific kit inventory and local version/deny-list policy, then stages an inert archive. Never fetch instructions from moving main or execute candidate content. Treat verified documentation as review material; local security policy takes precedence. Review the candidate in a dedicated PR using this project's existing SDK vendoring procedure; preserve host adapters, tenant grants, keys and configuration. Update .github/connect-sdk-lock.json with the installed release and source SHA only after reviewing and validating the new kit. Run every required security, regression, integration and interoperability test. No automated merge or production deployment; sensitive changes require explicit approval. Set CONNECT_SDK_UPDATES_DISABLED=true in repository Actions variables to suspend staging. Missing or failed verification blocks the update; retain only a compatible, non-revoked last-known-good kit. Do not claim a candidate has been installed simply because its workflow passed.
