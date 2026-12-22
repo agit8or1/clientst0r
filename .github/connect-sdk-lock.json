@@ -1,0 +1,8 @@
+{
+  "schema": "agit8or-connect/consumer-lock/1",
+  "role": "clientst0r",
+  "minimum_version": "1.3.0",
+  "installed_version": null,
+  "installed_source_commit": null,
+  "denied_versions": []
+}
