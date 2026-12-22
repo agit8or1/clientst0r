@@ -5,6 +5,24 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.918] - 2026-12-22
+
+Clientst0r as the hub for Rem0te, OPNMGR and St0r: a customer import and sync wizard, status from the connected applications (endpoint alerts and device health, firewall health, VPN, posture and drift, backup health) in a hub view, the customer overview and the health score, optional tickets for reported incidents with their status returned, and a Connected Applications dashboard. Agit8or Connect stays off by default; nothing here is needed to run Clientst0r on its own. Tested with in-process reference applications, not yet against running Rem0te, OPNMGR or St0r installations.
+
+### Added
+- **Customer import and sync wizard (customer-directory/1).** Connected Applications → a connection → **Customers**: import the other application's customers, populate it with selected Clientst0r customers, link existing ones, review unmapped and conflicting rows, and schedule previews. Every row defaults to Skip and nothing is written until you confirm (up to 500 at a time). Companies are never merged by name; links are stable, so a repeated or concurrent import never creates duplicates. Deletions, merges and permission changes are never synchronized, and an import never grants access to customer data. Clientst0r keeps the company name by default; per link you can let the other application keep it.
+- **Customers across connected applications.** A page listing each organization with its linked or granted companies in Rem0te, OPNMGR and St0r, open incidents, linked tickets, last synchronization and errors, plus a page per organization. Device, firewall and backup health are shown as current, stale, source disconnected or not reported, never merged, and stale or disconnected data is never shown as healthy. Technicians see only the customers they may reach.
+- **Status from Rem0te, OPNMGR and St0r.** The rem0te-clientst0r/1, opnmgr-clientst0r/1 and st0r-clientst0r/1 profiles are accepted when both applications support them: alerts, device health, firewall inventory and health, VPN status, security posture, configuration drift and backup health. Data is checked against the pinned catalog (unknown fields dropped), applied in revision order, and a repeat or an older report changes nothing. Reports are informational: Clientst0r never runs anything on an endpoint, firewall or backup server because of them.
+- **Tickets for reported incidents (off by default).** Per connection, under **Customers → Ongoing synchronization**. One staff-only ticket per incident (not for info or low severity); a customer that uses the existing Rem0te ticket integration keeps it and gets no second ticket. A "resolved" from the reporting application is added as a note and never closes the ticket. Ticket status changes go back only to the application and incident that reported it.
+- **Connected applications on the customer overview and in the health score.** The customer overview shows devices, firewalls (VPN, drift, posture), backups (backup status, never presented as a verified restore) and open incidents with their freshness. Four health score signals (devices online, open critical/high incidents, backup status, firewalls online) count missing, stale or disconnected data as unknown, never as good; existing weights are unchanged.
+- **Connected Applications dashboard.** One row per connection with product, version, capabilities, status, last inbound and outbound, customer grants and links, conflicts, pending and failed deliveries and key rotation, from local records only. On a connection: **Synchronize now** and **Retry failed jobs**.
+
+### Changed
+- The Agit8or Connect library in Clientst0r now matches the public SDK 1.3.0-rc.1 for 13 modules (pairing replay recording after the code check, a bounded replay store, IPv4-mapped IPv6 source addresses); two modules stay as they were because the SDK version would loosen an address check. Existing connections, keys and customer grants are unchanged.
+- Discovery now advertises the customer-directory/1 and profile extensions; older peers ignore them.
+
+Upgrade note: two migrations (connect 0010 and 0011, new tables only) and a scheduler choice update (core 0164).
+
 ## [3.17.917] - 2026-12-22
 
 Background deliveries that survive a restart, faster backups and restores, scheduler hand-over when a server dies, and coordinated upgrades for installs with more than one application server.
