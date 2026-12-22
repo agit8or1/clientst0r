@@ -9,6 +9,7 @@ class ConnectConfig(AppConfig):
     def ready(self):
         # Registers the protected-change applier for elevated app grants.
         from . import approvals  # noqa: F401
+        from . import signals  # noqa: F401  (ticket lifecycle to profile peers)
         self._sweep_tls_leftovers()
 
     @staticmethod

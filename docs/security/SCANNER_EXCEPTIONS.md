@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 181 code findings and 3 dependency advisories in the register, 28 in-code suppressions, 256 reviewed gitleaks findings.
+Totals: 183 code findings and 3 dependency advisories in the register, 28 in-code suppressions, 256 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -29,6 +29,7 @@ Totals: 181 code findings and 3 dependency advisories in the register, 28 in-cod
 |---|---|---|---|---|---|
 | B608 | `accounts/migrations/0036_encrypt_otp_secrets.py` | 6 | Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter. | security maintainers | 2027-06-10 |
 | B104 | `agit8or_connect/reference_peer.py` | 1 | Placeholder address string in a diagnostic record when the source is unknown; nothing binds to it. | security maintainers | 2027-06-10 |
+| B608 | `agit8or_connect/sync.py` | 3 | Vendored SDK module (byte-identical to agit8or-connect 34da998, pinned in docs/agit8or-connect/PIN.json): the table and column names are fixed literals of connect_sync_receipt/connect_sync_cursor inside apply_change, the dialect is checked against a fixed list, and every value is a bound parameter. | security maintainers | 2027-06-22 |
 | B310 | `api_mobile/push.py` | 1 | Constant https URL of the Expo push service. | security maintainers | 2027-06-10 |
 | B310 | `assets/health.py` | 1 | Constant https URL of the vendor firmware feed. | security maintainers | 2027-06-10 |
 | B301 | `core/cache_backends.py` | 1 | Shared database cache incr() (59.12) reads values in Django's DatabaseCache format (pickle), written only by this application into its own cache table; anyone able to write that table already controls the application database. Cache contents are counters and short-lived tokens, never vault secrets. | security maintainers | 2027-06-21 |
@@ -78,6 +79,7 @@ Totals: 181 code findings and 3 dependency advisories in the register, 28 in-cod
 | Rule | Location | Count | Reason | Owner | Expires |
 |---|---|---|---|---|---|
 | S608 | `accounts/migrations/0036_encrypt_otp_secrets.py` | 6 | Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter. | security maintainers | 2027-06-10 |
+| S608 | `agit8or_connect/sync.py` | 4 | Vendored SDK module (byte-identical to agit8or-connect 34da998, pinned in docs/agit8or-connect/PIN.json): the table and column names are fixed literals of connect_sync_receipt/connect_sync_cursor inside apply_change, the dialect is checked against a fixed list, and every value is a bound parameter. | security maintainers | 2027-06-22 |
 | S310 | `api_mobile/push.py` | 1 | Constant https URL of the Expo push service. | security maintainers | 2027-06-10 |
 | S301 | `core/cache_backends.py` | 1 | Shared database cache incr() (59.12) reads values in Django's DatabaseCache format (pickle), written only by this application into its own cache table; anyone able to write that table already controls the application database. Cache contents are counters and short-lived tokens, never vault secrets. | security maintainers | 2027-06-21 |
 | S608 | `core/cache_backends.py` | 2 | Shared database cache incr() (59.12): identifiers from connection.ops.quote_name on the configured cache table and fixed column names; the cache key and value are bound parameters, as in Django's DatabaseCache. | security maintainers | 2027-06-21 |

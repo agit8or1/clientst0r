@@ -44,6 +44,11 @@ def _filter(rows, view):
     return rows
 
 
+
+def _to_preview(conn, pv):
+    from django.urls import reverse
+    return redirect(reverse('connect:directory_import', args=[conn.pk]) + f'?preview={pv.pk}')
+
 @page()
 def home(request, pk):
     from .models import CustomerLink, DirectoryExportSelection, DirectoryPreview
@@ -109,7 +114,7 @@ def import_view(request, pk):
             pv = directory.preview(conn, request.user)
             if pv.error:
                 messages.error(request, pv.error)
-            return redirect(f"{request.path}?preview={pv.pk}")
+            return _to_preview(conn, pv)
         if op == 'apply':
             return _apply(request, conn)
     view = request.GET.get('view', 'attention') if request.GET.get('view') in VIEWS else 'attention'
@@ -157,10 +162,10 @@ def _apply(request, conn):
                           'local_name': request.POST.get(f'name_{key}', '')})
     if not any(d['action'] != 'skip' for d in decisions):
         messages.info(request, 'Nothing selected: every row was left at Skip.')
-        return redirect(f"{request.path}?preview={pv.pk}")
+        return _to_preview(conn, pv)
     if request.POST.get('confirm') != 'yes':
         messages.error(request, 'Review the changes and confirm them before applying.')
-        return redirect(f"{request.path}?preview={pv.pk}")
+        return _to_preview(conn, pv)
     counts = {a: sum(1 for d in decisions if d['action'] == a) for a in directory.DECISIONS}
     refused = _audit_first(request, 'directory apply', conn.pk, **{k: v for k, v in counts.items() if v})
     if refused:
@@ -169,7 +174,7 @@ def _apply(request, conn):
         out = directory.apply(conn, pv, decisions, request.user)
     except directory.DirectoryError as e:
         messages.error(request, str(e))
-        return redirect(f"{request.path}?preview={pv.pk}")
+        return _to_preview(conn, pv)
     msg = f"Applied {out['applied']} decision(s)."
     if out['stale']:
         msg += f" {out['stale']} changed since the preview and were not applied: fetch a new preview."
@@ -178,7 +183,7 @@ def _apply(request, conn):
                 f"it: enter a different local name or link the existing company.")
     (messages.warning if out['stale'] or out['name_taken'] else messages.success)(request, msg)
     nxt = directory.preview(conn, request.user)
-    return redirect(f"{request.path}?preview={nxt.pk}")
+    return _to_preview(conn, nxt)
 
 
 @page()
@@ -235,6 +240,16 @@ def settings_view(request, pk):
         except ValueError:
             hours = -1
         authority = request.POST.get('authority', 'hub')
+        if op == 'tickets':
+            from . import audit_log, profiles
+            if profiles.profile_id(conn) is None:
+                messages.error(request, 'This connection has not negotiated a status profile.')
+                return redirect('connect:directory_settings', pk=conn.pk)
+            on = request.POST.get('profile_tickets') == 'on'
+            Connection.objects.filter(pk=conn.pk).update(profile_tickets=on)
+            audit_log.record('profile.tickets', 'ok', connection=conn, user=request.user, detail={'enabled': on})
+            messages.success(request, 'Tickets for reported incidents turned ' + ('on.' if on else 'off.'))
+            return redirect('connect:directory_settings', pk=conn.pk)
         if hours not in (0, 1, 6, 12, 24, 168) or authority not in ('hub', 'peer'):
             messages.error(request, 'Choose one of the offered intervals and name authorities.')
             return redirect('connect:directory_settings', pk=conn.pk)
@@ -247,12 +262,14 @@ def settings_view(request, pk):
                          detail={'hours': hours, 'authority': authority})
         messages.success(request, 'Synchronization settings saved.')
         return redirect('connect:directory_settings', pk=conn.pk)
+    from . import profiles
     links = CustomerLink.objects.filter(connection=conn).select_related('organization')
     pager = Paginator(links, 100).get_page(request.GET.get('page'))
     return render(request, 'connect/directory_settings.html', _ctx(
         request, conn=conn, links=pager, intervals=[(0, 'Manual only'), (1, 'Every hour'), (6, 'Every 6 hours'),
                                                     (12, 'Every 12 hours'), (24, 'Daily'), (168, 'Weekly')],
-        app_label=catalog.app_type_label(conn.remote_app_type)))
+        app_label=catalog.app_type_label(conn.remote_app_type), profile=profiles.profile_id(conn),
+        profile_types=profiles.inbound_types(conn)))
 
 
 @page()

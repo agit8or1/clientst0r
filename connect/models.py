@@ -247,6 +247,8 @@ class Connection(models.Model):
     directory_last_preview_at = models.DateTimeField(null=True, blank=True)
     directory_last_error = models.CharField(max_length=300, blank=True)
     directory_last_counts = models.JSONField(default=dict, blank=True)
+    # MSP status profiles (rem0te/opnmgr/st0r-clientst0r/1): open a ticket for incidents. Off by default.
+    profile_tickets = models.BooleanField(default=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -929,4 +931,101 @@ class DirectoryPreview(models.Model):
 
     class Meta:
         db_table = 'connect_directory_previews'
+        ordering = ['-created_at']
+
+
+# --- MSP status profiles (catalog 0.4.0; docs/agit8or-connect/kit/integration/sync.sql) ---------------
+
+class SyncReceipt(models.Model):
+    """connect_sync_receipt, written by agit8or_connect.sync.apply_change with
+    raw SQL in the same transaction as the change. No event bodies."""
+    event_key = models.CharField(max_length=64, primary_key=True)
+    subject_key = models.CharField(max_length=64)
+    payload_hash = models.CharField(max_length=64)
+    outcome = models.CharField(max_length=16)
+    received_at = models.BigIntegerField()
+
+    class Meta:
+        db_table = 'connect_sync_receipt'
+
+
+class SyncCursor(models.Model):
+    """connect_sync_cursor: the last applied revision per subject."""
+    subject_key = models.CharField(max_length=64, primary_key=True)
+    revision = models.BigIntegerField()
+    payload_hash = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = 'connect_sync_cursor'
+
+
+class ProfileState(models.Model):
+    """Latest reported state of one subject (device, firewall, backup client)
+    from one connection, scoped to the customer of the connection's grant.
+    Shown with its observation time: never presented as current when stale."""
+    connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='profile_states')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='connect_profile_states')
+    profile = models.CharField(max_length=64)
+    schema = models.CharField(max_length=64)
+    subject_id = models.CharField(max_length=128)
+    state = models.CharField(max_length=32)
+    observed_at = models.DateTimeField(null=True, blank=True)
+    revision = models.BigIntegerField(default=0)
+    data = models.JSONField(default=dict, blank=True, help_text='Catalog-validated data (unknown members dropped).')
+    received_at = models.DateTimeField()
+
+    class Meta:
+        db_table = 'connect_profile_states'
+        constraints = [models.UniqueConstraint(fields=['connection', 'organization', 'schema', 'subject_id'],
+                                               name='connect_profile_state_subject')]
+        indexes = [models.Index(fields=['organization', 'schema'])]
+
+
+class ProfileIncident(models.Model):
+    """An alert incident reported through a profile (incident ids are kept as
+    sent). At most one ticket; a source's "resolved" never closes it."""
+    connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='profile_incidents')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='connect_profile_incidents')
+    profile = models.CharField(max_length=64)
+    incident_id = models.CharField(max_length=128)
+    subject_id = models.CharField(max_length=128, blank=True)
+    status = models.CharField(max_length=16)
+    severity = models.CharField(max_length=16, blank=True)
+    kind = models.CharField(max_length=40, blank=True)
+    summary = models.CharField(max_length=300, blank=True)
+    first_observed_at = models.DateTimeField(null=True, blank=True)
+    last_observed_at = models.DateTimeField(null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    revision = models.BigIntegerField(default=0)
+    data = models.JSONField(default=dict, blank=True)
+    ticket = models.ForeignKey('psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    ticket_note = models.CharField(max_length=200, blank=True)
+    ticket_revision = models.BigIntegerField(default=0)
+    ticket_state_sent = models.CharField(max_length=16, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'connect_profile_incidents'
+        ordering = ['-updated_at']
+        constraints = [models.UniqueConstraint(fields=['connection', 'organization', 'incident_id'],
+                                               name='connect_profile_incident_id')]
+        indexes = [models.Index(fields=['organization', 'status'])]
+
+
+class SyncConflict(models.Model):
+    """Same revision, different data: recorded, nothing changed."""
+    connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='sync_conflicts')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    subject_key = models.CharField(max_length=64)
+    event_key = models.CharField(max_length=64)
+    event_type = models.CharField(max_length=100)
+    revision = models.BigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'connect_sync_conflicts'
         ordering = ['-created_at']

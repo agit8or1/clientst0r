@@ -52,11 +52,13 @@ FULL_MIN_REMAINING = 20.0
 
 def upkeep(now=None) -> dict:
     from .models import Connection as C
-    from . import denials, events, quick_connect
+    from . import denials, events, profiles, quick_connect
     now = now or timezone.now()
-    out = {'reaped': 0, 'expired_events': 0, 'pruned_events': 0, 'pruned_runs': 0, 'scheduled': 0}
+    out = {'reaped': 0, 'expired_events': 0, 'pruned_events': 0, 'pruned_runs': 0, 'pruned_receipts': 0,
+           'scheduled': 0}
     for name, fn in (('reaped', quick_connect.reap), ('expired_events', events.expire_aged),
-                     ('pruned_events', events.prune_delivered), ('pruned_runs', prune_diagnostics)):
+                     ('pruned_events', events.prune_delivered), ('pruned_runs', prune_diagnostics),
+                     ('pruned_receipts', profiles.prune_receipts)):
         try:
             out[name] = fn(now) or 0
         except Exception:

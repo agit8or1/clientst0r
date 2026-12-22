@@ -21866,35 +21866,51 @@
    "title": "Customer import and sync wizard (customer-directory/1)"
   },
   "79.72": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "connect/hub.py",
+    "connect/profiles.py",
     "templates/connect/hub.html",
     "templates/connect/hub_org.html"
    ],
-   "implementation_note": "Links, grants, Rem0te alert tickets, Connect alerts, sync state; health columns not reported until 79.73.",
+   "implementation_note": "Links, grants, alert tickets, Connect alerts, sync state and profile health (current/stale/unavailable/not reported).",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Device, firewall and backup health need the 79.73 profiles.",
+   "readiness_gap": "Not run against live connected applications.",
    "reviewed": "2026-12-22 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "connect/tests/test_customer_directory.py::MultipleInstallationsTests"
+    "connect/tests/test_customer_directory.py::MultipleInstallationsTests",
+    "connect/tests/test_hub_profiles.py::St0rProfileTests"
    ],
    "testing": "automated",
    "title": "Customers across connected applications"
   },
   "79.73": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "connect/profiles.py",
+    "connect/models.py",
+    "connect/migrations/0011_msp_profiles.py",
+    "connect/signals.py",
+    "agit8or_connect/sync.py",
+    "agit8or_connect/catalog.py"
+   ],
+   "implementation_note": "Receipts/cursors, prepare/apply_change, three profiles in, ticket lifecycle out, dedupe with ticket-rmm-v1. Asset correlation and pull reconciliation not done.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "Asset correlation not built; not run on MariaDB CI or against live applications.",
    "reviewed": "2026-12-22 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_hub_profiles.py::Rem0teProfileTests",
+    "connect/tests/test_hub_profiles.py::OpnmgrProfileTests",
+    "connect/tests/test_hub_profiles.py::OpnmgrTicketLifecycleTests",
+    "connect/tests/test_hub_profiles.py::St0rProfileTests",
+    "connect/tests/test_hub_profiles.py::MultipleInstallationsProfileTests",
+    "connect/tests/test_hub_profiles.py::DedupWithTicketRmmV1Tests"
+   ],
+   "testing": "automated",
    "title": "Hub synchronization engine and MSP profiles"
   },
   "79.74": {

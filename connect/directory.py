@@ -61,8 +61,10 @@ def negotiate(raw_doc, discovery_url) -> dict:
 def record_negotiated(conn, info) -> dict:
     """Store what was negotiated from an identity-checked DiscoveryInfo
     (caller saves the connection)."""
-    neg = negotiate(info.raw, info.url)
-    merged = {k: v for k, v in (conn.negotiated_extensions or {}).items() if k != EXTENSION}
+    from . import profiles
+    ours = dict(OUR_EXTENSIONS, **profiles.OUR_EXTENSIONS)
+    neg = qc.negotiate_extensions(qc.advertised_extensions(info.raw or {}, info.url or ''), ours)
+    merged = {k: v for k, v in (conn.negotiated_extensions or {}).items() if k not in ours}
     merged.update(neg)
     conn.negotiated_extensions = merged
     conn.negotiated_at = timezone.now()

@@ -31,6 +31,9 @@ BROWSER_IP = '203.0.113.200'      # the administrators' browsers: never used for
 OTHER_IP = '93.184.216.99'
 
 
+# Extensions every hub advertises regardless of Quick Connect (customer-directory/1 and the MSP profiles).
+HUB_EXTENSIONS = {'customer-directory': 1, 'rem0te-clientst0r': 1, 'opnmgr-clientst0r': 1, 'st0r-clientst0r': 1}
+
 class QcTestCase(ConnectTestCase):
     def setUp(self):
         super().setUp()
@@ -534,7 +537,7 @@ class OffSwitchesAndFallback(QcTestCase):
         self.assertEqual(r.status, 404)
         doc = identity.document()
         # No Quick Connect extension; customer-directory/1 does not depend on it.
-        self.assertEqual(doc['extensions'], {'customer-directory': 1})
+        self.assertEqual(doc['extensions'], HUB_EXTENSIONS)
         self.assertNotIn('qc_exchange', doc['endpoints'])
         self.assertNotIn('qc_probe', doc['endpoints'])
 
@@ -544,7 +547,7 @@ class OffSwitchesAndFallback(QcTestCase):
         self.assertEqual(doc['versions'], ['1'])
         # Increment D serves the qc-diagnostics probe, so it is advertised too.
         self.assertEqual(doc['extensions'], {'qc-bootstrap': 1, 'qc-diagnostics': 1, 'qc-source-binding': 1,
-                                             'customer-directory': 1})
+                                             **HUB_EXTENSIONS})
         self.assertEqual(doc['endpoints']['qc_authorize'], CS_BASE + AUTHORIZE)
         self.assertEqual(doc['endpoints']['qc_probe'], CS_BASE + qc.PROBE_PATH)
         self.assertEqual(qc.pairing_flow(qc.negotiate_extensions(
@@ -556,7 +559,7 @@ class OffSwitchesAndFallback(QcTestCase):
         self.assertContains(r, 'data-connect-not-configured')
         from connect import identity
         doc = identity.document()
-        self.assertEqual(doc['extensions'], {'customer-directory': 1})   # no Quick Connect extension
+        self.assertEqual(doc['extensions'], HUB_EXTENSIONS)   # no Quick Connect extension
 
     def test_fallback_to_code_flow_with_v1_peer(self):
         from connect.models import Connection

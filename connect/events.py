@@ -264,6 +264,10 @@ def receive(request) -> tuple:
         return 200, {'status': 'duplicate', 'id': eid}
     if env['loop']:
         return 200, {'status': 'ignored_loop', 'id': eid}
+    from . import profiles
+    if not webhooks.is_connection_event(env) and profiles.handles(conn, env['type']):
+        # Negotiated MSP status profile: catalog-validated, revision-ordered (connect/profiles.py).
+        return profiles.receive(conn, env, eid)
     if webhooks.is_connection_event(env):
         grant = None
     else:

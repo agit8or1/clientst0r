@@ -173,6 +173,15 @@ expires = 2027-06-18
 [[finding]]
 tool = "bandit"
 rule = "B608"
+path = "agit8or_connect/sync.py"
+count = 3
+reason = "Vendored SDK module (byte-identical to agit8or-connect 34da998, pinned in docs/agit8or-connect/PIN.json): the table and column names are fixed literals of connect_sync_receipt/connect_sync_cursor inside apply_change, the dialect is checked against a fixed list, and every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-22
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
 path = "accounts/migrations/0036_encrypt_otp_secrets.py"
 count = 6
 reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
@@ -502,6 +511,15 @@ count = 11
 reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
 owner = "security maintainers"
 expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "agit8or_connect/sync.py"
+count = 4
+reason = "Vendored SDK module (byte-identical to agit8or-connect 34da998, pinned in docs/agit8or-connect/PIN.json): the table and column names are fixed literals of connect_sync_receipt/connect_sync_cursor inside apply_change, the dialect is checked against a fixed list, and every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-22
 
 [[finding]]
 tool = "ruff"

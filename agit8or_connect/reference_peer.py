@@ -137,7 +137,8 @@ class ReferencePeer:
                  display_name: str = 'Reference peer', catalog: Catalog = REFERENCE_CATALOG,
                  clock: Callable[[], float] = time.time, tenants: dict[str, str] | None = None,
                  quick_connect: bool = False, egress: list[str] | None = None,
-                 source_address: str | None = None, directory: bool = False):
+                 source_address: str | None = None, directory: bool = False,
+                 extra_extensions: dict | None = None):
         self.base = base_url.rstrip('/')
         self.network = network
         self.installation_id = str(uuid.uuid4())
@@ -146,6 +147,7 @@ class ReferencePeer:
         # customer-directory/1 (docs/agit8or-connect/kit/docs/CUSTOMER_DIRECTORY.md): advertised and
         # served only when asked for, so the default peer publishes the same document as before.
         self.directory = directory
+        self.extra_extensions = dict(extra_extensions or {})   # e.g. negotiated profile names
         if directory and catalog.get(DIRECTORY_SCOPE.name) is None:
             catalog = Catalog(list(catalog.scopes) + [DIRECTORY_SCOPE])
         self.catalog = catalog
@@ -195,6 +197,8 @@ class ReferencePeer:
             doc = qc.extend_discovery_document(doc, self.base)
         if self.directory:
             doc['extensions'] = {**doc.get('extensions', {}), DIRECTORY_EXTENSION: 1}
+        if self.extra_extensions:
+            doc['extensions'] = {**doc.get('extensions', {}), **self.extra_extensions}
         return doc
 
     def _directory_negotiated(self, conn) -> dict:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from . import catalog
@@ -19,11 +19,13 @@ from . import catalog
 HUB_APPS = ('rem0te', 'opnmgr', 'st0r')
 APP_NAMES = {'rem0te': 'Rem0te', 'opnmgr': 'OPNMGR', 'st0r': 'St0r'}
 # Health of devices, firewalls and backups arrives as profile events
-# (rem0te-clientst0r/1, opnmgr-clientst0r/1, st0r-clientst0r/1). Clientst0r
-# does not accept those profiles yet (roadmap 79.73), so these stay
-# "not reported" rather than showing a guess.
-HEALTH = (('device', 'rem0te', 'rem0te.device.health'), ('firewall', 'opnmgr', 'opnmgr.firewall.health'),
-          ('backup', 'st0r', 'st0r.backup.health'))
+# (rem0te-clientst0r/1, opnmgr-clientst0r/1, st0r-clientst0r/1; connect/profiles.py)
+# and is kept per subject in ProfileState. Four states are never merged:
+# reported (current), stale (last observation older than STALE_AFTER),
+# unavailable (every source connection is no longer active) and not reported.
+HEALTH = (('device', 'rem0te', 'rem0te.device.health/1'), ('firewall', 'opnmgr', 'opnmgr.firewall.health/1'),
+          ('backup', 'st0r', 'st0r.backup.health/1'))
+STALE_AFTER = {'device': timedelta(hours=1), 'firewall': timedelta(hours=1), 'backup': timedelta(hours=36)}
 ALERT_WINDOW = timedelta(days=30)
 
 
@@ -32,11 +34,24 @@ def app_key(conn) -> str:
     return t if t in HUB_APPS else 'other'
 
 
-def _health(events_by_type, event_type):
-    ev = events_by_type.get(event_type)
-    if not ev:
+def _health(name, entries, now):
+    """entries: [(state, observed_at, connection active)] for one organization."""
+    if not entries:
         return {'state': 'not_reported', 'label': 'Not reported'}
-    return {'state': 'reported', 'label': f'Last report {ev:%Y-%m-%d %H:%M}', 'at': ev}
+    live = [e for e in entries if e[2]]
+    if not live:
+        return {'state': 'unavailable', 'label': 'Source disconnected: no current data'}
+    counts = {}
+    for st, _, _ in live:
+        counts[st] = counts.get(st, 0) + 1
+    seen = [e[1] for e in live if e[1]]
+    at = max(seen) if seen else None
+    summary = ', '.join(f'{n} {st}' for st, n in sorted(counts.items()))
+    if at is None or now - at > STALE_AFTER[name]:
+        when = f'{timezone.localtime(at):%Y-%m-%d %H:%M}' if at else 'unknown time'
+        return {'state': 'stale', 'label': f'Stale (last observed {when}): {summary}', 'at': at}
+    return {'state': 'reported', 'label': f'{summary} · observed {timezone.localtime(at):%Y-%m-%d %H:%M}',
+            'at': at, 'counts': counts}
 
 
 def organization_rows(org_ids=None, limit=500):
@@ -89,18 +104,26 @@ def organization_rows(org_ids=None, limit=500):
     for oid, n in ev.filter(event_type='alert.raised', received_at__gte=since) \
             .values_list('tenant_grant__organization_id').annotate(n=Count('id')):
         rows[oid]['alerts_30d'] = n
-    health = {}
-    for oid, etype, at in ev.filter(event_type__in=[h[2] for h in HEALTH]) \
-            .values_list('tenant_grant__organization_id', 'event_type').annotate(at=Max('received_at')):
-        health.setdefault(oid, {})[etype] = at
+    from .models import ProfileIncident, ProfileState
+    health, now = {}, timezone.now()
+    schemas = {schema: name for name, _, schema in HEALTH}
+    for oid, schema, state, at, cstate in ProfileState.objects.filter(
+            organization_id__in=rows.keys(), schema__in=schemas).order_by() \
+            .values_list('organization_id', 'schema', 'state', 'observed_at', 'connection__state'):
+        health.setdefault(oid, {}).setdefault(schemas[schema], []).append((state, at, cstate == Connection.ACTIVE))
+    for oid, n in ProfileIncident.objects.filter(organization_id__in=rows.keys()).exclude(status='resolved') \
+            .order_by().values_list('organization_id').annotate(n=Count('id')):
+        rows[oid]['profile_incidents'] = n
     for oid, r in rows.items():
-        r['health'] = {name: _health(health.get(oid, {}), etype) for name, _, etype in HEALTH}
+        r['health'] = {name: _health(name, health.get(oid, {}).get(name, []), now) for name, _, _ in HEALTH}
         for conn in r['connections'].values():
             if conn.directory_last_error:
                 r['errors'].append(f'{catalog.app_type_label(conn.remote_app_type)}: {conn.directory_last_error}')
             if conn.last_error and conn.state != Connection.ACTIVE:
                 r['errors'].append(f'{catalog.app_type_label(conn.remote_app_type)}: {conn.last_error}')
     _rem0te_tickets(rows)
+    for r in rows.values():
+        r['open_alerts'] += r.get('profile_incidents', 0)
     for r in rows.values():
         r['cells'] = [{'app': a, 'name': APP_NAMES[a], 'entries': r['apps'].get(a, [])} for a in HUB_APPS]
         r['other'] = r['apps'].get('other', [])

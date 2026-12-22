@@ -99,6 +99,8 @@ logs/
 # Database dumps
 *.sql
 *.dump
+# ...except the vendored Agit8or Connect kit's schema (no data; checked by agit8or_connect/tests/test_hub_kit.py)
+!/docs/agit8or-connect/kit/integration/sync.sql
 
 # Certificates and keys
 *.pem

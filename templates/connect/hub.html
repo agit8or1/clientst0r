@@ -12,12 +12,12 @@
 <tbody>{% for r in rows %}<tr>
 <td><a href="{% url 'connect:hub_org' r.org.pk %}">{{ r.org.name }}</a></td>
 {% for c in r.cells %}<td class="small">{% for e in c.entries %}<div>{{ e.label|default:e.remote_id }} {% if e.grant %}<span class="badge bg-info text-dark" title="Operational access granted on this connection">access</span>{% endif %}</div>{% empty %}<span class="text-muted">—</span>{% endfor %}</td>{% endfor %}
-{% for h in r.health_list %}<td class="small">{% if h.state == 'not_reported' %}<span class="text-muted">Not reported</span>{% else %}{{ h.label }}{% endif %}</td>{% endfor %}
+{% for h in r.health_list %}<td class="small">{% if h.state == 'not_reported' %}<span class="text-muted">Not reported</span>{% elif h.state == 'reported' %}{{ h.label }}{% else %}<span class="text-warning-emphasis">{{ h.label }}</span>{% endif %}</td>{% endfor %}
 <td>{{ r.open_alerts }}{% if r.alerts_30d %} <span class="small text-muted">({{ r.alerts_30d }} alert{{ r.alerts_30d|pluralize }} in 30 days)</span>{% endif %}</td>
 <td>{{ r.linked_tickets }}{% if r.open_tickets %} <span class="small text-muted">({{ r.open_tickets }} open)</span>{% endif %}</td>
 <td class="small">{{ r.last_sync|date:"Y-m-d H:i"|default:"—" }}</td>
 <td class="small">{% for e in r.errors %}<div class="text-danger">{{ e }}</div>{% empty %}—{% endfor %}</td>
 </tr>{% empty %}<tr><td colspan="12" class="text-muted">No organization is linked to a connected application yet. Open a connection and choose Customers to import or offer companies.</td></tr>{% endfor %}</tbody></table></div>
 {% if rows.has_other_pages %}<p class="small">Page {{ rows.number }} of {{ rows.paginator.num_pages }} {% if rows.has_previous %}<a href="?q={{ q|urlencode }}&amp;page={{ rows.previous_page_number }}">previous</a>{% endif %} {% if rows.has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ rows.next_page_number }}">next</a>{% endif %}</p>{% endif %}
-<p class="small text-muted">Device, firewall and backup health appear once the connected applications send their health profiles and Clientst0r accepts them (planned).</p>
+<p class="small text-muted">Device, firewall and backup health come from the rem0te-clientst0r/1, opnmgr-clientst0r/1 and st0r-clientst0r/1 profiles, counted per state with the time last observed. Stale data and data from a disconnected application are labelled as such, and a resolved ticket is never taken as a healthy device.</p>
 {% endblock %}

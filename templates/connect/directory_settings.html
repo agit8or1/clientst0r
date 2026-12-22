@@ -15,6 +15,13 @@
 <p class="small text-muted mt-2 mb-2">Last preview: {{ conn.directory_last_preview_at|date:"Y-m-d H:i"|default:"never" }}{% if conn.directory_next_preview_at %} · next {{ conn.directory_next_preview_at|date:"Y-m-d H:i" }}{% endif %}{% if conn.directory_last_error %} · <span class="text-danger">{{ conn.directory_last_error }}</span>{% endif %}</p>
 {% if can_manage %}<div><button class="btn btn-sm btn-primary">Save</button></div>{% endif %}
 </form>
+{% if profile %}<form method="post" class="card card-body mb-4">{% csrf_token %}<input type="hidden" name="op" value="tickets">
+<h2 class="h6">Status profile {{ profile }}</h2>
+<p class="small text-muted mb-2">Accepted from {{ app_label }}: {{ profile_types|join:", "|default:"nothing yet (the connection needs events:publish)" }}. Events are informational: Clientst0r runs nothing on {{ app_label }} because of them, and a "resolved" from {{ app_label }} never closes a ticket.</p>
+<div class="form-check"><input class="form-check-input" type="checkbox" id="prof-tickets" name="profile_tickets"{% if conn.profile_tickets %} checked{% endif %}{% if not can_manage %} disabled{% endif %}><label class="form-check-label" for="prof-tickets">Open a ticket for each reported incident (medium severity and above). The ticket status is returned to {{ app_label }} for that incident only.</label></div>
+{% if can_manage %}<div class="mt-2"><button class="btn btn-sm btn-primary">Save</button></div>{% endif %}
+</form>
+{% endif %}
 <h2 class="h5">Linked companies</h2>
 <table class="table table-sm align-middle"><thead><tr><th scope="col">Clientst0r company</th><th scope="col">{{ app_label }} ID</th><th scope="col">{{ app_label }} name at last sync</th><th scope="col">Origin</th><th scope="col">Last synchronized</th><th scope="col">Name authority</th></tr></thead>
 <tbody>{% for l in links %}<tr><td><a href="{% url 'connect:hub_org' l.organization_id %}">{{ l.organization.name }}</a></td><td><code>{{ l.remote_id }}</code></td><td>{{ l.last_label }}</td><td>{{ l.get_origin_display }}</td><td>{{ l.last_synced_at|date:"Y-m-d H:i" }}</td>
