@@ -200,20 +200,15 @@ def restore_keys_env(d):
     make_install(d, d.target, keys, 'target')
 
 
-def decrypt(d, archive):
-    out = d.target / 'restore.tar.gz'
-    d.manage(d.target, 'offhost_backup', 'decrypt', str(archive), str(out), '--key-file',
-             str(d.escrow / 'backup-key.txt'), label='decrypt')
-    return out
-
-
-def extract(d, plain):
+def check_and_extract(d, archive):
+    """Step 4 (59.21): verify the archive and keep the checked extraction, one pass over it."""
     dest = d.target / 'restore'
-    dest.mkdir(mode=0o700)
-    r = subprocess.run(['tar', '-xzf', str(plain), '-C', str(dest)], capture_output=True, check=False)
-    if r.returncode != 0:
-        raise DrillFailed(f'tar failed: {r.stderr.decode()[:300]}')
-    return dest / 'backup'
+    d.manage(d.target, 'offhost_backup', 'check-archive', str(archive), '--key-file',
+             str(d.escrow / 'backup-key.txt'), '--extract-to', str(dest), label='check-archive')
+    backup = dest / 'backup'
+    if not (backup / 'manifest.json').is_file():
+        raise DrillFailed('check-archive --extract-to passed but left no backup/manifest.json')
+    return backup
 
 
 def restore_database(d, backup):
@@ -317,10 +312,7 @@ def run_restore(d, archive):
     incoming.mkdir(parents=True, mode=0o700)
     local = d.timed('transfer', shutil.copy2, archive, incoming / archive.name)
     d.timed('restore_keys_env', restore_keys_env, d)
-    d.timed('check_archive', d.manage, d.target, 'offhost_backup', 'check-archive', str(local), '--key-file',
-            str(d.escrow / 'backup-key.txt'), label='check-archive')
-    plain = d.timed('decrypt', decrypt, d, local)
-    backup = d.timed('extract', extract, d, plain)
+    backup = d.timed('check_archive', check_and_extract, d, local)
     d.manifest = d.timed('compare_fingerprints', compare_fingerprints, d, backup)
     d.timed('restore_database', restore_database, d, backup)
     d.timed('restore_media', restore_media, d, backup)
@@ -328,8 +320,7 @@ def run_restore(d, archive):
     d.timed('restore_vault_root_key', restore_vault_key, d)
     d.timed('migrations', migrations, d)
     d.timed('start_app', start_app, d)
-    d.sizes.update(archive_bytes=archive.stat().st_size, decrypted_tar_bytes=plain.stat().st_size,
-                   extracted_bytes=G.dir_size(backup),
+    d.sizes.update(archive_bytes=archive.stat().st_size, extracted_bytes=G.dir_size(backup),
                    database_in_archive_bytes=(backup / d.manifest['db']['file']).stat().st_size)
     return backup
 

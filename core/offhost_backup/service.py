@@ -7,7 +7,6 @@ and acknowledged the backup key, and switched backups on.
 """
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 from datetime import datetime, timedelta, timezone as dt_timezone
@@ -198,15 +197,31 @@ def _safe_message(e):
 # verification
 # ---------------------------------------------------------------------------
 
+def _hash_rest(hr):
+    for _chunk in iter(lambda: hr.read(1 << 20), b''):
+        pass
+    return hr.hash.hexdigest()
+
+
 def verify_file(enc_path, key_text, work: Path, expected_sha256=''):
-    """Check one downloaded archive. Returns (ok, checks). Works only inside
-    ``work``; never touches the live database or media."""
+    """Check one downloaded archive in a single pass (roadmap 59.21): the
+    ciphertext is read once, hashed, decrypted segment by segment, unpacked
+    into ``work/x`` and every file hashed as it is written; then the manifest,
+    checksum and database checks run on that extraction. Returns (ok, checks).
+    Works only inside ``work``; never touches the live database or media. On
+    success ``work/x/backup`` is the checked extraction (extract_verified hands
+    it over); on failure nothing in it may be used."""
     checks = []
-    h = hashlib.sha256()
-    with open(enc_path, 'rb') as f:
-        for chunk in iter(lambda: f.read(1 << 20), b''):
-            h.update(chunk)
-    digest = h.hexdigest()
+    extract = arc.private_dir(work / 'x')
+    with open(enc_path, 'rb') as raw:
+        hr = arc._HashingReader(raw)
+        try:
+            reader = crypto.DecryptingReader(hr, key_text)
+        except crypto.BackupCryptoError as e:
+            ok, more = False, [('decrypt', False, str(e))]
+        else:
+            ok, more, _manifest = arc.check_stream(reader, extract, decrypt=reader)
+        digest = _hash_rest(hr)
     if expected_sha256:
         if digest != expected_sha256:
             checks.append(('download hash', False, f'sha256 {digest[:16]}… does not match the {expected_sha256[:16]}… '
@@ -215,17 +230,57 @@ def verify_file(enc_path, key_text, work: Path, expected_sha256=''):
         checks.append(('download hash', True, f'sha256 matches the upload ({digest[:16]}…)'))
     else:
         checks.append(('download hash', True, f'sha256 {digest[:16]}… (no upload record to compare)'))
-    plain = work / 'archive.tar.gz'
-    try:
-        crypto.decrypt_file(enc_path, plain, key_text)
-    except crypto.BackupCryptoError as e:
-        checks.append(('decrypt', False, str(e)))
-        return False, checks
-    checks.append(('decrypt', True, 'every segment authenticated with the backup key'))
-    extract = arc.private_dir(work / 'x')
-    ok, more, _manifest = arc.check_extracted(plain, extract)
     checks.extend(more)
     return ok, checks
+
+
+def _prepare_extract_dir(dest: Path) -> bool:
+    """Create ``dest`` (0700), or accept it if it is an existing empty
+    directory. Returns whether it was created here."""
+    if dest.is_symlink() or (dest.exists() and not dest.is_dir()):
+        raise arc.ArchiveError(f'{dest} exists and is not a directory; give a new directory.')
+    if dest.exists():
+        if any(dest.iterdir()):
+            raise arc.ArchiveError(f'{dest} is not empty; give a new or empty directory.')
+        created = False
+    else:
+        if not dest.parent.is_dir():
+            raise arc.ArchiveError(f'{dest.parent} does not exist.')
+        dest.mkdir(mode=0o700)
+        created = True
+    os.chmod(dest, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- owner-only private directory
+    return created
+
+
+def extract_verified(enc_path, key_text, dest, expected_sha256=''):
+    """Verify an archive and keep the checked extraction for the restore
+    (``offhost_backup check-archive ARCHIVE --extract-to DIR``, roadmap 59.21).
+
+    ``dest`` must be new or an empty directory. Everything is unpacked into a
+    hidden ``.incomplete-*`` directory inside it; only when every check of
+    verify_file passed is ``backup/`` moved to ``dest/backup``. On any failure
+    (or interruption before that rename) no ``dest/backup`` appears, the
+    partial extraction is removed, and a ``dest`` created here is removed too.
+    Returns (ok, checks, path of the extracted backup/ or None)."""
+    import tempfile
+    dest = Path(dest).expanduser().absolute()
+    created = _prepare_extract_dir(dest)
+    old_umask = os.umask(0o077)
+    staging = Path(tempfile.mkdtemp(prefix='.incomplete-', dir=dest))
+    ok = False
+    try:
+        ok, checks = verify_file(enc_path, key_text, staging, expected_sha256)
+        if ok:
+            os.rename(staging / 'x' / arc.ROOT, dest / arc.ROOT)
+    finally:
+        os.umask(old_umask)
+        arc.rmtree(staging)
+        if not ok and created:
+            try:
+                dest.rmdir()
+            except OSError:
+                pass
+    return ok, checks, (dest / arc.ROOT if ok else None)
 
 
 def run_verify(*, trigger='scheduler', user=None, out=None):

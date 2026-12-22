@@ -6,8 +6,9 @@ installation:
 
 1. The archive is authenticated and unpacked into a new private (0700) temporary
    directory:
-     * ``manage.py backup`` archives (``.tar.gz.enc`` / ``.tar.gz``): Fernet
-       authentication of the whole file for ``.enc``, then the integrity manifest
+     * ``manage.py backup`` archives (``.tar.gz.enc`` / ``.tar.gz``): every
+       segment of an ``.enc`` authenticated (streamed AES-256-GCM since 59.22;
+       older archives: Fernet over the whole file), then the integrity manifest
        (``core.backup_integrity``); an unencrypted archive without a manifest is
        refused (it cannot be checked);
      * off-host archives (``CS0RBK1``): every segment authenticated with the
@@ -139,18 +140,14 @@ def unpack(backup: Path, work: Path, *, backup_key_text=None) -> dict:
     encrypted = backup.suffix == '.enc'
     tar_path = backup
     if encrypted:
-        from cryptography.fernet import InvalidToken
-        from vault.encryption import get_multi_fernet
+        # Streamed AES-256-GCM archives (59.22) and older Fernet ones (core.backup_crypto).
+        from core.backup_crypto import BackupDecryptError, decrypt_to_file
+        tar_path = work / 'archive.tar.gz'
         try:
-            data = get_multi_fernet().decrypt(backup.read_bytes())
-        except InvalidToken:
+            decrypt_to_file(backup, tar_path)
+        except BackupDecryptError:
             raise RestoreTestError('the encrypted archive did not authenticate: it was changed, or it was made '
                                    'with another APP_MASTER_KEY') from None
-        tar_path = work / 'archive.tar.gz'
-        fd = os.open(tar_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'wb') as fh:
-            fh.write(data)
-        del data
     try:
         root = _safe_extract(tar_path, _private_dir(work / 'x'))
     except (tarfile.TarError, OSError, EOFError) as e:

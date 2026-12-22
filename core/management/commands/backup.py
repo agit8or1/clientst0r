@@ -4,7 +4,6 @@ Creates encrypted backups of database and media files
 """
 
 import os
-import subprocess
 import json
 import tarfile
 from pathlib import Path
@@ -12,6 +11,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 from django.utils import timezone
+
+from core.offhost_backup import archive as tar_writer
 
 
 class Command(BaseCommand):
@@ -104,21 +105,22 @@ class Command(BaseCommand):
             from core.backup_integrity import write as write_manifest
             write_manifest(temp_dir)
 
-            # Create tarball
+            # Create the archive. Encrypted (the default): the tar is streamed
+            # through the segmented AES-256-GCM writer (core.backup_crypto,
+            # 59.22), so no unencrypted archive is written to disk and memory
+            # use does not grow with the archive.
             self.stdout.write('Creating backup archive...')
-            if options['compress']:
-                archive_file = output_dir / f'{backup_name}.tar.gz'
+            suffix = '.tar.gz' if options['compress'] else '.tar'
+            if options['encrypt']:
+                self.stdout.write('Encrypting backup (streaming)...')
+                archive_file = output_dir / f'{backup_name}{suffix}.enc'
+                self._create_encrypted_archive(temp_dir, archive_file, compress=options['compress'])
+            elif options['compress']:
+                archive_file = output_dir / f'{backup_name}{suffix}'
                 self._create_compressed_archive(temp_dir, archive_file)
             else:
-                archive_file = output_dir / f'{backup_name}.tar'
+                archive_file = output_dir / f'{backup_name}{suffix}'
                 self._create_archive(temp_dir, archive_file)
-
-            # Encrypt if requested
-            if options['encrypt']:
-                self.stdout.write('Encrypting backup...')
-                encrypted_file = self._encrypt_backup(archive_file)
-                archive_file.unlink()  # Remove unencrypted file
-                archive_file = encrypted_file
 
             try:
                 os.chmod(archive_file, 0o600)
@@ -149,27 +151,14 @@ class Command(BaseCommand):
         db_file = temp_dir / 'database.sql'
 
         if db_config['ENGINE'] == 'django.db.backends.mysql':
-            # Credentials in a 0600 option file, never on the command line
-            # where other local users can read them (59.22).
-            from core.upgrade.snapshot import _mysql_defaults_file
-            defaults = _mysql_defaults_file(temp_dir)
-            cmd = [
-                'mysqldump',
-                f'--defaults-extra-file={defaults}',
-                '--single-transaction',
-                '--quick',
-                '--lock-tables=false',
-                db_config['NAME']
-            ]
-
+            # The off-host backup's dump (59.22): credentials in a 0600 option
+            # file, never on the command line; --single-transaction --quick
+            # --routines --triggers --hex-blob --no-tablespaces, utf8mb4.
+            from core.offhost_backup.archive import ArchiveError, run_mysqldump
             try:
-                with open(db_file, 'w') as f:
-                    result = subprocess.run(cmd, stdout=f, stderr=subprocess.PIPE)
-            finally:
-                os.unlink(defaults)
-
-            if result.returncode != 0:
-                raise CommandError(f'Database backup failed: {result.stderr.decode()}')
+                run_mysqldump(db_file)
+            except ArchiveError as e:
+                raise CommandError(f'Database backup failed: {e}')
 
         elif db_config['ENGINE'] == 'django.db.backends.sqlite3':
             # SQLite's backup API, not a file copy: in WAL mode recent
@@ -231,30 +220,34 @@ class Command(BaseCommand):
             tar.add(source_dir, arcname='backup')
 
     def _create_compressed_archive(self, source_dir, archive_file):
-        """Create compressed tar.gz archive"""
-        with tarfile.open(archive_file, 'w:gz') as tar:
-            tar.add(source_dir, arcname='backup')
+        """Create compressed tar.gz archive (gzip level per file, as the off-host backup: 59.21)."""
+        fd = os.open(str(archive_file), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'wb') as sink:
+            self._write_tar(sink, source_dir, compress=True)
 
-    def _encrypt_backup(self, archive_file):
-        """Encrypt backup file using Fernet encryption"""
-        # See vault.encryption.get_fernet — normalised so that a key shape the
-        # application accepts cannot fail here or, worse, at restore time.
-        from vault.encryption import get_fernet
-        fernet = get_fernet()
+    @staticmethod
+    def _write_tar(sink, source_dir, *, compress):
+        if not compress:
+            with tarfile.open(fileobj=sink, mode='w|') as tar:
+                tar.add(source_dir, arcname='backup')
+            return
+        tar, gz = tar_writer.open_tar_writer(sink)
+        with tar:
+            tar_writer.add_tree(tar, gz, source_dir, 'backup')
+        gz.close()
 
-        # Read archive file
-        with open(archive_file, 'rb') as f:
-            data = f.read()
-
-        # Encrypt
-        encrypted_data = fernet.encrypt(data)
-
-        # Write encrypted file
-        encrypted_file = archive_file.with_suffix(archive_file.suffix + '.enc')
-        with open(encrypted_file, 'wb') as f:
-            f.write(encrypted_data)
-
-        return encrypted_file
+    def _create_encrypted_archive(self, source_dir, archive_file, *, compress=True):
+        """Stream the tar(.gz) straight into the encrypting writer (core.backup_crypto)."""
+        from core.backup_crypto import open_writer
+        fd = os.open(str(archive_file), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, 'wb') as sink:
+                writer = open_writer(sink)
+                self._write_tar(writer, source_dir, compress=compress)
+                writer.close()
+        except BaseException:
+            Path(archive_file).unlink(missing_ok=True)
+            raise
 
     def _cleanup_temp(self, temp_dir):
         """Remove temporary backup directory"""

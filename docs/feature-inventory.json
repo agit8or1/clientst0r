@@ -17714,32 +17714,49 @@
    "title": "Integration validation register"
   },
   "59.21": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — added 2026-12-21 from the 59.13 restore drill: check-archive and the restore steps decrypt and unpack the archive twice (55 of 129 s on SQLite at scale500).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/offhost_backup/service.py",
+    "core/offhost_backup/archive.py",
+    "core/offhost_backup/crypto.py",
+    "core/management/commands/offhost_backup.py",
+    "scripts/bench/restore_drill.py"
+   ],
+   "implementation_note": "check-archive --extract-to: one pass (DecryptingReader, streaming member-by-member extraction with hashes, all checks before the extraction is moved into place); weekly verification uses the same pass; gzip per member (level 6, stored when a sample does not compress). Drill 2026-12-22 scale500 SQLite: recovery 133 s -> 94-95 s, backup 119 s -> 61-62 s (docs/optimization/restore/single-pass-59.21.md).",
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-21 w3-restore",
+   "readiness_gap": "The MariaDB restore drill has not been re-run with the single-pass path.",
+   "reviewed": "2026-12-22 w5-restore",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_backup_single_pass.py::SinglePassExtractTests",
+    "core/tests/test_backup_single_pass.py::HostileArchiveTests",
+    "core/tests/test_backup_single_pass.py::ArchiveCompatibilityTests",
+    "core/tests/test_backup_single_pass.py::CheckArchiveCommandTests",
+    "core/tests/test_offhost_backup.py::LocalBackupTests"
+   ],
+   "testing": "automated",
    "title": "Single-pass verified restore of an off-host archive"
   },
   "59.22": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/management/commands/backup.py",
-    "core/management/commands/restore.py"
+    "core/management/commands/restore.py",
+    "core/backup_crypto.py",
+    "core/offhost_backup/archive.py",
+    "vault/restore_check.py"
    ],
-   "implementation_note": "v3.17.916: credentials in a 0600 option file removed after the run, never on the command line; remaining: --hex-blob --routines --triggers like the off-host dump, and streaming instead of in-memory encryption.",
+   "implementation_note": "v3.17.916: credentials in a 0600 option file. v3.17.NEXT: the off-host dump options (run_mysqldump), utf8mb4 load; streamed segmented AES-256-GCM under an APP_MASTER_KEY-derived key with format marker CS0RBA1 v1; old Fernet archives still restore (also with APP_MASTER_KEY_PREVIOUS).",
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Remaining: off-host dump options and streaming encryption.",
-   "reviewed": "2026-12-21 rel/916",
+   "readiness_gap": "The MariaDB dump and load of manage.py backup / restore are tested with a mocked client only; not run against a real MariaDB server.",
+   "reviewed": "2026-12-22 w5-restore",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_backup_restore.py::MysqlPasswordNotOnCommandLineTests"
+    "core/tests/test_backup_restore.py::MysqlPasswordNotOnCommandLineTests",
+    "core/tests/test_backup_single_pass.py::OnHostStreamedEncryptionTests",
+    "vault/tests_backup_recovery.py::BackupTamperTests"
    ],
    "testing": "automated",
    "title": "manage.py backup / restore MariaDB path without the password on the command line"

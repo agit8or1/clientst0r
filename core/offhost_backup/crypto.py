@@ -34,6 +34,7 @@ import binascii
 import hashlib
 import os
 import struct
+from dataclasses import dataclass
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -52,6 +53,25 @@ HEADER_SIZE = _HEADER.size
 
 class BackupCryptoError(Exception):
     """Wrong key, damaged or truncated archive. The message is safe to show."""
+
+
+@dataclass(frozen=True)
+class Profile:
+    """One use of the segmented format: its magic (the format marker), the HKDF
+    context and how the 8-byte key id in the header is computed. The off-host
+    backup and ``manage.py backup`` (roadmap 59.22) share the construction but
+    not keys, magic or context, so an archive of one kind never opens as the
+    other."""
+    magic: bytes
+    info: bytes
+    kid_context: bytes = b''
+    key_label: str = 'backup key'
+
+    def kid(self, raw: bytes) -> bytes:
+        return hashlib.sha256(self.kid_context + raw).digest()[:8]
+
+
+OFFHOST = Profile(MAGIC, HKDF_INFO)
 
 
 # ---------------------------------------------------------------------------
@@ -87,8 +107,8 @@ def key_fingerprint(text_or_raw) -> str:
     return '-'.join(h[i:i + 4] for i in range(0, 16, 4))
 
 
-def _derive(raw_key, salt):
-    return HKDF(algorithm=hashes.SHA256(), length=32, salt=salt, info=HKDF_INFO).derive(raw_key)
+def _derive(raw_key, salt, info=HKDF_INFO):
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=salt, info=info).derive(raw_key)
 
 
 def _nonce(prefix, counter, last):
@@ -108,13 +128,15 @@ class EncryptingWriter:
     closed. ``sha256`` is the hash of the ciphertext written, available after
     close."""
 
-    def __init__(self, sink, key_text, segment_size=SEGMENT_SIZE):
-        raw = decode_key(key_text)
+    def __init__(self, sink, key_text=None, segment_size=SEGMENT_SIZE, *, raw_key=None, profile=OFFHOST):
+        raw = raw_key if raw_key is not None else decode_key(key_text)
+        if len(raw) != 32:
+            raise BackupCryptoError('encryption key must be 32 bytes')
         self._sink = sink
         self._seg = int(segment_size)
         salt, prefix = os.urandom(32), os.urandom(7)
-        self._header = _HEADER.pack(MAGIC, VERSION, key_id(raw), salt, prefix, self._seg)
-        self._aead = AESGCM(_derive(raw, salt))
+        self._header = _HEADER.pack(profile.magic, VERSION, profile.kid(raw), salt, prefix, self._seg)
+        self._aead = AESGCM(_derive(raw, salt, profile.info))
         self._prefix = prefix
         self._counter = 0
         self._buf = bytearray()
@@ -169,12 +191,12 @@ class EncryptingWriter:
 # reader
 # ---------------------------------------------------------------------------
 
-def read_header(f):
+def read_header(f, profile=OFFHOST):
     head = f.read(HEADER_SIZE)
     if len(head) != HEADER_SIZE:
         raise BackupCryptoError('Not a Clientst0r off-host backup (file too short).')
     magic, version, kid, salt, prefix, seg = _HEADER.unpack(head)
-    if magic != MAGIC:
+    if magic != profile.magic:
         raise BackupCryptoError('Not a Clientst0r off-host backup (bad header).')
     if version != VERSION:
         raise BackupCryptoError(f'Unsupported backup format version {version}.')
@@ -191,41 +213,102 @@ def archive_key_fingerprint(path) -> str:
     return '-'.join(h[i:i + 4] for i in range(0, 16, 4))
 
 
-def decrypt_stream(src, sink, key_text):
-    """Decrypt ``src`` (binary file object) into ``sink``. Raises
-    BackupCryptoError on a wrong key, tampering, truncation or extension.
-    Returns the number of plaintext bytes written."""
-    raw = decode_key(key_text)
-    head, kid, salt, prefix, seg = read_header(src)
-    if kid != key_id(raw):
-        raise BackupCryptoError(
-            f'This archive was encrypted with a different backup key '
-            f'(archive needs key {"-".join(kid.hex()[i:i + 4] for i in range(0, 16, 4))}, '
-            f'given {key_fingerprint(raw)}).')
-    aead = AESGCM(_derive(raw, salt))
-    size = seg + TAG
-    counter, total = 0, 0
-    cur = src.read(size)
-    if not cur:
-        raise BackupCryptoError('Archive is truncated (no data after the header).')
-    while True:
-        nxt = src.read(size)
+def _fp(kid):
+    h = kid.hex()
+    return '-'.join(h[i:i + 4] for i in range(0, 16, 4))
+
+
+class DecryptingReader:
+    """File-like reader of the plaintext of an encrypted stream.
+
+    Each segment is authenticated before any of its bytes are returned, so
+    everything ``read()`` hands out is authentic; ``b''`` (end of data) is
+    returned only after the segment flagged as the last one authenticated, so
+    a caller that reads to the end has also proven the stream was neither
+    truncated nor extended. Reading stops with BackupCryptoError on a wrong
+    key, a changed, reordered, missing or added segment or a changed header.
+
+    ``raw_keys``: candidate 32-byte keys (``manage.py backup`` tries
+    APP_MASTER_KEY then APP_MASTER_KEY_PREVIOUS); the header's key id picks
+    one. Otherwise ``key_text`` is a printable backup key."""
+
+    def __init__(self, src, key_text=None, *, raw_keys=None, profile=OFFHOST):
+        candidates = list(raw_keys) if raw_keys is not None else [decode_key(key_text)]
+        head, kid, salt, prefix, seg = read_header(src, profile)
+        raw = next((k for k in candidates if profile.kid(k) == kid), None)
+        if raw is None:
+            given = ', '.join(_fp(profile.kid(k)) for k in candidates) or 'none'
+            raise BackupCryptoError(
+                f'This archive was encrypted with a different {profile.key_label} '
+                f'(archive needs key {_fp(kid)}, given {given}).')
+        self._src, self._head, self._prefix = src, head, prefix
+        self._aead = AESGCM(_derive(raw, salt, profile.info))
+        self._size = seg + TAG
+        self._counter = 0
+        self._buf = bytearray()
+        self._done = False
+        self.bytes_out = 0
+        self._cur = src.read(self._size)
+        if not self._cur:
+            raise BackupCryptoError('Archive is truncated (no data after the header).')
+
+    def _next_segment(self):
+        nxt = self._src.read(self._size)
         last = not nxt
+        cur = self._cur
         if len(cur) < TAG:
             raise BackupCryptoError('Archive is truncated.')
         try:
-            pt = aead.decrypt(_nonce(prefix, counter, last), cur, head)
+            pt = self._aead.decrypt(_nonce(self._prefix, self._counter, last), cur, self._head)
         except InvalidTag:
             if last:
                 raise BackupCryptoError('Archive is damaged or truncated (final segment failed '
                                         'authentication).') from None
-            raise BackupCryptoError(f'Archive is damaged (segment {counter} failed authentication).') from None
-        sink.write(pt)
-        total += len(pt)
-        counter += 1
-        if last:
+            raise BackupCryptoError(f'Archive is damaged (segment {self._counter} failed authentication).') from None
+        self._counter += 1
+        self._cur = nxt
+        self._done = last
+        self._buf += pt
+        self.bytes_out += len(pt)
+
+    def read(self, n=-1):
+        if n is None or n < 0:
+            while not self._done:
+                self._next_segment()
+            out, self._buf = bytes(self._buf), bytearray()
+            return out
+        while len(self._buf) < n and not self._done:
+            self._next_segment()
+        out = bytes(self._buf[:n])
+        del self._buf[:n]
+        return out
+
+    def readable(self):
+        return True
+
+    def drain(self):
+        """Read and authenticate everything left (the end of the stream must be
+        proven even when the consumer stopped early). Returns the byte count."""
+        n = 0
+        while True:
+            chunk = self.read(1 << 20)
+            if not chunk:
+                return n
+            n += len(chunk)
+
+
+def decrypt_stream(src, sink, key_text=None, *, raw_keys=None, profile=OFFHOST):
+    """Decrypt ``src`` (binary file object) into ``sink``. Raises
+    BackupCryptoError on a wrong key, tampering, truncation or extension.
+    Returns the number of plaintext bytes written."""
+    r = DecryptingReader(src, key_text, raw_keys=raw_keys, profile=profile)
+    total = 0
+    while True:
+        chunk = r.read(1 << 20)
+        if not chunk:
             return total
-        cur = nxt
+        sink.write(chunk)
+        total += len(chunk)
 
 
 def encrypt_file(src_path, dst_path, key_text, segment_size=SEGMENT_SIZE):
