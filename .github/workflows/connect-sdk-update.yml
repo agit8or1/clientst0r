@@ -1,0 +1,63 @@
+name: Secure Connect SDK candidate
+
+on:
+  schedule:
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/connect-sdk-candidate.py'
+      - '.github/connect-sdk-lock.json'
+      - '.github/workflows/connect-sdk-update.yml'
+
+permissions:
+  contents: read
+  attestations: read
+
+concurrency:
+  group: connect-update-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python3 .github/connect-sdk-candidate.py self-test
+  stage:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CONNECT_SDK_UPDATES_DISABLED != 'true'
+    needs: local-validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Retrieve and verify immutable candidate (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: agit8or1/agit8or-connect
+          ROLE: clientst0r
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/connect-candidate"
+          mkdir -m 700 "$d"
+          gh api "repos/$UPSTREAM/releases/latest" > "$d/release.json"
+          tag=$(python3 .github/connect-sdk-candidate.py select "$d")
+          gh release download "$tag" --repo "$UPSTREAM" --pattern sdk-release.json --pattern "$ROLE-kit.tar.gz" --dir "$d"
+          gh attestation verify "$d/sdk-release.json" --repo "$UPSTREAM" --signer-workflow "$UPSTREAM/.github/workflows/release.yml" --source-ref "refs/tags/$tag" --deny-self-hosted-runners
+          source=$(python3 .github/connect-sdk-candidate.py manifest "$d" "$tag")
+          gh attestation verify "$d/sdk-release.json" --repo "$UPSTREAM" --signer-workflow "$UPSTREAM/.github/workflows/release.yml" --source-ref "refs/tags/$tag" --source-digest "$source" --deny-self-hosted-runners
+          gh attestation verify "$d/$ROLE-kit.tar.gz" --repo "$UPSTREAM" --signer-workflow "$UPSTREAM/.github/workflows/release.yml" --source-ref "refs/tags/$tag" --source-digest "$source" --deny-self-hosted-runners
+          python3 .github/connect-sdk-candidate.py verify "$d" "$tag"
+          printf 'Verified Connect candidate %s (%s); human-reviewed PR required. No installation performed.\n' "$tag" "$source" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain verified candidate for review
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: connect-sdk-candidate
+          path: ${{ runner.temp }}/connect-candidate/
+          retention-days: 7
+          if-no-files-found: error
