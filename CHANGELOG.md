@@ -5,6 +5,21 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.917] - 2026-12-22
+
+Background deliveries that survive a restart, faster backups and restores, scheduler hand-over when a server dies, and coordinated upgrades for installs with more than one application server.
+
+### Added
+- **Deliveries survive a restart.** Outbound webhooks (every event), browser and mobile push, vault incident notifications (push, e-mail, webhook, ticket) and Snyk scans started from the browser are stored in the database together with the change that triggers them, tried right away, and delivered by the scheduler if the process or server stops first. Retries back off; deliveries that give up raise a system warning and can be retried from the Django admin. Stored deliveries hold ids and display text only, never push tokens or credentials. A vault incident e-mail sent just before a crash can go out twice (59.19).
+- **Faster, single-pass restore.** `manage.py offhost_backup check-archive ARCHIVE --extract-to DIR` verifies and unpacks an off-host archive in one pass and leaves the checked files for the restore; it refuses links, devices, duplicate and unlisted files. Uploads that are already compressed are stored instead of re-compressed and the database uses gzip level 6. In the 500-customer drill on SQLite, recovery went from 133 to 94 seconds and the backup from 119 to 62 seconds (docs/BACKUP_AND_RESTORE.md, 59.21).
+- **Scheduler hand-over.** When a server dies in the middle of a scheduled task, another server's scheduler takes the task over once the first one's lease has expired (about two minutes) instead of after six hours, and never while the first is still running it (59.17).
+- **Coordinated upgrades on multi-server installs.** With `CLUSTER_MULTI_HOST=True` on every server, only one server can start an upgrade, every server shows the maintenance page during it, a server still on older code stays in maintenance, and the nightly automatic update refuses to upgrade one server alone. `manage.py upgrade_status` shows every server. Single-server installs (the default) behave as before (59.18).
+
+### Changed
+- **Webhook payloads** now include an `event_id` field and an `X-Webhook-Event-Id` header, the same for every retry of one event, so receivers can ignore duplicates.
+- **Mobile push** from automatic events is sent once the change is saved, not before.
+- **`manage.py backup` archives** are now encrypted while they are written (no unencrypted copy on disk, memory use no longer grows with the archive) and carry a format marker. Archives made by earlier versions still restore; an archive made by this version needs 3.17.917 or later to restore. On MariaDB, `backup` uses the same dump options as the off-host backup (routines, triggers, binary columns as hex) (59.22).
+
 ## [3.17.916] - 2026-12-21
 
 A tested reference setup for running Clientst0r on two or more servers, a timed restore drill at 500 customers, a fix for scheduled tasks that could run twice, and MariaDB backups that no longer put the database password on the command line.

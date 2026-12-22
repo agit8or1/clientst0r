@@ -17747,7 +17747,7 @@
     "core/offhost_backup/archive.py",
     "vault/restore_check.py"
    ],
-   "implementation_note": "v3.17.916: credentials in a 0600 option file. v3.17.NEXT: the off-host dump options (run_mysqldump), utf8mb4 load; streamed segmented AES-256-GCM under an APP_MASTER_KEY-derived key with format marker CS0RBA1 v1; old Fernet archives still restore (also with APP_MASTER_KEY_PREVIOUS).",
+   "implementation_note": "v3.17.916: credentials in a 0600 option file. v3.17.917: the off-host dump options (run_mysqldump), utf8mb4 load; streamed segmented AES-256-GCM under an APP_MASTER_KEY-derived key with format marker CS0RBA1 v1; old Fernet archives still restore (also with APP_MASTER_KEY_PREVIOUS).",
    "phase": "59",
    "readiness": "not_ready",
    "readiness_gap": "The MariaDB dump and load of manage.py backup / restore are tested with a mocked client only; not run against a real MariaDB server.",
