@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Catalog application",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "display_name",
+    "description",
+    "category",
+    "icon",
+    "status",
+    "connect",
+    "limitations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "agit8or-catalog/application/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+      "description": "Stable application identifier: the discovery document's app.type."
+    },
+    "aliases": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$"
+      }
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "psa",
+        "rmm",
+        "network-security",
+        "network-monitoring",
+        "infrastructure",
+        "backup",
+        "collaboration",
+        "security",
+        "other"
+      ]
+    },
+    "icon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "monogram",
+        "color"
+      ],
+      "description": "Rendered locally by the host as text on a coloured tile. No images, HTML or SVG.",
+      "properties": {
+        "monogram": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,3}$"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "fa_icon": {
+          "type": "string",
+          "pattern": "^fa-[a-z0-9-]{1,40}$",
+          "description": "Optional hint for hosts that bundle Font Awesome."
+        }
+      }
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^https://(github\\.com|[a-z0-9.-]+\\.(example|test))/[A-Za-z0-9._~/#?=&%+-]*$",
+      "maxLength": 300,
+      "x-note": "Public project pages only (github.com). Installation URLs never appear in the catalog."
+    },
+    "documentation": {
+      "type": "string",
+      "pattern": "^https://(github\\.com|[a-z0-9.-]+\\.(example|test))/[A-Za-z0-9._~/#?=&%+-]*$",
+      "maxLength": 300,
+      "x-note": "Public project pages only (github.com). Installation URLs never appear in the catalog."
+    },
+    "status": {
+      "$ref": "Status",
+      "description": "The application itself (released, planned...)."
+    },
+    "minimum_versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "application": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$"
+        },
+        "protocol_revision": {
+          "type": "string",
+          "enum": [
+            "1.0",
+            "1.1"
+          ]
+        }
+      }
+    },
+    "connect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "Status",
+          "description": "Agit8or Connect support in this application."
+        },
+        "protocol_versions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "1"
+            ]
+          },
+          "maxItems": 4
+        },
+        "revision": {
+          "type": "string",
+          "enum": [
+            "1.0",
+            "1.1"
+          ]
+        },
+        "quick_connect": {
+          "$ref": "Status"
+        },
+        "pairing_code": {
+          "$ref": "Status"
+        },
+        "authentication": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "private_key_jwt+dpop"
+            ]
+          }
+        },
+        "extensions": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}/[0-9]{1,3}$"
+          }
+        },
+        "tenant_model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "scopes": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scope",
+              "risk",
+              "status"
+            ],
+            "properties": {
+              "scope": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}:[a-z_]{1,40}$"
+              },
+              "risk": {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "write",
+                  "high_risk",
+                  "admin"
+                ]
+              },
+              "status": {
+                "$ref": "Status"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            }
+          }
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "direction",
+              "status"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(\\.[a-z0-9_]+){1,4}$"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "publishes",
+                  "accepts"
+                ]
+              },
+              "status": {
+                "$ref": "Status"
+              },
+              "profile": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,40}/[0-9]{1,3}$"
+              }
+            }
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "role",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,40}/[0-9]{1,3}$"
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "status": {
+                "$ref": "Status"
+              }
+            }
+          }
+        }
+      }
+    },
+    "wizard": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Labels a host may use when connecting to this application. Never pre-approves anything.",
+      "properties": {
+        "address_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "address_placeholder": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+\\.(example|test)(/[a-z0-9/_-]*)?$"
+        },
+        "where_to_find_invitations": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "suggested_scopes": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z_]{1,40}:[a-z_]{1,40}$"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "notes": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    }
+  }
+}

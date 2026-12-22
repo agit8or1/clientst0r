@@ -87,6 +87,7 @@ COMMAND_TASKS = {
     'connect_deliver_events': ('connect_deliver_events', []),
     'connect_rotate_keys': ('connect_rotate_keys', []),
     'connect_monitor': ('connect_monitor', []),
+    'connect_directory_previews': ('connect_directory_previews', []),
     'compute_health_scores': ('compute_health_scores', []),
     'psa_ticket_reminders': ('psa_ticket_reminders', []),
     'vehicles_service_alerts': ('vehicles_service_alerts', []),

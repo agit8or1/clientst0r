@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Firewall inventory (data of opnmgr.firewall.inventory)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "firewall",
+    "revision",
+    "removed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opnmgr.firewall.inventory/1"
+    },
+    "firewall": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic per subject. A receiver applies an event only when revision is greater than the last it applied for that subject; older or equal revisions are recorded and ignored."
+    },
+    "removed": {
+      "type": "boolean",
+      "description": "true: the firewall left this customer or OPNManager; the receiver unlinks, never deletes documentation."
+    },
+    "site": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "opnsense",
+            "pfsense",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "edition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "community",
+            "business",
+            "ce",
+            "plus",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "latest_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "support_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "supported",
+            "update_available",
+            "end_of_life",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Only sent when the sender's field permissions allow.",
+      "properties": {
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "serial": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        }
+      }
+    },
+    "connectivity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "online",
+        "offline",
+        "degraded",
+        null
+      ],
+      "x-note": "null means unknown, never 'fine'."
+    },
+    "last_checkin_at": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1000000000,
+      "maximum": 99999999999
+    },
+    "agent_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 20
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ok",
+            "failed",
+            "never",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "last_success_at": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1000000000,
+          "maximum": 99999999999
+        }
+      }
+    },
+    "certificates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "earliest_expiry_at": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1000000000,
+          "maximum": 99999999999
+        },
+        "expiring_within_30_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "security_profile": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 60,
+      "x-note": "null until OPNManager has security profiles."
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1000000000,
+      "maximum": 99999999999,
+      "description": "Unix seconds"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "st0r.backup.health snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "revision",
+    "observed_at",
+    "asset_id",
+    "state"
+  ],
+  "properties": {
+    "schema": {
+      "const": "st0r.backup.health/1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "current",
+        "overdue",
+        "failed",
+        "unknown"
+      ]
+    }
+  }
+}

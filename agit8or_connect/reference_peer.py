@@ -55,6 +55,9 @@ REFERENCE_CATALOG = Catalog([
     Scope('remote_actions:execute', 'Run remote actions on customer devices (each action approved)', HIGH_RISK),
     Scope('connection:admin', 'Change this connection\'s settings remotely', ADMIN),
 ])
+DIRECTORY_EXTENSION = 'customer-directory'
+DIRECTORY_SCOPE = Scope('customers:discover', 'List the companies explicitly shared on this connection '
+                        '(names only; no tenant permissions)', READ)
 
 
 class Network:
@@ -105,6 +108,7 @@ class PeerConnection:
     outbound_scopes: list[str] = field(default_factory=list)   # what we may do on the peer
     peer_requested_scopes: list[str] = field(default_factory=list)
     proposed_tenants: list[dict] = field(default_factory=list)
+    directory_ids: list[str] = field(default_factory=list)   # explicit export selection (customer-directory/1)
     request_id: str = ''
     request_jti: str = ''
     request_jws: str = ''
@@ -133,12 +137,17 @@ class ReferencePeer:
                  display_name: str = 'Reference peer', catalog: Catalog = REFERENCE_CATALOG,
                  clock: Callable[[], float] = time.time, tenants: dict[str, str] | None = None,
                  quick_connect: bool = False, egress: list[str] | None = None,
-                 source_address: str | None = None):
+                 source_address: str | None = None, directory: bool = False):
         self.base = base_url.rstrip('/')
         self.network = network
         self.installation_id = str(uuid.uuid4())
         self.app = {'type': app_type, 'version': '1.0.0', 'display_name': display_name,
                     'installation_id': self.installation_id}
+        # customer-directory/1 (docs/agit8or-connect/kit/docs/CUSTOMER_DIRECTORY.md): advertised and
+        # served only when asked for, so the default peer publishes the same document as before.
+        self.directory = directory
+        if directory and catalog.get(DIRECTORY_SCOPE.name) is None:
+            catalog = Catalog(list(catalog.scopes) + [DIRECTORY_SCOPE])
         self.catalog = catalog
         self.clock = clock
         self.replay = MemoryReplayStore(clock)
@@ -184,7 +193,19 @@ class ReferencePeer:
                                                      'operator serves'})
         if self.qc_advertise:
             doc = qc.extend_discovery_document(doc, self.base)
+        if self.directory:
+            doc['extensions'] = {**doc.get('extensions', {}), DIRECTORY_EXTENSION: 1}
         return doc
+
+    def _directory_negotiated(self, conn) -> dict:
+        """Both sides advertise customer-directory/1: read from the other
+        installation's discovery document, as a host does at pairing."""
+        base = str(conn.remote_endpoints.get('api_base', '')).rsplit(API, 1)[0]
+        if not self.directory or not base:
+            return {}
+        doc = discovery.fetch(self.network, base).raw
+        return qc.negotiate_extensions(qc.advertised_extensions(doc, discovery.discovery_url(base)),
+                                       {DIRECTORY_EXTENSION: (1,)})
 
     def _send(self, method, url, headers=None, body=None) -> Response:
         """Outbound request from this installation's source address."""
@@ -228,6 +249,13 @@ class ReferencePeer:
                                                           conn.id, now=self.now()))
             if method == 'POST' and path == f'{API}/events':
                 return self._events(headers, body)
+            if self.directory and method == 'GET' and path == f'{API}/customer-directory':
+                from .directory import directory
+                conn, scopes = self._authenticate(method, url, headers)
+                shared = [{'id': k, 'label': self.tenants[k]} for k in sorted(conn.directory_ids)
+                          if k in self.tenants]
+                return self._json(200, directory(self._directory_negotiated(conn), scopes, shared),
+                                  {'Cache-Control': 'no-store'})
             if path in (f'{API}/capabilities', f'{API}/test', f'{API}/customers/current'):
                 return self._resource(method, url, path, headers)
             if self.quick_connect and method == 'POST' and path == qc.EXCHANGE_PATH:

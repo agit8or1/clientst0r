@@ -1,0 +1,266 @@
+{
+  "schema": "agit8or-catalog/manifest/1",
+  "catalog_version": "0.4.0",
+  "files": [
+    {
+      "path": "applications/clientst0r.json",
+      "sha256": "f53ccc31b6c9dc79d18402bae92b5c8ffdd9413b1774538d5f86f5c56f89c1e7"
+    },
+    {
+      "path": "applications/depl0y.json",
+      "sha256": "be527f9148b418a6c0e3b9af5c9198bb32cc8306772c03afd5978bd42960cefe"
+    },
+    {
+      "path": "applications/m0nitor.json",
+      "sha256": "10c5595cea273f2f6e98b9444e3d03f02d8e7beaae3b51b5458d7050bea17b28"
+    },
+    {
+      "path": "applications/office-unbound.json",
+      "sha256": "559e86e262c2224b1015ae9164d12f6f0811db5521827550aeccc6947c0091d6"
+    },
+    {
+      "path": "applications/opnmgr.json",
+      "sha256": "4aa0fefe3787f8fc90b0ec54a1fe69911bf1ffeb1ce9132f4bf8c7002468891f"
+    },
+    {
+      "path": "applications/rem0te.json",
+      "sha256": "ed27ae0832033649dbb89bc1b62f7d92251e5b5c9209e6278509ed68f5c418e4"
+    },
+    {
+      "path": "applications/st0r.json",
+      "sha256": "1c68c003272c49cc581ea88a292a9b641faaeaad021e2ace8ffd6c587ab85047"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/01-absolute-url-in-path.json",
+      "sha256": "1470845223f469441bd7a96be02c3c78baf478cd8021d065c61eb1905b5a2f37"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/02-nested-details.json",
+      "sha256": "115ffe218e4d1a305d9e7337eaef73a114f1a58cd849227105629cb9193bbe50"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/03-missing-incident-id.json",
+      "sha256": "6e5190d4a04ed2196162806eca761d21723df1ec71a3a3b72e0f591f6d3e9593"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/04-unknown-status.json",
+      "sha256": "aa7e4405995b2ca9e36692ed21802292a70b4a01ba62f79da5a5c0744ce1cbed"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/05-risk-score-out-of-range.json",
+      "sha256": "12fcf68e8d66d5767673f2e5bb2343ca3b6f7902d8aaa329fd1b9e6355e8f0b6"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/06-secret-in-vpn.json",
+      "sha256": "40c47d33be3751e230ee7f172283ef4c242ee552f48f77b4360e942953e9d44e"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/07-email-as-actor.json",
+      "sha256": "e254ee10df6ece669ffbc69199f444bc4959a421316145d74fe50de27330281d"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/invalid/08-ticket-private-note.json",
+      "sha256": "1c44adbd23016ca0a4a4312d61c5e449644872f3ebcc3edf3bf856f948ba0900"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/01-alert-raised-firewall-offline.json",
+      "sha256": "e37955fb2fdefa615e2d46aeb1dd4ae4023f30f7a65775961e0d2a25c19bfe00"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/02-alert-updated-acknowledged.json",
+      "sha256": "77694ea0ac3454f56eb90b650bdbac6cc040fb073bea8c93884b1f1aa01324f6"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/03-alert-resolved.json",
+      "sha256": "c87c93c46926a39a65ed5909b3231304f51fad33805eb52a94c65c163d4cf36c"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/04-alert-updated-reopened.json",
+      "sha256": "1a89eecafad3c82bc3d2247822b2a516e2b2f92ac313455bb45d85ae6d0c18ad"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/05-alert-raised-vpn-down-child.json",
+      "sha256": "5e72553414c3c409950d00c4d9481cf4aaa8e06c4fffce0ae961181f2ac550bf"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/06-firewall-inventory.json",
+      "sha256": "f0895d0c98bed3a8d61c968a4392fe63589b9427b547514a071bcccb6c009cae"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/07-firewall-inventory-removed.json",
+      "sha256": "cdf352251ecc75f36dc016172075d4f2e3c88e01ac98a39637720fd0d2a0a4b3"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/08-firewall-health-stale.json",
+      "sha256": "c6cd4010edb7376d8d22686fcd22f92aa6bbc8c4593bd4ef9fc3686504071970"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/09-vpn-status.json",
+      "sha256": "f274b89d54d1325780b108b979828e18307d547df3ebdbee4bde0511ad4c92ca"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/10-security-posture-partial.json",
+      "sha256": "d3cf7bc942f18e91a74ab863a7768d398c07957a307cc89c9ccd8d082f64989b"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/11-config-drift.json",
+      "sha256": "c102cf9e11b31e35f8dd820057f253cdac0347d6350cdfaaefbffd0d0ba3a48e"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/12-ticket-created.json",
+      "sha256": "d4b403b512063f1448bd106b5ba04a5a780e7d7f21ffed6c95a7957c9986b565"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/13-ticket-acknowledged.json",
+      "sha256": "74cf654beddb6436e14a85bf76c055c5b0875ed46446e894bba3af108a4b98dd"
+    },
+    {
+      "path": "examples/opnmgr-clientst0r-1/valid/14-ticket-resolved.json",
+      "sha256": "188550188f907bf2cdd13b855dc7e33dacf04333cc15d821700d0f1c891da464"
+    },
+    {
+      "path": "examples/opnmgr-rem0te-1/valid/opnmgr.json",
+      "sha256": "abf7da1c78fa913f70ca268e9186ce92d574ee0621b450e6ac3baf6b898579d7"
+    },
+    {
+      "path": "examples/opnmgr-rem0te-1/valid/rem0te.json",
+      "sha256": "8f508bf9f6274f293d6ca9c1c08374c747c8478ea6067698454119a02e2a75c9"
+    },
+    {
+      "path": "examples/opnmgr-st0r-1/valid/opnmgr.json",
+      "sha256": "22e3f826e33536530db7f7c6c0af8b18dc355ae12cad651e470db5b9860e54aa"
+    },
+    {
+      "path": "examples/opnmgr-st0r-1/valid/st0r.json",
+      "sha256": "39f2ca8175c5e55b297068d3353a56ebc6f6e7ec95cce33dd3ca474768226fef"
+    },
+    {
+      "path": "examples/rem0te-clientst0r-1/valid/clientst0r.json",
+      "sha256": "091b86eb3df7cc5cffb7099a726b96abd46055324a10f1055657469bedc06631"
+    },
+    {
+      "path": "examples/rem0te-clientst0r-1/valid/health.json",
+      "sha256": "c9acc513c1c530755ba6d39ab3d33742642a20ae9797979fcc5105282e797a6e"
+    },
+    {
+      "path": "examples/rem0te-clientst0r-1/valid/rem0te.json",
+      "sha256": "834f9d3f2f7f5758e62b87e32b6c47594bf39f918bcced6abf4a566caf0ca12a"
+    },
+    {
+      "path": "examples/st0r-clientst0r-1/valid/clientst0r.json",
+      "sha256": "215cef2596131f9b8d6fa854636e7dec8ac2d3b828a3d3deb9521785ce638bb6"
+    },
+    {
+      "path": "examples/st0r-clientst0r-1/valid/health.json",
+      "sha256": "89741e66d78873317dc6f7c9bbd9820771afb754fc3292cbe16f5681609f2052"
+    },
+    {
+      "path": "examples/st0r-clientst0r-1/valid/st0r.json",
+      "sha256": "152d3efb3846fdaa431b295da5a9e8b806f357e0280f323ed9ff3050783c1527"
+    },
+    {
+      "path": "examples/st0r-rem0te-1/valid/rem0te.json",
+      "sha256": "9ce353c73d715b9cc1dc04d29b47027ea1a18ff8036c439e102a1c0bcf29d3c9"
+    },
+    {
+      "path": "examples/st0r-rem0te-1/valid/st0r.json",
+      "sha256": "6749f1d414a9c45e3ebef66809f47c64612805611bbdab3649396440dcefede9"
+    },
+    {
+      "path": "integration-profiles/opnmgr-clientst0r-1.json",
+      "sha256": "552f0b30cc33493cf00f638bed82a38c5137796335777b564a96219b87d48e53"
+    },
+    {
+      "path": "integration-profiles/opnmgr-rem0te-1.json",
+      "sha256": "4190b5949b3e3a26be375c83dd42de0a8a8d272e8cac9dfe70dd82dd795b2fc3"
+    },
+    {
+      "path": "integration-profiles/opnmgr-st0r-1.json",
+      "sha256": "a34f84cbb97937804e4b6bc26de295a326ffee12a64c62ca9af8b7d1d15054ed"
+    },
+    {
+      "path": "integration-profiles/rem0te-clientst0r-1.json",
+      "sha256": "8174a1d39f106a7b4f1106a923b71ba572ff1df20bf5d20756ea20c1797fc77c"
+    },
+    {
+      "path": "integration-profiles/st0r-clientst0r-1.json",
+      "sha256": "0a10a11fffce88eaed166279d574498d0de784d6597ab78737b0444ae59bf605"
+    },
+    {
+      "path": "integration-profiles/st0r-rem0te-1.json",
+      "sha256": "a53def119cb91a6af47a923a1f008996ece485b5217e863558a2da45308bb5e1"
+    },
+    {
+      "path": "reserved-identifiers.json",
+      "sha256": "08faa2424c5ff1bdc1d241497b4b82a1bb6d6b234596e345bf2d4b612395f537"
+    },
+    {
+      "path": "schemas/Application.schema.json",
+      "sha256": "2ab3c087561d02ff2d42497286afc80f2f6aa35eb63a53ea29a4eb3310058944"
+    },
+    {
+      "path": "schemas/IntegrationProfile.schema.json",
+      "sha256": "46937999ba61ae63d2eac4707752baa60752c331b840e2f7b89491e0d5d46fdf"
+    },
+    {
+      "path": "schemas/Manifest.schema.json",
+      "sha256": "5b4e8bb4a66e40fb10f6251b42c8f426566e155cd029df20c374c40597700ff6"
+    },
+    {
+      "path": "schemas/Status.schema.json",
+      "sha256": "1198898a170b96c1b7e61695fe6266b73df922c4d3fbb3358115b7b3ea6d5ddc"
+    },
+    {
+      "path": "schemas/profiles/msp/msp.ticket-1.schema.json",
+      "sha256": "e82a7153591565a72c66f9c7dc8f1f1caa6732947a6e38ac6aee4994d64f7046"
+    },
+    {
+      "path": "schemas/profiles/msp/rem0te.alert-1.schema.json",
+      "sha256": "3e9d24dba72b1b220846722f43d40df7890eee1b18fa0f249d27f0de1145c730"
+    },
+    {
+      "path": "schemas/profiles/msp/rem0te.device.health-1.schema.json",
+      "sha256": "b3aff93b37b5f7dd9ac0c48309e81b7c55ca008a1c364712380ceda80d6cb986"
+    },
+    {
+      "path": "schemas/profiles/msp/st0r.alert-1.schema.json",
+      "sha256": "a205c77317066ef9bcedc39bd34ec2fda93144f5267591bd9dd3ada3fc9015b6"
+    },
+    {
+      "path": "schemas/profiles/msp/st0r.backup.health-1.schema.json",
+      "sha256": "c407e3a3093b317d938b4ff9c60ff6178ab07d56c13144bd181a6db5610980fe"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/clientst0r.ticket-1.schema.json",
+      "sha256": "9d8d9225cfda49141398c655930f11b6b6edee3432a9f07d29fde1cca7978847"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/opnmgr.alert-1.schema.json",
+      "sha256": "32330a17369348dbc86969fc122353a02cfdf454ecf4d87b673fdf98b0a2a5b4"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/opnmgr.config.drift-1.schema.json",
+      "sha256": "cfe3da8f5a5bb877b756e08a5ffeee62a788e40ff55fd38f6e93f30ea303ad98"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/opnmgr.firewall.health-1.schema.json",
+      "sha256": "ecf1351588382c0278f36b4d10228735626b4521895c23bee184788edcbbcaa3"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/opnmgr.firewall.inventory-1.schema.json",
+      "sha256": "e40fa4656f488101f16e090f8ab06f8f5935d18234fd4c3c92a9cf21bf580c4a"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/opnmgr.ref-1.schema.json",
+      "sha256": "9bb53915311cdef16324dc2fe7480d9d8a188f6a9d143f42c3f1e03a8d942af8"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/opnmgr.security.posture-1.schema.json",
+      "sha256": "eff81a37aa42a9144dd3621e2c21f82db05e8464b86a31dc64bc21f831222a3d"
+    },
+    {
+      "path": "schemas/profiles/opnmgr-clientst0r-1/opnmgr.vpn.status-1.schema.json",
+      "sha256": "8878f889b4be34e829045174daaae9201071264f86518fac1b4650661bd9dfe5"
+    }
+  ]
+}

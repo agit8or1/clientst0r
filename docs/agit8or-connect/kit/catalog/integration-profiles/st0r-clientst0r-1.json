@@ -1,0 +1,60 @@
+{
+  "schema": "agit8or-catalog/integration-profile/1",
+  "id": "st0r-clientst0r/1",
+  "extension": {
+    "name": "st0r-clientst0r",
+    "version": 1
+  },
+  "title": "St0r and Clientst0r status exchange",
+  "status": "planned",
+  "applications": [
+    "st0r",
+    "clientst0r"
+  ],
+  "requires_scopes": [
+    "events:publish"
+  ],
+  "documentation": "docs/profiles/MSP_INTEROP.md",
+  "events": [
+    {
+      "type": "alert.raised",
+      "sender": "st0r",
+      "receiver": "clientst0r",
+      "data_schema": "st0r.alert-1",
+      "optional": false,
+      "status": "planned"
+    },
+    {
+      "type": "alert.updated",
+      "sender": "st0r",
+      "receiver": "clientst0r",
+      "data_schema": "st0r.alert-1",
+      "optional": true,
+      "status": "planned"
+    },
+    {
+      "type": "alert.resolved",
+      "sender": "st0r",
+      "receiver": "clientst0r",
+      "data_schema": "st0r.alert-1",
+      "optional": true,
+      "status": "planned"
+    },
+    {
+      "type": "clientst0r.ticket.status",
+      "sender": "clientst0r",
+      "receiver": "st0r",
+      "data_schema": "msp.ticket-1",
+      "optional": false,
+      "status": "planned"
+    },
+    {
+      "type": "st0r.backup.health",
+      "sender": "st0r",
+      "receiver": "clientst0r",
+      "data_schema": "st0r.backup.health-1",
+      "optional": true,
+      "status": "planned"
+    }
+  ]
+}

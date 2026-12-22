@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.9%** | 1300 complete, 20 substantial, 5 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.9%** | 1317 of 1332 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.5%** | 1005 of 1332 features implemented, tested and without a known gap |
+| **Development completion** | **98.6%** | 1302 complete, 20 substantial, 6 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1320 of 1339 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.1%** | 1006 of 1339 features implemented, tested and without a known gap |
 
-1332 current features counted; 147 future and 5 withdrawn features are excluded (1484 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1339 current features counted; 148 future and 5 withdrawn features are excluded (1492 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 429 | 98.3% | 98.6% | 65.5% |
-| Integrations | 127 | 98.0% | 98.4% | 55.1% |
+| Integrations | 134 | 94.8% | 95.5% | 53.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 195 | 96.7% | 96.9% | 65.6% |
 
@@ -2988,6 +2988,14 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.28 Administrator-approved initiator port** *(shipped v3.17.885 — a responder accepts initiator ports besides 443 after a fresh password and a second administrator's approval through a protected change; ports below 1024, 443, well-known database/cache/cluster ports and more than 4 ports are refused; removals take effect at once; audited; Initiator ports card on the Network page)* — let a Quick Connect responder accept an initiator on
   an approved port other than 443.
 - **79.29 Quick Connect with the reference peer** *(planned — conditional on an owner-approved public agit8or-connect release whose HTTPS harness worker (`python/agit8or_connect/harness/state.py`) persists Quick Connect attempt state across its worker processes; today an attempt can be lost between requests, so the 2026-12-09 reference-peer run (79.23) covers the code flows only)* — run Quick Connect (protocol revision 1.1) between Clientst0r and the reference peer over HTTPS, both directions.
+- **79.70 Hub kit pinned (catalog 0.4.0, SDK 1.3.0-rc.1)** *(shipped v3.17.NEXT — the clientst0r hub kit generated with `tools/host_kit.py` from agit8or-connect 34da998 is kept under `docs/agit8or-connect/kit/` with its checksums, disabled `host.json` (hub role; peers rem0te, OPNMGR, St0r) and the catalog; the SDK directory module is adopted byte-identical, checked by a test)* — the reviewed upstream commit and catalog are the trust anchor for the hub work below.
+- **79.71 Customer import and sync wizard (customer-directory/1)** *(shipped v3.17.NEXT — Connected Applications → a connection → Customers: import selected companies from rem0te, OPNMGR or St0r (preview, every row starts at Skip, create / link / rename / keep / take name, confirm), populate the other application by offering selected organizations (none by default, at most 500, never one imported from the same connection), review unmapped companies and conflicts, scheduled previews that never apply anything, per-link name authority (Clientst0r by default, reverse synchronization per company); `customers:discover` is a separate read permission with no tenant access, and importing or linking never creates a tenant grant; the extension is advertised in discovery and negotiated from the other installation's identity-checked discovery at pairing or at a capability check; links are unique per installation, connection, peer installation and remote id; tested with in-process reference peers only, not yet with running rem0te, OPNMGR or St0r installations)* — ClientSt0r as the customer directory of record for the connected MSP applications.
+- **79.72 Customers across connected applications** *(partial — v3.17.NEXT: one page and a per-organization view listing each organization's linked or granted companies in rem0te, OPNMGR and St0r, open alerts and linked tickets from the Rem0te ticket integration, alerts received over Connect, last synchronization and synchronization errors, from local records only; device, firewall and backup health show "not reported" until 79.73 accepts the health profiles)* — the hub's consolidated customer view.
+- **79.73 Hub synchronization engine and MSP profiles** *(planned — durable inbound receipts and sync cursors from the upstream `integration/sync.sql` as Django migrations (MariaDB and SQLite), `agit8or_connect.sync.prepare` / `apply_change` inside the receiving transaction, negotiated profiles rem0te-clientst0r/1, opnmgr-clientst0r/1 and st0r-clientst0r/1 (alerts, device health, firewall health and inventory, VPN, posture, drift, backup health), ticket lifecycle returned only to the originating installation and incident, revision ordering, conflicts recorded for review, no relaying between applications)* — receive what the connected applications report and return ticket status.
+- **79.74 Connected Applications management dashboard** *(planned — per-connection name, product, version, protocol and SDK compatibility, last inbound and outbound, mapping counts, pending / failed / dead-letter jobs with retry and redrive, conflicts, certificate expiry, latency, key rotation status, capabilities; Synchronize now, Pause / Resume, Rotate keys alongside the existing Test, Diagnostics, Permissions, Disconnect and Revoke)* — one place to run every connection.
+- **79.75 Extended MSP contracts (company details, sites, contacts, assets, inventories)** *(planned — conditional: msp-company/1, msp-site/1, msp-contact/1, msp-asset/1, msp-ticket-sync/1, msp-backup-inventory/1 and msp-endpoint-inventory/1 do not exist in the agit8or-connect catalog yet; they need versioned, negotiated upstream contracts with schemas and fixtures before any host advertises them; business contacts need their own grant)* — synchronize more than ids and names once the contracts exist.
+- **79.76 In-repository SDK aligned with the public SDK** *(planned — `agit8or_connect/` predates the public SDK hardening; move module by module to SDK 1.3 behind the existing Connect test suite, keeping local adapters, existing connections and mappings)* — one SDK instead of two.
+- **79.77 Connected-application data in Customer 360 and risk scoring** *(planned — after 79.73: endpoints online/offline, patch and endpoint security, firewalls and VPN, backup protection and last recovery points on the customer and asset pages, with current / stale / unavailable / unknown kept distinct and drill-down links to the originating product)* — use what the connected applications report where technicians already work.
 
 **Sizing:** **XL** — protocol and Clientst0r side first, then the Rem0te side, then integration features.
 

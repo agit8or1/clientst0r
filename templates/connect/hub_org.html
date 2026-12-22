@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ org.name }} — connected applications{% endblock %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'connect:hub' %}"><i class="fas fa-arrow-left"></i> Customers across connected applications</a></p>
+<h1 class="h3"><i class="fas fa-building"></i> {{ org.name }}</h1>
+{% if not row %}<p class="text-muted">This organization is not linked to, or granted on, any connected application.</p>
+{% else %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><div class="card-header"><strong>Connected applications</strong></div>
+<table class="table table-sm mb-0"><thead><tr><th scope="col">Application</th><th scope="col">Remote company</th><th scope="col">Relationship</th><th scope="col">Last synchronization</th></tr></thead><tbody>
+{% for c in row.cells %}{% for e in c.entries %}<tr><td><a href="{% url 'connect:directory' e.connection.pk %}">{{ c.name }}</a> <span class="small text-muted">{{ e.connection.remote_display_name }}</span></td><td>{{ e.label|default:"—" }} <code class="small">{{ e.remote_id }}</code></td>
+<td class="small">{% if e.kind == 'link' %}Linked company{% endif %}{% if e.grant %}{% if e.kind == 'link' %} · {% endif %}Operational access granted{% elif e.kind == 'link' %} · no operational access{% endif %}</td><td class="small">{{ e.synced_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>{% endfor %}{% endfor %}
+{% for e in row.other %}<tr><td>{{ e.connection.remote_display_name|default:e.connection.remote_app_type }}</td><td>{{ e.label|default:"—" }} <code class="small">{{ e.remote_id }}</code></td><td class="small">{% if e.grant %}Operational access granted{% else %}Linked company{% endif %}</td><td class="small">{{ e.synced_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header"><strong>Status</strong></div><ul class="list-group list-group-flush">
+{% for h in row.health_list %}<li class="list-group-item d-flex justify-content-between"><span>{{ h.name|capfirst }} health</span><span class="{% if h.state == 'not_reported' %}text-muted{% endif %}">{{ h.label }}</span></li>{% endfor %}
+<li class="list-group-item d-flex justify-content-between"><span>Open incidents</span><span>{{ row.open_alerts }}{% if row.alerts_30d %} <span class="small text-muted">· {{ row.alerts_30d }} alert{{ row.alerts_30d|pluralize }} received in 30 days</span>{% endif %}</span></li>
+<li class="list-group-item d-flex justify-content-between"><span>Linked tickets</span><span>{{ row.linked_tickets }} <span class="small text-muted">({{ row.open_tickets }} open)</span></span></li>
+<li class="list-group-item d-flex justify-content-between"><span>Last synchronization</span><span>{{ row.last_sync|date:"Y-m-d H:i"|default:"—" }}</span></li>
+<li class="list-group-item"><span>Synchronization errors</span>{% for e in row.errors %}<div class="small text-danger">{{ e }}</div>{% empty %}<span class="float-end">None</span>{% endfor %}</li>
+</ul></div></div></div>
+{% endif %}
+{% endblock %}

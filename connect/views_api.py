@@ -195,6 +195,19 @@ def customer_current(request):
     return _json(200, {'tenant': grant.remote_tenant_id, 'name': grant.organization.name})
 
 
+@endpoint(['GET'])
+def customer_directory(request):
+    """customer-directory/1: the organizations an administrator explicitly
+    offered on THIS connection, id and name only. Needs an active connection,
+    the negotiated extension and the live scope customers:discover (which
+    carries no tenant permission). Never the whole customer list."""
+    from agit8or_connect import directory as sdk_directory
+    from . import directory
+    a = auth.authenticate(request, require_scope=directory.SCOPE)
+    return _json(200, sdk_directory.directory(a.connection.negotiated_extensions or {}, a.scopes,
+                                              directory.export_rows(a.connection)))
+
+
 @endpoint(['POST'], max_body=MAX_EVENT_BODY, bucket='events_ip')
 def events_inbound(request):
     status, data = events.receive(request)

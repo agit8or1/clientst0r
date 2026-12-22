@@ -1,0 +1,161 @@
+{
+  "allowed_peers": [
+    "opnmgr",
+    "rem0te",
+    "st0r"
+  ],
+  "app": "clientst0r",
+  "candidate_extensions": {
+    "customer-directory": [
+      1
+    ],
+    "opnmgr-clientst0r": [
+      1
+    ],
+    "rem0te-clientst0r": [
+      1
+    ],
+    "st0r-clientst0r": [
+      1
+    ]
+  },
+  "candidate_routes": {
+    "opnmgr": [
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "alert.raised"
+      },
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "alert.resolved"
+      },
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "alert.updated"
+      },
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "opnmgr.config.drift"
+      },
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "opnmgr.firewall.health"
+      },
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "opnmgr.firewall.inventory"
+      },
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "opnmgr.security.posture"
+      },
+      {
+        "direction": "in",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "opnmgr.vpn.status"
+      },
+      {
+        "direction": "out",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "clientst0r.ticket.acknowledged"
+      },
+      {
+        "direction": "out",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "clientst0r.ticket.assigned"
+      },
+      {
+        "direction": "out",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "clientst0r.ticket.created"
+      },
+      {
+        "direction": "out",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "clientst0r.ticket.reopened"
+      },
+      {
+        "direction": "out",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "clientst0r.ticket.resolved"
+      },
+      {
+        "direction": "out",
+        "profile": "opnmgr-clientst0r/1",
+        "type": "clientst0r.ticket.status_changed"
+      }
+    ],
+    "rem0te": [
+      {
+        "direction": "in",
+        "profile": "rem0te-clientst0r/1",
+        "type": "alert.raised"
+      },
+      {
+        "direction": "in",
+        "profile": "rem0te-clientst0r/1",
+        "type": "alert.resolved"
+      },
+      {
+        "direction": "in",
+        "profile": "rem0te-clientst0r/1",
+        "type": "alert.updated"
+      },
+      {
+        "direction": "in",
+        "profile": "rem0te-clientst0r/1",
+        "type": "rem0te.device.health"
+      },
+      {
+        "direction": "out",
+        "profile": "rem0te-clientst0r/1",
+        "type": "clientst0r.ticket.status"
+      }
+    ],
+    "st0r": [
+      {
+        "direction": "in",
+        "profile": "st0r-clientst0r/1",
+        "type": "alert.raised"
+      },
+      {
+        "direction": "in",
+        "profile": "st0r-clientst0r/1",
+        "type": "alert.resolved"
+      },
+      {
+        "direction": "in",
+        "profile": "st0r-clientst0r/1",
+        "type": "alert.updated"
+      },
+      {
+        "direction": "in",
+        "profile": "st0r-clientst0r/1",
+        "type": "st0r.backup.health"
+      },
+      {
+        "direction": "out",
+        "profile": "st0r-clientst0r/1",
+        "type": "clientst0r.ticket.status"
+      }
+    ]
+  },
+  "catalog_sha256": "c7f8ad36c7ebc59426510bfde6363726652437d0fd813211220a951fdbaa1332",
+  "connections": [],
+  "directory": {
+    "enabled": false,
+    "scope": "customers:discover",
+    "shared_ids": []
+  },
+  "enabled": false,
+  "grants": [],
+  "hub": "clientst0r",
+  "role": "hub"
+}

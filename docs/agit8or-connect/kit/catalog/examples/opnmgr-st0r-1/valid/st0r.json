@@ -1,0 +1,23 @@
+{
+  "description": "st0r to opnmgr",
+  "envelope": {
+    "id": "b590ba93-e1e1-592f-9020-c19181e1bef3",
+    "type": "st0r.backup.health",
+    "version": 1,
+    "tenant": "account-8",
+    "data": {
+      "schema": "st0r.backup.health/1",
+      "revision": 1,
+      "observed_at": 1767225600,
+      "asset_id": "asset-17",
+      "state": "current"
+    },
+    "sender": "b309fab1-c323-5456-9077-e6992b8d70c8",
+    "origin": "b309fab1-c323-5456-9077-e6992b8d70c8",
+    "correlation_id": "example-45",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000001004",
+    "occurred_at": 1767225600
+  }
+}

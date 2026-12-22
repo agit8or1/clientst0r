@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Clientst0r ticket lifecycle (data of clientst0r.ticket.*)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "incident_id",
+    "ticket",
+    "revision"
+  ],
+  "properties": {
+    "schema": {
+      "const": "clientst0r.ticket/1"
+    },
+    "incident_id": {
+      "type": "string",
+      "pattern": "^inc-[0-9]{1,18}$",
+      "description": "The OPNManager incident the ticket tracks (from opnmgr.alert/1)."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic per subject. A receiver applies an event only when revision is greater than the last it applied for that subject; older or equal revisions are recorded and ignored."
+    },
+    "ticket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "status",
+        "acknowledged",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "number": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]{1,32}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "open",
+            "in_progress",
+            "waiting",
+            "resolved",
+            "closed"
+          ]
+        },
+        "priority": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            null
+          ]
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "assignee": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80,
+          "description": "Display name, only when the receiver's grant allows it."
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 1000000000,
+          "maximum": 99999999999,
+          "description": "Unix seconds"
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 1000000000,
+          "maximum": 99999999999,
+          "description": "Unix seconds"
+        },
+        "resolved_at": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1000000000,
+          "maximum": 99999999999
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9_./?=&%-]{0,200}$",
+          "x-note": "A path on the sender's approved origin. The receiver joins it to the origin it verified at pairing; it never follows an absolute URL from an event."
+        }
+      }
+    },
+    "summary_update": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500,
+      "description": "Optional sanitized public-safe note. Never private notes, correspondence or attachments."
+    }
+  }
+}

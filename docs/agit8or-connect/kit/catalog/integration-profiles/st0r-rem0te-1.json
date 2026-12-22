@@ -1,0 +1,36 @@
+{
+  "schema": "agit8or-catalog/integration-profile/1",
+  "id": "st0r-rem0te/1",
+  "extension": {
+    "name": "st0r-rem0te",
+    "version": 1
+  },
+  "title": "St0r and Rem0te status exchange",
+  "status": "planned",
+  "applications": [
+    "st0r",
+    "rem0te"
+  ],
+  "requires_scopes": [
+    "events:publish"
+  ],
+  "documentation": "docs/profiles/MSP_INTEROP.md",
+  "events": [
+    {
+      "type": "st0r.backup.health",
+      "sender": "st0r",
+      "receiver": "rem0te",
+      "data_schema": "st0r.backup.health-1",
+      "optional": false,
+      "status": "planned"
+    },
+    {
+      "type": "rem0te.device.health",
+      "sender": "rem0te",
+      "receiver": "st0r",
+      "data_schema": "rem0te.device.health-1",
+      "optional": false,
+      "status": "planned"
+    }
+  ]
+}

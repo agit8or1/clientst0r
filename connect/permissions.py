@@ -92,7 +92,14 @@ def propose(conn, *, scopes, grants, user, note=''):
         raise PermissionChangeRefused('Permissions can be changed only on an active connection.')
     scopes = sorted(set(scopes))
     try:
-        pairing._check_grantable(scopes, conn.peer_requested_scopes)
+        # customer-directory/1: a peer that negotiated the extension after
+        # pairing asks for customers:discover through it; still granted only
+        # here, by an administrator (DESIGN: the exporter approves it).
+        from . import directory
+        requested = list(conn.peer_requested_scopes or [])
+        if directory.negotiated(conn):
+            requested.append(directory.SCOPE)
+        pairing._check_grantable(scopes, requested)
         clean = pairing._validate_grants(scopes, grants)
     except pairing.PairingFailed as e:
         raise PermissionChangeRefused(e.message) from e

@@ -124,6 +124,9 @@ def document(request=None) -> dict:
     from . import quick_connect
     if quick_connect.available():
         doc = quick_connect.extend_document(doc)
+    # customer-directory/1 (negotiated; a peer without it ignores the member).
+    from . import directory
+    doc['extensions'] = {**(doc.get('extensions') or {}), **directory.discovery_extensions()}
     return doc
 
 

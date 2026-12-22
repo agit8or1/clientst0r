@@ -1,0 +1,25 @@
+{
+  "description": "rem0te to clientst0r",
+  "envelope": {
+    "id": "5156a67c-56db-5c04-82b4-362bc06747e4",
+    "type": "alert.raised",
+    "version": 1,
+    "tenant": "business-3",
+    "data": {
+      "schema": "rem0te.alert/1",
+      "revision": 1,
+      "observed_at": 1767225600,
+      "incident_id": "inc-45",
+      "asset_id": "asset-17",
+      "severity": "critical",
+      "condition": "device_offline"
+    },
+    "sender": "d0bec4c6-d2a8-57c0-b486-a807dbf529be",
+    "origin": "d0bec4c6-d2a8-57c0-b486-a807dbf529be",
+    "correlation_id": "example-45",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000001006",
+    "occurred_at": 1767225600
+  }
+}

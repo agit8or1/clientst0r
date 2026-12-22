@@ -1,0 +1,226 @@
+{
+  "schema": "agit8or-catalog/application/1",
+  "id": "clientst0r",
+  "aliases": [
+    "Clientst0r"
+  ],
+  "display_name": "Clientst0r",
+  "description": "Open-source, self-hosted MSP operations platform with PSA, service intelligence, private AI technician assistance and customer documentation.",
+  "category": "psa",
+  "icon": {
+    "monogram": "CS",
+    "color": "#2563eb",
+    "fa_icon": "fa-briefcase"
+  },
+  "repository": "https://github.com/agit8or1/clientst0r",
+  "documentation": "https://github.com/agit8or1/clientst0r/blob/main/docs/CONNECTED_APPLICATIONS.md",
+  "status": "available",
+  "minimum_versions": {
+    "protocol_revision": "1.1"
+  },
+  "connect": {
+    "status": "preview",
+    "protocol_versions": [
+      "1"
+    ],
+    "revision": "1.1",
+    "quick_connect": "preview",
+    "pairing_code": "preview",
+    "authentication": [
+      "private_key_jwt+dpop"
+    ],
+    "tenant_model": "organization",
+    "scopes": [
+      {
+        "scope": "connection:read",
+        "risk": "read",
+        "status": "preview"
+      },
+      {
+        "scope": "customers:read",
+        "risk": "read",
+        "status": "preview"
+      },
+      {
+        "scope": "events:publish",
+        "risk": "write",
+        "status": "preview"
+      },
+      {
+        "scope": "assets:read",
+        "risk": "read",
+        "status": "planned"
+      },
+      {
+        "scope": "tickets:read",
+        "risk": "read",
+        "status": "planned"
+      },
+      {
+        "scope": "tickets:write",
+        "risk": "write",
+        "status": "planned"
+      },
+      {
+        "scope": "ticket_analysis:submit",
+        "risk": "write",
+        "status": "planned"
+      },
+      {
+        "scope": "remote_actions:execute",
+        "risk": "high_risk",
+        "status": "planned"
+      },
+      {
+        "scope": "connection:admin",
+        "risk": "admin",
+        "status": "planned"
+      },
+      {
+        "scope": "customers:discover",
+        "risk": "read",
+        "status": "planned"
+      }
+    ],
+    "events": [
+      {
+        "type": "connect.test",
+        "direction": "accepts",
+        "status": "preview"
+      },
+      {
+        "type": "alert.raised",
+        "direction": "accepts",
+        "status": "preview"
+      },
+      {
+        "type": "alert.updated",
+        "direction": "accepts",
+        "status": "preview"
+      },
+      {
+        "type": "alert.resolved",
+        "direction": "accepts",
+        "status": "preview"
+      },
+      {
+        "type": "connect.test",
+        "direction": "publishes",
+        "status": "preview"
+      },
+      {
+        "type": "connect.connection.revoked",
+        "direction": "publishes",
+        "status": "preview"
+      },
+      {
+        "type": "opnmgr.firewall.inventory",
+        "direction": "accepts",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.firewall.health",
+        "direction": "accepts",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.vpn.status",
+        "direction": "accepts",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.security.posture",
+        "direction": "accepts",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.config.drift",
+        "direction": "accepts",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.created",
+        "direction": "publishes",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.acknowledged",
+        "direction": "publishes",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.assigned",
+        "direction": "publishes",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.status_changed",
+        "direction": "publishes",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.resolved",
+        "direction": "publishes",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.reopened",
+        "direction": "publishes",
+        "status": "planned",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "rem0te.device.health",
+        "direction": "accepts",
+        "status": "planned",
+        "profile": "rem0te-clientst0r/1"
+      },
+      {
+        "type": "st0r.backup.health",
+        "direction": "accepts",
+        "status": "planned",
+        "profile": "st0r-clientst0r/1"
+      }
+    ],
+    "profiles": [
+      {
+        "id": "opnmgr-clientst0r/1",
+        "role": "receiver of alerts, inventory and posture; sender of ticket lifecycle",
+        "status": "planned"
+      },
+      {
+        "id": "rem0te-clientst0r/1",
+        "role": "Receive alerts and rem0te.device.health, return ticket status to rem0te",
+        "status": "planned"
+      },
+      {
+        "id": "st0r-clientst0r/1",
+        "role": "Receive alerts and st0r.backup.health, return ticket status to st0r",
+        "status": "planned"
+      }
+    ]
+  },
+  "wizard": {
+    "address_label": "Clientst0r address",
+    "address_placeholder": "https://clientst0r.example.test",
+    "where_to_find_invitations": "Administration > Integrations > Connected Applications in Clientst0r.",
+    "suggested_scopes": [
+      "connection:read",
+      "events:publish"
+    ]
+  },
+  "limitations": [
+    "Agit8or Connect support is a preview: the protocol has not been independently security-reviewed.",
+    "The opnmgr-clientst0r/1 profile is being implemented; until it ships only the core alert.* events are processed."
+  ]
+}

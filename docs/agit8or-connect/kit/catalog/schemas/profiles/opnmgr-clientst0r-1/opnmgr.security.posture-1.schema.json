@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Security posture (data of opnmgr.security.posture)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "firewall",
+    "revision",
+    "assessed_at",
+    "controls",
+    "coverage_pct"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opnmgr.security.posture/1"
+    },
+    "firewall": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic per subject. A receiver applies an event only when revision is greater than the last it applied for that subject; older or equal revisions are recorded and ignored."
+    },
+    "assessed_at": {
+      "type": "integer",
+      "minimum": 1000000000,
+      "maximum": 99999999999,
+      "description": "Unix seconds"
+    },
+    "risk_score": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "0 lowest assessed risk, 100 highest. null when OPNManager does not score."
+    },
+    "coverage_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ip_reputation_inbound": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "enabled",
+            "monitor",
+            "disabled",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "ip_reputation_outbound": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "enabled",
+            "monitor",
+            "disabled",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "geoip": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "enabled",
+            "monitor",
+            "disabled",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "dns_protection": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "enabled",
+            "monitor",
+            "disabled",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "management_exposure": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "restricted",
+            "exposed",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "firmware": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "current",
+            "update_available",
+            "end_of_life",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "backup": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ok",
+            "failed",
+            "never",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        },
+        "config_drift": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "in_sync",
+            "drifted",
+            null
+          ],
+          "x-note": "null means unknown, never 'fine'."
+        }
+      }
+    },
+    "exposures": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "protocol",
+          "port"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "port_forward",
+              "management",
+              "service"
+            ]
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp",
+              "tcp/udp"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "source_restricted": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^find-[0-9]{1,18}$"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "accepted",
+              "resolved"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/[A-Za-z0-9_./?=&%-]{0,200}$",
+            "x-note": "A path on the sender's approved origin. The receiver joins it to the origin it verified at pairing; it never follows an absolute URL from an event."
+          }
+        }
+      }
+    }
+  }
+}

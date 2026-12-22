@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% comment %}Customer synchronization wizard (customer-directory/1). Company names only; no tokens or keys.{% endcomment %}
+{% block title %}Customers — {{ conn.remote_display_name|default:app_label }}{% endblock %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'connect:detail' conn.pk %}"><i class="fas fa-arrow-left"></i> {{ conn.remote_display_name|default:app_label }}</a></p>
+<h1 class="h3"><i class="fas fa-building"></i> Customer synchronization <span class="text-muted h6">{{ app_label }}</span></h1>
+{% with tab='home' %}{% include "connect/_directory_nav.html" %}{% endwith %}
+
+<p class="text-muted">Import selected companies from {{ app_label }} or offer selected Clientst0r customers to it. Only company ids and names are exchanged. Importing or linking a company never gives {{ app_label }} access to its tickets, devices, credentials, billing or backups: that is approved separately under <a href="{% url 'connect:detail' conn.pk %}#permissions">permissions</a>.</p>
+
+{% if conn.state != 'active' %}<div class="alert alert-warning">The connection is not active ({{ conn.get_state_display }}). Synchronization is paused.</div>{% endif %}
+{% if not negotiated %}
+<div class="alert alert-info"><strong>Customer directory sharing is not available on this connection yet.</strong> Both applications must offer <code>customer-directory/1</code>. If {{ app_label }} was upgraded after pairing, check again.
+{% if can_manage %}<form method="post" action="{% url 'connect:directory_check' conn.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Check capabilities again</button></form>{% endif %}</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">1. Import customers from {{ app_label }}</h2>
+    <p class="small text-muted">Fetch the companies {{ app_label }} shares with this Clientst0r, then choose for each: create, link to an existing company, or skip. Nothing changes before you confirm.</p>
+    {% if not holds_scope %}<p class="small text-warning-emphasis">{{ app_label }} has not granted <code>customers:discover</code> to this connection yet; ask its administrator to approve it and select the companies to share.</p>{% endif %}
+    <a class="btn btn-sm btn-primary" href="{% url 'connect:directory_import' conn.pk %}">Import</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">2. Populate {{ app_label }} with local customers</h2>
+    <p class="small text-muted">Choose which Clientst0r customers {{ app_label }} may see in its import list (none by default, at most 500). {{ app_label }} decides there what to create.</p>
+    <p class="small">{{ offered }} offered{% if not grants_scope %} · <span class="text-warning-emphasis">{{ app_label }} cannot read them until you grant it <code>customers:discover</code></span>{% endif %}</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'connect:directory_offer' conn.pk %}">Choose customers</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">3. Link existing customers</h2>
+    <p class="small text-muted">Companies that already exist on both sides: link them instead of creating duplicates. Matches are suggestions only; names are never matched automatically.</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'connect:directory_import' conn.pk %}?view=link">Review suggested links</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">4. Review unmapped customers</h2>
+    <p class="small text-muted">Companies {{ app_label }} shares that are not linked here{% if latest %} ({{ latest.counts.new|default:0 }} in the latest preview){% endif %}, and {{ unlinked_local_count }} Clientst0r customer{{ unlinked_local_count|pluralize }} not linked on this connection.</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'connect:directory_import' conn.pk %}?view=unmapped">Review unmapped</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">5. Review synchronization conflicts</h2>
+    <p class="small text-muted">A name changed on one or both sides since the last synchronization.{% if latest %} {{ latest.counts.conflict|default:0 }} conflict{{ latest.counts.conflict|default:0|pluralize }}, {{ latest.counts.rename|default:0 }} rename{{ latest.counts.rename|default:0|pluralize }} in the latest preview.{% endif %}</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'connect:directory_import' conn.pk %}?view=conflicts">Review conflicts</a></div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">6. Configure ongoing synchronization</h2>
+    <p class="small text-muted">Scheduled previews (never applied automatically) and which side keeps each company's name. {{ link_count }} linked compan{{ link_count|pluralize:"y,ies" }}.</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'connect:directory_settings' conn.pk %}">Settings</a></div></div></div>
+</div>
+
+<h2 class="h6 mt-4">Last synchronization</h2>
+{% if latest %}<p class="small">{{ latest.get_kind_display }} preview {{ latest.created_at|date:"Y-m-d H:i" }}{% if latest.error %} — <span class="text-danger">{{ latest.error }}</span>{% else %}: {{ latest.counts.total|default:0 }} row{{ latest.counts.total|default:0|pluralize }}{% endif %}{% if latest.applied_at %}; applied {{ latest.applied_at|date:"Y-m-d H:i" }}{% endif %}.</p>
+{% else %}<p class="small text-muted">No preview yet.</p>{% endif %}
+{% if unlinked_local %}
+<details class="small"><summary>Clientst0r customers not linked on this connection ({{ unlinked_local_count }})</summary>
+<ul class="mb-0">{% for o in unlinked_local %}<li>{{ o.name }}</li>{% endfor %}{% if unlinked_local_count > 25 %}<li class="text-muted">… and {{ unlinked_local_count|add:"-25" }} more</li>{% endif %}</ul>
+<p class="text-muted mb-0">Offer them under “Populate {{ app_label }}”, or link them when {{ app_label }} shares them.</p></details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% comment %}Clientst0r as the hub: local records only; nothing is fetched while this page renders.{% endcomment %}
+{% block title %}Customers across connected applications{% endblock %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'connect:index' %}"><i class="fas fa-arrow-left"></i> Connected Applications</a></p>
+<h1 class="h3"><i class="fas fa-diagram-project"></i> Customers across connected applications</h1>
+<p class="text-muted">Each organization with a linked or granted company in a connected application. Values come from what the applications last delivered; anything not delivered is shown as not reported, never as healthy.</p>
+<p class="small">Active connections: {% for k, n in summary.connections.items %}<span class="badge bg-light text-dark border me-1">{{ k }} {{ n }}</span>{% empty %}none{% endfor %} · {{ summary.links }} linked compan{{ summary.links|pluralize:"y,ies" }} · {{ summary.offered }} offered{% if summary.errors %} · <span class="text-danger">{{ summary.errors }} connection{{ summary.errors|pluralize }} with a synchronization error</span>{% endif %}</p>
+<form method="get" class="d-flex gap-2 mb-2" role="search"><input class="form-control form-control-sm w-auto" name="q" value="{{ q }}" placeholder="Filter by name" aria-label="Filter organizations"><button class="btn btn-sm btn-outline-secondary">Filter</button></form>
+<div class="table-responsive"><table class="table table-sm align-middle">
+<thead><tr><th scope="col">Organization</th>{% for a in apps %}<th scope="col">{% cycle 'Rem0te business' 'OPNMGR customer' 'St0r customer' %}</th>{% endfor %}<th scope="col">Device health</th><th scope="col">Firewall health</th><th scope="col">Backup health</th><th scope="col">Open incidents</th><th scope="col">Linked tickets</th><th scope="col">Last synchronization</th><th scope="col">Synchronization errors</th></tr></thead>
+<tbody>{% for r in rows %}<tr>
+<td><a href="{% url 'connect:hub_org' r.org.pk %}">{{ r.org.name }}</a></td>
+{% for c in r.cells %}<td class="small">{% for e in c.entries %}<div>{{ e.label|default:e.remote_id }} {% if e.grant %}<span class="badge bg-info text-dark" title="Operational access granted on this connection">access</span>{% endif %}</div>{% empty %}<span class="text-muted">—</span>{% endfor %}</td>{% endfor %}
+{% for h in r.health_list %}<td class="small">{% if h.state == 'not_reported' %}<span class="text-muted">Not reported</span>{% else %}{{ h.label }}{% endif %}</td>{% endfor %}
+<td>{{ r.open_alerts }}{% if r.alerts_30d %} <span class="small text-muted">({{ r.alerts_30d }} alert{{ r.alerts_30d|pluralize }} in 30 days)</span>{% endif %}</td>
+<td>{{ r.linked_tickets }}{% if r.open_tickets %} <span class="small text-muted">({{ r.open_tickets }} open)</span>{% endif %}</td>
+<td class="small">{{ r.last_sync|date:"Y-m-d H:i"|default:"—" }}</td>
+<td class="small">{% for e in r.errors %}<div class="text-danger">{{ e }}</div>{% empty %}—{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="12" class="text-muted">No organization is linked to a connected application yet. Open a connection and choose Customers to import or offer companies.</td></tr>{% endfor %}</tbody></table></div>
+{% if rows.has_other_pages %}<p class="small">Page {{ rows.number }} of {{ rows.paginator.num_pages }} {% if rows.has_previous %}<a href="?q={{ q|urlencode }}&amp;page={{ rows.previous_page_number }}">previous</a>{% endif %} {% if rows.has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ rows.next_page_number }}">next</a>{% endif %}</p>{% endif %}
+<p class="small text-muted">Device, firewall and backup health appear once the connected applications send their health profiles and Clientst0r accepts them (planned).</p>
+{% endblock %}

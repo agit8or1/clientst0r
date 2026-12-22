@@ -109,6 +109,7 @@ class ScheduledTask(models.Model):
         # Health checks, automatic reconnection with backoff, ordered event
         # queue drain (Quick Connect increment D). Does nothing unless Connect is on.
         ('connect_monitor', 'Connected Applications: Health Monitor'),
+        ('connect_directory_previews', 'Connected Applications: Scheduled Customer Directory Previews'),
         # Customer health score: nightly snapshot per client.
         ('compute_health_scores', 'Customer Health Score Snapshots'),
         # Pricing Advisor: nightly profitability facts and detectors (never changes prices).
@@ -876,6 +877,16 @@ class ScheduledTask(models.Model):
                            'reconnect after outages with backoff from 10 seconds to 15 minutes, never after a '
                            'security failure, and deliver queued events in order once a peer is back',
             'interval_minutes': 1,
+            'enabled': True,
+        },
+        {
+            # Does nothing unless Agit8or Connect is on and a connection has
+            # scheduled customer directory previews. Never applies anything.
+            'task_type': 'connect_directory_previews',
+            'description': 'Fetch a preview of the companies connected applications share with Clientst0r, '
+                           'for connections with scheduled previews; nothing is imported, renamed or linked '
+                           'without an administrator',
+            'interval_minutes': 15,
             'enabled': True,
         },
         {

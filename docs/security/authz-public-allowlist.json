@@ -265,6 +265,15 @@
   },
   {
    "match": {
+    "view": "connect.views_api.customer_directory"
+   },
+   "reason": "Agit8or Connect customer-directory/1: called by the paired application, no browser session. Returns only organizations an administrator offered on that connection (id and name).",
+   "owner": "connect",
+   "mechanism": "DPoP-bound access token verified by connect.auth.authenticate with scope customers:discover, negotiated extension and active connection",
+   "reviewed": "2026-12-22"
+  },
+  {
+   "match": {
     "view": "connect.views_api.events_inbound"
    },
    "reason": "Agit8or Connect peer API: called by the paired application, no browser session.",

@@ -1,0 +1,23 @@
+{
+  "schema": "agit8or-catalog/application/1",
+  "id": "office-unbound",
+  "aliases": [
+    "Office Unbound"
+  ],
+  "display_name": "Office Unbound",
+  "description": "Self-hosted, open-source mail, calendar, files, documents and chat.",
+  "category": "collaboration",
+  "icon": {
+    "monogram": "OU",
+    "color": "#7c3aed",
+    "fa_icon": "fa-envelope"
+  },
+  "repository": "https://github.com/agit8or1/office-unbound",
+  "status": "available",
+  "connect": {
+    "status": "planned"
+  },
+  "limitations": [
+    "Agit8or Connect support is planned."
+  ]
+}

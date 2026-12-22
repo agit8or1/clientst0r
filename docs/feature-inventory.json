@@ -21820,6 +21820,136 @@
    "testing": "none",
    "title": "Quick Connect with the reference peer"
   },
+  "79.70": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/agit8or-connect/PIN.json",
+    "docs/agit8or-connect/kit/host.json",
+    "agit8or_connect/directory.py"
+   ],
+   "implementation_note": "Kit generated from agit8or-connect 34da998 (catalog 0.4.0); SDK sources other than directory.py not copied (79.76).",
+   "phase": "79",
+   "readiness": "ready",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "agit8or_connect/tests/test_hub_kit.py::HubKitPinTests"
+   ],
+   "testing": "automated",
+   "title": "Hub kit pinned (catalog 0.4.0, SDK 1.3.0-rc.1)"
+  },
+  "79.71": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "connect/directory.py",
+    "connect/views_directory.py",
+    "connect/views_api.py",
+    "connect/models.py",
+    "connect/migrations/0010_customer_directory.py",
+    "templates/connect/directory_import.html"
+   ],
+   "implementation_note": "Import, populate (export selection), link, unmapped and conflict review, scheduled previews, name authority; never grants operational access.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Tested against in-process reference peers only; no run against live rem0te, OPNMGR or St0r installations.",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "connect/tests/test_customer_directory.py::ImportTests",
+    "connect/tests/test_customer_directory.py::ExportTests",
+    "connect/tests/test_customer_directory.py::MultipleInstallationsTests",
+    "connect/tests/test_customer_directory.py::WizardUiTests",
+    "connect/tests/test_customer_directory.py::ScheduledPreviewTests",
+    "connect/tests/test_customer_directory.py::NegotiationTests"
+   ],
+   "testing": "automated",
+   "title": "Customer import and sync wizard (customer-directory/1)"
+  },
+  "79.72": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "connect/hub.py",
+    "templates/connect/hub.html",
+    "templates/connect/hub_org.html"
+   ],
+   "implementation_note": "Links, grants, Rem0te alert tickets, Connect alerts, sync state; health columns not reported until 79.73.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Device, firewall and backup health need the 79.73 profiles.",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "connect/tests/test_customer_directory.py::MultipleInstallationsTests"
+   ],
+   "testing": "automated",
+   "title": "Customers across connected applications"
+  },
+  "79.73": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Hub synchronization engine and MSP profiles"
+  },
+  "79.74": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Connected Applications management dashboard"
+  },
+  "79.75": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Needs versioned upstream contracts first.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started; no upstream contracts.",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Conditional on new agit8or-connect contracts (msp-company/1 and the others) agreed upstream.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Extended MSP contracts (company details, sites, contacts, assets, inventories)"
+  },
+  "79.76": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "In-repository SDK aligned with the public SDK"
+  },
+  "79.77": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned; after 79.73.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-22 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Connected-application data in Customer 360 and risk scoring"
+  },
   "79.3": {
    "implementation": "complete",
    "implementation_evidence": [

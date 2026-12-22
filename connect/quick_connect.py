@@ -589,6 +589,8 @@ def _exchange(conn, inv, user):
         audit_log.record('qc.exchange_sent', e.code, connection=conn, user=user, app=conn.remote_installation_id)
         raise _from(e) from e
     with transaction.atomic():
+        from . import directory
+        directory.record_negotiated(conn, info)
         conn.remote_endpoints = info.endpoints
         conn.remote_catalog = info.catalog.as_list()
         conn.remote_protocol_version = info.version

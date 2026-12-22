@@ -1,0 +1,30 @@
+{
+  "description": "Risk scores are 0-100.",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-000000000025",
+    "type": "opnmgr.security.posture",
+    "version": 1,
+    "tenant": "cust-5",
+    "data": {
+      "schema": "opnmgr.security.posture/1",
+      "firewall": {
+        "id": "fw-48",
+        "name": "branch-office-fw",
+        "path": "/firewall_details.php?id=48"
+      },
+      "revision": 1,
+      "assessed_at": 1767225600,
+      "risk_score": 101,
+      "coverage_pct": 10,
+      "controls": {}
+    },
+    "sender": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "origin": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "correlation_id": "opnmgr:inc-1042",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000000026",
+    "occurred_at": 1767225600
+  },
+  "receiver_outcome": "refused"
+}

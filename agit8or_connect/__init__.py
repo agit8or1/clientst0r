@@ -26,6 +26,9 @@ http        transport interface and a minimal SSRF-guarded stdlib transport
 reference_peer  an in-memory implementation of both roles, for tests
 quick_connect   protocol revision 1.1 (PROTOCOL-1.1.md): optional, negotiated
                 extensions qc-bootstrap/1, qc-source-binding/1, qc-diagnostics/1
+directory       customer-directory/1 helpers (directory, preview, apply_customer),
+                byte-identical to the public SDK at the hub-kit commit
+                (docs/agit8or-connect/PIN.json "hub_kit")
 """
 
 PROTOCOL = 'agit8or-connect'

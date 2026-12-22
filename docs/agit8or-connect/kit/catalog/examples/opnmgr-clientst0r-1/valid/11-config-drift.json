@@ -1,0 +1,34 @@
+{
+  "description": "Configuration changed outside OPNManager.",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-000000000015",
+    "type": "opnmgr.config.drift",
+    "version": 1,
+    "tenant": "cust-5",
+    "data": {
+      "schema": "opnmgr.config.drift/1",
+      "firewall": {
+        "id": "fw-48",
+        "name": "branch-office-fw",
+        "path": "/firewall_details.php?id=48"
+      },
+      "revision": 31,
+      "detected_at": 1767225600,
+      "status": "drifted",
+      "sections_changed": [
+        "filter",
+        "nat"
+      ],
+      "change_count": 4,
+      "baseline_at": 1767139200,
+      "path": "/config_drift.php?id=48"
+    },
+    "sender": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "origin": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "correlation_id": "opnmgr:fw-48",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000000016",
+    "occurred_at": 1767225600
+  }
+}

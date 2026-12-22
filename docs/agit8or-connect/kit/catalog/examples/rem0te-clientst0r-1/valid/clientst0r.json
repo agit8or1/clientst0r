@@ -1,0 +1,24 @@
+{
+  "description": "clientst0r to rem0te",
+  "envelope": {
+    "id": "a426de65-0b0e-53a2-805e-07e9f809d30e",
+    "type": "clientst0r.ticket.status",
+    "version": 1,
+    "tenant": "org-7",
+    "data": {
+      "schema": "msp.ticket/1",
+      "revision": 1,
+      "observed_at": 1767225600,
+      "incident_id": "inc-45",
+      "ticket_id": "T-1024",
+      "state": "acknowledged"
+    },
+    "sender": "fa69b2e0-c24a-5a3f-af3a-19936e91171e",
+    "origin": "fa69b2e0-c24a-5a3f-af3a-19936e91171e",
+    "correlation_id": "example-45",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000001005",
+    "occurred_at": 1767225600
+  }
+}

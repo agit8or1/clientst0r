@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reference to an object in OPNManager",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(fw|site|cust|inc|vpn|find)-[0-9]{1,18}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^/[A-Za-z0-9_./?=&%-]{0,200}$",
+      "x-note": "A path on the sender's approved origin. The receiver joins it to the origin it verified at pairing; it never follows an absolute URL from an event."
+    }
+  }
+}

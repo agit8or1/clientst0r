@@ -1,0 +1,137 @@
+"""Clientst0r as the hub: per-organization view of connected applications.
+
+Every value here comes from local records: customer links
+(customer-directory/1), tenant grants (operational access), events the
+connected applications delivered, Rem0te alert tickets (ticket-rmm-v1) and
+the connection's own sync state. Nothing is fetched from another
+application while a page renders. A value Clientst0r has no data for is
+shown as not reported, never as healthy.
+"""
+from __future__ import annotations
+
+from datetime import timedelta
+
+from django.db.models import Count, Max, Q
+from django.utils import timezone
+
+from . import catalog
+
+HUB_APPS = ('rem0te', 'opnmgr', 'st0r')
+APP_NAMES = {'rem0te': 'Rem0te', 'opnmgr': 'OPNMGR', 'st0r': 'St0r'}
+# Health of devices, firewalls and backups arrives as profile events
+# (rem0te-clientst0r/1, opnmgr-clientst0r/1, st0r-clientst0r/1). Clientst0r
+# does not accept those profiles yet (roadmap 79.73), so these stay
+# "not reported" rather than showing a guess.
+HEALTH = (('device', 'rem0te', 'rem0te.device.health'), ('firewall', 'opnmgr', 'opnmgr.firewall.health'),
+          ('backup', 'st0r', 'st0r.backup.health'))
+ALERT_WINDOW = timedelta(days=30)
+
+
+def app_key(conn) -> str:
+    t = (conn.remote_app_type or '').lower()
+    return t if t in HUB_APPS else 'other'
+
+
+def _health(events_by_type, event_type):
+    ev = events_by_type.get(event_type)
+    if not ev:
+        return {'state': 'not_reported', 'label': 'Not reported'}
+    return {'state': 'reported', 'label': f'Last report {ev:%Y-%m-%d %H:%M}', 'at': ev}
+
+
+def organization_rows(org_ids=None, limit=500):
+    """One row per organization that has at least one connected-application
+    relationship (customer link or tenant grant), or the given ids."""
+    from core.models import Organization
+    from .models import Connection, CustomerLink, InboundEvent, TenantGrant
+    links = CustomerLink.objects.select_related('connection').exclude(connection__state=Connection.FAILED)
+    grants = TenantGrant.objects.filter(active=True).select_related('connection') \
+        .exclude(connection__state=Connection.FAILED)
+    if org_ids is not None:
+        links, grants = links.filter(organization_id__in=org_ids), grants.filter(organization_id__in=org_ids)
+        ids = set(org_ids)
+    else:
+        ids = set(links.values_list('organization_id', flat=True)) | set(grants.values_list('organization_id',
+                                                                                             flat=True))
+    orgs = {o.pk: o for o in Organization.objects.filter(pk__in=ids).order_by('name')[:limit]}
+    rows = {oid: {'org': org, 'apps': {}, 'connections': {}, 'last_sync': None, 'errors': [], 'conflicts': 0,
+                  'alerts_30d': 0, 'open_alerts': 0, 'linked_tickets': 0, 'open_tickets': 0,
+                  'health': {}} for oid, org in orgs.items()}
+
+    def slot(oid, conn):
+        r = rows.get(oid)
+        if r is None:
+            return None
+        r['connections'][conn.pk] = conn
+        return r['apps'].setdefault(app_key(conn), [])
+    for link in links:
+        s = slot(link.organization_id, link.connection)
+        if s is not None:
+            s.append({'remote_id': link.remote_id, 'label': link.last_label, 'kind': 'link',
+                      'connection': link.connection, 'synced_at': link.last_synced_at,
+                      'grant': False})
+            r = rows[link.organization_id]
+            r['last_sync'] = max(filter(None, [r['last_sync'], link.last_synced_at]))
+    for g in grants:
+        s = slot(g.organization_id, g.connection)
+        if s is None:
+            continue
+        same = [e for e in s if e['connection'].pk == g.connection_id and e['remote_id'] == g.remote_tenant_id]
+        if same:
+            same[0]['grant'] = True
+        else:
+            s.append({'remote_id': g.remote_tenant_id, 'label': g.remote_tenant_label, 'kind': 'grant',
+                      'connection': g.connection, 'synced_at': None, 'grant': True})
+    if not rows:
+        return []
+    since = timezone.now() - ALERT_WINDOW
+    ev = InboundEvent.objects.filter(tenant_grant__organization_id__in=rows.keys()).order_by()
+    for oid, n in ev.filter(event_type='alert.raised', received_at__gte=since) \
+            .values_list('tenant_grant__organization_id').annotate(n=Count('id')):
+        rows[oid]['alerts_30d'] = n
+    health = {}
+    for oid, etype, at in ev.filter(event_type__in=[h[2] for h in HEALTH]) \
+            .values_list('tenant_grant__organization_id', 'event_type').annotate(at=Max('received_at')):
+        health.setdefault(oid, {})[etype] = at
+    for oid, r in rows.items():
+        r['health'] = {name: _health(health.get(oid, {}), etype) for name, _, etype in HEALTH}
+        for conn in r['connections'].values():
+            if conn.directory_last_error:
+                r['errors'].append(f'{catalog.app_type_label(conn.remote_app_type)}: {conn.directory_last_error}')
+            if conn.last_error and conn.state != Connection.ACTIVE:
+                r['errors'].append(f'{catalog.app_type_label(conn.remote_app_type)}: {conn.last_error}')
+    _rem0te_tickets(rows)
+    for r in rows.values():
+        r['cells'] = [{'app': a, 'name': APP_NAMES[a], 'entries': r['apps'].get(a, [])} for a in HUB_APPS]
+        r['other'] = r['apps'].get('other', [])
+        r['health_list'] = [dict(r['health'][name], name=name) for name, _, _ in HEALTH]
+    return list(rows.values())
+
+
+def _rem0te_tickets(rows):
+    """Alerts and tickets from the existing Rem0te ticket integration
+    (ticket-rmm-v1), which stays independent of Agit8or Connect."""
+    try:
+        from psa_ai.models import Rem0teAlertTicket
+    except ImportError:      # pragma: no cover - the app is always installed
+        return
+    qs = Rem0teAlertTicket.objects.filter(organization_id__in=rows.keys()).order_by()
+    for oid, open_alerts, linked, open_tickets in qs.values_list('organization_id').annotate(
+            o=Count('id', filter=Q(resolved_at__isnull=True)), t=Count('ticket', filter=Q(ticket__isnull=False)),
+            ot=Count('ticket', filter=Q(ticket__isnull=False, ticket__status__is_terminal=False))):
+        r = rows[oid]
+        r['open_alerts'] += open_alerts
+        r['linked_tickets'] += linked
+        r['open_tickets'] += open_tickets
+
+
+def summary():
+    """Counts for the overview header."""
+    from .models import Connection, CustomerLink, DirectoryExportSelection
+    conns = Connection.objects.filter(state=Connection.ACTIVE)
+    by_app = {}
+    for c in conns:
+        by_app[app_key(c)] = by_app.get(app_key(c), 0) + 1
+    return {'connections': by_app, 'links': CustomerLink.objects.count(),
+            'offered': DirectoryExportSelection.objects.count(),
+            'errors': conns.exclude(directory_last_error='').count()}

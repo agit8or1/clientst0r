@@ -1,0 +1,40 @@
+{
+  "description": "Health with stale telemetry: values are the last known, not current.",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-00000000000f",
+    "type": "opnmgr.firewall.health",
+    "version": 1,
+    "tenant": "cust-5",
+    "data": {
+      "schema": "opnmgr.firewall.health/1",
+      "firewall": {
+        "id": "fw-48",
+        "name": "branch-office-fw",
+        "path": "/firewall_details.php?id=48"
+      },
+      "revision": 2201,
+      "observed_at": 1767225600,
+      "connectivity": null,
+      "stale": true,
+      "gateways": [
+        {
+          "name": "WAN_DHCP",
+          "status": null,
+          "latency_ms": null,
+          "loss_pct": null
+        }
+      ],
+      "cpu_pct": null,
+      "memory_pct": null,
+      "disk_pct": 41.5,
+      "ha": "standalone"
+    },
+    "sender": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "origin": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "correlation_id": "opnmgr:fw-48",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000000010",
+    "occurred_at": 1767225600
+  }
+}

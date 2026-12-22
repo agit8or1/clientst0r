@@ -1,0 +1,36 @@
+{
+  "schema": "agit8or-catalog/integration-profile/1",
+  "id": "opnmgr-rem0te/1",
+  "extension": {
+    "name": "opnmgr-rem0te",
+    "version": 1
+  },
+  "title": "OPNManager and Rem0te status exchange",
+  "status": "planned",
+  "applications": [
+    "opnmgr",
+    "rem0te"
+  ],
+  "requires_scopes": [
+    "events:publish"
+  ],
+  "documentation": "docs/profiles/MSP_INTEROP.md",
+  "events": [
+    {
+      "type": "opnmgr.firewall.health",
+      "sender": "opnmgr",
+      "receiver": "rem0te",
+      "data_schema": "opnmgr.firewall.health-1",
+      "optional": false,
+      "status": "planned"
+    },
+    {
+      "type": "rem0te.device.health",
+      "sender": "rem0te",
+      "receiver": "opnmgr",
+      "data_schema": "rem0te.device.health-1",
+      "optional": false,
+      "status": "planned"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "description": "Posture where most controls are not assessed yet (null = unknown, never safe).",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-000000000013",
+    "type": "opnmgr.security.posture",
+    "version": 1,
+    "tenant": "cust-5",
+    "data": {
+      "schema": "opnmgr.security.posture/1",
+      "firewall": {
+        "id": "fw-48",
+        "name": "branch-office-fw",
+        "path": "/firewall_details.php?id=48"
+      },
+      "revision": 5,
+      "assessed_at": 1767225600,
+      "risk_score": null,
+      "coverage_pct": 38,
+      "controls": {
+        "ip_reputation_inbound": null,
+        "ip_reputation_outbound": null,
+        "geoip": null,
+        "dns_protection": null,
+        "management_exposure": "restricted",
+        "firmware": "update_available",
+        "backup": "ok",
+        "config_drift": "in_sync"
+      },
+      "exposures": [
+        {
+          "kind": "port_forward",
+          "protocol": "tcp",
+          "port": 443,
+          "source_restricted": false,
+          "description": "Web server"
+        }
+      ],
+      "findings": [
+        {
+          "id": "find-301",
+          "category": "firmware",
+          "severity": "medium",
+          "title": "Firmware update available",
+          "status": "open"
+        }
+      ]
+    },
+    "sender": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "origin": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "correlation_id": "opnmgr:fw-48",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000000014",
+    "occurred_at": 1767225600
+  }
+}

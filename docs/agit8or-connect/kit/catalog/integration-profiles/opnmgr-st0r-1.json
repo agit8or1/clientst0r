@@ -1,0 +1,36 @@
+{
+  "schema": "agit8or-catalog/integration-profile/1",
+  "id": "opnmgr-st0r/1",
+  "extension": {
+    "name": "opnmgr-st0r",
+    "version": 1
+  },
+  "title": "OPNManager and St0r status exchange",
+  "status": "planned",
+  "applications": [
+    "opnmgr",
+    "st0r"
+  ],
+  "requires_scopes": [
+    "events:publish"
+  ],
+  "documentation": "docs/profiles/MSP_INTEROP.md",
+  "events": [
+    {
+      "type": "opnmgr.firewall.health",
+      "sender": "opnmgr",
+      "receiver": "st0r",
+      "data_schema": "opnmgr.firewall.health-1",
+      "optional": false,
+      "status": "planned"
+    },
+    {
+      "type": "st0r.backup.health",
+      "sender": "st0r",
+      "receiver": "opnmgr",
+      "data_schema": "st0r.backup.health-1",
+      "optional": false,
+      "status": "planned"
+    }
+  ]
+}

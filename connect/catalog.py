@@ -10,6 +10,10 @@ APP_TYPE = 'clientst0r'
 CATALOG = Catalog([
     Scope('connection:read', 'See this connection: its permissions, customers and health', READ),
     Scope('customers:read', 'Read the names of the customers granted to the connection', READ),
+    # customer-directory/1: the companies an administrator explicitly offers on this
+    # connection (id and name). Carries no tenant permissions.
+    Scope('customers:discover', 'List the companies explicitly offered on this connection (id and name only; no '
+                                'access to their data)', READ),
     Scope('events:publish', 'Send events (alerts, status changes) about granted customers', WRITE,
           events=('connect.test', 'alert.raised', 'alert.updated', 'alert.resolved')),
     Scope('assets:read', 'Read assets and devices of granted customers (planned)', READ, available=False),
@@ -40,6 +44,14 @@ APPLICATIONS = [
      'description': 'Remote support and RMM: devices, alerts and remote sessions for your customers.',
      'status': 'available', 'note': 'Needs a Rem0te release with Agit8or Connect support (not yet released). '
                                     'The existing Rem0te ticket integration keeps working meanwhile.'},
+    {'type': 'opnmgr', 'name': 'OPNMGR', 'icon': 'fa-shield-halved', 'status': 'available',
+     'description': 'Firewall management: firewall alerts, health and inventory for your customers.',
+     'note': 'Needs an OPNMGR release with Agit8or Connect support. Customer import works with any release that '
+             'offers customer-directory/1.'},
+    {'type': 'st0r', 'name': 'St0r', 'icon': 'fa-database', 'status': 'available',
+     'description': 'Backups: backup and restore alerts and backup health for your customers.',
+     'note': 'Needs a St0r release with Agit8or Connect support. A St0r backup client is a device and never '
+             'becomes a separate company here.'},
     {'type': 'office-unbound', 'name': 'Office Unbound', 'icon': 'fa-file-word', 'status': 'planned',
      'description': 'Document editing and collaboration.'},
     {'type': 'exploithound', 'name': 'ExploitHound', 'icon': 'fa-bug', 'status': 'planned',

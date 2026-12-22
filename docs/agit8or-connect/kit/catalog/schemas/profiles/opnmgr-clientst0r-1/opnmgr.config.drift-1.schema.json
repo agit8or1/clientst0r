@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configuration drift (data of opnmgr.config.drift)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "firewall",
+    "revision",
+    "detected_at",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opnmgr.config.drift/1"
+    },
+    "firewall": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic per subject. A receiver applies an event only when revision is greater than the last it applied for that subject; older or equal revisions are recorded and ignored."
+    },
+    "detected_at": {
+      "type": "integer",
+      "minimum": 1000000000,
+      "maximum": 99999999999,
+      "description": "Unix seconds"
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "in_sync",
+        "drifted",
+        null
+      ],
+      "x-note": "null means unknown, never 'fine'."
+    },
+    "sections_changed": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.-]{1,60}$"
+      },
+      "description": "Names of changed configuration sections only; never contents."
+    },
+    "change_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "baseline_at": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1000000000,
+      "maximum": 99999999999
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^/[A-Za-z0-9_./?=&%-]{0,200}$",
+      "x-note": "A path on the sender's approved origin. The receiver joins it to the origin it verified at pairing; it never follows an absolute URL from an event."
+    }
+  }
+}

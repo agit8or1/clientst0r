@@ -1,0 +1,20 @@
+{
+  "schema": "agit8or-catalog/application/1",
+  "id": "m0nitor",
+  "display_name": "m0nitor",
+  "description": "Self-hosted traffic and security monitoring for firewalls, routers and switches: NetFlow/IPFIX/sFlow, syslog and IDS.",
+  "category": "network-monitoring",
+  "icon": {
+    "monogram": "M0",
+    "color": "#be123c",
+    "fa_icon": "fa-heart-pulse"
+  },
+  "repository": "https://github.com/agit8or1/m0nitor",
+  "status": "available",
+  "connect": {
+    "status": "planned"
+  },
+  "limitations": [
+    "Agit8or Connect support is planned. Clientst0r's built-in list describes m0nitor as uptime monitoring; the repository describes traffic and security monitoring."
+  ]
+}

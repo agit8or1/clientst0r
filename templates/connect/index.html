@@ -21,7 +21,7 @@
 <a class="btn btn-sm btn-primary" href="{% url 'connect:request_review' p.pk %}">Review</a></li>{% endfor %}</ul></div>
 {% endif %}
 
-<p class="small"><a href="{% url 'connect:network' %}"><i class="fas fa-network-wired"></i> Network</a> — which source addresses may reach the Connect endpoints (default deny).</p>
+<p class="small"><a href="{% url 'connect:network' %}"><i class="fas fa-network-wired"></i> Network</a> — which source addresses may reach the Connect endpoints (default deny).{% if connections %} · <a href="{% url 'connect:hub' %}" data-hub-link><i class="fas fa-diagram-project"></i> Customers across connected applications</a>{% endif %}</p>
 <h2 class="h5">Connections</h2>
 <table class="table table-sm align-middle">
 <thead><tr><th>Application</th><th>Status</th><th>Customers</th><th>Last contact</th><th>Next key rotation</th><th></th></tr></thead>

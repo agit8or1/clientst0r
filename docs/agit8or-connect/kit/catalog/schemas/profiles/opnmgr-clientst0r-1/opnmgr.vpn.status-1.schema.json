@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VPN status (data of opnmgr.vpn.status)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "firewall",
+    "revision",
+    "observed_at",
+    "tunnels"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opnmgr.vpn.status/1"
+    },
+    "firewall": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic per subject. A receiver applies an event only when revision is greater than the last it applied for that subject; older or equal revisions are recorded and ignored."
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1000000000,
+      "maximum": 99999999999,
+      "description": "Unix seconds"
+    },
+    "tunnels": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^vpn-[0-9]{1,18}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "wireguard",
+              "ipsec",
+              "openvpn"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "up",
+              "down",
+              "idle",
+              null
+            ],
+            "x-note": "null means unknown, never 'fine'."
+          },
+          "last_handshake_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1000000000,
+            "maximum": 99999999999
+          },
+          "rx_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "tx_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "peer_firewall": {
+            "$ref": "opnmgr.ref-1"
+          },
+          "business_critical": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% comment %}Import preview and decisions (customer-directory/1). Remote names are untrusted text: autoescaped.{% endcomment %}
+{% block title %}Import customers — {{ conn.remote_display_name|default:app_label }}{% endblock %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'connect:detail' conn.pk %}"><i class="fas fa-arrow-left"></i> {{ conn.remote_display_name|default:app_label }}</a></p>
+<h1 class="h3"><i class="fas fa-file-import"></i> Import and review customers <span class="text-muted h6">{{ app_label }}</span></h1>
+{% with tab='import' %}{% include "connect/_directory_nav.html" %}{% endwith %}
+
+{% if can_manage and negotiated %}
+<form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="op" value="fetch">
+<button class="btn btn-primary btn-sm" data-directory-fetch><i class="fas fa-rotate"></i> Fetch a new preview from {{ app_label }}</button>
+<span class="small text-muted">Reads only the companies {{ app_label }} shares with this connection (at most 500 per batch).</span></form>
+{% elif not negotiated %}<div class="alert alert-info">Customer directory sharing is not available on this connection. <a href="{% url 'connect:directory' conn.pk %}">Check capabilities</a>.</div>{% endif %}
+
+{% if preview %}
+<p class="small">{{ preview.get_kind_display }} preview of {{ preview.created_at|date:"Y-m-d H:i" }}{% if preview.created_by %} by {{ preview.created_by.get_username }}{% endif %}:
+{% for k, v in preview.counts.items %}{% if k != 'total' %}<span class="badge bg-light text-dark border me-1">{{ k }} {{ v }}</span>{% endif %}{% endfor %}
+{% if preview.applied_at %}<span class="badge bg-secondary">applied {{ preview.applied_at|date:"H:i" }}</span>{% endif %}</p>
+{% if preview.error %}<div class="alert alert-danger">{{ preview.error }}</div>{% endif %}
+{% if stale %}<div class="alert alert-warning">This preview was already applied or is older than 30 minutes. Fetch a new preview to make decisions.</div>{% endif %}
+
+<ul class="nav nav-pills small mb-2">{% for k, label in views.items %}<li class="nav-item"><a class="nav-link py-1{% if view == k %} active{% endif %}" href="?preview={{ preview.pk }}&amp;view={{ k }}">{{ label }}</a></li>{% endfor %}</ul>
+
+<form method="post" data-directory-apply>{% csrf_token %}
+<input type="hidden" name="op" value="apply"><input type="hidden" name="preview" value="{{ preview.pk }}">
+<div class="table-responsive"><table class="table table-sm align-middle">
+<caption class="small">Every row starts at Skip. Nothing changes until you confirm below.</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Source customer ID</th><th scope="col">Company name</th><th scope="col">Existing local match</th><th scope="col">Match confidence</th><th scope="col">Proposed action</th><th scope="col">Conflicts</th><th scope="col">Previous synchronization</th><th scope="col">Decision</th></tr></thead>
+<tbody>{% for r in rows %}
+<tr data-row-action="{{ r.action }}">
+<td>{{ app_label }}</td><td><code>{{ r.id }}</code></td><td>{{ r.label }}</td>
+<td>{% if r.local_id %}{{ r.local_name }}{% elif r.suggestions %}{% for s in r.suggestions %}<div>{{ s.name }}</div>{% endfor %}{% else %}<span class="text-muted">None</span>{% endif %}</td>
+<td>{% if r.local_id %}Linked{% elif r.suggestions %}{% for s in r.suggestions %}<div><span class="badge bg-{% if s.confidence == 'mapped' or s.confidence == 'high' %}info text-dark{% else %}light text-dark border{% endif %}" title="{{ s.why }}">{{ s.confidence }}</span></div>{% endfor %}{% else %}—{% endif %}</td>
+<td>{% if r.action == 'new' %}Create or link{% elif r.action == 'rename' %}Rename (name changed in {{ app_label }}){% elif r.action == 'conflict' %}Resolve conflict{% elif r.action == 'unchanged' %}No change{% elif r.action == 'kept' %}Clientst0r name kept{% elif r.action == 'not_shared' %}No longer shared (company kept){% else %}{{ r.action }}{% endif %}</td>
+<td class="small">{% if r.action == 'conflict' %}Clientst0r: “{{ r.local_name }}”; {{ app_label }}: “{{ r.label }}”; last synchronized: “{{ r.last_label }}”{% elif r.action == 'rename' %}Was “{{ r.last_label }}”{% if r.authority == 'hub' %}; Clientst0r keeps the name for this company{% endif %}{% elif r.name_taken %}A company with this name exists: link it or enter another name{% else %}—{% endif %}</td>
+<td class="small">{{ r.synced_at|slice:":16"|default:"—" }}</td>
+<td>{% if can_manage and not stale and r.review %}<input type="hidden" name="key" value="{{ r.key }}">
+{% if r.action == 'new' %}
+<select class="form-select form-select-sm" name="action_{{ r.key }}" aria-label="Decision for {{ r.label }}"><option value="skip" selected>Skip</option><option value="create">Create new company</option><option value="link">Link existing company</option></select>
+<select class="form-select form-select-sm mt-1" name="local_{{ r.key }}" aria-label="Existing company to link"><option value="">— company to link —</option>{% for s in r.suggestions %}<option value="{{ s.org_id }}">{{ s.name }} ({{ s.confidence }})</option>{% endfor %}</select>
+<input class="form-control form-control-sm mt-1" name="linkname_{{ r.key }}" maxlength="255" placeholder="…or exact name of the company to link" aria-label="Exact name of an existing company to link">
+<input class="form-control form-control-sm mt-1" name="name_{{ r.key }}" maxlength="255" placeholder="Local name (optional)" aria-label="Local company name if different">
+{% elif r.action == 'rename' %}
+<select class="form-select form-select-sm" name="action_{{ r.key }}" aria-label="Decision for {{ r.label }}"><option value="skip" selected>Skip</option><option value="rename">Approve rename</option><option value="keep_local">Keep the Clientst0r name</option></select>
+{% elif r.action == 'conflict' %}
+<select class="form-select form-select-sm" name="action_{{ r.key }}" aria-label="Decision for {{ r.label }}"><option value="skip" selected>Skip</option><option value="keep_local">Keep the Clientst0r name</option><option value="take_remote">Take the {{ app_label }} name</option></select>
+{% else %}<span class="text-muted small">—</span>{% endif %}
+{% else %}<span class="text-muted small">—</span>{% endif %}</td>
+</tr>
+{% empty %}<tr><td colspan="9" class="text-muted">No rows in this view.</td></tr>{% endfor %}</tbody></table></div>
+{% if rows.has_other_pages %}<p class="small">Page {{ rows.number }} of {{ rows.paginator.num_pages }} · {% if rows.has_previous %}<a href="?preview={{ preview.pk }}&amp;view={{ view }}&amp;page={{ rows.previous_page_number }}">previous</a>{% endif %} {% if rows.has_next %}<a href="?preview={{ preview.pk }}&amp;view={{ view }}&amp;page={{ rows.next_page_number }}">next</a>{% endif %} — decisions apply to the rows on this page.</p>{% endif %}
+{% if can_manage and not stale %}
+<div class="card card-body bg-light">
+<p class="small mb-2"><strong>Preview of changes:</strong> companies are created or linked only for rows set to Create or Link; names change only for Approve rename and Take the {{ app_label }} name. Nothing is deleted or merged, and no operational access is granted.</p>
+<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="confirm" value="yes" id="dir-confirm" required><label class="form-check-label" for="dir-confirm">I reviewed these decisions</label></div>
+<div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-directory-select-all>Select all: create the new rows shown</button><button class="btn btn-sm btn-primary">Apply decisions</button></div>
+</div>
+{% endif %}
+</form>
+{% else %}<p class="text-muted">No preview yet.</p>{% endif %}
+<script nonce="{{ csp_nonce }}">
+(function(){var b=document.querySelector('[data-directory-select-all]');if(!b)return;
+b.addEventListener('click',function(){document.querySelectorAll('tr[data-row-action="new"] select[name^="action_"]').forEach(function(s){s.value='create';});});})();
+</script>
+{% endblock %}

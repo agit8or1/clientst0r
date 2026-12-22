@@ -356,7 +356,7 @@ def detail(request, pk):
         deliveries=conn.outbound_events.all()[:15], inbound=conn.inbound_events.all()[:15],
         inbound_groups=_grouped(catalog.CATALOG, conn.inbound_scopes),
         outbound_groups=_grouped(cat, conn.outbound_scopes),
-        approve_groups=_grouped(catalog.CATALOG, [s for s in conn.peer_requested_scopes if catalog.CATALOG.get(s)]),
+        approve_groups=_grouped(catalog.CATALOG, [s for s in _requestable(conn) if catalog.CATALOG.get(s)]),
         organizations=_orgs(request), remote_grants=_with_org_pk(conn.remote_tenant_grants),
         qc_grant=getattr(conn, 'qc_grant', None) if conn.qc_revision else None,
         qc_invitation=getattr(conn, 'qc_invitation', None) if conn.qc_revision else None,
@@ -427,6 +427,16 @@ def diagnostics_export(request, pk, run_pk):
     resp['Cache-Control'] = 'no-store'
     resp['X-Content-Type-Options'] = 'nosniff'
     return resp
+
+
+def _requestable(conn):
+    """Scopes the other application asked for, plus customers:discover when
+    customer-directory/1 is negotiated (granting it is still a decision)."""
+    from . import directory
+    out = list(conn.peer_requested_scopes or [])
+    if directory.negotiated(conn) and directory.SCOPE not in out:
+        out.append(directory.SCOPE)
+    return out
 
 
 def _health_ctx(conn):

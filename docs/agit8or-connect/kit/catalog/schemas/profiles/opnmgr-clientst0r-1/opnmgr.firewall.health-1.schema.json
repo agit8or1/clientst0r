@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Firewall health (data of opnmgr.firewall.health)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "firewall",
+    "revision",
+    "observed_at",
+    "connectivity",
+    "stale"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opnmgr.firewall.health/1"
+    },
+    "firewall": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic per subject. A receiver applies an event only when revision is greater than the last it applied for that subject; older or equal revisions are recorded and ignored."
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1000000000,
+      "maximum": 99999999999,
+      "description": "Unix seconds"
+    },
+    "connectivity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "online",
+        "offline",
+        "degraded",
+        null
+      ],
+      "x-note": "null means unknown, never 'fine'."
+    },
+    "stale": {
+      "type": "boolean",
+      "description": "true when the newest telemetry is older than the sender's freshness limit; the values are then the last known."
+    },
+    "gateways": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "up",
+              "down",
+              "degraded",
+              null
+            ],
+            "x-note": "null means unknown, never 'fine'."
+          },
+          "latency_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "loss_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "cpu_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "memory_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "disk_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "ha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "master",
+        "backup",
+        "standalone",
+        null
+      ],
+      "x-note": "null means unknown, never 'fine'."
+    }
+  }
+}

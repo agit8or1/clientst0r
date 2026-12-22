@@ -231,6 +231,22 @@ class Connection(models.Model):
     # Hard deadline of a Quick Connect attempt: the reaper rolls it back after
     # this (DESIGN.md §6.5), removing every rule it created.
     qc_attempt_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    # Negotiated optional extensions ({name: version}) read from the other
+    # installation's identity-checked discovery document at pairing or at a
+    # capability check (customer-directory/1; docs/agit8or-connect/kit).
+    negotiated_extensions = models.JSONField(default=dict, blank=True)
+    negotiated_at = models.DateTimeField(null=True, blank=True)
+    # Customer directory (import side): scheduled previews only; nothing is
+    # ever applied without an administrator's decision.
+    directory_preview_hours = models.PositiveSmallIntegerField(
+        default=0, help_text='Hours between scheduled customer directory previews (0 = manual only).')
+    directory_default_authority = models.CharField(
+        max_length=8, default='hub', choices=[('hub', 'Clientst0r keeps the company name'),
+                                              ('peer', 'The other application keeps the company name')])
+    directory_next_preview_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    directory_last_preview_at = models.DateTimeField(null=True, blank=True)
+    directory_last_error = models.CharField(max_length=300, blank=True)
+    directory_last_counts = models.JSONField(default=dict, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -829,3 +845,88 @@ class ConnectIncident(models.Model):
     @property
     def is_open(self):
         return self.resolved_at is None
+
+
+# --- customer-directory/1 (docs/agit8or-connect/CUSTOMER_DIRECTORY.md) ----------------------------
+
+class DirectoryExportSelection(models.Model):
+    """One organization an administrator explicitly offers to ONE connection
+    through GET /connect/v1/customer-directory (id and name only). Empty by
+    default; at most 500 per connection. Offering a company grants nothing:
+    tenant grants (operational access) are separate."""
+    connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='directory_exports')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'connect_directory_exports'
+        ordering = ['organization__name']
+        constraints = [models.UniqueConstraint(fields=['connection', 'organization'],
+                                               name='connect_directory_export_unique')]
+
+
+class CustomerLink(models.Model):
+    """A company imported from (or linked to) the other application's
+    customer directory: a stable relationship keyed by installation, operator,
+    connection, peer installation and remote id (``link_key``, the SDK's
+    preview key). Separate from TenantGrant: a link grants no access to
+    tickets, devices, credentials, billing or backups."""
+    AUTHORITY_HUB, AUTHORITY_PEER = 'hub', 'peer'
+    link_key = models.CharField(max_length=64, unique=True)
+    owner_id = models.CharField(max_length=128, help_text='This installation (the single operator).')
+    connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='customer_links')
+    peer_installation = models.CharField(max_length=128)
+    remote_id = models.CharField(max_length=128)
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='connect_customer_links')
+    origin = models.CharField(max_length=8, default='created', choices=[('created', 'Created by import'),
+                                                                       ('linked', 'Linked to an existing company')])
+    name_authority = models.CharField(max_length=8, default=AUTHORITY_HUB,
+                                      choices=[(AUTHORITY_HUB, 'Clientst0r'), (AUTHORITY_PEER, 'Other application')])
+    last_label = models.CharField(max_length=200, help_text='The other application\'s name at the last sync.')
+    local_name_at_sync = models.CharField(max_length=255, help_text='The company name here at the last sync.')
+    acknowledged_label = models.CharField(max_length=200, blank=True,
+                                          help_text='A different remote name an administrator chose not to take.')
+    last_synced_at = models.DateTimeField(default=timezone.now)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'connect_customer_links'
+        ordering = ['organization__name']
+        constraints = [
+            models.UniqueConstraint(fields=['connection', 'remote_id'], name='connect_link_unique_remote'),
+            models.UniqueConstraint(fields=['connection', 'organization'], name='connect_link_unique_org'),
+        ]
+
+    def __str__(self):
+        return f'{self.organization_id} ↔ {self.remote_id}'
+
+
+class DirectoryPreview(models.Model):
+    """One fetched and reviewed batch (at most 500 companies) of the other
+    application's customer directory. Rows carry the SDK preview (key,
+    action, review digest) plus suggestions; decisions are applied from a
+    fresh fetch, never from these rows."""
+    MANUAL, SCHEDULED = 'manual', 'scheduled'
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='directory_previews')
+    kind = models.CharField(max_length=10, default=MANUAL, choices=[(MANUAL, 'Manual'), (SCHEDULED, 'Scheduled')])
+    rows = models.JSONField(default=list, blank=True)
+    counts = models.JSONField(default=dict, blank=True)
+    error = models.CharField(max_length=300, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    applied_at = models.DateTimeField(null=True, blank=True)
+    applied_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    applied_counts = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = 'connect_directory_previews'
+        ordering = ['-created_at']

@@ -1,0 +1,23 @@
+{
+  "schema": "agit8or-catalog/application/1",
+  "id": "depl0y",
+  "aliases": [
+    "Depl0y"
+  ],
+  "display_name": "Depl0y",
+  "description": "Proxmox infrastructure and server hardware management in one dashboard across clusters and sites.",
+  "category": "infrastructure",
+  "icon": {
+    "monogram": "D0",
+    "color": "#475569",
+    "fa_icon": "fa-server"
+  },
+  "repository": "https://github.com/agit8or1/Depl0y",
+  "status": "available",
+  "connect": {
+    "status": "unsupported"
+  },
+  "limitations": [
+    "Does not implement Agit8or Connect."
+  ]
+}

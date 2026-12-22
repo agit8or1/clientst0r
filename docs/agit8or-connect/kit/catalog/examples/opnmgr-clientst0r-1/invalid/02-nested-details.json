@@ -1,0 +1,57 @@
+{
+  "description": "details values must be scalars; nested objects (e.g. pasted configuration) are refused.",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-00000000001f",
+    "type": "alert.raised",
+    "version": 1,
+    "tenant": "cust-5",
+    "data": {
+      "schema": "opnmgr.alert/1",
+      "incident_id": "inc-1042",
+      "revision": 1,
+      "status": "open",
+      "reopened": false,
+      "category": "connectivity",
+      "type": "firewall_offline",
+      "severity": "critical",
+      "summary": "Firewall branch-office-fw is offline",
+      "details": {
+        "config": {
+          "filter": "..."
+        }
+      },
+      "firewall": {
+        "id": "fw-48",
+        "name": "branch-office-fw",
+        "path": "/firewall_details.php?id=48"
+      },
+      "site": {
+        "id": "site-3",
+        "name": "Branch office"
+      },
+      "customer_ref": {
+        "id": "cust-5",
+        "name": "Example Customer Ltd"
+      },
+      "first_observed_at": 1767225600,
+      "last_observed_at": 1767225600,
+      "occurrence_count": 1,
+      "acknowledged": null,
+      "resolved_at": null,
+      "source": {
+        "application": "opnmgr",
+        "object_type": "incident",
+        "object_id": "1042",
+        "path": "/incidents.php?id=1042"
+      }
+    },
+    "sender": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "origin": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "correlation_id": "opnmgr:inc-1042",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000000020",
+    "occurred_at": 1767225600
+  },
+  "receiver_outcome": "refused"
+}

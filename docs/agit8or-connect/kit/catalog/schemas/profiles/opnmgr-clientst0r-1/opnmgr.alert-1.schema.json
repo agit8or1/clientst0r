@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OPNManager alert (data of alert.raised / alert.updated / alert.resolved)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "incident_id",
+    "revision",
+    "status",
+    "reopened",
+    "category",
+    "type",
+    "severity",
+    "summary",
+    "first_observed_at",
+    "last_observed_at",
+    "occurrence_count",
+    "acknowledged",
+    "resolved_at",
+    "source"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opnmgr.alert/1"
+    },
+    "incident_id": {
+      "type": "string",
+      "pattern": "^inc-[0-9]{1,18}$",
+      "description": "Stable for the life of the incident, across updates, recovery and reopening."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic per subject. A receiver applies an event only when revision is greater than the last it applied for that subject; older or equal revisions are recorded and ignored."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "acknowledged",
+        "resolved"
+      ]
+    },
+    "reopened": {
+      "type": "boolean",
+      "description": "true on the alert.updated that reopens a resolved incident."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "firewall_health",
+        "connectivity",
+        "vpn",
+        "security",
+        "configuration",
+        "backup",
+        "certificate",
+        "firmware",
+        "deployment",
+        "agent"
+      ]
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,64}$",
+      "description": "See the profile document for the defined types; receivers treat unknown types generically."
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "details": {
+      "type": "object",
+      "maxProperties": 24,
+      "description": "Sanitized facts: strings up to 500 characters, numbers or booleans. No configuration, credentials or log lines.",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ],
+        "maxLength": 500
+      }
+    },
+    "firewall": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "site": {
+      "$ref": "opnmgr.ref-1"
+    },
+    "customer_ref": {
+      "$ref": "opnmgr.ref-1",
+      "description": "Informational. Authorization is the envelope tenant (the receiver's grant), never this."
+    },
+    "first_observed_at": {
+      "type": "integer",
+      "minimum": 1000000000,
+      "maximum": 99999999999,
+      "description": "Unix seconds"
+    },
+    "last_observed_at": {
+      "type": "integer",
+      "minimum": 1000000000,
+      "maximum": 99999999999,
+      "description": "Unix seconds"
+    },
+    "occurrence_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000
+    },
+    "acknowledged": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "at"
+      ],
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 1000000000,
+          "maximum": 99999999999,
+          "description": "Unix seconds"
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "description": "Opaque id, never an e-mail address."
+        }
+      }
+    },
+    "resolved_at": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1000000000,
+      "maximum": 99999999999
+    },
+    "parent_incident_id": {
+      "type": "string",
+      "pattern": "^inc-[0-9]{1,18}$",
+      "description": "Set when OPNManager attributes this incident to another (e.g. VPN down because the site is offline)."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "application",
+        "object_type",
+        "object_id"
+      ],
+      "properties": {
+        "application": {
+          "const": "opnmgr"
+        },
+        "object_type": {
+          "type": "string",
+          "enum": [
+            "incident"
+          ]
+        },
+        "object_id": {
+          "type": "string",
+          "pattern": "^[0-9]{1,18}$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9_./?=&%-]{0,200}$",
+          "x-note": "A path on the sender's approved origin. The receiver joins it to the origin it verified at pairing; it never follows an absolute URL from an event."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "agit8or-catalog/reserved-identifiers/1",
+  "note": "Identifiers already used by a released host (Clientst0r's built-in list) for applications without a public repository yet. Reserved so no other application takes them.",
+  "identifiers": [
+    "exploithound",
+    "mailthreatzero",
+    "roots-hq",
+    "myappdone",
+    "other"
+  ]
+}

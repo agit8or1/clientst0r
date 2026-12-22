@@ -1,0 +1,182 @@
+{
+  "schema": "agit8or-catalog/application/1",
+  "id": "opnmgr",
+  "aliases": [
+    "OPNMGR",
+    "opnmanager",
+    "OPNManager"
+  ],
+  "display_name": "OPNManager",
+  "description": "Self-hosted OPNsense and pfSense fleet management for MSPs and IT teams: firewall and connectivity health, configuration backups and drift, VPN monitoring and policy templates.",
+  "category": "network-security",
+  "icon": {
+    "monogram": "OM",
+    "color": "#d94f04",
+    "fa_icon": "fa-shield-halved"
+  },
+  "repository": "https://github.com/agit8or1/OPNMGR",
+  "documentation": "https://github.com/agit8or1/OPNMGR/blob/main/docs/INTEGRATIONS.md",
+  "status": "available",
+  "connect": {
+    "status": "preview",
+    "protocol_versions": [
+      "1"
+    ],
+    "revision": "1.1",
+    "quick_connect": "preview",
+    "pairing_code": "preview",
+    "authentication": [
+      "private_key_jwt+dpop"
+    ],
+    "tenant_model": "customer",
+    "scopes": [
+      {
+        "scope": "connection:read",
+        "risk": "read",
+        "status": "preview"
+      },
+      {
+        "scope": "customers:read",
+        "risk": "read",
+        "status": "preview"
+      },
+      {
+        "scope": "events:publish",
+        "risk": "write",
+        "status": "preview"
+      },
+      {
+        "scope": "customers:discover",
+        "risk": "read",
+        "status": "planned"
+      }
+    ],
+    "events": [
+      {
+        "type": "alert.raised",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "alert.updated",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "alert.resolved",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.firewall.inventory",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.firewall.health",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.vpn.status",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.security.posture",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "opnmgr.config.drift",
+        "direction": "publishes",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "connect.test",
+        "direction": "publishes",
+        "status": "preview"
+      },
+      {
+        "type": "clientst0r.ticket.created",
+        "direction": "accepts",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.acknowledged",
+        "direction": "accepts",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.assigned",
+        "direction": "accepts",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.status_changed",
+        "direction": "accepts",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.resolved",
+        "direction": "accepts",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      },
+      {
+        "type": "clientst0r.ticket.reopened",
+        "direction": "accepts",
+        "status": "preview",
+        "profile": "opnmgr-clientst0r/1"
+      }
+    ],
+    "profiles": [
+      {
+        "id": "opnmgr-clientst0r/1",
+        "role": "sender of alerts, inventory and posture; receiver of ticket lifecycle",
+        "status": "preview"
+      },
+      {
+        "id": "opnmgr-rem0te/1",
+        "role": "Send opnmgr.firewall.health to rem0te",
+        "status": "planned"
+      },
+      {
+        "id": "opnmgr-st0r/1",
+        "role": "Send opnmgr.firewall.health to st0r",
+        "status": "planned"
+      }
+    ]
+  },
+  "wizard": {
+    "address_label": "OPNManager address",
+    "address_placeholder": "https://opnmgr.example.test",
+    "where_to_find_invitations": "Settings > Integrations > Connected Applications in OPNManager.",
+    "suggested_scopes": [
+      "connection:read",
+      "events:publish"
+    ]
+  },
+  "limitations": [
+    "Agit8or Connect support is a preview: the protocol has not been independently security-reviewed, and OPNManager has been tested against a simulated Clientst0r only.",
+    "Quick Connect: OPNManager is an initiator only (3.87.0+). A peer that starts the pairing uses a pairing code from OPNManager.",
+    "opnmgr.firewall.inventory, .health, opnmgr.vpn.status, opnmgr.security.posture and opnmgr.config.drift are sent from 3.87.0, each opt-in per connection; unmeasured values (CPU, risk score, hardware, reputation/GeoIP/DNS/exposure controls) are sent as unknown.",
+    "pfSense support is validated on fixtures only."
+  ],
+  "minimum_versions": {
+    "application": "3.86.0",
+    "protocol_revision": "1.1"
+  }
+}

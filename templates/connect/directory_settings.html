@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Ongoing synchronization — {{ app_label }}{% endblock %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'connect:detail' conn.pk %}"><i class="fas fa-arrow-left"></i> {{ conn.remote_display_name|default:app_label }}</a></p>
+<h1 class="h3"><i class="fas fa-arrows-rotate"></i> Ongoing synchronization</h1>
+{% with tab='settings' %}{% include "connect/_directory_nav.html" %}{% endwith %}
+<p class="text-muted">Clientst0r is the customer directory of record by default. Scheduled previews only fetch and compare; every create, link and rename still needs an administrator. Deletions, merges and permission changes are never synchronized.</p>
+<form method="post" class="card card-body mb-4">{% csrf_token %}<input type="hidden" name="op" value="schedule">
+<div class="row g-2">
+<div class="col-md-4"><label class="form-label small" for="dir-hours">Scheduled preview</label>
+<select class="form-select form-select-sm" id="dir-hours" name="hours"{% if not can_manage %} disabled{% endif %}>{% for h, label in intervals %}<option value="{{ h }}"{% if conn.directory_preview_hours == h %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div class="col-md-5"><label class="form-label small" for="dir-auth">Name authority for newly linked companies</label>
+<select class="form-select form-select-sm" id="dir-auth" name="authority"{% if not can_manage %} disabled{% endif %}><option value="hub"{% if conn.directory_default_authority == 'hub' %} selected{% endif %}>Clientst0r keeps the name (default)</option><option value="peer"{% if conn.directory_default_authority == 'peer' %} selected{% endif %}>{{ app_label }} keeps the name (reverse synchronization)</option></select></div>
+</div>
+<p class="small text-muted mt-2 mb-2">Last preview: {{ conn.directory_last_preview_at|date:"Y-m-d H:i"|default:"never" }}{% if conn.directory_next_preview_at %} · next {{ conn.directory_next_preview_at|date:"Y-m-d H:i" }}{% endif %}{% if conn.directory_last_error %} · <span class="text-danger">{{ conn.directory_last_error }}</span>{% endif %}</p>
+{% if can_manage %}<div><button class="btn btn-sm btn-primary">Save</button></div>{% endif %}
+</form>
+<h2 class="h5">Linked companies</h2>
+<table class="table table-sm align-middle"><thead><tr><th scope="col">Clientst0r company</th><th scope="col">{{ app_label }} ID</th><th scope="col">{{ app_label }} name at last sync</th><th scope="col">Origin</th><th scope="col">Last synchronized</th><th scope="col">Name authority</th></tr></thead>
+<tbody>{% for l in links %}<tr><td><a href="{% url 'connect:hub_org' l.organization_id %}">{{ l.organization.name }}</a></td><td><code>{{ l.remote_id }}</code></td><td>{{ l.last_label }}</td><td>{{ l.get_origin_display }}</td><td>{{ l.last_synced_at|date:"Y-m-d H:i" }}</td>
+<td>{% if can_manage %}<form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="op" value="authority"><input type="hidden" name="link" value="{{ l.pk }}"><select class="form-select form-select-sm w-auto" name="authority" aria-label="Name authority for {{ l.organization.name }}"><option value="hub"{% if l.name_authority == 'hub' %} selected{% endif %}>Clientst0r</option><option value="peer"{% if l.name_authority == 'peer' %} selected{% endif %}>{{ app_label }}</option></select><button class="btn btn-sm btn-outline-secondary">Set</button></form>{% else %}{{ l.get_name_authority_display }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted">No linked companies yet.</td></tr>{% endfor %}</tbody></table>
+{% if links.has_other_pages %}<p class="small">Page {{ links.number }} of {{ links.paginator.num_pages }} {% if links.has_previous %}<a href="?page={{ links.previous_page_number }}">previous</a>{% endif %} {% if links.has_next %}<a href="?page={{ links.next_page_number }}">next</a>{% endif %}</p>{% endif %}
+{% endblock %}

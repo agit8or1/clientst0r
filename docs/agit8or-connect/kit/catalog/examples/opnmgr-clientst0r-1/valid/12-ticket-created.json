@@ -1,0 +1,33 @@
+{
+  "description": "Clientst0r opened a ticket for the incident (causation = the alert.raised event id).",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-000000000017",
+    "type": "clientst0r.ticket.created",
+    "version": 1,
+    "tenant": "org-7",
+    "data": {
+      "schema": "clientst0r.ticket/1",
+      "incident_id": "inc-1042",
+      "revision": 1,
+      "ticket": {
+        "number": "T-20931",
+        "status": "new",
+        "priority": "critical",
+        "acknowledged": false,
+        "assignee": null,
+        "created_at": 1767225620,
+        "updated_at": 1767225680,
+        "resolved_at": null,
+        "path": "/tickets/20931/"
+      },
+      "summary_update": null
+    },
+    "sender": "8d2b7f44-1e9a-4b6c-8f3d-5a6e7c8d9e01",
+    "origin": "8d2b7f44-1e9a-4b6c-8f3d-5a6e7c8d9e01",
+    "correlation_id": "opnmgr:inc-1042",
+    "causation_id": "0c0ffee0-0000-0000-0000-000000000001",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000000018",
+    "occurred_at": 1767225620
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "description": "rem0te to opnmgr",
+  "envelope": {
+    "id": "10273196-993f-55c9-809b-68175cfbdb72",
+    "type": "rem0te.device.health",
+    "version": 1,
+    "tenant": "business-3",
+    "data": {
+      "schema": "rem0te.device.health/1",
+      "revision": 1,
+      "observed_at": 1767225600,
+      "device_id": "device-17",
+      "state": "online"
+    },
+    "sender": "d0bec4c6-d2a8-57c0-b486-a807dbf529be",
+    "origin": "d0bec4c6-d2a8-57c0-b486-a807dbf529be",
+    "correlation_id": "example-45",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000001002",
+    "occurred_at": 1767225600
+  }
+}

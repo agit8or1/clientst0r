@@ -1,0 +1,33 @@
+{
+  "description": "The ticket was resolved. OPNManager keeps the firewall's own health state.",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-00000000001b",
+    "type": "clientst0r.ticket.resolved",
+    "version": 1,
+    "tenant": "org-7",
+    "data": {
+      "schema": "clientst0r.ticket/1",
+      "incident_id": "inc-1042",
+      "revision": 3,
+      "ticket": {
+        "number": "T-20931",
+        "status": "resolved",
+        "priority": "critical",
+        "acknowledged": true,
+        "assignee": null,
+        "created_at": 1767225620,
+        "updated_at": 1767225800,
+        "resolved_at": 1767226600,
+        "path": "/tickets/20931/"
+      },
+      "summary_update": "Power restored at the branch office."
+    },
+    "sender": "8d2b7f44-1e9a-4b6c-8f3d-5a6e7c8d9e01",
+    "origin": "8d2b7f44-1e9a-4b6c-8f3d-5a6e7c8d9e01",
+    "correlation_id": "opnmgr:inc-1042",
+    "causation_id": "0c0ffee0-0000-0000-0000-000000000001",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-00000000001c",
+    "occurred_at": 1767226600
+  }
+}

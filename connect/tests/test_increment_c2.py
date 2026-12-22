@@ -533,7 +533,8 @@ class OffSwitchesAndFallback(QcTestCase):
                              b'{"exchange": "x.y.z"}')
         self.assertEqual(r.status, 404)
         doc = identity.document()
-        self.assertNotIn('extensions', doc)
+        # No Quick Connect extension; customer-directory/1 does not depend on it.
+        self.assertEqual(doc['extensions'], {'customer-directory': 1})
         self.assertNotIn('qc_exchange', doc['endpoints'])
         self.assertNotIn('qc_probe', doc['endpoints'])
 
@@ -542,7 +543,8 @@ class OffSwitchesAndFallback(QcTestCase):
         doc = identity.document()
         self.assertEqual(doc['versions'], ['1'])
         # Increment D serves the qc-diagnostics probe, so it is advertised too.
-        self.assertEqual(doc['extensions'], {'qc-bootstrap': 1, 'qc-diagnostics': 1, 'qc-source-binding': 1})
+        self.assertEqual(doc['extensions'], {'qc-bootstrap': 1, 'qc-diagnostics': 1, 'qc-source-binding': 1,
+                                             'customer-directory': 1})
         self.assertEqual(doc['endpoints']['qc_authorize'], CS_BASE + AUTHORIZE)
         self.assertEqual(doc['endpoints']['qc_probe'], CS_BASE + qc.PROBE_PATH)
         self.assertEqual(qc.pairing_flow(qc.negotiate_extensions(
@@ -554,7 +556,7 @@ class OffSwitchesAndFallback(QcTestCase):
         self.assertContains(r, 'data-connect-not-configured')
         from connect import identity
         doc = identity.document()
-        self.assertNotIn('extensions', doc)
+        self.assertEqual(doc['extensions'], {'customer-directory': 1})   # no Quick Connect extension
 
     def test_fallback_to_code_flow_with_v1_peer(self):
         from connect.models import Connection

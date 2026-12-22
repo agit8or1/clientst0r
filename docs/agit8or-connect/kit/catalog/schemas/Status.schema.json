@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Availability status",
+  "description": "available: released and supported. preview: released, not yet independently reviewed or validated. planned: not implemented. deprecated: still works, being removed. unsupported: not implemented and not planned.",
+  "type": "string",
+  "enum": [
+    "available",
+    "preview",
+    "planned",
+    "deprecated",
+    "unsupported"
+  ]
+}

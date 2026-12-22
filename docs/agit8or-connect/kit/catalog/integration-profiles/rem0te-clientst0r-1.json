@@ -1,0 +1,60 @@
+{
+  "schema": "agit8or-catalog/integration-profile/1",
+  "id": "rem0te-clientst0r/1",
+  "extension": {
+    "name": "rem0te-clientst0r",
+    "version": 1
+  },
+  "title": "Rem0te and Clientst0r status exchange",
+  "status": "planned",
+  "applications": [
+    "rem0te",
+    "clientst0r"
+  ],
+  "requires_scopes": [
+    "events:publish"
+  ],
+  "documentation": "docs/profiles/MSP_INTEROP.md",
+  "events": [
+    {
+      "type": "alert.raised",
+      "sender": "rem0te",
+      "receiver": "clientst0r",
+      "data_schema": "rem0te.alert-1",
+      "optional": false,
+      "status": "planned"
+    },
+    {
+      "type": "alert.updated",
+      "sender": "rem0te",
+      "receiver": "clientst0r",
+      "data_schema": "rem0te.alert-1",
+      "optional": true,
+      "status": "planned"
+    },
+    {
+      "type": "alert.resolved",
+      "sender": "rem0te",
+      "receiver": "clientst0r",
+      "data_schema": "rem0te.alert-1",
+      "optional": true,
+      "status": "planned"
+    },
+    {
+      "type": "clientst0r.ticket.status",
+      "sender": "clientst0r",
+      "receiver": "rem0te",
+      "data_schema": "msp.ticket-1",
+      "optional": false,
+      "status": "planned"
+    },
+    {
+      "type": "rem0te.device.health",
+      "sender": "rem0te",
+      "receiver": "clientst0r",
+      "data_schema": "rem0te.device.health-1",
+      "optional": true,
+      "status": "planned"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "agit8or-catalog/application/1",
+  "id": "st0r",
+  "aliases": [
+    "St0r"
+  ],
+  "display_name": "St0r",
+  "description": "A management interface for UrBackup: endpoint status, schedules and retention, file recovery and offsite replication.",
+  "category": "backup",
+  "icon": {
+    "monogram": "S0",
+    "color": "#15803d",
+    "fa_icon": "fa-database"
+  },
+  "repository": "https://github.com/agit8or1/St0r",
+  "status": "available",
+  "connect": {
+    "status": "planned",
+    "profiles": [
+      {
+        "id": "st0r-clientst0r/1",
+        "role": "Send alerts and st0r.backup.health to clientst0r, receive ticket status",
+        "status": "planned"
+      },
+      {
+        "id": "opnmgr-st0r/1",
+        "role": "Send st0r.backup.health to opnmgr",
+        "status": "planned"
+      },
+      {
+        "id": "st0r-rem0te/1",
+        "role": "Send st0r.backup.health to rem0te",
+        "status": "planned"
+      }
+    ],
+    "scopes": [
+      {
+        "scope": "customers:discover",
+        "risk": "read",
+        "status": "planned"
+      }
+    ]
+  },
+  "limitations": [
+    "Connect profiles are planned. The separate rem0te backup feed adapter requires host integration."
+  ]
+}

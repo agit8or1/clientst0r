@@ -10,6 +10,7 @@
 {% if conn.last_error and display.key != 'connected' %}<div class="alert alert-warning">{{ conn.last_error }}</div>{% endif %}
 {% include "connect/_health.html" %}
 {% include "connect/_alerts.html" %}
+{% if conn.state == 'active' or conn.customer_links.exists %}<p class="small" data-directory-entry><a href="{% url 'connect:directory' conn.pk %}"><i class="fas fa-building"></i> Customers</a> — import companies from this application, offer Clientst0r customers to it, and review links and conflicts.</p>{% endif %}
 
 {% if qc_grant %}<div class="card mb-3" data-qc-attempt><div class="card-header"><strong>Quick Connect</strong></div><div class="card-body small">
   <div>Address approved for this request: {% for e in qc_grant.egress %}<code class="me-1">{{ e.net }}</code>{% endfor %}(temporary, until {{ qc_grant.rule_expires_at|date:"H:i" }})</div>

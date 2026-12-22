@@ -1,0 +1,146 @@
+{
+  "schema": "agit8or-catalog/integration-profile/1",
+  "id": "opnmgr-clientst0r/1",
+  "extension": {
+    "name": "opnmgr-clientst0r",
+    "version": 1
+  },
+  "title": "OPNManager and Clientst0r: alerts, firewall inventory, posture and ticket lifecycle",
+  "status": "planned",
+  "applications": [
+    "opnmgr",
+    "clientst0r"
+  ],
+  "requires_scopes": [
+    "events:publish"
+  ],
+  "documentation": "docs/profiles/OPNMGR_CLIENTST0R_1.md",
+  "events": [
+    {
+      "type": "alert.raised",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.alert-1",
+      "optional": false,
+      "status": "planned",
+      "description": "An incident opened in OPNManager."
+    },
+    {
+      "type": "alert.updated",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.alert-1",
+      "optional": false,
+      "status": "planned",
+      "description": "Severity change, acknowledgement, escalation, new occurrence or reopening."
+    },
+    {
+      "type": "alert.resolved",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.alert-1",
+      "optional": false,
+      "status": "planned",
+      "description": "The condition cleared in OPNManager (not a ticket closure)."
+    },
+    {
+      "type": "opnmgr.firewall.inventory",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.firewall.inventory-1",
+      "optional": true,
+      "status": "planned",
+      "description": "Firewall facts for asset records."
+    },
+    {
+      "type": "opnmgr.firewall.health",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.firewall.health-1",
+      "optional": true,
+      "status": "planned",
+      "description": "Connectivity, gateways and resources; rate-limited."
+    },
+    {
+      "type": "opnmgr.vpn.status",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.vpn.status-1",
+      "optional": true,
+      "status": "planned",
+      "description": "VPN tunnels per firewall; no keys or secrets."
+    },
+    {
+      "type": "opnmgr.security.posture",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.security.posture-1",
+      "optional": true,
+      "status": "planned",
+      "description": "Controls, exposures and findings; unknown stays unknown."
+    },
+    {
+      "type": "opnmgr.config.drift",
+      "sender": "opnmgr",
+      "receiver": "clientst0r",
+      "data_schema": "opnmgr.config.drift-1",
+      "optional": true,
+      "status": "planned",
+      "description": "Drift status and changed section names only."
+    },
+    {
+      "type": "clientst0r.ticket.created",
+      "sender": "clientst0r",
+      "receiver": "opnmgr",
+      "data_schema": "clientst0r.ticket-1",
+      "optional": true,
+      "status": "planned",
+      "description": "A ticket was created for an OPNManager incident."
+    },
+    {
+      "type": "clientst0r.ticket.acknowledged",
+      "sender": "clientst0r",
+      "receiver": "opnmgr",
+      "data_schema": "clientst0r.ticket-1",
+      "optional": true,
+      "status": "planned",
+      "description": "A technician acknowledged the ticket."
+    },
+    {
+      "type": "clientst0r.ticket.assigned",
+      "sender": "clientst0r",
+      "receiver": "opnmgr",
+      "data_schema": "clientst0r.ticket-1",
+      "optional": true,
+      "status": "planned",
+      "description": "The ticket was assigned (assignee only if the grant allows)."
+    },
+    {
+      "type": "clientst0r.ticket.status_changed",
+      "sender": "clientst0r",
+      "receiver": "opnmgr",
+      "data_schema": "clientst0r.ticket-1",
+      "optional": true,
+      "status": "planned",
+      "description": "Any other status change."
+    },
+    {
+      "type": "clientst0r.ticket.resolved",
+      "sender": "clientst0r",
+      "receiver": "opnmgr",
+      "data_schema": "clientst0r.ticket-1",
+      "optional": true,
+      "status": "planned",
+      "description": "The ticket was resolved or closed. Never implies the firewall is healthy."
+    },
+    {
+      "type": "clientst0r.ticket.reopened",
+      "sender": "clientst0r",
+      "receiver": "opnmgr",
+      "data_schema": "clientst0r.ticket-1",
+      "optional": true,
+      "status": "planned",
+      "description": "A resolved ticket was reopened."
+    }
+  ]
+}

@@ -314,23 +314,23 @@
         "testing_pct": 98.6
       },
       {
-        "development_pct": 98.0,
-        "features": 127,
+        "development_pct": 94.8,
+        "features": 134,
         "implementation": {
-          "complete": 121,
+          "complete": 123,
           "early": 0,
-          "not_started": 1,
-          "partial": 1,
+          "not_started": 5,
+          "partial": 2,
           "substantial": 4
         },
         "implemented_untested": 1,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 55.1,
-        "ready": 70,
-        "tested": 125,
+        "readiness_pct": 53.0,
+        "ready": 71,
+        "tested": 128,
         "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 98.4
+        "testing_pct": 95.5
       },
       {
         "development_pct": 100.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.9,
-      "features": 1332,
+      "development_pct": 98.6,
+      "features": 1339,
       "implementation": {
-        "complete": 1300,
+        "complete": 1302,
         "early": 0,
-        "not_started": 7,
-        "partial": 5,
+        "not_started": 11,
+        "partial": 6,
         "substantial": 20
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.5,
-      "ready": 1005,
+      "readiness_pct": 75.1,
+      "ready": 1006,
       "scope": {
-        "current": 1332,
-        "future": 147,
+        "current": 1339,
+        "future": 148,
         "withdrawn": 5
       },
-      "tested": 1317,
+      "tested": 1320,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.9,
-      "total": 1484
+      "testing_pct": 98.6,
+      "total": 1492
     },
     "source": "docs/feature-inventory.json"
   },

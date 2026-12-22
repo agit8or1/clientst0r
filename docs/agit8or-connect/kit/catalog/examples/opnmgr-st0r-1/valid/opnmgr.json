@@ -1,0 +1,40 @@
+{
+  "description": "opnmgr to st0r",
+  "envelope": {
+    "id": "d599b937-bf1a-5d75-8d55-99b47ba3e467",
+    "type": "opnmgr.firewall.health",
+    "version": 1,
+    "tenant": "cust-5",
+    "data": {
+      "schema": "opnmgr.firewall.health/1",
+      "firewall": {
+        "id": "fw-48",
+        "name": "branch-office-fw",
+        "path": "/firewall_details.php?id=48"
+      },
+      "revision": 2201,
+      "observed_at": 1767225600,
+      "connectivity": null,
+      "stale": true,
+      "gateways": [
+        {
+          "name": "WAN_DHCP",
+          "status": null,
+          "latency_ms": null,
+          "loss_pct": null
+        }
+      ],
+      "cpu_pct": null,
+      "memory_pct": null,
+      "disk_pct": 41.5,
+      "ha": "standalone"
+    },
+    "sender": "21335dff-6cc4-54e4-a0df-ed099f71f140",
+    "origin": "21335dff-6cc4-54e4-a0df-ed099f71f140",
+    "correlation_id": "example-45",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-000000001003",
+    "occurred_at": 1767225600
+  }
+}

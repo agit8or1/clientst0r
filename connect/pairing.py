@@ -220,6 +220,9 @@ def start_outbound(info: sdk_discovery.DiscoveryInfo, code: str, *, requested_sc
         requested_outbound_scopes=sorted(set(requested_scopes)), allow_private_network=allow_private,
         tls_ca_bundle=ca_pem or '', proposed_tenants=[org_tenant(o) for o in orgs],
         rotation_interval_days=rotation_interval_days, created_by=user)
+    from . import directory
+    directory.record_negotiated(conn, info)
+    conn.save(update_fields=['negotiated_extensions', 'negotiated_at', 'updated_at'])
     # The other application reads our discovery while it handles the request,
     # and reaches us from these addresses once approved (DESIGN §6.6).
     source_policy.pairing_rules_for_connection(conn, sources, user, expires_at=timezone.now() + REQUEST_LIFETIME,
@@ -577,6 +580,8 @@ def refresh_remote_discovery(conn, *, addresses=None):
     conn.remote_catalog = info.catalog.as_list()
     conn.remote_protocol_version = info.version
     conn.remote_app_version = info.app_version or conn.remote_app_version
+    from . import directory
+    directory.record_negotiated(conn, info)
     return info
 
 

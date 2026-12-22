@@ -1,0 +1,7 @@
+<nav aria-label="Customer synchronization" class="mb-3">
+<ul class="nav nav-tabs">
+  <li class="nav-item"><a class="nav-link{% if tab == 'home' %} active{% endif %}" href="{% url 'connect:directory' conn.pk %}">Overview</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'import' %} active{% endif %}" href="{% url 'connect:directory_import' conn.pk %}">Import and review</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'offer' %} active{% endif %}" href="{% url 'connect:directory_offer' conn.pk %}">Populate {{ app_label }}</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'settings' %} active{% endif %}" href="{% url 'connect:directory_settings' conn.pk %}">Ongoing synchronization</a></li>
+</ul></nav>

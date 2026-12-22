@@ -1,0 +1,35 @@
+{
+  "description": "SENDER violation: ticket events carry no private notes. A receiver drops the unknown member and never stores it.",
+  "envelope": {
+    "id": "0c0ffee0-0000-0000-0000-00000000002b",
+    "type": "clientst0r.ticket.status_changed",
+    "version": 1,
+    "tenant": "org-7",
+    "data": {
+      "schema": "clientst0r.ticket/1",
+      "incident_id": "inc-1042",
+      "revision": 2,
+      "ticket": {
+        "number": "T-20931",
+        "status": "open",
+        "priority": "critical",
+        "acknowledged": true,
+        "assignee": null,
+        "created_at": 1767225620,
+        "updated_at": 1767225740,
+        "resolved_at": null,
+        "path": "/tickets/20931/"
+      },
+      "summary_update": null,
+      "private_note": "internal only"
+    },
+    "sender": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "origin": "3f0c5e1a-6b7d-4c2e-9a10-0f2d1c3b4a50",
+    "correlation_id": "opnmgr:inc-1042",
+    "causation_id": "",
+    "hops": 0,
+    "idempotency_key": "0c0ffee0-0000-0000-0000-00000000002c",
+    "occurred_at": 1767225600
+  },
+  "receiver_outcome": "accepted_after_dropping_unknown_members"
+}
