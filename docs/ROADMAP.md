@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1303 complete, 21 substantial, 5 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1321 of 1339 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **98.7%** | 1303 complete, 21 substantial, 6 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1322 of 1339 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.1%** | 1006 of 1339 features implemented, tested and without a known gap |
 
 1339 current features counted; 148 future and 5 withdrawn features are excluded (1492 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 429 | 98.3% | 98.6% | 65.5% |
-| Integrations | 134 | 95.7% | 96.3% | 53.0% |
+| Integrations | 134 | 96.1% | 97.0% | 53.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 195 | 96.7% | 96.9% | 65.6% |
 
@@ -2994,7 +2994,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.73 Hub synchronization engine and MSP profiles** *(partial — v3.17.NEXT: inbound receipts and sync cursors from the upstream `integration/sync.sql` as a Django migration (connect 0011), SDK `sync.py` and `catalog.py` adopted byte-identical, the catalog verified against the pinned manifest digest, `prepare` / `apply_change` in the receiving transaction with the connection and grant locked; negotiated profiles rem0te-clientst0r/1, opnmgr-clientst0r/1 and st0r-clientst0r/1 advertised and accepted (alerts, device health, firewall inventory and health, VPN, posture, drift, backup health) with unknown members dropped, revision order, duplicates and stale revisions ignored, equal-revision conflicts recorded and not applied; optional tickets for incidents (off by default, medium severity and up; the existing Rem0te ticket integration keeps ownership so no second ticket is opened), a source's "resolved" added as a note and never closing a ticket, ticket status / lifecycle returned through the durable outbox only to the originating connection and incident; receipts pruned after 30 days. Not done: linking reported devices and backup clients to Clientst0r assets, pull reconciliation (the 0.4.0 profiles are push only), a MariaDB run of the profile tests (CI), a live run against running applications)* — receive what the connected applications report and return ticket status.
 - **79.74 Connected Applications management dashboard** *(planned — per-connection name, product, version, protocol and SDK compatibility, last inbound and outbound, mapping counts, pending / failed / dead-letter jobs with retry and redrive, conflicts, certificate expiry, latency, key rotation status, capabilities; Synchronize now, Pause / Resume, Rotate keys alongside the existing Test, Diagnostics, Permissions, Disconnect and Revoke)* — one place to run every connection.
 - **79.75 Extended MSP contracts (company details, sites, contacts, assets, inventories)** *(planned — conditional: msp-company/1, msp-site/1, msp-contact/1, msp-asset/1, msp-ticket-sync/1, msp-backup-inventory/1 and msp-endpoint-inventory/1 do not exist in the agit8or-connect catalog yet; they need versioned, negotiated upstream contracts with schemas and fixtures before any host advertises them; business contacts need their own grant; proposal drafted in docs/agit8or-connect/proposals/MSP_CONTRACTS.md (v3.17.NEXT); not implemented)* — synchronize more than ids and names once the contracts exist.
-- **79.76 In-repository SDK aligned with the public SDK** *(planned — `agit8or_connect/` predates the public SDK hardening; move module by module to SDK 1.3 behind the existing Connect test suite, keeping local adapters, existing connections and mappings)* — one SDK instead of two.
+- **79.76 In-repository SDK aligned with the public SDK** *(partial — v3.17.NEXT: 13 modules byte-identical to SDK 1.3.0-rc.1 (audit, canonical, discovery, jws, keys, pairing, quick_connect, replay, rotation, scopes, tenants, tokens, webhooks; with directory from 79.70, `docs/agit8or-connect/PIN.json` hub_kit `aligned_modules`); kept: errors.py because Clientst0r's token endpoint answers `connection_suspended` / `connection_revoked` (79.27) and the SDK has no such codes; http.py because the SDK's address tables let `allow_private` reach local-use NAT64 64:ff9b:1::/48, which the local check refuses (never loosened); `__init__.py` version and docstring until the rest is aligned; reference_peer.py and the remaining SDK-only modules still to align)* — one SDK instead of two.
 - **79.77 Connected-application data in Customer 360 and risk scoring** *(planned — after 79.73: endpoints online/offline, patch and endpoint security, firewalls and VPN, backup protection and last recovery points on the customer and asset pages, with current / stale / unavailable / unknown kept distinct and drill-down links to the originating product)* — use what the connected applications report where technicians already work.
 
 **Sizing:** **XL** — protocol and Clientst0r side first, then the Rem0te side, then integration features.

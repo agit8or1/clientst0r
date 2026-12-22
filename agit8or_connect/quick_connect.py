@@ -1,4 +1,4 @@
-"""Protocol revision 1.1: Quick Connect extensions (PROTOCOL-1.1.md).
+"""Protocol revision 1.1: Quick Connect extensions (QUICK_CONNECT_SPECIFICATION.md).
 
 Three optional, negotiated extensions on top of agit8or-connect/1. Nothing
 in v1 changes: every v1 message, header, signing string and vector keeps its
@@ -24,7 +24,7 @@ grant (ROPC) and no field that could carry a password anywhere in 1.1.
 
 Every function here is pure: time comes from `now`, replay state from a
 ReplayStore, randomness only from the generate_* helpers. That is what lets
-both SDKs reproduce docs/agit8or-connect/test-vectors/qc-*.json byte for byte.
+both SDKs reproduce test-vectors/qc-*.json byte for byte.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ import ipaddress
 import re
 import secrets
 import time
-from collections.abc import Iterable, Mapping, Sequence
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import parse_qsl, urlencode
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -58,14 +58,14 @@ EXT_SOURCE_BINDING = 'qc-source-binding'
 EXT_DIAGNOSTICS = 'qc-diagnostics'
 BOOTSTRAP_ID = f'{EXT_BOOTSTRAP}/1'
 # What this SDK implements: extension name -> supported versions.
-SUPPORTED_EXTENSIONS: dict[str, tuple[int, ...]] = {EXT_BOOTSTRAP: (1,), EXT_SOURCE_BINDING: (1,),
+SUPPORTED_EXTENSIONS: Dict[str, Tuple[int, ...]] = {EXT_BOOTSTRAP: (1,), EXT_SOURCE_BINDING: (1,),
                                                     EXT_DIAGNOSTICS: (1,)}
 # An extension counts as advertised only with these discovery endpoints,
 # each on the discovery origin.
-EXTENSION_ENDPOINTS: dict[str, tuple[str, ...]] = {EXT_BOOTSTRAP: ('qc_authorize', 'qc_exchange'),
+EXTENSION_ENDPOINTS: Dict[str, Tuple[str, ...]] = {EXT_BOOTSTRAP: ('qc_authorize', 'qc_exchange'),
                                                    EXT_SOURCE_BINDING: (), EXT_DIAGNOSTICS: ('qc_probe',)}
 # qc-bootstrap/1 is only used together with qc-source-binding/1.
-EXTENSION_REQUIRES: dict[str, tuple[str, ...]] = {EXT_BOOTSTRAP: (EXT_SOURCE_BINDING,)}
+EXTENSION_REQUIRES: Dict[str, Tuple[str, ...]] = {EXT_BOOTSTRAP: (EXT_SOURCE_BINDING,)}
 
 TYP_INVITATION = 'agit8or-qc-invitation+jwt'
 TYP_ACCEPT = 'agit8or-qc-accept+jwt'
@@ -106,7 +106,7 @@ _PRIVATE_NETS = tuple(ipaddress.ip_network(n) for n in (
     '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', 'fc00::/7'))
 MIN_PREFIX = {4: 16, 6: 32}
 _MAPPED = ipaddress.ip_network('::ffff:0:0/96')
-# Text accepted before parsing (PROTOCOL-1.1.md §4.1): an IPv4 dotted quad or
+# Text accepted before parsing (QUICK_CONNECT_SPECIFICATION.md §4.1): an IPv4 dotted quad or
 # IPv6 text, optionally "/" and a decimal prefix without leading zeros. No
 # netmask form, zone id or whitespace.
 _NET_SYNTAX = re.compile(r'^(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|[0-9A-Fa-f:.]{2,45})(?:/(?:0|[1-9][0-9]{0,2}))?$')
@@ -181,7 +181,7 @@ def check_net(value: str) -> str:
     return canon
 
 
-def egress_entries(nets: Iterable, notes: Mapping[str, str] | None = None) -> list[dict]:
+def egress_entries(nets: Iterable, notes: Optional[Mapping[str, str]] = None) -> List[dict]:
     """Builder helper: [{'net': canonical, 'note': str}] in the given order."""
     out = []
     for item in nets:
@@ -191,7 +191,7 @@ def egress_entries(nets: Iterable, notes: Mapping[str, str] | None = None) -> li
     return validate_egress(out)
 
 
-def validate_egress(entries) -> list[dict]:
+def validate_egress(entries) -> List[dict]:
     """1..8 entries {net, note}; nets canonical, acceptable, distinct."""
     if not isinstance(entries, list) or not 1 <= len(entries) <= MAX_EGRESS:
         raise ConnectError(INVALID_EGRESS, 'egress must list 1 to 8 addresses')
@@ -209,7 +209,7 @@ def validate_egress(entries) -> list[dict]:
     return entries
 
 
-def egress_nets(entries) -> list[str]:
+def egress_nets(entries) -> List[str]:
     return [e['net'] for e in entries]
 
 
@@ -219,6 +219,8 @@ def source_in_egress(source: str, entries) -> bool:
         addr = ipaddress.ip_address(source)
     except (ValueError, TypeError):
         return False
+    if addr.version == 6 and addr.ipv4_mapped is not None:   # dual-stack servers report ::ffff:a.b.c.d (F-18)
+        addr = addr.ipv4_mapped
     return any(addr in ipaddress.ip_network(e['net']) for e in entries)
 
 
@@ -231,9 +233,9 @@ _URL_RE = re.compile(r'^https://(' + _LABEL + r'(?:\.' + _LABEL + r')*|\[[0-9a-f
                      r'(?::([1-9][0-9]{0,4}))?((?:/[A-Za-z0-9._~-]+)*)$')
 
 
-def parse_https_url(url: str, code: str = INVALID_BASE) -> tuple[str, int, str]:
+def parse_https_url(url: str, code: str = INVALID_BASE) -> Tuple[str, int, str]:
     """(host, port, path) of a URL in the strict canonical grammar of
-    PROTOCOL-1.1.md §4.3: lower-case https, a DNS name, canonical IPv4 or
+    QUICK_CONNECT_SPECIFICATION.md §4.3: lower-case https, a DNS name, canonical IPv4 or
     bracketed canonical IPv6 host, an explicit port only when not 443,
     a path of non-empty unreserved segments (no '.', '..', trailing slash,
     query, fragment, user info or percent-encoding)."""
@@ -274,7 +276,7 @@ def origin_of(url: str, code: str = INVALID_BASE) -> str:
     return f'https://{host}' + (f':{port}' if port != 443 else '')
 
 
-def origin_host_port(origin: str) -> tuple[str, int]:
+def origin_host_port(origin: str) -> Tuple[str, int]:
     host, port, _ = parse_https_url(origin)
     return (host[1:-1] if host.startswith('[') else host), port
 
@@ -308,7 +310,7 @@ def check_redirect_uri(redirect_uri: str, base: str) -> str:
 
 # --- extensions and negotiation -------------------------------------------------------
 
-def _versions(value) -> tuple[int, ...]:
+def _versions(value) -> Tuple[int, ...]:
     if isinstance(value, bool):
         return ()
     if isinstance(value, int):
@@ -318,7 +320,7 @@ def _versions(value) -> tuple[int, ...]:
     return tuple(sorted({v for v in value if isinstance(v, int) and not isinstance(v, bool) and 0 < v < 1000}))
 
 
-def normalize_extensions(value) -> dict[str, list[int]]:
+def normalize_extensions(value) -> Dict[str, List[int]]:
     """{name: int | [int]} -> {name: sorted [int]}; malformed members dropped."""
     out = {}
     if isinstance(value, dict):
@@ -329,12 +331,12 @@ def normalize_extensions(value) -> dict[str, list[int]]:
     return out
 
 
-def signed_extensions(supported: Mapping[str, Sequence[int]] = SUPPORTED_EXTENSIONS) -> dict[str, list[int]]:
+def signed_extensions(supported: Mapping[str, Sequence[int]] = SUPPORTED_EXTENSIONS) -> Dict[str, List[int]]:
     """The form carried in invitation and accept: {name: sorted [versions]}."""
     return normalize_extensions({k: list(v) for k, v in supported.items()})
 
 
-def advertised_extensions(doc: dict, discovery_url: str) -> dict[str, list[int]]:
+def advertised_extensions(doc: dict, discovery_url: str) -> Dict[str, List[int]]:
     """Extensions a discovery document advertises. An extension whose
     required endpoints are missing or on another origin is not advertised.
     A v1 document (no `extensions`) advertises nothing."""
@@ -356,7 +358,7 @@ def advertised_extensions(doc: dict, discovery_url: str) -> dict[str, list[int]]
 
 
 def negotiate_extensions(theirs: Mapping[str, Sequence[int]],
-                         ours: Mapping[str, Sequence[int]] = SUPPORTED_EXTENSIONS) -> dict[str, int]:
+                         ours: Mapping[str, Sequence[int]] = SUPPORTED_EXTENSIONS) -> Dict[str, int]:
     """{name: highest common version}. Extensions whose prerequisite was not
     negotiated are dropped. Empty for a v1 peer."""
     out = {}
@@ -390,7 +392,7 @@ def check_no_downgrade(signed: Mapping[str, Sequence[int]], discovered: Mapping[
             raise ConnectError(DOWNGRADE_DETECTED, f'discovery no longer advertises {name}', 403)
 
 
-def discovery_endpoints(base: str, authorize_url: str | None = None,
+def discovery_endpoints(base: str, authorize_url: Optional[str] = None,
                         extensions: Mapping[str, Sequence[int]] = SUPPORTED_EXTENSIONS) -> dict:
     """The 1.1 endpoint members for a discovery document."""
     b = base.rstrip('/')
@@ -403,7 +405,7 @@ def discovery_endpoints(base: str, authorize_url: str | None = None,
     return out
 
 
-def extend_discovery_document(doc: dict, base: str, authorize_url: str | None = None,
+def extend_discovery_document(doc: dict, base: str, authorize_url: Optional[str] = None,
                               extensions: Mapping[str, Sequence[int]] = SUPPORTED_EXTENSIONS) -> dict:
     """Add the 1.1 members to a v1 document (v1 peers ignore them)."""
     out = dict(doc)
@@ -417,11 +419,11 @@ def extend_discovery_document(doc: dict, base: str, authorize_url: str | None = 
 
 # --- browser legs ------------------------------------------------------------------------
 
-def parse_query(url_or_query: str) -> dict[str, str]:
+def parse_query(url_or_query: str) -> Dict[str, str]:
     """Single-valued query parameters; a repeated parameter is refused."""
     q = url_or_query.split('?', 1)[1] if '?' in url_or_query else url_or_query
     q = q.split('#', 1)[0]
-    out: dict[str, str] = {}
+    out: Dict[str, str] = {}
     for k, v in parse_qsl(q, keep_blank_values=True, strict_parsing=False):
         if k in out:
             raise ConnectError(INVALID_REQUEST, f'parameter {k} repeated')
@@ -442,8 +444,8 @@ def authorization_url(authorize_endpoint: str, invitation: str, state: str) -> s
     return f'{authorize_endpoint}{sep}' + urlencode([('invitation', invitation), ('state', state)])
 
 
-def authorization_response_url(redirect_uri: str, *, state: str, code: str | None = None,
-                               accept: str | None = None, error: str | None = None) -> str:
+def authorization_response_url(redirect_uri: str, *, state: str, code: Optional[str] = None,
+                               accept: Optional[str] = None, error: Optional[str] = None) -> str:
     """Success: redirect_uri?accept=..&code=..&state=..  Refusal: redirect_uri?error=..&state=..
     Only ever built for a redirect_uri taken from a VERIFIED invitation."""
     _check_state(state)
@@ -492,7 +494,7 @@ def _check_extension_claims(claims) -> None:
         raise ConnectError(UNSUPPORTED_VERSION, 'not an agit8or-connect/1.1 qc-bootstrap/1 message')
 
 
-def _check_signed_extensions(claims) -> dict[str, list[int]]:
+def _check_signed_extensions(claims) -> Dict[str, List[int]]:
     ext = normalize_extensions(claims.get('extensions'))
     if 1 not in ext.get(EXT_BOOTSTRAP, []) or 1 not in ext.get(EXT_SOURCE_BINDING, []):
         raise ConnectError(INVALID_REQUEST, 'extensions must include qc-bootstrap/1 and qc-source-binding/1')
@@ -516,9 +518,9 @@ def _header_key(token: str, typ: str):
 
 def build_invitation(private_key: Ed25519PrivateKey, *, initiator_app: dict, responder_origin: str, attempt: str,
                      base: str, redirect_uri: str, egress, requested_scopes: Iterable[str], code_challenge: str,
-                     nonce: str, responder_installation: str | None = None,
+                     nonce: str, responder_installation: Optional[str] = None,
                      extensions: Mapping[str, Sequence[int]] = SUPPORTED_EXTENSIONS, now=None, jti=None,
-                     lifetime: int = INVITATION_MAX_LIFETIME) -> tuple[str, dict]:
+                     lifetime: int = INVITATION_MAX_LIFETIME) -> Tuple[str, dict]:
     if not 0 < lifetime <= 3600:
         raise ValueError('lifetime out of range')
     iat = _now(now)
@@ -539,10 +541,10 @@ def build_invitation(private_key: Ed25519PrivateKey, *, initiator_app: dict, res
 
 
 def verify_invitation(token: str, *, responder_origin: str, replay: ReplayStore, now=None,
-                      responder_installation: str | None = None,
-                      allowed_ports: Sequence[int] = (443,)) -> tuple[dict, dict]:
+                      responder_installation: Optional[str] = None,
+                      allowed_ports: Sequence[int] = (443,)) -> Tuple[dict, dict]:
     """Responder (B), when the browser presents the invitation. Returns
-    (claims, initiator public JWK). Checks, in order (PROTOCOL-1.1.md §5.3):
+    (claims, initiator public JWK). Checks, in order (QUICK_CONNECT_SPECIFICATION.md §5.3):
     size, typ, header key, signature, times, protocol/ext, audience, claim
     formats, base, redirect_uri, egress, extensions, single use."""
     if isinstance(token, str) and len(token) > MAX_INVITATION_LENGTH:
@@ -607,7 +609,7 @@ def build_accept(private_key: Ed25519PrivateKey, *, responder_app: dict, invitat
 
 
 def verify_accept(token: str, *, invitation: dict, invitation_jws: str, code: str, now=None,
-                  allowed_ports: Sequence[int] = (443,)) -> tuple[dict, dict]:
+                  allowed_ports: Sequence[int] = (443,)) -> Tuple[dict, dict]:
     """Initiator (A), on the callback. Returns (claims, responder public JWK)."""
     _, key = _header_key(token, TYP_ACCEPT)
     claims = verify_compact(token, key, typ=TYP_ACCEPT, now=now, max_lifetime=ACCEPT_MAX_LIFETIME, skew=SKEW,
@@ -635,7 +637,7 @@ def verify_accept(token: str, *, invitation: dict, invitation_jws: str, code: st
     return claims, _keys.public_jwk(key)
 
 
-def check_discovered_identity(accept: dict, discovery_doc: dict, discovery_url: str) -> dict[str, int]:
+def check_discovered_identity(accept: dict, discovery_doc: dict, discovery_url: str) -> Dict[str, int]:
     """After the callback A reads B's discovery: same installation id as the
     accept, no downgrade, qc-bootstrap/1 negotiated. Returns the negotiated set."""
     app = discovery_doc.get('app') if isinstance(discovery_doc, dict) else None
@@ -654,7 +656,7 @@ def check_discovered_identity(accept: dict, discovery_doc: dict, discovery_url: 
 def build_exchange(private_key: Ed25519PrivateKey, *, invitation: dict, accept: dict, accept_jws: str, code: str,
                    code_verifier: str, initiator_app: dict, discovery_url: str, requested_scopes: Iterable[str],
                    proposed_tenants: Iterable[dict] = (), now=None, jti=None,
-                   lifetime: int = 60) -> tuple[str, dict]:
+                   lifetime: int = 60) -> Tuple[str, dict]:
     """Signed with K_A (the invitation key). Carries every v1 pairing-request
     claim except pairing_code."""
     if not 0 < lifetime <= EXCHANGE_MAX_LIFETIME:
@@ -689,7 +691,7 @@ def verify_exchange(token: str, *, dpop: str, url: str, invitation: dict, invita
                     now=None) -> dict:
     """Responder (B), at POST qc_exchange, after the source-address layer
     passed (the request came from this attempt's temporary rule). Order is
-    normative (PROTOCOL-1.1.md §6.4). Single-use values are recorded last."""
+    normative (QUICK_CONNECT_SPECIFICATION.md §6.4). Single-use values are recorded last."""
     now_i = _now(now)
     header = unverified_header(token)
     if header.get('typ') != TYP_EXCHANGE:
@@ -785,13 +787,13 @@ def check_ack_key(ack_jwk: dict, accept_jwk: dict) -> None:
 
 # --- qc-diagnostics/1 ------------------------------------------------------------------
 
-def probe_request_body(nonce: str | None = None) -> dict:
+def probe_request_body(nonce: Optional[str] = None) -> dict:
     return {'nonce': nonce} if nonce else {}
 
 
 def build_probe_response(*, observed_source: str, server_time: int, connection_state: str, source_check: str,
-                         token_check: str = 'ok', peer_reached_at: int | None = None,
-                         nonce: str | None = None) -> dict:
+                         token_check: str = 'ok', peer_reached_at: Optional[int] = None,
+                         nonce: Optional[str] = None) -> dict:
     out = {'protocol': PROTOCOL_ID_1_1, 'observed_source': str(ipaddress.ip_address(observed_source)),
            'server_time': int(server_time), 'connection_state': connection_state,
            'checks': {'source': source_check, 'token': token_check},
@@ -804,7 +806,7 @@ def build_probe_response(*, observed_source: str, server_time: int, connection_s
 PROBE_SOURCE_CHECKS = ('ok', 'not_authorised', 'not_enforced')
 
 
-def validate_probe_response(obj, *, nonce: str | None = None) -> dict:
+def validate_probe_response(obj, *, nonce: Optional[str] = None) -> dict:
     if not isinstance(obj, dict):
         raise ConnectError(INVALID_REQUEST, 'probe response must be an object')
     src = obj.get('observed_source')

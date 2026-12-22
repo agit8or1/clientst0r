@@ -1,8 +1,8 @@
 """Discovery: GET {base}/.well-known/agit8or-connect (PROTOCOL.md §4).
 
 Parsing is tolerant by design: unknown members are ignored at every level
-(a strict schema that rejected an added field once broke Rem0te pairing —
-Rem0te audit R2). Only what the protocol needs is checked. Every endpoint
+(a strict schema that rejected an added field once broke pairing between
+two applications). Only what the protocol needs is checked. Every endpoint
 must be on the same origin as the discovery URL, so a discovery document
 cannot point a client at some other host.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from typing import List, Optional
 from urllib.parse import urlsplit
 
 from . import PROTOCOL, SUPPORTED_VERSIONS
@@ -36,8 +37,8 @@ def discovery_url(base_url: str) -> str:
     return base + WELL_KNOWN
 
 
-def build_document(*, app: dict, endpoints: dict, catalog: Catalog, events: list[str], tenant_model: dict,
-                   versions=SUPPORTED_VERSIONS, extra: dict | None = None) -> dict:
+def build_document(*, app: dict, endpoints: dict, catalog: Catalog, events: List[str], tenant_model: dict,
+                   versions=SUPPORTED_VERSIONS, extra: Optional[dict] = None) -> dict:
     doc = {'protocol': PROTOCOL, 'versions': list(versions),
            'app': {k: app.get(k, '') for k in ('type', 'version', 'display_name', 'installation_id')},
            'endpoints': dict(endpoints), 'capabilities': catalog.as_list(), 'events': list(events),
@@ -58,7 +59,7 @@ class DiscoveryInfo:
     version: str
     endpoints: dict
     catalog: Catalog
-    events: list[str] = field(default_factory=list)
+    events: List[str] = field(default_factory=list)
     tenant_model: dict = field(default_factory=dict)
     raw: dict = field(default_factory=dict)
 
