@@ -18,7 +18,7 @@
 {% if profile %}<form method="post" class="card card-body mb-4">{% csrf_token %}<input type="hidden" name="op" value="tickets">
 <h2 class="h6">Status profile {{ profile }}</h2>
 <p class="small text-muted mb-2">Accepted from {{ app_label }}: {{ profile_types|join:", "|default:"nothing yet (the connection needs events:publish)" }}. Events are informational: Clientst0r runs nothing on {{ app_label }} because of them, and a "resolved" from {{ app_label }} never closes a ticket.</p>
-<div class="form-check"><input class="form-check-input" type="checkbox" id="prof-tickets" name="profile_tickets"{% if conn.profile_tickets %} checked{% endif %}{% if not can_manage %} disabled{% endif %}><label class="form-check-label" for="prof-tickets">Open a ticket for each reported incident (medium severity and above). The ticket status is returned to {{ app_label }} for that incident only.</label></div>
+<div class="form-check"><input class="form-check-input" type="checkbox" id="prof-tickets" name="profile_tickets"{% if conn.profile_tickets %} checked{% endif %}{% if not can_manage %} disabled{% endif %}><label class="form-check-label" for="prof-tickets">Open a ticket for each reported incident (not for info or low severity). The ticket status is returned to {{ app_label }} for that incident only.</label></div>
 {% if can_manage %}<div class="mt-2"><button class="btn btn-sm btn-primary">Save</button></div>{% endif %}
 </form>
 {% endif %}

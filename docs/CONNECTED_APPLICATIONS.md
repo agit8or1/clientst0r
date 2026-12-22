@@ -163,6 +163,53 @@ Planned, not available yet: synchronizing more than ids and names (company detai
 endpoint and backup inventories, ticket details). That needs new negotiated contracts upstream; the proposal is in
 `docs/agit8or-connect/proposals/MSP_CONTRACTS.md` and nothing in it is implemented or advertised.
 
+## Status from Rem0te, OPNMGR and St0r (MSP status profiles)
+
+Clientst0r advertises three profiles of the pinned catalog (0.4.0) and uses a profile only when the other application
+advertises it too and the connection is for that kind of application:
+
+| Profile | Received | Sent back |
+|---|---|---|
+| `rem0te-clientst0r/1` | endpoint alerts (`alert.raised` / `updated` / `resolved`), device health | ticket status for that alert |
+| `opnmgr-clientst0r/1` | firewall alerts, firewall inventory and health, VPN status, security posture, configuration drift | ticket created, resolved, reopened, status changed |
+| `st0r-clientst0r/1` | backup and restore alerts, backup health | ticket status for that alert |
+
+How events are handled:
+
+- Every event is signed and checked as before (connection, keys, time window, replay, customer grant with
+  `events:publish`). Its data is then checked against the catalog schema. Fields the schema does not define are dropped
+  and never stored, and data that does not match is refused.
+- Each subject (incident, device, firewall, backup client) keeps the last revision applied. Older revisions and repeats
+  change nothing. Two different reports with the same revision are recorded as a conflict and change nothing either.
+  The receipt, the revision and the stored state are written in one database transaction.
+- Reports are informational. Clientst0r never runs anything on an endpoint, firewall or backup server because of one,
+  never restores a backup, and never forwards a report to a third application.
+
+**Tickets.** They are off by default. Turn them on per connection under the connection's **Customers → Ongoing
+synchronization** page (*Open a ticket for each reported incident*). With tickets on:
+
+- Clientst0r opens one staff-only ticket per incident, except for incidents reported as `info` or `low`.
+- When the customer already has the Rem0te ticket integration, that integration keeps ownership. Clientst0r links to
+  its ticket and never opens a second one.
+- A "resolved" from the reporting application is added to the ticket as a note and never closes it.
+- Changes to the ticket's status go back only to the connection and incident that reported it, through the delivery
+  queue with its retries.
+
+**Health in Customers across connected applications.** Device, firewall and backup health are counted per state with
+the time they were last observed. Four cases stay separate:
+
+- **current:** reported recently;
+- **stale:** older than one hour for devices and firewalls, or 36 hours for backups;
+- **source disconnected:** the connection is no longer active;
+- **not reported:** nothing has been received.
+
+Stale or disconnected data is never shown as healthy, a resolved ticket is never taken as evidence that a device is
+healthy, and a backup state is a backup status, never a verified restore.
+
+Not available yet: linking the devices and backup clients that are reported to Clientst0r assets, and pulling a full
+reconciliation from the other application (the 0.4.0 profiles only push). Neither has been run against live Rem0te,
+OPNMGR or St0r installations; the tests use in-process reference peers and the catalog's own examples.
+
 ## Diagnostics
 
 **Run diagnostics** on a connection checks fifteen steps (DNS, approved destination, TCP, TLS, certificate,
