@@ -206,43 +206,50 @@ def _state(conn, grant, change):
                   'received_at': timezone.now()})
 
 
+def _alert_fields(etype, data) -> dict:
+    """status, kind, summary, observed, resolved_at from rem0te/st0r alert-1 or opnmgr.alert/1 data."""
+    if data['schema'] == 'opnmgr.alert/1':
+        status = data.get('status') or 'open'
+        observed = _ts(data.get('last_observed_at'))
+        return {'status': status, 'kind': str(data.get('category') or '')[:40],
+                'summary': str(data.get('summary') or '')[:300], 'observed': observed,
+                'resolved_at': _ts(data.get('resolved_at')) if status == 'resolved' else None}
+    status = 'resolved' if etype == 'alert.resolved' else 'open'
+    kind = str(data.get('condition') or '')[:40]
+    observed = _ts(data.get('observed_at'))
+    return {'status': status, 'kind': kind, 'summary': kind.replace('_', ' '), 'observed': observed,
+            'resolved_at': observed if status == 'resolved' else None}
+
+
 def _incident(conn, grant, change):
     from .models import ProfileIncident
-    data, etype = change['data'], change['type']
-    schema = data['schema']
-    if schema == 'opnmgr.alert/1':
-        status = data.get('status') or 'open'
-        kind = str(data.get('category') or '')
-        summary = str(data.get('summary') or '')
-        observed = _ts(data.get('last_observed_at'))
-        resolved_at = _ts(data.get('resolved_at')) if status == 'resolved' else None
-    else:
-        status = 'resolved' if etype == 'alert.resolved' else 'open'
-        kind = str(data.get('condition') or '')
-        summary = kind.replace('_', ' ')
-        observed = _ts(data.get('observed_at'))
-        resolved_at = observed if status == 'resolved' else None
+    data = change['data']
+    f = _alert_fields(change['type'], data)
     inc, created = ProfileIncident.objects.select_for_update().get_or_create(
         connection=conn, organization_id=grant.organization_id, incident_id=str(data['incident_id']),
-        defaults={'profile': change['profile'], 'status': status, 'severity': str(data.get('severity') or ''),
-                  'kind': kind[:40], 'summary': summary[:300], 'subject_id': str(data.get('asset_id') or '')[:128],
-                  'first_observed_at': observed, 'last_observed_at': observed, 'resolved_at': resolved_at,
-                  'revision': change['revision'], 'data': data})
+        defaults={'profile': change['profile'], 'status': f['status'], 'severity': str(data.get('severity') or ''),
+                  'kind': f['kind'], 'summary': f['summary'], 'subject_id': str(data.get('asset_id') or '')[:128],
+                  'first_observed_at': f['observed'], 'last_observed_at': f['observed'],
+                  'resolved_at': f['resolved_at'], 'revision': change['revision'], 'data': data})
     if not created:
-        reopened = inc.status == 'resolved' and status != 'resolved'
-        inc.status, inc.severity, inc.kind = status, str(data.get('severity') or inc.severity), kind[:40] or inc.kind
-        inc.summary = summary[:300] or inc.summary
-        inc.last_observed_at, inc.resolved_at = observed or inc.last_observed_at, resolved_at
-        inc.revision, inc.data = change['revision'], data
-        inc.save()
-        if reopened:
-            _note(inc, 'The connected application reports this incident again.')
-        elif status == 'resolved':
-            # Never closes the ticket: a source's recovery is not proof the problem is fixed.
-            _note(inc, 'The connected application reports this incident resolved. The ticket is not closed '
-                       'automatically.')
-    if status != 'resolved' and inc.ticket_id is None:
+        _update_incident(inc, f, data, change['revision'])
+    if f['status'] != 'resolved' and inc.ticket_id is None:
         _maybe_ticket(conn, inc)
+
+
+def _update_incident(inc, f, data, revision):
+    reopened = inc.status == 'resolved' and f['status'] != 'resolved'
+    inc.status, inc.severity = f['status'], str(data.get('severity') or inc.severity)
+    inc.kind, inc.summary = f['kind'] or inc.kind, f['summary'] or inc.summary
+    inc.last_observed_at, inc.resolved_at = f['observed'] or inc.last_observed_at, f['resolved_at']
+    inc.revision, inc.data = revision, data
+    inc.save()
+    if reopened:
+        _note(inc, 'The connected application reports this incident again.')
+    elif f['status'] == 'resolved':
+        # Never closes the ticket: a source's recovery is not proof the problem is fixed.
+        _note(inc, 'The connected application reports this incident resolved. The ticket is not closed '
+                   'automatically.')
 
 
 def _rem0te_ticket_integration_handles(conn, inc) -> bool:

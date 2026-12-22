@@ -146,20 +146,7 @@ def _expired(pv):
 def _apply(request, conn):
     from .models import DirectoryPreview
     pv = get_object_or_404(DirectoryPreview, connection=conn, pk=_uuid(request.POST.get('preview')))
-    keys = request.POST.getlist('key')
-    decisions = []
-    for key in keys[:directory.MAX_BATCH + 1]:
-        action = request.POST.get(f'action_{key}', 'skip')
-        local_id = request.POST.get(f'local_{key}', '')
-        typed = (request.POST.get(f'linkname_{key}') or '').strip()[:255]
-        if action == 'link' and not local_id and typed:
-            # The administrator typed the exact name of the company to link:
-            # an explicit choice, resolved only by an exact (case-insensitive) match.
-            from core.models import Organization
-            found = list(Organization.objects.filter(name__iexact=typed).values_list('pk', flat=True)[:2])
-            local_id = str(found[0]) if len(found) == 1 else ''
-        decisions.append({'key': key, 'action': action, 'local_id': local_id,
-                          'local_name': request.POST.get(f'name_{key}', '')})
+    decisions = _decisions(request)
     if not any(d['action'] != 'skip' for d in decisions):
         messages.info(request, 'Nothing selected: every row was left at Skip.')
         return _to_preview(conn, pv)
@@ -175,6 +162,28 @@ def _apply(request, conn):
     except directory.DirectoryError as e:
         messages.error(request, str(e))
         return _to_preview(conn, pv)
+    _apply_message(request, out)
+    return _to_preview(conn, directory.preview(conn, request.user))
+
+
+def _decisions(request) -> list:
+    decisions = []
+    for key in request.POST.getlist('key')[:directory.MAX_BATCH + 1]:
+        action = request.POST.get(f'action_{key}', 'skip')
+        local_id = request.POST.get(f'local_{key}', '')
+        typed = (request.POST.get(f'linkname_{key}') or '').strip()[:255]
+        if action == 'link' and not local_id and typed:
+            # The administrator typed the exact name of the company to link:
+            # an explicit choice, resolved only by an exact (case-insensitive) match.
+            from core.models import Organization
+            found = list(Organization.objects.filter(name__iexact=typed).values_list('pk', flat=True)[:2])
+            local_id = str(found[0]) if len(found) == 1 else ''
+        decisions.append({'key': key, 'action': action, 'local_id': local_id,
+                          'local_name': request.POST.get(f'name_{key}', '')})
+    return decisions
+
+
+def _apply_message(request, out):
     msg = f"Applied {out['applied']} decision(s)."
     if out['stale']:
         msg += f" {out['stale']} changed since the preview and were not applied: fetch a new preview."
@@ -182,8 +191,6 @@ def _apply(request, conn):
         msg += (f" {out['name_taken']} could not use the proposed name because another company already has "
                 f"it: enter a different local name or link the existing company.")
     (messages.warning if out['stale'] or out['name_taken'] else messages.success)(request, msg)
-    nxt = directory.preview(conn, request.user)
-    return _to_preview(conn, nxt)
 
 
 @page()

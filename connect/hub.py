@@ -58,7 +58,7 @@ def organization_rows(org_ids=None, limit=500):
     """One row per organization that has at least one connected-application
     relationship (customer link or tenant grant), or the given ids."""
     from core.models import Organization
-    from .models import Connection, CustomerLink, InboundEvent, TenantGrant
+    from .models import Connection, CustomerLink, TenantGrant
     links = CustomerLink.objects.select_related('connection').exclude(connection__state=Connection.FAILED)
     grants = TenantGrant.objects.filter(active=True).select_related('connection') \
         .exclude(connection__state=Connection.FAILED)
@@ -72,23 +72,38 @@ def organization_rows(org_ids=None, limit=500):
     rows = {oid: {'org': org, 'apps': {}, 'connections': {}, 'last_sync': None, 'errors': [], 'conflicts': 0,
                   'alerts_30d': 0, 'open_alerts': 0, 'linked_tickets': 0, 'open_tickets': 0,
                   'health': {}} for oid, org in orgs.items()}
+    _add_relationships(rows, links, grants)
+    if not rows:
+        return []
+    _add_events_and_health(rows)
+    _rem0te_tickets(rows)
+    for r in rows.values():
+        r['open_alerts'] += r.get('profile_incidents', 0)
+        r['cells'] = [{'app': a, 'name': APP_NAMES[a], 'entries': r['apps'].get(a, [])} for a in HUB_APPS]
+        r['other'] = r['apps'].get('other', [])
+        r['health_list'] = [dict(r['health'][name], name=name) for name, _, _ in HEALTH]
+    return list(rows.values())
 
-    def slot(oid, conn):
-        r = rows.get(oid)
-        if r is None:
-            return None
-        r['connections'][conn.pk] = conn
-        return r['apps'].setdefault(app_key(conn), [])
+
+def _slot(rows, oid, conn):
+    r = rows.get(oid)
+    if r is None:
+        return None
+    r['connections'][conn.pk] = conn
+    return r['apps'].setdefault(app_key(conn), [])
+
+
+def _add_relationships(rows, links, grants):
     for link in links:
-        s = slot(link.organization_id, link.connection)
-        if s is not None:
-            s.append({'remote_id': link.remote_id, 'label': link.last_label, 'kind': 'link',
-                      'connection': link.connection, 'synced_at': link.last_synced_at,
-                      'grant': False})
-            r = rows[link.organization_id]
-            r['last_sync'] = max(filter(None, [r['last_sync'], link.last_synced_at]))
+        s = _slot(rows, link.organization_id, link.connection)
+        if s is None:
+            continue
+        s.append({'remote_id': link.remote_id, 'label': link.last_label, 'kind': 'link',
+                  'connection': link.connection, 'synced_at': link.last_synced_at, 'grant': False})
+        r = rows[link.organization_id]
+        r['last_sync'] = max(filter(None, [r['last_sync'], link.last_synced_at]))
     for g in grants:
-        s = slot(g.organization_id, g.connection)
+        s = _slot(rows, g.organization_id, g.connection)
         if s is None:
             continue
         same = [e for e in s if e['connection'].pk == g.connection_id and e['remote_id'] == g.remote_tenant_id]
@@ -97,14 +112,15 @@ def organization_rows(org_ids=None, limit=500):
         else:
             s.append({'remote_id': g.remote_tenant_id, 'label': g.remote_tenant_label, 'kind': 'grant',
                       'connection': g.connection, 'synced_at': None, 'grant': True})
-    if not rows:
-        return []
+
+
+def _add_events_and_health(rows):
+    from .models import Connection, InboundEvent, ProfileIncident, ProfileState
     since = timezone.now() - ALERT_WINDOW
-    ev = InboundEvent.objects.filter(tenant_grant__organization_id__in=rows.keys()).order_by()
-    for oid, n in ev.filter(event_type='alert.raised', received_at__gte=since) \
+    for oid, n in InboundEvent.objects.filter(tenant_grant__organization_id__in=rows.keys(),
+                                              event_type='alert.raised', received_at__gte=since).order_by() \
             .values_list('tenant_grant__organization_id').annotate(n=Count('id')):
         rows[oid]['alerts_30d'] = n
-    from .models import ProfileIncident, ProfileState
     health, now = {}, timezone.now()
     schemas = {schema: name for name, _, schema in HEALTH}
     for oid, schema, state, at, cstate in ProfileState.objects.filter(
@@ -116,19 +132,19 @@ def organization_rows(org_ids=None, limit=500):
         rows[oid]['profile_incidents'] = n
     for oid, r in rows.items():
         r['health'] = {name: _health(name, health.get(oid, {}).get(name, []), now) for name, _, _ in HEALTH}
-        for conn in r['connections'].values():
-            if conn.directory_last_error:
-                r['errors'].append(f'{catalog.app_type_label(conn.remote_app_type)}: {conn.directory_last_error}')
-            if conn.last_error and conn.state != Connection.ACTIVE:
-                r['errors'].append(f'{catalog.app_type_label(conn.remote_app_type)}: {conn.last_error}')
-    _rem0te_tickets(rows)
-    for r in rows.values():
-        r['open_alerts'] += r.get('profile_incidents', 0)
-    for r in rows.values():
-        r['cells'] = [{'app': a, 'name': APP_NAMES[a], 'entries': r['apps'].get(a, [])} for a in HUB_APPS]
-        r['other'] = r['apps'].get('other', [])
-        r['health_list'] = [dict(r['health'][name], name=name) for name, _, _ in HEALTH]
-    return list(rows.values())
+        r['errors'] += _connection_errors(r['connections'].values())
+
+
+def _connection_errors(conns) -> list:
+    from .models import Connection
+    out = []
+    for conn in conns:
+        label = catalog.app_type_label(conn.remote_app_type)
+        if conn.directory_last_error:
+            out.append(f'{label}: {conn.directory_last_error}')
+        if conn.last_error and conn.state != Connection.ACTIVE:
+            out.append(f'{label}: {conn.last_error}')
+    return out
 
 
 def _rem0te_tickets(rows):

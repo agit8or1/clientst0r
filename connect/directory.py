@@ -351,19 +351,41 @@ def _clean_local_name(value, fallback) -> str:
     return (name or fallback)[:255]
 
 
-def apply(conn, preview_obj, decisions, user) -> dict:
-    """Apply administrator decisions ``[{key, action, local_id, local_name}]``
-    from ``preview_obj``. Re-fetches the directory first; each row is its own
-    transaction (connection locked, links re-read); a row whose state moved
-    since the preview is reported stale and changes nothing.
-    Returns counts per outcome."""
-    from .models import Connection
+def _check_preview(conn, preview_obj):
     if preview_obj.connection_id != conn.pk:
         raise DirectoryError('That preview belongs to another connection.')
     if preview_obj.applied_at is not None:
         raise DirectoryError('That preview was already applied. Fetch a new preview.')
     if timezone.now() - preview_obj.created_at > PREVIEW_TTL:
         raise DirectoryError('That preview is more than 30 minutes old. Fetch a new preview.')
+
+
+def _apply_decision(conn, row, fresh, d, scopes, user) -> str:
+    """One decision in its own transaction (connection locked). Returns the outcome key."""
+    from .models import Connection
+    try:
+        with transaction.atomic():
+            locked = Connection.objects.select_for_update().get(pk=conn.pk)
+            if locked.state != Connection.ACTIVE or not negotiated(locked):
+                raise DirectoryError('The connection is no longer active.')
+            remote = fresh.get(row['id'])
+            if remote is None:
+                raise _Stale('not_shared')
+            _apply_one(locked, row, remote, d, scopes, user)
+        return 'applied'
+    except _Stale as e:
+        return 'name_taken' if str(e) == 'name_taken' else 'stale'
+    except (IntegrityError, ConnectError):
+        return 'stale'                  # e.g. a concurrent import of the same company: nothing written
+
+
+def apply(conn, preview_obj, decisions, user) -> dict:
+    """Apply administrator decisions ``[{key, action, local_id, local_name}]``
+    from ``preview_obj``. Re-fetches the directory first; each row is its own
+    transaction (connection locked, links re-read); a row whose state moved
+    since the preview is reported stale and changes nothing.
+    Returns counts per outcome."""
+    _check_preview(conn, preview_obj)
     rows = {r['key']: r for r in preview_obj.rows}
     chosen = [d for d in decisions if d.get('action') in DECISIONS and d.get('action') != 'skip'
               and d.get('key') in rows]
@@ -376,23 +398,7 @@ def apply(conn, preview_obj, decisions, user) -> dict:
             fresh.setdefault(row['id'], row)
     out = {'applied': 0, 'stale': 0, 'name_taken': 0, 'skipped': len(decisions) - len(chosen)}
     for d in chosen:
-        row = rows[d['key']]
-        try:
-            with transaction.atomic():
-                locked = Connection.objects.select_for_update().get(pk=conn.pk)
-                if locked.state != Connection.ACTIVE or not negotiated(locked):
-                    raise DirectoryError('The connection is no longer active.')
-                remote = fresh.get(row['id'])
-                if remote is None:
-                    raise _Stale('not_shared')
-                _apply_one(locked, row, remote, d, scopes, user)
-            out['applied'] += 1
-        except _Stale as e:
-            out['name_taken' if str(e) == 'name_taken' else 'stale'] += 1
-        except IntegrityError:
-            out['stale'] += 1               # concurrent import of the same company: nothing written
-        except ConnectError:
-            out['stale'] += 1
+        out[_apply_decision(conn, rows[d['key']], fresh, d, scopes, user)] += 1
     preview_obj.applied_at, preview_obj.applied_by, preview_obj.applied_counts = timezone.now(), user, out
     preview_obj.save(update_fields=['applied_at', 'applied_by', 'applied_counts'])
     audit_log.record('directory.applied', 'ok' if not (out['stale'] or out['name_taken']) else 'partial',
