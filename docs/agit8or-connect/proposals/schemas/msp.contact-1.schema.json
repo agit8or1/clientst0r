@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "msp.contact snapshot (business contact only)",
+  "description": "PROPOSAL (not in catalog 0.4.0, not implemented, not advertised). Subject: contact_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "revision",
+    "observed_at",
+    "contact_id",
+    "company_id",
+    "display_name",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "msp.contact/1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "contact_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "company_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "site_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "display_name": {
+      "type": "string",
+      "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$",
+      "x-classification": "personal-data"
+    },
+    "job_title": {
+      "type": "string",
+      "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$",
+      "x-classification": "personal-data"
+    },
+    "business_email": {
+      "type": "string",
+      "maxLength": 320,
+      "pattern": "^[^@\\s\\u0000-\\u001f\\u007f]{1,64}@[^@\\s\\u0000-\\u001f\\u007f]{1,255}$",
+      "x-classification": "personal-data"
+    },
+    "business_phone": {
+      "type": "string",
+      "pattern": "^\\+?[0-9 ().-]{3,32}$",
+      "x-classification": "personal-data"
+    },
+    "business_mobile": {
+      "type": "string",
+      "pattern": "^\\+?[0-9 ().-]{3,32}$",
+      "x-classification": "personal-data"
+    },
+    "roles": {
+      "type": "array",
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "primary",
+          "billing",
+          "technical",
+          "executive",
+          "authorized_requester",
+          "other"
+        ]
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ]
+    }
+  }
+}

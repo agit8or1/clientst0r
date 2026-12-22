@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "msp.company snapshot",
+  "description": "PROPOSAL (not in catalog 0.4.0, not implemented, not advertised). Subject: company_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "revision",
+    "observed_at",
+    "company_id",
+    "name",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "msp.company/1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "company_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,32}$",
+      "x-classification": "business-identifier"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$",
+      "x-classification": "business-name"
+    },
+    "legal_name": {
+      "type": "string",
+      "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$",
+      "x-classification": "business-name"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "prospect",
+        "suspended"
+      ]
+    },
+    "phone": {
+      "type": "string",
+      "pattern": "^\\+?[0-9 ().-]{3,32}$",
+      "x-classification": "business-contact"
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 320,
+      "pattern": "^[^@\\s\\u0000-\\u001f\\u007f]{1,64}@[^@\\s\\u0000-\\u001f\\u007f]{1,255}$",
+      "x-classification": "business-contact-general-mailbox"
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country"
+      ],
+      "properties": {
+        "line1": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$"
+        },
+        "line2": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$"
+        },
+        "city": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "region": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "postal_code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9 -]{2,12}$"
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "description": "ISO 3166-1 alpha-2."
+        }
+      },
+      "x-classification": "business-address"
+    },
+    "websites": {
+      "type": "array",
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 2048,
+        "pattern": "^https://[^\\s\\u0000-\\u001f\\u007f]{4,2040}$"
+      }
+    },
+    "timezone": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_+/-]{1,64}$"
+    }
+  }
+}
