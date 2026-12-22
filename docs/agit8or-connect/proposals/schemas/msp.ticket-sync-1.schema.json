@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "msp.ticket-sync snapshot",
+  "description": "PROPOSAL (not in catalog 0.4.0, not implemented, not advertised). Subject: incident_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "revision",
+    "observed_at",
+    "incident_id",
+    "ticket_id",
+    "state"
+  ],
+  "properties": {
+    "schema": {
+      "const": "msp.ticket-sync/1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "incident_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "ticket_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "open",
+        "acknowledged",
+        "in_progress",
+        "waiting",
+        "resolved",
+        "closed"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$",
+      "description": "Public-safe summary; never customer correspondence or private notes."
+    },
+    "contact_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "assignee_label": {
+      "type": "string",
+      "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+    },
+    "created_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "updated_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "due_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "resolved_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "sla_state": {
+      "type": "string",
+      "enum": [
+        "within",
+        "at_risk",
+        "breached",
+        "none",
+        "unknown"
+      ]
+    }
+  }
+}

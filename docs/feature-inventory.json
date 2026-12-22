@@ -21913,7 +21913,7 @@
   "79.75": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Needs versioned upstream contracts first.",
+   "implementation_note": "Needs versioned upstream contracts first. Proposal drafted in docs/agit8or-connect/proposals/MSP_CONTRACTS.md with draft schemas (v3.17.NEXT); not implemented, not advertised.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "Not started; no upstream contracts.",

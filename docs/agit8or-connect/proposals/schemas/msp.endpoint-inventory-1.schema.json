@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "msp.endpoint-inventory snapshot",
+  "description": "PROPOSAL (not in catalog 0.4.0, not implemented, not advertised). Subject: device_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "revision",
+    "observed_at",
+    "device_id",
+    "online_state"
+  ],
+  "properties": {
+    "schema": {
+      "const": "msp.endpoint-inventory/1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+      "description": "Optional reference to msp.asset/1; never the subject here (device_id wins in sync.prepare)."
+    },
+    "hostname": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,253}$"
+    },
+    "online_state": {
+      "type": "string",
+      "enum": [
+        "online",
+        "offline",
+        "unknown"
+      ]
+    },
+    "last_checkin_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "last_boot_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds (UTC)."
+    },
+    "os": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family"
+      ],
+      "properties": {
+        "family": {
+          "type": "string",
+          "enum": [
+            "windows",
+            "macos",
+            "linux",
+            "ios",
+            "android",
+            "other"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,64}$"
+        },
+        "build": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,64}$"
+        },
+        "supported": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "manufacturer": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "serial_number": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._/ -]{1,64}$"
+        },
+        "cpu_model": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "cpu_cores": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "disks": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "total_bytes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:/\\\\ -]{1,64}$"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "free_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "encryption": {
+            "type": "string",
+            "enum": [
+              "encrypted",
+              "not_encrypted",
+              "unknown"
+            ]
+          },
+          "smart": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warning",
+              "failing",
+              "unknown"
+            ]
+          }
+        }
+      }
+    },
+    "pending_reboot": {
+      "type": "string",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ]
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "compliant",
+            "pending",
+            "overdue",
+            "unknown"
+          ]
+        },
+        "pending_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "critical_pending_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "last_scan_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Unix seconds (UTC)."
+        },
+        "oldest_pending_since": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Unix seconds (UTC)."
+        }
+      }
+    },
+    "antivirus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "healthy",
+            "degraded",
+            "disabled",
+            "not_installed",
+            "unknown"
+          ]
+        },
+        "product": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "definitions_current": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "last_scan_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Unix seconds (UTC)."
+        }
+      }
+    },
+    "edr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "healthy",
+            "degraded",
+            "disabled",
+            "not_installed",
+            "unknown"
+          ]
+        },
+        "product": {
+          "type": "string",
+          "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,100}$"
+        },
+        "definitions_current": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "last_scan_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Unix seconds (UTC)."
+        }
+      }
+    },
+    "warranty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "in_warranty",
+            "expiring",
+            "expired",
+            "unknown"
+          ]
+        },
+        "expires_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    },
+    "software": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,64}$"
+          },
+          "publisher": {
+            "type": "string",
+            "pattern": "^(?! +$)[^\\u0000-\\u001f\\u007f]{1,200}$"
+          }
+        }
+      },
+      "description": "Only when the sender's per-customer approval includes software:read. Omitted means not shared, never 'none installed'."
+    },
+    "software_truncated": {
+      "type": "boolean"
+    }
+  }
+}

@@ -112,6 +112,57 @@ reason. Opening a specific customer in the other application needs a link format
 advertises. None is agreed yet (proposals CX-1/CX-2 in `docs/ux/CROSS_APP_UX_CONTRACT.md`), so the
 `APP_SWITCHER_CUSTOMER_LINKS` setting stays off and has no effect until then.
 
+## Customer synchronization (customer-directory/1)
+
+Clientst0r is the hub for company names. Each connected application (Rem0te, OPNMGR, St0r) can supply selected
+customer names to Clientst0r, and Clientst0r can offer selected organizations for the other application to pull. Both
+installations must advertise the extension `customer-directory` version 1 in their identity-checked discovery
+documents. On a connection paired before the extension existed, open **Connected Applications**, choose the
+connection, **Customers**, and run the capability check; it re-reads the other application's discovery document and
+stores what was negotiated. If the other application does not offer it, nothing here is available for that connection.
+
+What synchronization shares and what it does not:
+
+- Only an id and a display name per company. No contacts, addresses, tickets, devices, credentials, billing or backups.
+- The `customers:discover` scope lets the importer list the companies the exporting administrator explicitly offered.
+  It grants no access to any customer data.
+- A company that is imported or linked never receives tenant grants automatically. Operational access stays a separate
+  approval on the connection's permission page, on both systems.
+
+**Import from the connected application.** In the connection's Customers area choose the import page and fetch a
+preview. Every row starts at **Skip**; nothing changes until an administrator picks a decision per row and confirms:
+
+- **Create** a new local company (the proposed name can be edited; a name another company already uses is refused).
+- **Link** an existing company (choose it from the suggestions or type its exact name; names are never matched
+  automatically). Linking keeps the local name.
+- **Rename**, **Keep local name** and **Take remote name** for a company that is already linked and whose name differs
+  on the two sides. A change you did not decide stays as it is.
+
+Suggestions (exact and normalized names, and close matches) are shown for review only and are limited for very large
+company lists. A preview is valid for 30 minutes and can be applied once. Applying re-reads the other side's selection,
+locks the connection and decides each row in its own transaction; a row that changed since the preview is reported as
+changed and not applied, and the page asks for a fresh preview. At most 500 decisions are applied at a time; larger
+directories are handled in successive batches. Audit entries record counts and decisions, not company names.
+
+**Populate the connected application.** On the Offer page an administrator selects up to 500 local organizations to
+offer on this connection. The selection is empty by default and per connection. The other application then pulls and
+reviews it on its own side; it chooses its own local ids. A company that was imported from this connection is never
+offered back to it, so records do not bounce.
+
+**Ongoing synchronization.** On the settings page you can schedule previews (every hour, 6, 12 or 24 hours, weekly) or
+leave them manual. A scheduled run only fetches a preview for review; it never applies anything. Each link has a name
+authority, **hub** (Clientst0r) or **peer** (the other application), with a connection default for new links. Clientst0r
+never deletes, deactivates or merges a company because the other side stopped offering it or removed it, and a
+missing row is never treated as permission to erase a customer. Pausing or revoking the connection stops the exchange.
+
+**Customers across connected applications.** Under Connected Applications there is a page with this title. It lists
+each organization with its relationships to the connected applications and a per-organization detail page, with a search
+box. It is built from the stored links.
+
+Planned, not available yet: synchronizing more than ids and names (company details, sites, business contacts, assets,
+endpoint and backup inventories, ticket details). That needs new negotiated contracts upstream; the proposal is in
+`docs/agit8or-connect/proposals/MSP_CONTRACTS.md` and nothing in it is implemented or advertised.
+
 ## Diagnostics
 
 **Run diagnostics** on a connection checks fifteen steps (DNS, approved destination, TCP, TLS, certificate,
