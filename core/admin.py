@@ -3,7 +3,7 @@ Core admin configuration
 """
 from django.contrib import admin
 from django.contrib import messages
-from .models import Organization, Tag
+from .models import DeliveryOutbox, Organization, Tag, WebhookOutbox
 
 
 @admin.register(Organization)
@@ -73,3 +73,44 @@ class TagAdmin(admin.ModelAdmin):
     list_filter = ['organization', 'created_at']
     search_fields = ['name']
     prepopulated_fields = {'slug': ('name',)}
+
+
+class _OutboxAdmin(admin.ModelAdmin):
+    """Stored background deliveries (51.98, 59.19): read only, with an
+    action to try dead or cancelled rows again. Rows hold ids and display
+    text only (never a secret)."""
+    list_filter = ['status', 'created_at']
+    readonly_fields = ['event_id', 'status', 'attempts', 'next_attempt_at', 'claimed_until', 'last_error',
+                       'created_at', 'delivered_at']
+    actions = ['retry_now']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description='Try the selected deliveries again now', permissions=['retry'])
+    def retry_now(self, request, queryset):
+        from django.utils import timezone
+        n = queryset.exclude(status='delivered').update(status='pending', attempts=0, claimed_until=None,
+                                                        next_attempt_at=timezone.now())
+        messages.info(request, f'{n} deliver{"y" if n == 1 else "ies"} queued again; the scheduler sends '
+                               f'them within a minute.')
+
+    def has_retry_permission(self, request):
+        return request.user.is_superuser
+
+
+@admin.register(WebhookOutbox)
+class WebhookOutboxAdmin(_OutboxAdmin):
+    list_display = ['event_type', 'webhook', 'status', 'attempts', 'next_attempt_at', 'last_error', 'created_at']
+    list_filter = ['status', 'event_type', 'created_at']
+    readonly_fields = _OutboxAdmin.readonly_fields + ['webhook', 'event_type', 'data']
+
+
+@admin.register(DeliveryOutbox)
+class DeliveryOutboxAdmin(_OutboxAdmin):
+    list_display = ['kind', 'status', 'attempts', 'next_attempt_at', 'expires_at', 'last_error', 'created_at']
+    list_filter = ['status', 'kind', 'created_at']
+    readonly_fields = _OutboxAdmin.readonly_fields + ['kind', 'payload', 'progress', 'expires_at']

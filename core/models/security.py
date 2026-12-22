@@ -39,6 +39,11 @@ class SnykScan(models.Model):
     cancel_requested = models.BooleanField(default=False, help_text="User requested cancellation")
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    # 59.19: scans started from the browser are queued rows (status pending)
+    # that a worker claims with a lease (core.snyk_queue); a scan whose worker
+    # died is run again once the lease ran out.
+    claimed_until = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
     duration_seconds = models.IntegerField(null=True, blank=True, help_text="Scan duration in seconds")
     
     # Scan results

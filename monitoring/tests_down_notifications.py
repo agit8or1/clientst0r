@@ -144,7 +144,7 @@ class DownWebhookTests(TestCase):
                                events=['monitor.down', 'monitor.up', 'monitor.check_failed'])
         self.sent = []
         patcher = patch('core.webhook_sender.deliver_webhook',
-                        side_effect=lambda w, e, d: self.sent.append((e, d)))
+                        side_effect=lambda w, e, d, **kw: self.sent.append((e, d)))
         patcher.start()
         self.addCleanup(patcher.stop)
 

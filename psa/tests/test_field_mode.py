@@ -169,18 +169,19 @@ class WebPushDeliveryTests(TestCase):
         self.assertIn('unreachable', self.sub.last_error)
         self.assertTrue(self.sub.is_active)
 
+    @override_settings(DELIVERY_OUTBOX_ASYNC=False)
     def test_notify_user_runs_after_commit_and_respects_preference(self):
+        # 59.19: stored in the outbox with the change, sent after commit.
+        from core.models import DeliveryOutbox
         from psa import webpush
-        with mock.patch('requests.post', return_value=mock.Mock(status_code=201)) as post, \
-                mock.patch('psa.webpush.threading.Thread') as thread:
-            thread.side_effect = lambda target, args, **kw: mock.Mock(start=lambda: target(*args))
-            # The patch must outlive the on-commit callbacks: they run (inline, through the mocked
-            # thread) when captureOnCommitCallbacks exits, and the real close() would close the
-            # test's database connection.
-            with mock.patch('django.db.connection.close'):
-                with self.captureOnCommitCallbacks(execute=True):
-                    self.assertEqual(webpush.notify_user(self.user, 'Hi', url='/x/'), 1)
+        with mock.patch('requests.post', return_value=mock.Mock(status_code=201)) as post:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(webpush.notify_user(self.user, 'Hi', url='/x/'), 1)
+                self.assertEqual(post.call_count, 0)  # nothing before commit
             self.assertEqual(post.call_count, 1)
+        row = DeliveryOutbox.objects.get()
+        self.assertEqual((row.kind, row.status), ('webpush', 'delivered'))
+        self.assertEqual(post.call_args.kwargs['headers']['Topic'], row.event_id.hex)
         FieldModePreference.objects.create(user=self.user, push_assignments=False)
         self.assertEqual(webpush.notify_user(self.user, 'Hi'), 0)
         self.assertEqual(webpush.notify_user(self.user, 'Hi', force=True), 1)

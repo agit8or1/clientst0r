@@ -168,9 +168,10 @@ Known limits with more than one host, each tracked as a planned roadmap item:
 |---|---|---|
 | Maintenance flag (`var/run/maintenance.json`) and upgrade progress | Set only on the host running the upgrade; other hosts keep serving | 59.18 |
 | Apply update / repair / auto-update | Upgrades only the host that runs it | 59.18 |
-| Outbound webhooks other than `password.*` / `vault.*`, web push, vault incident push/email/ticket notifications | Queued in memory in the web process; lost if that host dies (also true on one host) | 59.19 |
+| Outbound webhooks (every event), browser and mobile push, vault incident push/e-mail/webhook/ticket notifications | **Durable since 59.19.** Stored in the database with the change (`webhook_outbox`, `delivery_outbox`), tried right after commit by the host that made the change and delivered by the scheduler runner on whichever host holds the lease if that host dies; claimed with a lease so no two hosts send one; retried with backoff, then `dead` (system warning, Django admin). A vault incident e-mail sent just before a crash can be sent twice | 59.19 (shipped) |
+| Operator alert e-mails sent from threads (API access repeat source, audit write failures, event source health and coverage, connected application status, break-glass use, vault lockdown, integration retry) and the OS package scan of "Run full scan" | Run in a thread of the web process; lost if that host dies before they finish | 59.23 |
 | Settings pages that write `.env`; restart buttons; fail2ban, apt, pip and Snyk actions | Act on the serving host only | 59.20 |
-| Snyk scans started from the browser | Run in the web process of one host; the scan row stays running if that host dies | 59.19 |
+| Snyk scans started from the browser | **Durable since 59.19.** Queued `SnykScan` rows started at once by the serving host and claimed with a 15-minute lease; the scheduler task `snyk_scan_queue` (long lane) runs a queued scan no host started and runs a scan again once if its host died mid-scan. The CLI still runs on whichever host claims it (its install of the Snyk CLI and code tree) | 59.19 (shipped) |
 | Mobile app builds (`mobile-app/builds`) | Download only from the host that built them | 59.20 |
 | Per-process cooldowns and audit deduplication (`api_access` repeat-source, vault policy denials, Customer 360 "check now", JWKS refetch) | More audit rows, per-process cooldowns; no security effect | — |
 | Security policy values cached 30 s per process | A changed lockout or password policy reaches other processes within 30 s | — |

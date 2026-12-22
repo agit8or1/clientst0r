@@ -1,4 +1,4 @@
-"""Deliver stored vault webhook events that are due (roadmap 51.98).
+"""Deliver stored webhook events that are due (roadmap 51.98, every event since 59.19).
 
 Run every minute by run_scheduler (task type `webhook_outbox`). Each row is
 claimed with a lease before it is sent; failed attempts back off up to a day
@@ -10,7 +10,7 @@ from core import webhook_outbox
 
 
 class Command(BaseCommand):
-    help = 'Deliver stored vault webhook events that are due, with retries and backoff.'
+    help = 'Deliver stored webhook events that are due, with retries and backoff.'
 
     def add_arguments(self, parser):
         parser.add_argument('--limit', type=int, default=200)

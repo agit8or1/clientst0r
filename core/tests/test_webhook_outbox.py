@@ -1,4 +1,4 @@
-"""Durable outbound webhook delivery for vault events (roadmap 51.98).
+"""Durable outbound webhook delivery (roadmap 51.98 for vault events, every event since 59.19).
 
 `password.*` and `vault.*` events are stored in `WebhookOutbox` with the
 change, delivered after commit, and retried by the scheduler with backoff
@@ -144,13 +144,60 @@ class WebhookOutboxTests(WebhookEventTestBase):
         self.run_commit(self.make_password)
         self.assertEqual(WebhookOutbox.objects.count(), 0)
 
-    def test_other_events_keep_the_in_memory_path(self):
+    def test_other_events_are_stored_too(self):
+        # 59.19: every event goes through the outbox, not only vault events.
         from assets.models import Asset
         self.hook(['asset.created'])
-        self.run_commit(lambda: Asset.objects.create(organization=self.org, name='S1', asset_type='server'))
+        with self.captureOnCommitCallbacks(execute=False):
+            Asset.objects.create(organization=self.org, name='S1', asset_type='server')
+        row = WebhookOutbox.objects.get()
+        self.assertEqual((row.event_type, row.status), ('asset.created', 'pending'))
+        self.assertEqual(self.session.calls, [])  # the process "died" before the first attempt
+        webhook_outbox.tick()
+        row.refresh_from_db()
+        self.assertEqual(row.status, 'delivered')
+        self.assertEqual(json.loads(self.session.calls[0]['data'])['event_id'], str(row.event_id))
+        self.assertEqual(self.session.calls[0]['headers']['X-Webhook-Event-Id'], str(row.event_id))
+
+    def test_rolled_back_asset_stores_and_sends_nothing(self):
+        from assets.models import Asset
+        self.hook(['asset.created'])
+        with self.captureOnCommitCallbacks(execute=True):
+            try:
+                with transaction.atomic():
+                    Asset.objects.create(organization=self.org, name='S1', asset_type='server')
+                    raise RuntimeError('refused')
+            except RuntimeError:
+                pass
         self.assertEqual(WebhookOutbox.objects.count(), 0)
-        self.assertEqual(len(self.session.calls), 1)
-        self.assertNotIn('event_id', json.loads(self.session.calls[0]['data']))
+        self.assertEqual(self.session.calls, [])
+
+    def test_crash_after_send_before_mark_redelivers_with_the_same_event_id(self):
+        # The receiver got the event, then the worker died before recording it:
+        # the lease runs out and the retry carries the same id for the receiver to drop.
+        from assets.models import Asset
+        from core import webhook_sender
+        self.hook(['asset.created'])
+        with self.captureOnCommitCallbacks(execute=False):
+            Asset.objects.create(organization=self.org, name='S1', asset_type='server')
+        row = WebhookOutbox.objects.get()
+        real = webhook_sender.deliver_webhook
+
+        def send_then_die(*args, **kwargs):
+            real(*args, **kwargs)
+            raise SystemExit('worker killed')  # not an Exception: nothing records the outcome
+        with mock.patch('core.webhook_sender.deliver_webhook', side_effect=send_then_die):
+            with self.assertRaises(SystemExit):
+                webhook_outbox.deliver_one(row.pk)
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.attempts), ('pending', 1))
+        self.assertEqual(webhook_outbox.tick()['due'], 0)  # still leased
+        WebhookOutbox.objects.filter(pk=row.pk).update(claimed_until=timezone.now() - timedelta(seconds=1))
+        webhook_outbox.tick()
+        row.refresh_from_db()
+        self.assertEqual(row.status, 'delivered')
+        ids = [c['headers']['X-Webhook-Event-Id'] for c in self.session.calls]
+        self.assertEqual(ids, [str(row.event_id)] * 2)
 
     def test_storage_failure_never_breaks_the_change(self):
         self.hook(['password.created'])

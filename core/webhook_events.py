@@ -13,10 +13,14 @@ Now:
   only these; event types that have no source in this application (or no
   organization to scope them to — webhooks are always per-organization) are no
   longer offered.
-* Delivery happens after the triggering transaction commits, on a background
-  worker, so a slow or failing receiver never slows down or breaks the save
-  that triggered it. `WEBHOOK_DELIVERY_ASYNC = False` makes it synchronous
-  (tests use this).
+* Every event is stored in the webhook outbox (`core.webhook_outbox`, 51.98
+  for vault events, every event since 59.19) in the same transaction as the
+  change, one row per subscribed webhook. It is tried right after commit on a
+  background worker, so a slow or failing receiver never slows down or breaks
+  the save that triggered it, and then by the scheduler with backoff until
+  the receiver accepts it; a restart in between loses nothing.
+  `WEBHOOK_DELIVERY_ASYNC = False` makes the first attempt synchronous (tests
+  use this).
 * Payloads carry identifiers and metadata only. Nothing secret or decrypted is
   ever included — password events in particular carry no username, URL,
   notes, password, OTP secret or license key.
@@ -30,8 +34,7 @@ import logging
 import queue
 import threading
 
-from django.conf import settings as django_settings
-from django.db import connection as db_connection, transaction
+from django.db import connection as db_connection
 
 logger = logging.getLogger('core')
 
@@ -81,19 +84,15 @@ def fire(event: str, organization, data: dict) -> None:
 
     Never raises. Without an organization there is nothing to scope the event
     to — webhooks belong to one organization — so it is dropped rather than
-    broadcast to every tenant's endpoints.
+    broadcast to every tenant's endpoints. The event is stored with the change
+    (59.19; vault events since 51.98) and retried until delivered.
     """
     try:
         org_id = getattr(organization, 'pk', organization)
         if not org_id:
             return
-        payload = dict(data)
         from core import webhook_outbox
-        if webhook_outbox.is_durable(event):
-            # Vault events (51.98): stored with the change, retried until delivered.
-            webhook_outbox.enqueue(event, org_id, payload)
-            return
-        transaction.on_commit(lambda: _after_commit(event, org_id, payload))
+        webhook_outbox.enqueue(event, org_id, dict(data))
     except Exception:
         logger.exception('Could not queue webhook event %s', event)
 
@@ -109,23 +108,6 @@ def _subscribed_hook_ids(event, org_id):
         ).values_list('pk', 'events')
         if event in (events or [])
     ]
-
-
-def _after_commit(event, org_id, data):
-    """Resolve subscribers in the request thread (one small query), so the
-    background worker is only started when something will be delivered."""
-    try:
-        hook_ids = _subscribed_hook_ids(event, org_id)
-    except Exception:
-        logger.exception('Could not resolve webhooks for %s', event)
-        return
-    if not hook_ids:
-        return
-    job = (event, hook_ids, data)
-    if not getattr(django_settings, 'WEBHOOK_DELIVERY_ASYNC', True):
-        _deliver_job(job)
-        return
-    queue_job(job)
 
 
 def queue_job(job):
@@ -164,19 +146,17 @@ def _drain():
 
 
 def _deliver_job(job):
-    from core.models import Webhook
-    from core.webhook_sender import deliver_webhook
-
-    event, hook_ids, data = job
-    from core.webhook_outbox import OUTBOX_JOB, deliver_ids
-    if event == OUTBOX_JOB:
-        deliver_ids(hook_ids)  # stored outbox rows (51.98)
-        return
-    for hook in Webhook.objects.filter(pk__in=hook_ids, is_active=True).select_related('organization'):
-        try:
-            deliver_webhook(hook, event, data)
-        except Exception:
-            logger.exception('Webhook %s delivery raised for %s', hook.pk, event)
+    """First attempt of stored rows: webhook outbox rows (51.98) or other
+    stored deliveries (59.19, `core.delivery_outbox`). The rows are the
+    record; this worker only saves the wait for the scheduler."""
+    kind, ids, extra = job
+    from core import delivery_outbox, webhook_outbox
+    if kind == webhook_outbox.OUTBOX_JOB:
+        webhook_outbox.deliver_ids(ids)
+    elif kind == delivery_outbox.DELIVERY_JOB:
+        delivery_outbox.deliver_ids(ids, using=extra)
+    else:
+        logger.warning('Unknown background delivery job %s', kind)
 
 
 # --------------------------------------------------------------------------

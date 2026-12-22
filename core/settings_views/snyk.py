@@ -402,9 +402,6 @@ def snyk_scan_detail(request, scan_id):
 def run_snyk_scan(request):
     """Trigger a manual Snyk scan."""
     from django.http import JsonResponse
-    from django.core.management import call_command
-    import threading
-    import uuid
 
     if request.method != 'POST':
         return JsonResponse({
@@ -437,24 +434,15 @@ def run_snyk_scan(request):
             'message': f'Invalid scan type: {scan_type}'
         })
 
-    # Generate scan ID
-    scan_id = f"manual-{uuid.uuid4().hex[:8]}"
+    # 59.19: a queued row, started after commit and picked up by the
+    # scheduler if this process stops before or during the scan.
+    from core import snyk_queue
+    scan = snyk_queue.queue_scan(scan_type, request.user)
 
-    # Run scan in background thread
-    def run_scan():
-        try:
-            call_command('run_snyk_scan', scan_id=scan_id, user_id=request.user.id, scan_type=scan_type)
-        except Exception as e:
-            print(f"Scan error: {e}")
-
-    thread = threading.Thread(target=run_scan)
-    thread.daemon = True
-    thread.start()
-    
     return JsonResponse({
         'success': True,
         'message': 'Scan started successfully',
-        'scan_id': scan_id
+        'scan_id': scan.scan_id
     })
 
 
@@ -490,7 +478,8 @@ def snyk_scan_status(request, scan_id):
 def run_full_scan(request):
     """
     Trigger a full security scan: Snyk open_source + code + iac, plus OS package scan.
-    All four run concurrently in background threads.
+    The Snyk scans are queued rows (core.snyk_queue) started at once in background
+    threads; the OS package scan runs in a thread of this process.
     Returns a JSON envelope with IDs to poll via full_scan_status.
     """
     from django.http import JsonResponse
@@ -509,23 +498,15 @@ def run_full_scan(request):
     if settings.snyk_enabled and settings.snyk_api_token:
         snyk_scan_types = ['open_source', 'code', 'iac']
 
-    # Generate IDs
-    scan_ids = {st: f'full-{st}-{uuid.uuid4().hex[:8]}' for st in snyk_scan_types}
     pkg_scan_id = f'pkg-{uuid.uuid4().hex[:8]}'
 
-    # ── Snyk scans ────────────────────────────────────────────────────────────
-    def run_snyk(scan_type, sid):
-        try:
-            call_command('run_snyk_scan', scan_id=sid,
-                         user_id=request.user.id, scan_type=scan_type)
-        except Exception as e:
-            logger.error(f'[full_scan] Snyk {scan_type} failed: {e}')
+    # ── Snyk scans: queued rows (59.19), started after commit, picked up by
+    # the scheduler if this process stops before or during a scan ──────────────
+    from core import snyk_queue
+    scan_ids = {st: snyk_queue.queue_scan(st, request.user, prefix=f'full-{st}').scan_id
+                for st in snyk_scan_types}
 
-    for st, sid in scan_ids.items():
-        t = threading.Thread(target=run_snyk, args=(st, sid), daemon=True)
-        t.start()
-
-    # ── OS package scan ────────────────────────────────────────────────────────
+    # ── OS package scan (still a thread of this process: 59.23) ──────────────
     def run_pkg():
         try:
             out = io.StringIO()

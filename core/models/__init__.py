@@ -39,7 +39,7 @@ from .security import (
     SnykScan, FirewallSettings, FirewallIPRule, FirewallCountryRule, FirewallLog, SecureNoteAccessLog,
 )
 from .webhooks import (
-    Webhook, WebhookOutbox, WebhookDelivery,
+    Webhook, WebhookOutbox, WebhookDelivery, DeliveryOutbox,
 )
 from .package_scans import (
     SystemPackageScan, PythonPackageScan, SystemWarningNotification,

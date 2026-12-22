@@ -1,9 +1,8 @@
-"""Durable outbound webhook delivery for vault events (roadmap 51.98).
+"""Durable outbound webhook delivery (roadmap 51.98, every event since 59.19).
 
-Other webhook events are queued in memory after commit
-(`core.webhook_events`), which is fine for an asset rename but loses a vault
-event when the process restarts between the commit and the delivery. Vault
-events — `password.*` and `vault.*` — go through a stored outbox instead:
+Vault events (`password.*`, `vault.*`) were stored here first (51.98); since
+59.19 every webhook event is (the in-memory queue lost an event when the
+process restarted between the commit and the delivery):
 
 * `enqueue()` writes one `WebhookOutbox` row per subscribed webhook inside the
   caller's transaction (a savepoint, so a failure here never breaks the
@@ -22,7 +21,7 @@ events — `password.*` and `vault.*` — go through a stored outbox instead:
   receiver that saw the first attempt can drop a retry.
 
 Payloads are the same metadata-only dictionaries the events always carried
-(`core.webhook_events.password_data`): never a secret value.
+(`core.webhook_events` payload builders): never a secret value.
 """
 from __future__ import annotations
 
@@ -37,7 +36,6 @@ from django.utils import timezone
 
 logger = logging.getLogger('core')
 
-DURABLE_PREFIXES = ('password.', 'vault.')
 LEASE = timedelta(minutes=5)
 # Delay before attempt n+1 after n failed attempts: 1 min ... 24 h (about two days in all).
 BACKOFF = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=15), timedelta(hours=1),
@@ -49,7 +47,8 @@ OUTBOX_JOB = '__webhook_outbox__'
 
 
 def is_durable(event: str) -> bool:
-    return event.startswith(DURABLE_PREFIXES)
+    """Every event is stored since 59.19 (vault events since 51.98)."""
+    return bool(event)
 
 
 def backoff(attempts: int) -> timedelta:

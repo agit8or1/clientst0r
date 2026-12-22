@@ -13,11 +13,18 @@ when set (base64url public point and either a PEM or a base64url raw private
 scalar), otherwise one key pair generated per install and stored encrypted
 (``psa.WebPushVapidKey``).
 
-Delivery never runs on the request path: ``notify_user`` hands the HTTP
-calls to a daemon thread after the transaction commits. Each call has a
-bounded timeout, no retries (a push is best-effort; the e-mail / in-app
-notification is the record). Endpoints must be HTTPS on a known browser
-push service so a subscription cannot point the server at internal hosts.
+Delivery never runs on the request path: ``notify_user`` stores one
+``core.DeliveryOutbox`` row (kind ``webpush``) per subscription in the
+caller's transaction (59.19); the row is tried right after commit on the
+background worker and then by the scheduler (``delivery_outbox`` task), so a
+restart between the change and the send loses nothing. Each call has a
+bounded timeout; a network error, 429 or 5xx is retried with backoff, any
+other refusal is final, and a row older than the push time to live (24 h) is
+dropped rather than sent late. The row's ``event_id`` is sent as the
+``Topic`` header so the push service replaces, rather than repeats, an
+undelivered copy. Rows carry the subscription id and the display text, never
+the subscription keys. Endpoints must be HTTPS on a known browser push
+service so a subscription cannot point the server at internal hosts.
 """
 from __future__ import annotations
 
@@ -26,8 +33,8 @@ import json
 import logging
 import os
 import struct
-import threading
 import time
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -241,20 +248,23 @@ def build_payload(title: str, body: str = '', url: str = '', tag: str = '') -> b
     return raw
 
 
-def deliver(subscription, message: dict) -> dict:
+def deliver(subscription, message: dict, *, topic: str = '') -> dict:
     """POST one encrypted message to `subscription` (blocking, bounded).
     Records the outcome on the subscription; a 404/410 from the push service
-    (the browser dropped the subscription) deactivates it."""
+    (the browser dropped the subscription) deactivates it. `retryable` in a
+    failed result says whether trying again later can help. `topic` (at most
+    32 URL-safe characters) lets the push service replace an undelivered
+    copy of the same message."""
     import requests
 
-    def _fail(err, *, deactivate=False):
+    def _fail(err, *, deactivate=False, retryable=False):
         subscription.last_error = err[:500]
         fields = ['last_error']
         if deactivate:
             subscription.is_active = False
             fields.append('is_active')
         subscription.save(update_fields=fields)
-        return {'success': False, 'error': err}
+        return {'success': False, 'error': err, 'retryable': retryable}
 
     if not allowed_endpoint(subscription.endpoint):
         return _fail('Push endpoint is not an HTTPS browser push service.', deactivate=True)
@@ -276,11 +286,13 @@ def deliver(subscription, message: dict) -> dict:
         'TTL': str(TTL_SECONDS),
         'Urgency': 'normal',
     }
+    if topic:
+        headers['Topic'] = topic[:32]
     try:
         resp = requests.post(subscription.endpoint, data=body, headers=headers,
                              timeout=TIMEOUT, allow_redirects=False)
     except requests.RequestException as exc:
-        return _fail(f'Push service unreachable: {exc.__class__.__name__}')
+        return _fail(f'Push service unreachable: {exc.__class__.__name__}', retryable=True)
     if resp.status_code in (200, 201, 202):
         subscription.last_delivery_at = timezone.now()
         subscription.last_error = ''
@@ -288,25 +300,30 @@ def deliver(subscription, message: dict) -> dict:
         return {'success': True, 'status': resp.status_code}
     if resp.status_code in (404, 410):
         return _fail(f'Subscription expired at the push service ({resp.status_code}).', deactivate=True)
-    return _fail(f'Push service returned {resp.status_code}.')
+    return _fail(f'Push service returned {resp.status_code}.',
+                 retryable=resp.status_code == 429 or resp.status_code >= 500)
 
 
-def _deliver_many(sub_ids, message):
-    from django.db import connection
+def deliver_outbox_row(row):
+    """`core.delivery_outbox` handler for kind `webpush`: one subscription."""
+    from core.delivery_outbox import Cancel, GiveUp, Retry
     from .models import WebPushSubscription
-    try:
-        for sub in WebPushSubscription.objects.filter(pk__in=sub_ids, is_active=True):
-            try:
-                deliver(sub, message)
-            except Exception:  # noqa: BLE001
-                logger.exception('web push delivery failed for subscription %s', sub.pk)
-    finally:
-        connection.close()
+    payload = row.payload or {}
+    sub = WebPushSubscription.objects.filter(pk=payload.get('subscription_id'), is_active=True).first()
+    if sub is None:
+        raise Cancel('The browser subscription was removed or switched off.')
+    result = deliver(sub, payload, topic=row.event_id.hex)
+    if result.get('success'):
+        return
+    if not sub.is_active:
+        raise Cancel(result.get('error') or 'Subscription expired.')
+    raise (Retry if result.get('retryable') else GiveUp)(result.get('error') or 'Push failed.')
 
 
 def notify_user(user, title: str, body: str = '', url: str = '', tag: str = '', *, force=False) -> int:
-    """Queue a notification to every active subscription of `user`, off the
-    request path. Returns how many subscriptions it was queued for. Respects
+    """Queue a notification to every active subscription of `user`, stored
+    with the caller's transaction and sent off the request path (59.19).
+    Returns how many subscriptions it was queued for. Respects
     the user's Field Mode push preference unless `force` (the test button)."""
     if user is None or not getattr(user, 'is_active', False):
         return 0
@@ -317,7 +334,8 @@ def notify_user(user, title: str, body: str = '', url: str = '', tag: str = '', 
                .order_by('-created_at').values_list('pk', flat=True)[:MAX_SUBSCRIPTIONS_PER_USER])
     if not ids:
         return 0
+    from core import delivery_outbox
     message = {'title': title, 'body': body, 'url': url, 'tag': tag}
-    transaction.on_commit(lambda: threading.Thread(
-        target=_deliver_many, args=(ids, message), name='webpush-delivery', daemon=True).start())
-    return len(ids)
+    stored = delivery_outbox.enqueue_many('webpush', [dict(message, subscription_id=pk) for pk in ids],
+                                          expires_in=timedelta(seconds=TTL_SECONDS))
+    return len(stored)

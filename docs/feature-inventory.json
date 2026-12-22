@@ -17744,6 +17744,19 @@
    "testing": "automated",
    "title": "manage.py backup / restore MariaDB path without the password on the command line"
   },
+  "59.23": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-22 59.19 inventory",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Durable operator alert e-mails and package scan",
+   "implementation_note": "planned — added 2026-12-22 from the 59.19 inventory: api_access/alerts.py, audit/health.py, events/coverage.py, events/source_health_store.py, connect/alerts.py, accounts/break_glass.py, vault/lockdown.py, integrations/health_overview.py and the full scan's OS package scan still use threads of the web process."
+  },
   "59.17": {
    "implementation": "not_started",
    "implementation_evidence": [],
@@ -17771,17 +17784,37 @@
    "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: maintenance flag and upgrade progress are files on one host (core/maintenance.py, core/update_progress.py), the apply lock is a per-host flock (core/upgrade/journal.py)."
   },
   "59.19": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/delivery_outbox.py",
+    "core/webhook_outbox.py",
+    "core/webhook_events.py",
+    "core/snyk_queue.py",
+    "psa/webpush.py",
+    "api_mobile/push.py",
+    "vault/notify.py",
+    "core/management/commands/delivery_outbox.py",
+    "core/management/commands/snyk_scan_queue.py",
+    "core/migrations/0162_delivery_outbox.py"
+   ],
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-21 59.12 audit",
+   "readiness_gap": "Not exercised on MariaDB in CI yet (claim pattern and two-drainer test written for both backends) nor with a real push service or Expo; a vault incident e-mail sent just before a crash can be sent twice (SMTP has no idempotency key).",
+   "reviewed": "2026-12-22 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_delivery_outbox.py::OutboxLifecycleTests",
+    "core/tests/test_delivery_outbox.py::ConcurrentDrainerTests",
+    "core/tests/test_delivery_outbox.py::WebPushKindTests",
+    "core/tests/test_delivery_outbox.py::ExpoPushKindTests",
+    "core/tests/test_delivery_outbox.py::VaultIncidentKindTests",
+    "core/tests/test_delivery_outbox.py::SnykQueueTests",
+    "core/tests/test_delivery_outbox.py::SnykViewTests",
+    "core/tests/test_webhook_outbox.py::WebhookOutboxTests"
+   ],
+   "testing": "automated",
    "title": "Durable background deliveries",
-   "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: core/webhook_events.py, vault/notify.py, psa/webpush.py and browser-started Snyk scans run in memory in the web process."
+   "implementation_note": "Every webhook event goes through the stored WebhookOutbox (51.98) now; web push, Expo push and vault incident notifications are DeliveryOutbox rows (kind + payload, ids and display text only, no push tokens or keys) written in the triggering transaction, tried after commit on the background worker and drained by the delivery_outbox scheduler task (conditional-UPDATE lease claim, backoff, dead after 9 attempts, expiry for pushes, progress per vault channel, system warning + read-only Django admin with superuser retry). Browser-started Snyk scans are queued SnykScan rows claimed with a lease and run by the long-lane snyk_scan_queue task if no web process started them or the worker died (two runs at most). Operator alert e-mails in threads and the full scan's OS package scan remain in memory (59.23)."
   },
   "59.20": {
    "implementation": "not_started",

@@ -69,13 +69,20 @@ class Command(BaseCommand):
             except User.DoesNotExist:
                 pass
 
-        scan = SnykScan.objects.create(
-            scan_id=scan_id,
-            scan_type=scan_type,
-            status='running',
-            severity_threshold=settings.snyk_severity_threshold,
-            triggered_by=triggered_by,
-        )
+        # 59.19: a scan queued from the browser already has its row, claimed
+        # by core.snyk_queue (status running); run that one.
+        scan = SnykScan.objects.filter(scan_id=scan_id).first() if options.get('scan_id') else None
+        if scan is not None and scan.status != 'running':
+            self.stdout.write(f'Scan {scan_id} is {scan.status}; nothing to run.')
+            return
+        if scan is None:
+            scan = SnykScan.objects.create(
+                scan_id=scan_id,
+                scan_type=scan_type,
+                status='running',
+                severity_threshold=settings.snyk_severity_threshold,
+                triggered_by=triggered_by,
+            )
         
         self.stdout.write(f'Starting Snyk scan {scan_id}...')
 
