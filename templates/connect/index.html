@@ -23,14 +23,20 @@
 
 <p class="small"><a href="{% url 'connect:network' %}"><i class="fas fa-network-wired"></i> Network</a> — which source addresses may reach the Connect endpoints (default deny).{% if connections %} · <a href="{% url 'connect:hub' %}" data-hub-link><i class="fas fa-diagram-project"></i> Customers across connected applications</a>{% endif %}</p>
 <h2 class="h5">Connections</h2>
+{% if rows %}
+<div class="table-responsive" data-connect-dashboard>
 <table class="table table-sm align-middle">
-<thead><tr><th>Application</th><th>Status</th><th>Customers</th><th>Last contact</th><th>Next key rotation</th><th></th></tr></thead>
-<tbody>{% for c in connections %}
-<tr><td>{{ c.remote_display_name|default:c.remote_app_type }} <span class="text-muted small">{{ c.remote_app_type }}</span></td>
-<td><span class="badge bg-{{ c.display.severity }}{% if c.display.severity == 'warning' or c.display.severity == 'info' %} text-dark{% endif %}" data-connect-status="{{ c.display.key }}">{{ c.display.label }}</span>{% if c.state == 'active' and c.next_check_at %} <span class="small text-muted" title="Next health check">next check {{ c.next_check_at|date:"H:i:s" }}</span>{% endif %}</td>
-<td>{{ c.tenant_grants.count }}</td><td>{{ c.last_success_at|date:"Y-m-d H:i"|default:"—" }}</td><td>{{ c.next_rotation_at|date:"Y-m-d"|default:"—" }}</td>
-<td><a href="{% url 'connect:detail' c.pk %}">Open</a></td></tr>
-{% empty %}<tr><td colspan="6" class="text-muted">No connected applications yet.</td></tr>{% endfor %}</tbody></table>
+<thead><tr><th>Application</th><th>Status</th><th>Version and capabilities</th><th>Customers</th><th>Events</th><th>Last contact</th><th>Key rotation</th><th></th></tr></thead>
+<tbody>{% for r in rows %}{% with c=r.conn %}
+<tr data-connect-row="{{ c.pk }}"><td><i class="fas {{ r.icon }}" aria-hidden="true"></i> <strong>{{ c.remote_display_name|default:r.label }}</strong> <span class="text-muted small">{{ r.label }}</span><div class="small text-muted"><code>{{ c.base_url }}</code></div></td>
+<td><span class="badge bg-{{ r.display.severity }}{% if r.display.severity == 'warning' or r.display.severity == 'info' %} text-dark{% endif %}" data-connect-status="{{ r.display.key }}">{{ r.display.label }}</span>{% if c.state == 'active' and c.next_check_at %} <span class="small text-muted" title="Next health check">next check {{ c.next_check_at|date:"H:i:s" }}</span>{% endif %}</td>
+<td class="small">{% if c.remote_app_version %}v{{ c.remote_app_version }}{% else %}version unknown{% endif %} · protocol {{ c.remote_protocol_version }}{% for name, ver in r.capabilities %}<span class="badge bg-secondary ms-1" data-connect-capability="{{ name }}">{{ name }}/{{ ver }}</span>{% endfor %}</td>
+<td class="small" data-connect-customers>{{ r.grants }} granted{% if r.links %} · {{ r.links }} linked{% endif %}{% if r.conflicts %} · <a class="text-danger" href="{% url 'connect:directory' c.pk %}" data-connect-conflicts>{{ r.conflicts }} conflict{{ r.conflicts|pluralize }}</a>{% endif %}</td>
+<td class="small" data-connect-events>{{ r.queued }} pending{% if r.dead %} · <span class="text-danger" data-connect-failed>{{ r.dead }} failed</span>{% endif %}</td>
+<td class="small">Success {{ c.last_success_at|date:"Y-m-d H:i"|default:"—" }}<br>In {{ r.last_in|date:"Y-m-d H:i"|default:"—" }} · out {{ r.last_out|date:"Y-m-d H:i"|default:"—" }}</td>
+<td class="small">{{ c.next_rotation_at|date:"Y-m-d"|default:"—" }}{% if c.last_rotation_error %}<div class="text-danger" data-connect-rotation-error>Last rotation failed</div>{% endif %}</td>
+<td><a href="{% url 'connect:detail' c.pk %}">Open</a></td></tr>{% endwith %}{% endfor %}</tbody></table></div>
+{% else %}<p class="text-muted">No connected applications yet.</p>{% endif %}
 
 {% if can_manage %}
 <h2 class="h5 mt-4">Connect an application</h2>

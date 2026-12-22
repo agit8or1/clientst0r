@@ -21914,16 +21914,23 @@
    "title": "Hub synchronization engine and MSP profiles"
   },
   "79.74": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "connect/views_ui.py",
+    "templates/connect/index.html",
+    "templates/connect/detail.html"
+   ],
+   "implementation_note": "Index dashboard from local records in grouped queries; Synchronize now and Retry failed jobs on the detail page. Certificate expiry, latency and SDK compatibility are not stored, so not shown.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "not run against live applications",
    "reviewed": "2026-12-22 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_dashboard_79_74.py::DashboardRenderTests",
+    "connect/tests/test_dashboard_79_74.py::DashboardControlTests"
+   ],
+   "testing": "automated",
    "title": "Connected Applications management dashboard"
   },
   "79.75": {

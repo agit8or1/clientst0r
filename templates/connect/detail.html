@@ -98,7 +98,9 @@ The other application's administrator sees a code for this request. It must be i
 {% if can_manage %}<div class="card mb-3"><div class="card-body"><form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}
 {% if conn.state == 'active' %}<button class="btn btn-sm btn-primary" name="op" value="test">Test connection</button>
 <button class="btn btn-sm btn-outline-primary" name="op" value="rotate">Rotate key now</button>
-<button class="btn btn-sm btn-outline-warning" name="op" value="suspend">Suspend</button>{% endif %}
+<button class="btn btn-sm btn-outline-warning" name="op" value="suspend">Suspend</button>
+{% if directory_sync %}<button class="btn btn-sm btn-outline-primary" name="op" value="sync" data-connect-sync>Synchronize now</button>{% endif %}{% endif %}
+{% if failed_count %}<button class="btn btn-sm btn-outline-primary" name="op" value="retry_failed" data-connect-retry-failed>Retry failed jobs ({{ failed_count }})</button>{% endif %}
 {% if conn.state == 'suspended' %}<input type="password" class="form-control form-control-sm w-auto" name="password" autocomplete="current-password" placeholder="Your password (to resume)" aria-label="Your password, to resume"><input type="text" class="form-control form-control-sm w-auto" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Authenticator code (if set up)" aria-label="Authenticator code, if you have one"><button class="btn btn-sm btn-outline-success" name="op" value="resume" data-connect-resume>Resume</button>{% endif %}
 {% if conn.state == 'security_blocked' %}<input type="password" class="form-control form-control-sm w-auto" name="password" autocomplete="current-password" placeholder="Your password (to retest)" aria-label="Your password, to retest"><button class="btn btn-sm btn-outline-primary" name="op" value="retest" data-connect-retest>Retest</button>{% endif %}
 {% if conn.state != 'revoked' and conn.state != 'failed' and conn.state != 'pending_pairing' %}<button class="btn btn-sm btn-outline-secondary" name="op" value="diagnose" data-connect-diagnose>Run diagnostics</button>{% endif %}
