@@ -5,6 +5,16 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.919] - 2026-12-22
+
+Dependency floor for an advisory published after 3.17.918, and a staged, verify-only check for new Agit8or Connect SDK releases.
+
+### Fixed
+- `sqlparse` (via Django) now requires 0.6.1 or later, which fixes CVE-2026-112307 (GHSA-xmww-55xg-h3vc, medium) in 0.6.0. The hash-locked install already used 0.6.1; the floor makes the update path replace an older installed copy.
+
+### Added
+- A scheduled repository workflow that checks the latest stable Agit8or Connect release, verifies its signed provenance, kit inventory and the local version and deny-list policy, and keeps the verified archive for review. It never installs, extracts or runs the candidate; adopting a new kit still goes through a reviewed pull request. Repository maintainers can suspend it with the `CONNECT_SDK_UPDATES_DISABLED` Actions variable. Nothing changes in the application itself.
+
 ## [3.17.918] - 2026-12-22
 
 Clientst0r as the hub for Rem0te, OPNMGR and St0r: a customer import and sync wizard, status from the connected applications (endpoint alerts and device health, firewall health, VPN, posture and drift, backup health) in a hub view, the customer overview and the health score, optional tickets for reported incidents with their status returned, and a Connected Applications dashboard. Agit8or Connect stays off by default; nothing here is needed to run Clientst0r on its own. Tested with in-process reference applications, not yet against running Rem0te, OPNMGR or St0r installations.
