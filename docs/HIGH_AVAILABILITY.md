@@ -396,4 +396,12 @@ The first run ([50868895867](https://github.com/agit8or1/clientst0r/actions/runs
 host A's own readiness probe and the balancer's first requests after host A had started again; the script took
 the restart time after the start instead of before it. Fixed in the script (commit `a75c7aa1b`) and run again
 above; no application change. Fresh `migrate` on the runner took 485 s.
+**2026-12-22, commit `ebbf2ed9f` (branch `dev/w5-coord`, with 59.17), run
+[50952286520](https://github.com/agit8or1/clientst0r/actions/runs/50952286520): PASS, 16/16 checks.** Same setup.
+16,194 requests through the balancer (90 two-factor sign-ins), 0 failed requests, sign-ins or lost sessions; host A
+served 1,354 before the kill and rejoined after its restart. The hung runner held the lease 70 s while host B stood by;
+host B took the lease 42.9 s after the SIGKILL and ran the task the killed runner had claimed
+(`cleanup_stuck_scans`) once, 43.0 s after the kill and never before it (before 59.17 that task stayed marked running
+for the 360-minute stale-run window). One-minute tasks across both runners: minimum gap 64 s (no double run).
+`lease-tests-mariadb`: 39 tests OK on MariaDB 10.11.
 <!-- /ha-results -->

@@ -17756,7 +17756,7 @@
    ],
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "The hand-over has unit and concurrency tests on SQLite; the HA failover workflow with the updated evaluator has not been run yet. A runner cut off from the database for longer than a lease lifetime while still alive is treated as dead (its task can run a second time; documented).",
+   "readiness_gap": "Verified on MariaDB in the HA failover workflow with both application hosts on one CI runner, not separate machines. A runner that is alive but cut off from the database for longer than a lease lifetime is treated as dead: its task can then run a second time on another host (documented in HIGH_AVAILABILITY.md; its late result is not recorded).",
    "reviewed": "2026-12-22 implementation",
    "scope": "current",
    "test_evidence": [
@@ -17766,7 +17766,12 @@
    ],
    "testing": "automated",
    "title": "Faster hand-over of a dead scheduler runner's claimed task",
-   "implementation_note": "ScheduledTask.claimed_by/claim_renewed_at (migration core 0162). claim(holder) records the runner's lease holder id; LeaseKeeper.track() renews the claim every ttl/3 while the task runs and keeps renewing after the lease is lost. holder_is_gone(): no live lease for the holder in any lane, claim not renewed for one lease lifetime, and a same-host holder's pid no longer exists; claim() re-checks the holder, renewal age and lease (Exists subquery) inside its conditional UPDATE. mark_completed() writes only while the claim is still the runner's own. Rows without a holder keep STALE_RUN_MINUTES. The HA failover evaluator now requires the hand-over after the kill and none before."
+   "implementation_note": "ScheduledTask.claimed_by/claim_renewed_at (migration core 0162). claim(holder) records the runner's lease holder id; LeaseKeeper.track() renews the claim every ttl/3 while the task runs and keeps renewing after the lease is lost. holder_is_gone(): no live lease for the holder in any lane, claim not renewed for one lease lifetime, and a same-host holder's pid no longer exists; claim() re-checks the holder, renewal age and lease (Exists subquery) inside its conditional UPDATE. mark_completed() writes only while the claim is still the runner's own. Rows without a holder keep STALE_RUN_MINUTES. The HA failover evaluator now requires the hand-over after the kill and none before.",
+   "verification": {
+    "by": "Claude Code (.github/workflows/ha-failover.yml)",
+    "date": "2026-12-22",
+    "note": "Run 50952286520 on commit ebbf2ed9f (branch dev/w5-coord): PASS 16/16. Hung runner claimed cleanup_stuck_scans and was SIGKILLed after holding the lease 70 s (lease 30 s); runner B took the lease 42.9 s after the kill and ran the claimed task once 43.0 s after the kill (limit 100 s), never before the kill; task now claimed by B, status success (previously it stayed running for the 360-minute stale window). 1-minute tasks min gap 64 s across both runners (no double run). lease-tests-mariadb: 39 tests OK on MariaDB 10.11."
+   }
   },
   "59.18": {
    "implementation": "complete",
