@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 180 code findings and 2 dependency advisories in the register, 27 in-code suppressions, 256 reviewed gitleaks findings.
+Totals: 180 code findings and 2 dependency advisories in the register, 28 in-code suppressions, 256 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -234,7 +234,8 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | python.lang.security.audit.non-literal-import.non-literal-import | `core/dashboard_widgets.py:2580` | name is checked against the fixed CONTRACT_MODULES allowlist above |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/mysql_partial_unique.py:150` | quoted identifiers only, no user input |
 | semgrep | python.lang.security.audit.formatted-sql-query.formatted-sql-query | `core/mysql_partial_unique.py:150` | quoted identifiers only, no user input |
-| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `core/offhost_backup/archive.py:356` | owner-only private directory |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `core/offhost_backup/archive.py:599` | owner-only private directory |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `core/offhost_backup/service.py:251` | owner-only private directory |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/testing_migrations.py:124` | quoted table names from introspection of the test database |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/testing_scratch_db.py:85` | test helper: fixed statement, quoted test database name from settings |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/tests/test_failed_migration_cleanup.py:101` | constant scratch table name |
@@ -242,17 +243,17 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | semgrep | generic.nginx.security.possible-h2c-smuggling.possible-nginx-h2c-smuggling | `docker/nginx/conf.d/clientst0r.conf:62` | only "websocket" passes the map above |
 | semgrep | generic.nginx.security.possible-h2c-smuggling.possible-nginx-h2c-smuggling | `docker/nginx/ha/clientst0r-ha.conf:54` | only "websocket" passes the map above |
 | semgrep | python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret | `oidc_sso/tests.py:580` | test: an HS256 token must be refused |
-| bandit | B310 | `scripts/bench/restore_drill.py:265` | fixed http://127.0.0.1 URL |
+| bandit | B310 | `scripts/bench/restore_drill.py:260` | fixed http://127.0.0.1 URL |
 | bandit | B608 | `scripts/bench/restore_drill_django.py:197` | table names from introspection |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/bench/restore_drill_guard.py:67` | owner-only |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/connect_interop/run.py:154` | owner-only private directory |
 | semgrep | python.django.security.audit.xss.template-translate-as-no-escape.template-translate-as-no-escape | `templates/core/_primary_nav.html:89` | no translate-as here: the match runs from this trans tag to the nav_identity tag's "as me" below; me.* are model values, autoescaped |
 | semgrep | python.django.security.django-no-csrf-token.django-no-csrf-token | `templates/integrations/portal_link_form.html:16` | the token is on this line; the rule's pattern cannot span a form longer than about ten lines |
-| bandit | B404 | `vault/restore_check.py:42` | runs this application's own manage.py with a fixed argument list |
-| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:80` | owner-only private directory |
-| bandit | B603 | `vault/restore_check.py:214` | fixed argv: this interpreter and this application's manage.py |
-| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:249` | owner-only private directory |
-| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:264` | owner-only file |
+| bandit | B404 | `vault/restore_check.py:43` | runs this application's own manage.py with a fixed argument list |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:81` | owner-only private directory |
+| bandit | B603 | `vault/restore_check.py:211` | fixed argv: this interpreter and this application's manage.py |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:246` | owner-only private directory |
+| semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `vault/restore_check.py:261` | owner-only file |
 | ruff | S608 | `vault/tests_hostproof.py:278` | table names from introspection, quoted; test only |
 | ruff | S603 | `vault/tests_hostproof.py:807` | fixed argv, test only |
 
