@@ -10,6 +10,12 @@ class ConnectConfig(AppConfig):
         # Registers the protected-change applier for elevated app grants.
         from . import approvals  # noqa: F401
         from . import signals  # noqa: F401  (ticket lifecycle to profile peers)
+        # 79.77: connected-application signals in the customer health score
+        # (left out while Connect is off).
+        from django.apps import apps
+        if apps.is_installed('health_score'):
+            from .health_signals import register as register_health
+            register_health()
         self._sweep_tls_leftovers()
 
     @staticmethod

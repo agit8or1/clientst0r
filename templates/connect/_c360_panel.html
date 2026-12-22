@@ -1,0 +1,54 @@
+{% comment %}
+79.77 Connected applications on the customer Overview (connect/c360.py). Drawn only
+when Connect is on and this customer has profile data, an incident, a link or a grant.
+Each part carries its own observation time and state: Current, Stale, Source
+disconnected or Not reported - never merged, and never shown healthy unless current.
+{% endcomment %}
+{% with cp=ws.connected %}
+<section class="card cw-panel cw-panel--wide" id="cw-connected" aria-labelledby="cw-connected-title">
+    <div class="card-header cw-panel__head">
+        <h2 class="h6 mb-0" id="cw-connected-title"><i class="fas fa-plug" aria-hidden="true"></i> Connected applications</h2>
+        {% if cp.hub_url %}<a class="small" href="{{ cp.hub_url }}" data-c360-hub>Details</a>{% endif %}
+    </div>
+    <ul class="cw-list" data-c360-connected>
+        {% with sec=cp.devices %}
+        <li data-c360-section="device"><span><strong>Devices</strong> <span class="small text-muted">(Rem0te)</span>
+            <span class="ui-badge {{ sec.badge_class }}" data-c360-state="{{ sec.state }}">{{ sec.badge }}</span></span>
+            <span class="cw-list__meta">{% include "connect/_c360_counts.html" with sec=sec unit="device" %}</span></li>
+        {% endwith %}
+        {% with sec=cp.backups %}
+        <li data-c360-section="backup"><span><strong>Backup status</strong> <span class="small text-muted">(St0r)</span>
+            <span class="ui-badge {{ sec.badge_class }}" data-c360-state="{{ sec.state }}">{{ sec.badge }}</span></span>
+            <span class="cw-list__meta">{% include "connect/_c360_counts.html" with sec=sec unit="backup client" %}
+            {% if sec.total %} · Backup status as reported by St0r; not a verified restore.{% endif %}</span></li>
+        {% endwith %}
+        {% with sec=cp.firewall %}
+        <li data-c360-section="firewall"><span><strong>Firewalls</strong> <span class="small text-muted">(OPNManager)</span>
+            <span class="ui-badge {{ sec.badge_class }}" data-c360-state="{{ sec.state }}">{{ sec.badge }}</span></span>
+            <span class="cw-list__meta">{% include "connect/_c360_counts.html" with sec=sec unit="firewall" %}</span></li>
+        {% endwith %}
+        {% if cp.vpn.up or cp.vpn.down or cp.vpn.other or cp.vpn.stale or cp.vpn.disconnected %}
+        <li data-c360-section="vpn"><span><strong>VPN tunnels</strong> <span class="small text-muted">(OPNManager)</span></span>
+            <span class="cw-list__meta">{% if cp.vpn.up or cp.vpn.down or cp.vpn.other %}{{ cp.vpn.up }} up, {{ cp.vpn.down }} down{% if cp.vpn.other %}, {{ cp.vpn.other }} idle or unknown{% endif %} · observed {{ cp.vpn.newest|date:"Y-m-d H:i" }}{% endif %}
+            {% if cp.vpn.stale %}<span class="ui-badge ui-badge--warn">Stale</span> {{ cp.vpn.stale }} tunnel{{ cp.vpn.stale|pluralize }} last known only{% endif %}
+            {% if cp.vpn.disconnected %}<span class="ui-badge ui-badge--danger">Source disconnected</span> {{ cp.vpn.disconnected }} tunnel{{ cp.vpn.disconnected|pluralize }} not current{% endif %}</span></li>
+        {% endif %}
+        {% for fw in cp.firewalls %}
+        <li data-c360-firewall><span>{% if fw.link %}<a href="{{ fw.link }}" target="_blank" rel="noopener noreferrer" data-c360-product-link>{{ fw.name }} <span class="visually-hidden">(opens in OPNManager)</span><i class="fas fa-external-link-alt" aria-hidden="true"></i></a>{% else %}{{ fw.name }}{% endif %}</span>
+            <span class="cw-list__meta">
+            {% if fw.health %}<span class="ui-badge {{ fw.health.badge_class }}">{{ fw.health.badge }}</span> {{ fw.health.label }} · observed {{ fw.health.at|date:"Y-m-d H:i"|default:"unknown time" }}{% endif %}
+            {% if fw.tunnels %} · VPN <span class="ui-badge {{ fw.tunnels.badge_class }}">{{ fw.tunnels.badge }}</span> {{ fw.tunnels.up }} up, {{ fw.tunnels.down }} down{% endif %}
+            {% if fw.drift %} · Configuration <span class="ui-badge {{ fw.drift.badge_class }}">{{ fw.drift.badge }}</span> {% if fw.drift.link %}<a href="{{ fw.drift.link }}" target="_blank" rel="noopener noreferrer" data-c360-product-link>{{ fw.drift.label }}</a>{% else %}{{ fw.drift.label }}{% endif %}{% if fw.drift.changes %} ({{ fw.drift.changes }} change{{ fw.drift.changes|pluralize }}){% endif %} · detected {{ fw.drift.at|date:"Y-m-d H:i"|default:"unknown time" }}{% endif %}
+            {% if fw.posture %} · Posture <span class="ui-badge {{ fw.posture.badge_class }}">{{ fw.posture.badge }}</span> risk {% if fw.posture.risk_score is None %}not scored{% else %}{{ fw.posture.risk_score }} of 100{% endif %}, coverage {% if fw.posture.coverage_pct is None %}unknown{% else %}{{ fw.posture.coverage_pct }}%{% endif %} · assessed {{ fw.posture.at|date:"Y-m-d H:i"|default:"unknown time" }}{% endif %}
+            </span></li>
+        {% endfor %}
+        <li data-c360-section="incidents"><span><strong>Open incidents</strong> <span class="cw-count">{{ cp.incident_counts.open }}</span></span>
+            <span class="cw-list__meta">{% if cp.incident_counts.severe_live %}{{ cp.incident_counts.severe_live }} critical or high{% endif %}{% if cp.incident_counts.from_inactive %}{% if cp.incident_counts.severe_live %} · {% endif %}{{ cp.incident_counts.from_inactive }} from a disconnected source{% endif %}</span></li>
+        {% for inc in cp.incidents %}
+        <li data-c360-incident><span><span class="ui-badge {% if inc.severity == 'critical' or inc.severity == 'high' %}ui-badge--danger{% elif inc.severity == 'medium' %}ui-badge--warn{% else %}ui-badge--neutral{% endif %}">{{ inc.severity|capfirst }}</span>
+            {% if inc.link %}<a href="{{ inc.link }}" target="_blank" rel="noopener noreferrer" data-c360-product-link>{{ inc.summary|truncatechars:80 }} <span class="visually-hidden">(opens in {{ inc.app }})</span><i class="fas fa-external-link-alt" aria-hidden="true"></i></a>{% else %}{{ inc.summary|truncatechars:80 }}{% endif %}</span>
+            <span class="cw-list__meta">{{ inc.app }} · {{ inc.status }} · observed {{ inc.at|date:"Y-m-d H:i"|default:"unknown time" }}{% if inc.disconnected %} · <span class="ui-badge ui-badge--danger">Source disconnected</span>{% endif %}{% if inc.ticket_url %} · <a href="{{ inc.ticket_url }}">Ticket <span class="ui-ref">{{ inc.ticket_number }}</span></a>{% endif %}</span></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endwith %}

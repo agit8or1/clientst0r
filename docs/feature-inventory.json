@@ -21968,16 +21968,34 @@
    "title": "In-repository SDK aligned with the public SDK"
   },
   "79.77": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned; after 79.73.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "connect/c360.py",
+    "connect/health_signals.py",
+    "connect/apps.py",
+    "accounts/client_workspace.py",
+    "templates/connect/_c360_panel.html",
+    "templates/connect/_c360_counts.html",
+    "templates/accounts/workspace/_overview.html"
+   ],
+   "implementation_note": "Customer 360 overview panel (devices, backups, firewalls/VPN/drift/posture, open incidents with tickets; current/stale/disconnected/not reported per subject; safe product links) and four health score signals with unknown handling. Not done: patch and endpoint security and last recovery points (no profile carries them), asset pages (needs 79.73 asset correlation).",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness_gap": "Not run against live connected applications; patch/endpoint security, last recovery points and asset pages not built.",
    "reviewed": "2026-12-22 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_c360_profiles.py::PanelRenderTests",
+    "connect/tests/test_c360_profiles.py::StandaloneTests",
+    "connect/tests/test_c360_profiles.py::StateLabellingTests",
+    "connect/tests/test_c360_profiles.py::IsolationTests",
+    "connect/tests/test_c360_profiles.py::PermissionTests",
+    "connect/tests/test_c360_profiles.py::ProductLinkTests",
+    "connect/tests/test_c360_profiles.py::QueryBoundTests",
+    "connect/tests/test_c360_profiles.py::HealthSignalTests",
+    "connect/tests/test_c360_profiles.py::EndToEndTests"
+   ],
+   "testing": "automated",
    "title": "Connected-application data in Customer 360 and risk scoring"
   },
   "79.3": {

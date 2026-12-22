@@ -596,7 +596,20 @@ class Workspace:
             out['kpis'].append(('Active projects', out['projects']['active_count'], 'projects', ''))
         if self.in_context:
             out['activity'] = self.activity(6)
+            out['connected'] = self._connected_apps()
         return out
+
+    def _connected_apps(self):
+        """79.77: what connected applications report for this customer
+        (connect.c360); None (no panel) while Connect is off or nothing is
+        linked or reported. Its own failure never breaks the page."""
+        try:
+            from connect import c360
+            return c360.panel(self.request, self.org, tickets_visible=bool(self.visible.get('tickets')))
+        except Exception:  # noqa: BLE001 - optional integration: the customer page always renders
+            import logging
+            logging.getLogger(__name__).exception('connected-application panel failed for %s', self.org.pk)
+            return None
 
     def _sla(self):
         """SLA counts from core.customer_ops (its own gate: PSA on and

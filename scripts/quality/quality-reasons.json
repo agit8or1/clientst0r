@@ -11,6 +11,20 @@
    "reason": "153.81 correctness fixes add branches to four functions (payments/autopay.py charge 10->11, psa_run_recurring_tickets handle 10->11, run_scheduled_reports _run_one 10->13 and _email_artifact 8->11): unknown-outcome re-send, per-ticket commit, per-recipient delivery state. Splitting them is left to a follow-up so the fixes stay reviewable.",
    "owner": "maintainers",
    "review_by": "2027-03-31"
+  },
+  {
+   "metric": "complexity_over_20",
+   "allowed": 716,
+   "reason": "79.70-79.76 Agit8or Connect hub: six functions over 20 are vendored SDK modules kept byte-identical to the reviewed upstream commit 34da998 and checked by agit8or_connect/tests/test_hub_kit.py and test_sdk_alignment.py (catalog.py schema_errors, verify_release, _check_consistency; sync.py prepare; audit.py verify_export; tokens.py verify_dpop_proof 20->21). Splitting them would fork the SDK; reduce upstream instead. Clientst0r's own new functions were split to 20 or less.",
+   "owner": "maintainers",
+   "review_by": "2027-06-22"
+  },
+  {
+   "metric": "complexity_over_10",
+   "allowed": 2699,
+   "reason": "79.70-79.77 Agit8or Connect hub: about 14 new functions over 10 are vendored SDK code kept byte-identical (catalog.py, sync.py, audit.py, directory.py); the rest are hub workflow functions at 11-14 (customer directory build/apply/suggestions, profile ticket lifecycle, hub health, Customer 360 panel and dashboard rows) whose branches are the documented state rules (current/stale/unavailable/not reported, per-decision outcomes). Split in a follow-up once the hub's live run settles the rules.",
+   "owner": "maintainers",
+   "review_by": "2027-03-31"
   }
  ]
 }

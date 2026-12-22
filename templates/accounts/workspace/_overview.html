@@ -216,6 +216,9 @@ support difficulty, contract documents, pulse trend) is shown as before.
     </section>
     {% endif %}
 
+    {# -- connected applications (79.77, connect/c360.py): absent unless Connect is on and data exists #}
+    {% if ws.connected %}{% include "connect/_c360_panel.html" %}{% endif %}
+
     {# -- recent activity ------------------------------------------------- #}
     {% if ws.activity %}
     <section class="card cw-panel" id="cw-activity">
