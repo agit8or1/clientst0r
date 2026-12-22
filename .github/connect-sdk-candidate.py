@@ -75,12 +75,7 @@ def manifest(lock, doc, tag):
     return entry
 
 
-def verify_kit(lock, doc, tag, directory):
-    entry = manifest(lock, doc, tag)
-    path = directory / entry["asset"]
-    require(path.stat().st_size == entry["bytes"], "kit size mismatch")
-    require(hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"], "kit digest mismatch")
-    role = lock["role"]
+def read_archive_members(path, role):
     files, seen, total = {}, set(), 0
     with tarfile.open(path, "r:gz") as archive:
         for item in archive:
@@ -100,6 +95,10 @@ def verify_kit(lock, doc, tag, directory):
             rel = str(PurePosixPath(*name.parts[1:]))
             require(rel not in files, "duplicate normalized file")
             files[rel] = data
+    return files
+
+
+def verify_member_contents(files, role):
     expected = json.loads(files.pop("SHA256SUMS.json"))
     require(set(files) == set(expected), "kit inventory mismatch")
     require(all(hashlib.sha256(v).hexdigest() == expected[k] for k, v in files.items()), "kit member digest mismatch")
@@ -108,6 +107,16 @@ def verify_kit(lock, doc, tag, directory):
             host["grants"] == [] and host["connections"] == [], "kit has unsafe activation settings")
     for docname in ("AGENTS.md", "docs/SECURE_SDK_UPDATES.md", "docs/CLAUDE_INTEGRATION_GUIDE.md"):
         require(docname in files, "missing reviewed instruction document")
+
+
+def verify_kit(lock, doc, tag, directory):
+    entry = manifest(lock, doc, tag)
+    path = directory / entry["asset"]
+    require(path.stat().st_size == entry["bytes"], "kit size mismatch")
+    require(hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"], "kit digest mismatch")
+    role = lock["role"]
+    files = read_archive_members(path, role)
+    verify_member_contents(files, role)
     # Deliberately retain only the inert archive. Do not extract or execute its files.
     (directory / "candidate.json").write_text(json.dumps({"role": role, "version": tag[1:],
         "source_commit": doc["source_commit"], "sha256": entry["sha256"], "status": "review_required"}, indent=2) + "\n")
