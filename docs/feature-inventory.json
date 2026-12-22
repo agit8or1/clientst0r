@@ -28238,6 +28238,24 @@
    "testing": "automated",
    "title": "Catalog seed checked against its historical models"
   },
+  "51.162": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/upgrade/channels.py",
+    "core/views/updates.py",
+    "templates/core/system_updates.html"
+   ],
+   "implementation_note": "channels.refresh_due (PAGE_REFRESH_AFTER 300 s, error back-off) and update_refresh_api; the page calls it after render when stale and every 5 minutes.",
+   "phase": "51",
+   "readiness": "ready",
+   "reviewed": "2026-12-22",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_update_ux.py::BackgroundRefreshTests"
+   ],
+   "testing": "automated",
+   "title": "Settings → Updates checks GitHub in the background when its stored answer is old"
+  },
   "117.110": {
    "implementation": "complete",
    "implementation_evidence": [

@@ -37,7 +37,7 @@ from .updates import (
     _rehearsal_for_page, set_update_channel, upgrade_backup_settings, upgrade_rehearse,
     upgrade_rehearsal_settings, upgrade_backups_prune, upgrade_backup_delete, upgrade_preflight_api,
     _reviewed_target, upgrade_review_api, root_helper_install, check_updates_now, _upgrade_running,
-    _repair_candidate, repair_update, apply_update, update_status_api, update_progress_api,
+    _repair_candidate, repair_update, apply_update, update_status_api, update_refresh_api, update_progress_api,
     version_diagnostic,
 )
 from .operations import (

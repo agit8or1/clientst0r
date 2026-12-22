@@ -88,6 +88,9 @@ def system_updates(request):
     # this page never waits for GitHub ("Check for updates now" does).
     update_info = updater.check_for_updates(fetch=False)
     state = update_info.get('channels') or {}
+    from core.upgrade import channels as upgrade_channels
+    # Old answer: the page asks update_refresh_api after rendering.
+    refresh_due = upgrade_channels.refresh_due()
 
     git_status = updater.get_git_status()
     sudo_configured = updater._check_passwordless_sudo()
@@ -195,6 +198,7 @@ def system_updates(request):
         'backup_dir': str(upgrade_journal.backup_root()),
         'rehearsal': _rehearsal_for_page(update_info.get('target')),
         'auto_rehearse': _auto_rehearse_setting(),
+        'refresh_due': refresh_due and not upgrade_running,
     })
 
 
@@ -893,6 +897,29 @@ def update_status_api(request):
     update_info = UpdateService().check_for_updates(fetch=False)   # polled: never GitHub
     out = {k: v for k, v in update_info.items() if k != 'channels'}
     out['upgrade_running'] = _upgrade_running()
+    if update_info.get('target'):
+        out['target_label'] = _describe_target(update_info.get('channels') or {},
+                                               update_info['target'])['label']
+    return JsonResponse(out)
+
+
+@_json_superuser_required
+@require_http_methods(["POST"])
+@ratelimit(key='user', rate='60/h', method='POST', block=True)
+def update_refresh_api(request):
+    """The Updates page's background check. It asks GitHub only when the
+    stored answer is older than channels.PAGE_REFRESH_AFTER (or predates the
+    last upgrade), so every open page together costs GitHub at most one
+    check per few minutes; otherwise it returns the stored answer. Never
+    while an upgrade runs. The page renders first and never waits for this."""
+    from core.upgrade import channels
+    running = _upgrade_running()
+    due = not running and channels.refresh_due()
+    update_info = UpdateService().check_for_updates(force_refresh=True) if due \
+        else UpdateService().check_for_updates(fetch=False)
+    out = {k: v for k, v in update_info.items() if k != 'channels'}
+    out['upgrade_running'] = running
+    out['refreshed'] = due
     if update_info.get('target'):
         out['target_label'] = _describe_target(update_info.get('channels') or {},
                                                update_info['target'])['label']

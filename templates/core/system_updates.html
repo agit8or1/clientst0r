@@ -206,7 +206,7 @@
                 <div class="upd-line__text">
                     <strong>{{ status_line }}</strong>
                     {% if installed_summary.ahead_of_stable and not upgrade_running %}<span class="small"> You are running a testing build newer than the latest official release.</span>{% endif %}
-                    {% if not upgrade_running %}<span class="small upd-muted">&middot; Checked {% if last_checked_dt %}{{ last_checked_dt|timesince }} ago{% else %}{{ last_checked }}{% endif %}{% if channels.from_cache %} (cached){% endif %}</span>{% endif %}
+                    {% if not upgrade_running %}<span class="small upd-muted" id="updChecked">&middot; Checked {% if last_checked_dt %}{{ last_checked_dt|timesince }} ago{% else %}{{ last_checked }}{% endif %}{% if channels.from_cache %} (cached){% endif %}</span>{% endif %}
                 </div>
                 <form method="POST" action="{% url 'core:check_updates_now' %}" class="d-inline">
                     {% csrf_token %}
@@ -1361,9 +1361,11 @@ function hidePollNotice(boxId) {
 
 // fetch() wrapper for the polled JSON endpoints: resolves to the parsed JSON,
 // rejects with {signedOut: true} on a 401 and with {detail} on anything else.
-function pollJSON(url) {
-    return fetch(url, {credentials: 'same-origin', cache: 'no-store',
-                       headers: {'Accept': 'application/json'}, redirect: 'manual'})
+function pollJSON(url, post) {
+    const headers = {'Accept': 'application/json'};
+    if (post) headers['X-CSRFToken'] = UPD_CSRF;
+    return fetch(url, {credentials: 'same-origin', cache: 'no-store', method: post ? 'POST' : 'GET',
+                       headers: headers, redirect: 'manual'})
         .catch(function () { return Promise.reject({detail: 'network error'}); })
         .then(function (r) {
             if (r.status === 401 || r.type === 'opaqueredirect') {
@@ -1413,14 +1415,19 @@ if (UPGRADE_RUNNING) {
     setTimeout(refreshWhenUp, 8000);
 }
 
-// Re-check every 5 minutes. When what the channel offers differs from what
-// this page shows, say so (never reload under the reader). Not while an
-// upgrade runs: nothing else is on offer then.
-const statusPoll = setInterval(function() {
+// Ask for a fresh answer: the server checks GitHub only when its stored
+// answer is a few minutes old (core.upgrade.channels.PAGE_REFRESH_AFTER),
+// otherwise it returns that answer. When what the channel offers differs
+// from what this page shows, say so (never reload under the reader). Not
+// while an upgrade runs: nothing else is on offer then.
+let statusPoll = null;
+function refreshUpdateStatus() {
     if (UPGRADE_RUNNING || UPD_SIGNED_OUT) return;
-    pollJSON('{% url "core:update_status_api" %}')
+    pollJSON('{% url "core:update_refresh_api" %}', true)
         .then(data => {
             hidePollNotice('updPollNotice');
+            const checked = document.getElementById('updChecked');
+            if (checked && data.refreshed && !data.error) checked.textContent = '\u00b7 Checked just now';
             const shown = REVIEWED_TARGET && REVIEWED_TARGET.sha;
             const now = data.target && data.target.sha;
             if (now && now !== shown && !data.upgrade_running) {
@@ -1431,13 +1438,16 @@ const statusPoll = setInterval(function() {
         .catch(err => {
             if (err && err.signedOut) {
                 UPD_SIGNED_OUT = true;
-                clearInterval(statusPoll);
+                if (statusPoll) clearInterval(statusPoll);
                 showPollNotice('updPollNotice', 'signed_out');
             } else {
                 showPollNotice('updPollNotice', 'unreachable', (err && err.detail) || 'error');
             }
         });
-}, 300000); // 5 minutes
+}
+// The page rendered from the stored answer; when that is old, check now.
+if ({{ refresh_due|yesno:"true,false" }}) refreshUpdateStatus();
+statusPoll = setInterval(refreshUpdateStatus, 300000); // 5 minutes
 
 // ── OS Package Updates ──────────────────────────────────────────────────────
 

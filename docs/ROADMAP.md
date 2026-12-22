@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.8%** | 1303 complete, 22 substantial, 7 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.9%** | 1324 of 1339 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1006 of 1339 features implemented, tested and without a known gap |
+| **Development completion** | **98.8%** | 1304 complete, 22 substantial, 7 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.9%** | 1325 of 1340 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.1%** | 1007 of 1340 features implemented, tested and without a known gap |
 
-1339 current features counted; 148 future and 5 withdrawn features are excluded (1492 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1340 current features counted; 148 future and 5 withdrawn features are excluded (1493 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
-| Security | 429 | 98.3% | 98.6% | 65.5% |
+| Security | 430 | 98.3% | 98.6% | 65.6% |
 | Integrations | 134 | 97.0% | 98.5% | 53.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 195 | 96.7% | 96.9% | 65.6% |
@@ -1804,6 +1804,13 @@ reconciling every historical review against the code):**
   live `threat_exposure.catalog.seed.apply()` with the 0013_catalog historical models; a test runs it against that
   state (inside a rolled-back transaction) so a later change to the seed that names a newer field fails in CI instead
   of on a fresh install or a re-advancement)*
+- **51.162 Settings → Updates checks GitHub in the background when its stored answer is old** *(shipped v3.17.NEXT —
+  the page still renders from the stored answer and never waits for GitHub; when that answer is older than five
+  minutes, never fetched or predates the last upgrade, the page then asks `settings/updates/refresh/` (POST,
+  superusers, 60/h), which checks GitHub at most once per five minutes for every open page together, not while a
+  failed check backs off or an upgrade runs, and shows a newer release in the existing "newer build" notice; the
+  five-minute poll uses the same endpoint. Before, a release published after the last 15-minute scheduled check was
+  not offered until "Check for updates now")*
 
 </details>
 

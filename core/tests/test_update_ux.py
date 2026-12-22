@@ -464,3 +464,116 @@ class PageRenderNeverAsksGitHubTests(_PageBase):
                         wraps=channels._fetch_remote_state) as fetch:
             self.run_patched(lambda: self.client.post(reverse('core:check_updates_now')))
         self.assertTrue(fetch.called)
+
+
+class BackgroundRefreshTests(_PageBase):
+    """Settings -> Updates renders from the stored answer and then, when that
+    answer is older than channels.PAGE_REFRESH_AFTER, asks
+    update_refresh_api in the background, so a release published after the
+    last scheduled check shows without "Check for updates now". The endpoint
+    asks GitHub only when the stored answer is old (one check per few
+    minutes for every open page together), never while a failed check backs
+    off or an upgrade runs."""
+    channel = 'stable'
+
+    def refresh(self):
+        return self.run_patched(lambda: self.client.post(reverse('core:update_refresh_api')))
+
+    def age_answer(self, seconds):
+        from core.upgrade import channels
+        state = channels._read_state()
+        state['fetched_at'] = time.time() - seconds
+        channels._write_state(state)
+
+    def stored(self):
+        from core.upgrade import channels
+        self.run_patched(lambda: channels.resolve(force_refresh=True))
+
+    def fetch_spy(self):
+        from core.upgrade import channels
+        return mock.patch('core.upgrade.channels._fetch_remote_state',
+                          wraps=channels._fetch_remote_state)
+
+    def test_old_answer_is_refreshed(self):
+        from core.upgrade import channels
+        self.stored()
+        self.age_answer(channels.PAGE_REFRESH_AFTER + 30)
+        with self.fetch_spy() as fetch:
+            r = self.refresh()
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(fetch.called)
+        data = r.json()
+        self.assertTrue(data['refreshed'])
+        self.assertIn('update_available', data)
+        self.assertNotIn('channels', data)
+
+    def test_never_checked_is_refreshed(self):
+        from core.upgrade import channels
+        channels.clear_cache(last_good=True)
+        with self.fetch_spy() as fetch:
+            r = self.refresh()
+        self.assertTrue(fetch.called)
+        self.assertTrue(r.json()['refreshed'])
+
+    def test_recent_answer_is_not_refetched(self):
+        self.stored()
+        with mock.patch('core.upgrade.channels._fetch_remote_state',
+                        side_effect=AssertionError('GitHub asked for a recent answer')):
+            r = self.refresh()
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()['refreshed'])
+
+    def test_failed_check_backs_off(self):
+        from core.upgrade import channels
+        channels.clear_cache(last_good=True)
+        channels._write_state({'error': 'GitHub did not answer in time (timeout).', 'error_at': time.time()})
+        with mock.patch('core.upgrade.channels._fetch_remote_state',
+                        side_effect=AssertionError('GitHub retried during back-off')):
+            r = self.refresh()
+        self.assertFalse(r.json()['refreshed'])
+
+    def test_not_while_an_upgrade_runs(self):
+        from core.upgrade import channels
+        channels.clear_cache(last_good=True)
+        self.journal_running()
+        with mock.patch('core.upgrade.channels._fetch_remote_state',
+                        side_effect=AssertionError('GitHub asked during an upgrade')):
+            r = self.refresh()
+        self.assertTrue(r.json()['upgrade_running'])
+        self.assertFalse(r.json()['refreshed'])
+
+    def test_newly_published_release_is_offered(self):
+        from core.upgrade import channels
+        self.stored()
+        before = self.run_patched(lambda: self.client.get(reverse('core:update_status_api'))).json()
+        self.gh.releases.insert(0, RELEASE_694)
+        self.age_answer(channels.PAGE_REFRESH_AFTER + 30)
+        data = self.refresh().json()
+        self.assertTrue(data['refreshed'])
+        self.assertTrue(data['update_available'])
+        self.assertNotEqual((before.get('target') or {}).get('sha'), data['target']['sha'])
+        self.assertIn('target_label', data)
+
+    def test_post_only_and_superuser_only(self):
+        r = self.run_patched(lambda: self.client.get(reverse('core:update_refresh_api')))
+        self.assertEqual(r.status_code, 405)
+        u = get_user_model().objects.create_user('ux_tech', 't@x.invalid', 'pw', is_staff=True)
+        self.client.force_login(u)
+        r = self.refresh()
+        self.assertEqual(r.status_code, 403)
+        self.client.logout()
+        r = self.refresh()
+        self.assertEqual(r.status_code, 401)
+        self.assertEqual(r.json(), {'error': 'signed_out'})
+
+    def test_page_asks_in_the_background_only_when_old(self):
+        from core.upgrade import channels
+        with mock.patch('core.upgrade.channels._fetch_remote_state',
+                        side_effect=AssertionError('GitHub asked during a page render')):
+            channels.clear_cache(last_good=True)
+            html = self.client.get(reverse('core:system_updates')).content.decode()
+        self.assertIn(reverse('core:update_refresh_api'), html)
+        self.assertIn('if (true) refreshUpdateStatus();', html)
+        html = self.page()   # stored moments ago
+        self.assertIn('if (false) refreshUpdateStatus();', html)
+        self.assertIn('id="updChecked"', html)

@@ -286,6 +286,7 @@ urlpatterns = [
     path('api/version-diagnostic/', views.version_diagnostic, name='version_diagnostic'),
     path('emergency-restart/', views.emergency_restart_webhook, name='emergency_restart_webhook'),
     path('api/update-status/', views.update_status_api, name='update_status_api'),
+    path('settings/updates/refresh/', views.update_refresh_api, name='update_refresh_api'),
     path('api/update-progress/', views.update_progress_api, name='update_progress_api'),
 ]
 

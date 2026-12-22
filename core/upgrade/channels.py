@@ -348,6 +348,26 @@ def _fresh(stamp, ttl, now):
 # fetch=False. An answer older than this is shown as stale.
 SCHEDULED_STALE_AFTER = 3600
 
+# Settings -> Updates asks for a fresh answer (in the background, after the
+# page has rendered) when the stored one is older than this, so a release
+# published since the last scheduled check shows up without waiting for it.
+PAGE_REFRESH_AFTER = 300
+
+
+def refresh_due(max_age=PAGE_REFRESH_AFTER, now=None) -> bool:
+    """True when the stored answer is missing, predates the last upgrade or is
+    older than max_age seconds. False while a check that failed moments ago
+    is backing off, so an open page never retries GitHub faster than the
+    scheduler would."""
+    now = time.time() if now is None else now
+    state = _read_state()
+    if state.get('error') and _fresh(state.get('error_at'), CACHE_TTL_ERROR, now):
+        return False
+    if not state.get('remote') or _upgraded_since(state):
+        return True
+    return not _fresh(state.get('fetched_at'), max_age, now)
+
+
 
 def resolve(*, force_refresh=False, fetch=True):
     """Channel state for Settings -> Updates, the badge and `upgrade_apply`.
