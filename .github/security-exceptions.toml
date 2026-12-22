@@ -35,6 +35,14 @@ owner = "security maintainers"
 expires = 2027-06-20
 
 [[exception]]
+id = "CVE-2026-137940"
+package = "pillow"
+reason = "Pillow advisory GHSA-rr9w-vmjp-9cg9 (published 2026-12-22, affects <= 13.0.0, no fixed release yet): ImageMath integer divide/modulo of INT32_MIN by -1 on a mode-I image crashes the process. Clientst0r never uses PIL.ImageMath; uploaded images are only opened, verified, resized and re-encoded (core/image_safety.py), which do not reach the affected operators."
+mitigation = "No code path calls ImageMath; core/tests/test_pillow_imagemath_unused.py fails if production code starts to. Upgrade Pillow as soon as a fixed release is published; short expiry to force that re-check."
+owner = "security maintainers"
+expires = 2027-01-22
+
+[[exception]]
 id = "CVE-2025-47273"
 package = "setuptools"
 reason = "Reported from pip's own SBOM (pip/_vendor/bom.cdx.json lists setuptools 70.3.0 because pip vendors pkg_resources). The image's installed setuptools is 84.2.1; pip's vendored copy has no setuptools.package_index, the module the advisory concerns."
@@ -1673,3 +1681,12 @@ count = 1
 reason = "The guard's allow-list of roots for disposable drill installs (/var/tmp and the system temp directory, 59.13): it restricts where the drill may write, and refuses the production path and any unmarked directory."
 owner = "maintainers"
 expires = 2027-06-21
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "scripts/bench/restore_drill_django.py"
+count = 1
+reason = "Restore drill (59.13): SHA-256 digests of synthetic vault entries of a disposable drill install, compared before backup and after restore to prove the restored key decrypts them; never run on real data (restore_drill_guard refuses the production path), digests are written only to the disposable drill directory and are not used for authentication or storage of secrets."
+owner = "maintainers"
+expires = 2027-06-22

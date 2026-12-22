@@ -13,13 +13,14 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 180 code findings and 2 dependency advisories in the register, 28 in-code suppressions, 256 reviewed gitleaks findings.
+Totals: 181 code findings and 3 dependency advisories in the register, 28 in-code suppressions, 256 reviewed gitleaks findings.
 
 ## Dependency advisories
 
 | Advisory | Package | Reason | Mitigation | Owner | Expires |
 |---|---|---|---|---|---|
 | CVE-2025-47273 | setuptools | Reported from pip's own SBOM (pip/_vendor/bom.cdx.json lists setuptools 70.3.0 because pip vendors pkg_resources). The image's installed setuptools is 84.2.1; pip's vendored copy has no setuptools.package_index, the module the advisory concerns. | No setuptools 70.3.0 code that the advisory affects is present in the image; the entry lapses when pip updates its vendored pkg_resources. | security maintainers | 2027-03-11 |
+| CVE-2026-137940 | pillow | Pillow advisory GHSA-rr9w-vmjp-9cg9 (published 2026-12-22, affects <= 13.0.0, no fixed release yet): ImageMath integer divide/modulo of INT32_MIN by -1 on a mode-I image crashes the process. Clientst0r never uses PIL.ImageMath; uploaded images are only opened, verified, resized and re-encoded (core/image_safety.py), which do not reach the affected operators. | No code path calls ImageMath; core/tests/test_pillow_imagemath_unused.py fails if production code starts to. Upgrade Pillow as soon as a fixed release is published; short expiry to force that re-check. | security maintainers | 2027-01-22 |
 | GHSA-v3m3-f69x-jf25 | quill | Vendored Quill 2.0.3 (static/vendor/quill) is the latest release; the advisory (HTML export) has no fixed version. Re-checked 2026-12-20 (117.114): npm latest is still 2.0.3 (published 2024-11-30) and OSV lists 2.0.3 as affected with no fixed version; the owner decided to keep Quill and harden around it. | Editor HTML is never trusted: contract fields (clause, template and contract section bodies) are cleaned with nh3 on save (contracts/sanitize.py), document bodies on every rendering path (docs/models.py, small tag/attribute/protocol allow-list); the editor's HTML is only read back into Quill's own parser, never inserted into the live page. Evidence: contracts/tests/test_quill_fields.py, contracts/tests/test_security.py::SanitizeAndPdfTests, docs/tests_quill_fields_117_114.py, core/tests/test_html_sanitizers.py. | security maintainers | 2027-06-20 |
 
 ## Bandit (register)
@@ -205,6 +206,7 @@ Totals: 180 code findings and 2 dependency advisories in the register, 28 in-cod
 | py/regex-injection | `psa/subject_pattern.py` | 1 | The subject pattern is an administrator setting by design; check_pattern refuses patterns over 200 characters, back-references and repeated groups that contain a repetition, and only the first 998 characters of a subject are searched. | security maintainers | 2027-06-10 |
 | py/full-ssrf | `psa/webpush.py` | 1 | Endpoint must pass allowed_endpoint(): https, port 443, no userinfo, push-service host-suffix allow-list. | security maintainers | 2027-06-10 |
 | py/cookie-injection | `reports/displays.py` | 1 | Cookie value is the display credential just validated by resolve() or a freshly generated token. | security maintainers | 2027-06-10 |
+| py/weak-sensitive-data-hashing | `scripts/bench/restore_drill_django.py` | 1 | Restore drill (59.13): SHA-256 digests of synthetic vault entries of a disposable drill install, compared before backup and after restore to prove the restored key decrypts them; never run on real data (restore_drill_guard refuses the production path), digests are written only to the disposable drill directory and are not used for authentication or storage of secrets. | maintainers | 2027-06-22 |
 | py/clear-text-logging-sensitive-data | `scripts/demo/seed_demo.py` | 2 | Demo seeding output; no secrets. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `scripts/demo/seed_portal.py` | 1 | Demo seeding output (agreement title). | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `scripts/oidc/live_check.py` | 1 | Operator-run check script printing step results against a test identity provider. | security maintainers | 2027-06-10 |
