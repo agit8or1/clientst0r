@@ -270,11 +270,11 @@ same code checkout and Python environment, and the transfer is a local copy, so 
 | SQLite 3.45.1, 2026-12-22, 40-CPU VM, 31 GB RAM, single-pass `check-archive --extract-to` (59.21) ([details](optimization/restore/tier500-sqlite.md), [before/after](optimization/restore/single-pass-59.21.md)) | 500 / 10,000, 308 MB database, 2,048 MB uploads | 2,104 MB | **95 s** (repeat run: 94 s) | check-archive 49 s, migrate 24 s | PASS |
 | SQLite 3.45.1, 2026-12-22, same machine, before 59.21 ([before/after](optimization/restore/single-pass-59.21.md)) | same source install | 2,101 MB | **133 s** | check-archive 59 s, migrate 24 s, decrypt 16 s, extract 14 s | PASS |
 | SQLite 3.45.1, 2026-12-21, same machine, before 59.21 (first recorded run) | 500 / 10,000, 308 MB database, 2,048 MB uploads | 2,101 MB | **129 s** (repeat run: 128 s) | check-archive 55 s, migrate 25 s, decrypt 14 s, extract 13 s | PASS |
-| MariaDB 10.11.20, 2026-12-21, GitHub runner, 4 CPUs, 15 GB RAM, before 59.21 ([details](optimization/restore/tier500-mysql.md), CI run 50873941106) | 500 / 10,000, 177 MB dump, 1,024 MB uploads | 1,039 MB | **52 s** | loading the dump 17 s, migrate 10 s, check-archive 9 s | PASS |
+| MariaDB 10.11.20, 2026-12-22, GitHub runner (Xeon Platinum 8573C), 4 CPUs, 15.6 GB RAM, single-pass (59.21) ([details](optimization/restore/tier500-mysql.md), CI run 50956087466) | 500 / 10,000, 177 MB dump, 1,024 MB uploads | 1,041 MB | **67 s** | loading the dump 34 s, migrate 15 s, check-archive 8 s | PASS |
+| MariaDB 10.11.20, 2026-12-21, GitHub runner, 4 CPUs, 15 GB RAM, before 59.21 (CI run 50873941106; its report is in the git history of optimization/restore/tier500-mysql.md) | 500 / 10,000, 177 MB dump, 1,024 MB uploads | 1,039 MB | **52 s** | loading the dump 17 s, migrate 10 s, check-archive 9 s | PASS |
 
 The backup itself took 119 to 120 s on SQLite before 59.21 (gzip level 9 over 2.4 GB) and 61 to 62 s after it (uploads that do not compress are stored, the database is compressed at level 6: [gzip-levels.md](optimization/restore/gzip-levels.md)); 36 s on MariaDB (1.2 GB, before 59.21).
-The two runs used different machines and upload sizes, so compare each phase only with its own run. The MariaDB run
-was a single CI run, not repeated. Full per-step tables, sizes, machine and load average:
+SQLite and MariaDB runs used different machines and upload sizes, so compare each phase only with its own run. The two MariaDB runs are single CI runs on different runner CPUs: in the run after 59.21 the phases it does not change were slower too (loading the dump 34 s instead of 17 s, migrate 15 s instead of 10 s), while checking, decrypting and unpacking went from 17.2 s (three steps) to 8.3 s and the backup from 36 s to 24 s. Full per-step tables, sizes, machine and load average:
 [optimization/restore/](optimization/restore/). Run it yourself (about 20 minutes on SQLite, most of it seeding):
 
 ```bash

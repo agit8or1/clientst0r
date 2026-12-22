@@ -17722,10 +17722,10 @@
     "core/management/commands/offhost_backup.py",
     "scripts/bench/restore_drill.py"
    ],
-   "implementation_note": "check-archive --extract-to: one pass (DecryptingReader, streaming member-by-member extraction with hashes, all checks before the extraction is moved into place); weekly verification uses the same pass; gzip per member (level 6, stored when a sample does not compress). Drill 2026-12-22 scale500 SQLite: recovery 133 s -> 94-95 s, backup 119 s -> 61-62 s (docs/optimization/restore/single-pass-59.21.md).",
+   "implementation_note": "check-archive --extract-to: one pass (DecryptingReader, streaming member-by-member extraction with hashes, all checks before the extraction is moved into place); weekly verification uses the same pass; gzip per member (level 6, stored when a sample does not compress). Drill 2026-12-22 scale500 SQLite: recovery 133 s -> 94-95 s, backup 119 s -> 61-62 s (docs/optimization/restore/single-pass-59.21.md). MariaDB CI drill 50956087466 (2026-12-22) PASS with the single pass: check 8.3 s vs 17.2 s for the three steps before.",
    "phase": "59",
-   "readiness": "not_ready",
-   "readiness_gap": "The MariaDB restore drill has not been re-run with the single-pass path.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-12-22 w5-restore",
    "scope": "current",
    "test_evidence": [

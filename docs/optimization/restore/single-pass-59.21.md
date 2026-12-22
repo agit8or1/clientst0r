@@ -40,5 +40,18 @@ What changed:
 - **Backup (59.21):** 119.0 s became 61.1 to 61.9 s (-48%): uploads that do not compress are stored instead of
   deflated, and the database is compressed at level 6 instead of 9 ([gzip-levels.md](gzip-levels.md)).
 
-Not measured here: MariaDB/MySQL (the CI drill, `.github/workflows/restore-drill.yml`), real (partly compressible)
-uploads, and a network transfer.
+MariaDB 10.11 (CI drill `.github/workflows/restore-drill.yml`, 1,024 MB uploads, single runs, PASS both):
+
+| Phase (seconds) | Before (CI run 50873941106, 2026-12-21, Xeon 6975P-C) | After (CI run 50956087466, 2026-12-22, Xeon Platinum 8573C) |
+|---|---:|---:|
+| backup (not in recovery time) | 36.2 | 24.0 |
+| check_archive + decrypt + extract | 9.3 + 3.0 + 4.9 = 17.2 | 8.3 |
+| restore_database (loading the dump; unchanged) | 17.2 | 34.2 |
+| migrations (unchanged) | 10.0 | 14.8 |
+| **Recovery time** | **51.6** | **67.4** |
+
+The runners differ: the phases this change does not touch were 1.5 to 2 times slower in the second run, so its
+recovery time is not comparable with the first; the steps it replaces went from 17.2 s to 8.3 s. Report:
+[tier500-mysql.md](tier500-mysql.md).
+
+Not measured here: real (partly compressible) uploads and a network transfer.

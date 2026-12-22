@@ -364,8 +364,8 @@
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 65.5,
-        "ready": 127,
+        "readiness_pct": 66.0,
+        "ready": 128,
         "tested": 186,
         "tested_share_of_implemented_pct": 99.5,
         "testing_pct": 95.9
@@ -390,8 +390,8 @@
         "substantial": 20
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.4,
-      "ready": 1004,
+      "readiness_pct": 75.5,
+      "ready": 1005,
       "scope": {
         "current": 1331,
         "future": 147,
