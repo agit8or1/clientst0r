@@ -145,6 +145,7 @@ LRU = {
     'core/authz_inventory/detector.py::_customer_owned': 'whether a model is customer-owned (schema)',
     'core/authz_inventory/detector.py::_module_ast': 'AST of a source file',
     'core/authz_inventory/detector.py::_project_packages': 'package list',
+    'connect/profiles.py::profile_catalog': 'the pinned, digest-verified profile catalog (no request, user or customer)',
     'core/offline_pages.py::_sw_source': 'service worker source',
     'core/roadmap_stats.py::dashboard_module': 'the roadmap generator module',
     'core/safe_http.py::_pool_classes': 'HTTP pool classes per outbound policy',

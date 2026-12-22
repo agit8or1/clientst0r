@@ -16,6 +16,9 @@ OLD = re.compile(r'(Client St0r|ClientSt0r)(?![A-Za-z])')
 # Kept on purpose: names other systems may match on (user agents) and the
 # release history, which records what each release was called at the time.
 KEPT_FILES = {'CHANGELOG.md', 'docs/ROADMAP_HISTORY.md'}
+# Vendored upstream Agit8or Connect kit: byte-identical to the reviewed release and checked against its checksums
+# (agit8or_connect/tests/test_hub_kit.py), so its spelling is upstream's.
+KEPT_PREFIXES = ('docs/agit8or-connect/kit/',)
 KEPT_LINE = re.compile(r'User-Agent|USER_AGENT')
 
 
@@ -25,7 +28,7 @@ class BrandNameTests(SimpleTestCase):
         files = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True).stdout.split('\n')
         found = []
         for name in files:
-            if (not name or name in KEPT_FILES or '/migrations/' in name
+            if (not name or name in KEPT_FILES or name.startswith(KEPT_PREFIXES) or '/migrations/' in name
                     or not name.endswith(('.py', '.html', '.md', '.js', '.css', '.json', '.txt', '.sh', '.po',
                                           '.service', '.timer', '.yml', '.yaml', '.conf'))):
                 continue
