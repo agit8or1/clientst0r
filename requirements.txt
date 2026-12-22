@@ -58,7 +58,7 @@ pyasn1>=0.6.5             # via python-ldap (optional LDAP), pyasn1-modules — 
 # Transitive dependencies with advisories (v3.17.640). Pinned here because the
 # update flow runs `pip install -r` without --upgrade, so an installed version
 # that still satisfies its parent is never replaced; a floor here forces it.
-sqlparse>=0.6.0           # via Django — five advisories against 0.5.x
+sqlparse>=0.6.1           # via Django — 0.6.1 fixes CVE-2026-112307 (GHSA-xmww-55xg-h3vc); matches the hash-locked version
 PyJWT>=2.15.0             # via msal — 16 advisories against 2.12.x
 idna>=3.15                # via requests
 certifi>=2026.10.18       # via requests — CA bundle refresh
