@@ -69,11 +69,18 @@ def _progress_file():
 
 
 @contextmanager
-def _exclusive():
+def _exclusive(auto=False, say=None):
+    """The per-host flock, then (59.18) the database lock every host shares.
+    The flock alone decides on a single-host install when the database lock
+    cannot be read (core.upgrade.coordination.cluster_lock)."""
+    from . import coordination
     try:
         with journal.upgrade_lock():
-            yield
+            with coordination.cluster_lock(auto=auto, say=say):
+                yield
     except journal.LockHeld as e:
+        raise ApplyRefused(str(e))
+    except coordination.Refused as e:
         raise ApplyRefused(str(e))
 
 
@@ -141,7 +148,7 @@ class _Reporter:
 
 def run(target: Target | None, *, user=None, progress=None, emit=None, resume=False,
         deps_check=True, allow_preview=False, allow_prerelease=False, allow_downgrade=False,
-        env_extra=None, retarget: Target | None = None) -> dict:
+        env_extra=None, retarget: Target | None = None, auto=False) -> dict:
     """Run the pipeline. Returns {success, refused, error, output, backup}.
     Never raises for an ordinary failure: the result and the journal say
     what happened.
@@ -154,12 +161,14 @@ def run(target: Target | None, *, user=None, progress=None, emit=None, resume=Fa
     revision instead of the one it stopped on -- the repair when the stuck
     revision itself is broken. It must contain the stuck revision (git
     ancestry), so every migration the stuck run may have applied is part of
-    it; the original pre-upgrade backup and "from" version are kept."""
+    it; the original pre-upgrade backup and "from" version are kept.
+    auto: the unattended nightly run (`upgrade_apply --auto`); refused on an
+    install set up for several application hosts (59.18)."""
     say = _Reporter(emit, progress)
     result = {'success': False, 'refused': False, 'error': None, 'output': say.lines,
               'backup': None, 'target': target.as_dict() if target else None}
     try:
-        with _exclusive():
+        with _exclusive(auto=auto, say=say):
             try:
                 _run(target, say, result, user=user, resume=resume or retarget is not None,
                      retarget=retarget, deps_check=deps_check,
@@ -387,6 +396,11 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
                'CLIENTST0R_PROGRESS_FILE': str(_progress_file()),
                'CLIENTST0R_PYTHON': sys.executable,
                **env_extra}
+        # 59.18: on a multi-host install every other host serves the
+        # maintenance page while the update script runs (this host keeps
+        # using the file flag around the migration only).
+        from . import coordination
+        coordination.current().maintenance_on(target_version=target_version, target_ref=target.ref)
         proc = subprocess.Popen(['/bin/bash', str(script)], stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, bufsize=1, env=env,
                                 cwd=str(settings.BASE_DIR), start_new_session=True)
@@ -402,6 +416,11 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
         # The maintenance page is only up while the migration runs; whatever
         # happened (failure, crash, the script killed), it comes down here.
         _maintenance_off()
+        try:
+            from . import coordination
+            coordination.current().maintenance_off()
+        except Exception:
+            logger.exception('could not clear the cluster maintenance flag')
         try:
             script.unlink()
         except OSError:
@@ -422,6 +441,10 @@ def _run(target, say, result, *, user, resume, deps_check, allow_preview, env_ex
     if data.get('status') != 'complete':
         journal.stage('complete')
     result['success'] = True
+    # 59.18: hosts still on an older release serve the maintenance page
+    # (multi-host installs only) instead of old code on the new schema.
+    from . import coordination
+    coordination.current().installed(target_version)
     # The cached update check describes the build that was installed before:
     # forget it, so every process asks again (channels.resolve also drops an
     # answer fetched before the journal's completion time).

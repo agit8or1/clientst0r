@@ -181,6 +181,22 @@ def check_pending_migrations(target: Target | None, installed_sha: str):
                  'Run `manage.py migration_doctor` before applying.' if unapplied_now else '')
 
 
+def check_hosts():
+    """59.18: other application hosts. Fails on a multi-host install
+    (CLUSTER_MULTI_HOST) while another host is still running; warns when the
+    setting is off but another host's scheduler was seen recently."""
+    from . import coordination
+    try:
+        warnings = coordination.check_hosts()
+    except coordination.Refused as e:
+        return Check('application hosts', 'fail', str(e), f'Follow {coordination.PROCEDURE}.')
+    if warnings:
+        return Check('application hosts', 'warn', warnings[0], f'See {coordination.PROCEDURE}.')
+    if coordination.multi_host():
+        return Check('application hosts', 'ok', 'multi-host install; no other host is running')
+    return Check('application hosts', 'ok', 'single application host')
+
+
 def check_media():
     root = Path(settings.MEDIA_ROOT)
     try:
@@ -316,6 +332,7 @@ def run(target: Target | None = None, *, installed_sha: str = '', deps=True,
                lambda: check_git(target),
                check_disk,
                check_database,
+               check_hosts,
                lambda: check_pending_migrations(target, installed_sha),
                check_media,
                check_keys,

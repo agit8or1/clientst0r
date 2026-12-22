@@ -122,13 +122,87 @@ def current(name):
     return _model().objects.filter(name=name).first()
 
 
+# 59.17: hand-over of the task a dead runner had claimed. ScheduledTask records
+# the claiming holder (claimed_by) and the keeper renews claim_renewed_at while
+# the task runs. The task may be taken over once all of these hold: the holder
+# has no live lease (any lane), the claim was not renewed for one lease
+# lifetime, and -- when the holder ran on this host -- its process is gone.
+
+def host_id():
+    """This host's name as written into holder ids (host:pid:token)."""
+    return socket.gethostname()
+
+
+def _split_holder(holder):
+    parts = (holder or '').rsplit(':', 2)
+    if len(parts) != 3:
+        return None, None
+    try:
+        return parts[0], int(parts[1])
+    except ValueError:
+        return parts[0], None
+
+
+def holder_has_live_lease(holder, now=None):
+    if not holder:
+        return False
+    now = now or timezone.now()
+    return _model().objects.filter(holder=holder, expires_at__gt=now).exists()
+
+
+def holder_process_alive_here(holder):
+    """True when `holder` was a process on this host that still exists.
+
+    Never declares a local runner dead while its process is there, whatever
+    the database says (a SQLite write lock held for minutes can stop a live
+    runner's renewals). A pid reused by another process keeps the claim until
+    the lease rule or STALE_RUN_MINUTES applies: late, never twice."""
+    host, pid = _split_holder(holder)
+    if host != host_id() or not pid:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def abandoned_claim_q(holder, now=None):
+    """The WHERE that lets ScheduledTask.claim() take over a task claimed by
+    `holder`, re-checked inside the UPDATE: still claimed by that holder, not
+    renewed for one lease lifetime, and the holder still has no live lease."""
+    now = now or timezone.now()
+    renewed_before = now - timedelta(seconds=lease_ttl_seconds())
+    live = _model().objects.filter(holder=models.OuterRef('claimed_by'), expires_at__gt=now)
+    return (models.Q(last_status='running', claimed_by=holder)
+            & ~models.Q(claimed_by='')
+            & (models.Q(claim_renewed_at__isnull=True) | models.Q(claim_renewed_at__lt=renewed_before))
+            & ~models.Exists(live))
+
+
+def renew_task_claim(task_id, holder):
+    """Tell other runners this holder is still working on the task."""
+    from core.models import ScheduledTask
+    return bool(ScheduledTask.objects.filter(pk=task_id, claimed_by=holder, last_status='running')
+                .update(claim_renewed_at=timezone.now()))
+
+
 class LeaseKeeper(threading.Thread):
     """Renews the lease every ttl/3 seconds while the runner works.
 
     `lost` is set when a renewal finds the lease no longer ours (it expired and
     another runner took it), or when renewals kept failing until the lease's
     expiry passed. The runner checks `lost` before each task and stops; a task
-    already started finishes under its own ScheduledTask claim."""
+    already started finishes under its own ScheduledTask claim.
+
+    59.17: the keeper also renews the claim of the task the runner is working
+    on (`track()`), and keeps doing so after the lease is lost, until stop():
+    a runner that is alive never has its task taken over, only one that
+    stopped renewing both its lease and its claim."""
 
     def __init__(self, name, holder, ttl=None):
         super().__init__(name=f'scheduler-lease-{name}', daemon=True)
@@ -139,18 +213,34 @@ class LeaseKeeper(threading.Thread):
         self.lost = threading.Event()
         self._stop_event = threading.Event()
         self.renewals = 0
+        self.claim_renewals = 0
+        self.task_id = None
+
+    def track(self, task_id):
+        """The task the runner is working on now (None between tasks)."""
+        self.task_id = task_id
 
     def run(self):
         last_ok = timezone.now()
         try:
             while not self._stop_event.wait(self.interval):
-                if self._renew_once(last_ok):
+                if not self.lost.is_set() and self._renew_once(last_ok):
                     last_ok = timezone.now()
-                if self.lost.is_set():
-                    return
+                self._renew_claim()
         finally:
             # This thread's own database connection.
             connection.close()
+
+    def _renew_claim(self):
+        task_id = self.task_id
+        if task_id is None:
+            return
+        try:
+            close_old_connections()
+            if renew_task_claim(task_id, self.holder):
+                self.claim_renewals += 1
+        except Exception:  # database briefly unavailable or locked
+            logger.warning('Scheduler task claim renewal failed (%s)', self.holder, exc_info=True)
 
     def _renew_once(self, last_ok):
         try:

@@ -386,6 +386,21 @@ RATELIMIT_USE_CACHE = 'ratelimit'
 # after the runner host stops. Renewed every third of it while a run lasts.
 SCHEDULER_LEASE_SECONDS = int(os.getenv('SCHEDULER_LEASE_SECONDS', '120') or 120)
 
+# Coordinated upgrades (roadmap 59.18, core/upgrade/coordination.py).
+# CLUSTER_MULTI_HOST=True declares an install served by two or more application
+# hosts: the updater then refuses the automatic (nightly) upgrade and refuses a
+# manual one while another host's scheduler ran in the last
+# CLUSTER_HOST_ALIVE_SECONDS, and every host reads the database-backed
+# maintenance flag. Unset (the default) keeps single-host behaviour; a second
+# host seen in the scheduler heartbeats is then only reported as a warning.
+CLUSTER_MULTI_HOST = os.getenv('CLUSTER_MULTI_HOST', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
+# The name this host uses in heartbeats and the upgrade lock (default: hostname).
+CLUSTER_HOST_ID = os.getenv('CLUSTER_HOST_ID', '').strip()
+CLUSTER_HOST_ALIVE_SECONDS = int(os.getenv('CLUSTER_HOST_ALIVE_SECONDS', '180') or 180)
+# Lifetime of the database upgrade lock without renewal (renewed every minute
+# while an upgrade runs on a multi-host install).
+UPGRADE_LOCK_SECONDS = int(os.getenv('UPGRADE_LOCK_SECONDS', '1200') or 1200)
+
 # Password validation & hashing
 # Django reads PASSWORD_HASHERS. Until v3.17.650 this list was assigned to
 # AUTH_PASSWORD_HASHERS, which Django ignores, so PBKDF2 (the default) was

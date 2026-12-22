@@ -206,6 +206,17 @@ class ScheduledTask(models.Model):
     )
     last_error = models.TextField(blank=True, help_text='Last error message if failed')
     run_count = models.PositiveIntegerField(default=0, help_text='Total number of executions')
+    # 59.17: which scheduler runner (its lease holder id, host:pid:token) holds
+    # the 'running' claim, and when that runner last confirmed it is still
+    # working on it (its lease keeper renews this every third of the lease
+    # lifetime). A claim whose holder no longer holds a live lease and stopped
+    # renewing is taken over after one lease lifetime instead of STALE_RUN_MINUTES.
+    claimed_by = models.CharField(
+        max_length=200, blank=True, default='',
+        help_text='Scheduler runner (lease holder) that claimed the current or last run')
+    claim_renewed_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the claiming runner last confirmed it is still running this task')
 
     # Metadata
     created_at = models.DateTimeField(auto_now_add=True)
@@ -248,6 +259,29 @@ class ScheduledTask(models.Model):
         from datetime import timedelta
         return timezone.now() - self.last_run_at >= timedelta(minutes=self.STALE_RUN_MINUTES)
 
+    def holder_is_gone(self, now=None):
+        """59.17: True when this task is flagged 'running' by a runner that has
+        stopped: its lease is no longer live, it has not renewed the claim for
+        one lease lifetime, and (when it ran on this host) its process is gone.
+
+        A runner that lost its lease but is still alive keeps renewing the
+        claim from its lease keeper, so its task is never taken from it; a
+        runner on this host whose process still exists is never declared dead,
+        whatever the database says. Rows claimed before 59.17 (no holder
+        recorded) keep the STALE_RUN_MINUTES rule."""
+        if self.last_status != 'running' or not self.claimed_by:
+            return False
+        from django.utils import timezone
+        from datetime import timedelta
+        from core import scheduler_lease
+        now = now or timezone.now()
+        grace = timedelta(seconds=scheduler_lease.lease_ttl_seconds())
+        if self.claim_renewed_at and now - self.claim_renewed_at < grace:
+            return False
+        if scheduler_lease.holder_has_live_lease(self.claimed_by, now):
+            return False
+        return not scheduler_lease.holder_process_alive_here(self.claimed_by)
+
     def should_run(self):
         """Check if this task should run now based on schedule."""
         if not self.enabled:
@@ -258,7 +292,7 @@ class ScheduledTask(models.Model):
             # work it claimed never happened, so the task is due now regardless
             # of what next_run_at says (which, for a run interrupted on its
             # first execution, is still None).
-            return self.is_stale_run()
+            return self.is_stale_run() or self.holder_is_gone()
 
         from django.utils import timezone
         now = timezone.now()
@@ -276,7 +310,7 @@ class ScheduledTask(models.Model):
 
         return False
 
-    def claim(self):
+    def claim(self, holder=''):
         """Take the run lock, returning True only if this process won it.
 
         A conditional UPDATE rather than a read-then-write, because the timer
@@ -287,10 +321,17 @@ class ScheduledTask(models.Model):
         rows, so that process skips the task instead of running it twice.
 
         The same WHERE is what lets a stale claim be taken over: a 'running' row
-        older than STALE_RUN_MINUTES is as claimable as an idle one.
+        older than STALE_RUN_MINUTES is as claimable as an idle one, and (59.17)
+        so is one whose claiming runner is gone (holder_is_gone()): the UPDATE
+        re-checks inside itself that the holder recorded on the row is the one
+        this process judged dead, that it still has no live lease and that it
+        has not renewed the claim since.
+
+        holder: this runner's lease holder id, recorded on the row.
         """
         from django.utils import timezone
         from datetime import timedelta
+        from core import scheduler_lease
 
         now = timezone.now()
         stale_before = now - timedelta(minutes=self.STALE_RUN_MINUTES)
@@ -310,12 +351,16 @@ class ScheduledTask(models.Model):
             | models.Q(last_status='running', last_run_at__isnull=True)
             | models.Q(last_status='running', last_run_at__lt=stale_before)
         )
+        if self.holder_is_gone(now):
+            claimable |= scheduler_lease.abandoned_claim_q(self.claimed_by, now)
         won = type(self).objects.filter(pk=self.pk, enabled=True).filter(claimable).update(
-            last_status='running', last_run_at=now,
+            last_status='running', last_run_at=now, claimed_by=holder or '', claim_renewed_at=now,
         )
         if won:
             self.last_status = 'running'
             self.last_run_at = now
+            self.claimed_by = holder or ''
+            self.claim_renewed_at = now
         return bool(won)
 
     def calculate_next_run(self):
@@ -330,7 +375,14 @@ class ScheduledTask(models.Model):
             self.next_run_at = now + timedelta(minutes=self.interval_minutes)
 
     def mark_completed(self, error=None):
-        """Mark task as completed (success or failed)."""
+        """Mark task as completed (success or failed).
+
+        59.17: when this run recorded its runner on the claim, the row is only
+        written while that claim is still ours. If another runner took the
+        task over (this runner was cut off from the database for longer than
+        a lease lifetime and judged dead), its run owns the row now; this late
+        result is logged and dropped instead of clearing the other run's claim.
+        Returns False in that case."""
 
         if error:
             self.last_status = 'failed'
@@ -341,7 +393,20 @@ class ScheduledTask(models.Model):
 
         self.run_count += 1
         self.calculate_next_run()
-        self.save(update_fields=['last_status', 'last_error', 'run_count', 'next_run_at'])
+        if not self.claimed_by:
+            self.save(update_fields=['last_status', 'last_error', 'run_count', 'next_run_at'])
+            return True
+        from django.utils import timezone
+        written = type(self).objects.filter(pk=self.pk, claimed_by=self.claimed_by).update(
+            last_status=self.last_status, last_error=self.last_error, run_count=models.F('run_count') + 1,
+            next_run_at=self.next_run_at, updated_at=timezone.now(),
+        )
+        if not written:
+            import logging
+            logging.getLogger(__name__).warning(
+                'Scheduled task %s finished on %s after another runner had taken it over; '
+                'result not recorded', self.task_type, self.claimed_by)
+        return bool(written)
 
     @classmethod
     def get_or_create_defaults(cls):

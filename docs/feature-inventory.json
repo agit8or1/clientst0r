@@ -17745,30 +17745,61 @@
    "title": "manage.py backup / restore MariaDB path without the password on the command line"
   },
   "59.17": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/models/scheduling.py",
+    "core/scheduler_lease.py",
+    "core/management/commands/run_scheduler.py",
+    "core/migrations/0162_scheduler_claim_holder_upgrade_coordination.py",
+    "docs/HIGH_AVAILABILITY.md",
+    "scripts/ha/evaluate.py"
+   ],
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-21 59.12 audit",
+   "readiness_gap": "The hand-over has unit and concurrency tests on SQLite; the HA failover workflow with the updated evaluator has not been run yet. A runner cut off from the database for longer than a lease lifetime while still alive is treated as dead (its task can run a second time; documented).",
+   "reviewed": "2026-12-22 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_scheduler_claim_handover.py::ClaimHandoverTests",
+    "core/tests/test_scheduler_claim_handover.py::RunnerReclaimTests",
+    "core/tests/test_scheduler_claim_handover.py::ConcurrentHandoverTests"
+   ],
+   "testing": "automated",
    "title": "Faster hand-over of a dead scheduler runner's claimed task",
-   "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: a claimed task of a dead runner waits for the 6-hour stale-run window (ScheduledTask.STALE_RUN_MINUTES)."
+   "implementation_note": "ScheduledTask.claimed_by/claim_renewed_at (migration core 0162). claim(holder) records the runner's lease holder id; LeaseKeeper.track() renews the claim every ttl/3 while the task runs and keeps renewing after the lease is lost. holder_is_gone(): no live lease for the holder in any lane, claim not renewed for one lease lifetime, and a same-host holder's pid no longer exists; claim() re-checks the holder, renewal age and lease (Exists subquery) inside its conditional UPDATE. mark_completed() writes only while the claim is still the runner's own. Rows without a holder keep STALE_RUN_MINUTES. The HA failover evaluator now requires the hand-over after the kill and none before."
   },
   "59.18": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/upgrade/coordination.py",
+    "core/models/cluster.py",
+    "core/maintenance.py",
+    "core/upgrade/apply.py",
+    "core/upgrade/preflight.py",
+    "core/management/commands/upgrade_apply.py",
+    "core/management/commands/upgrade_status.py",
+    "core/management/commands/run_scheduler.py",
+    "core/migrations/0162_scheduler_claim_holder_upgrade_coordination.py",
+    "config/settings.py",
+    "templates/maintenance.html",
+    "docs/HIGH_AVAILABILITY.md",
+    "docs/UPGRADE_AND_RECOVERY.md"
+   ],
    "phase": "59",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-21 59.12 audit",
+   "readiness_gap": "Tested in-process (threads with separate database connections and distinct host ids) on SQLite; not run during a real upgrade of two separate application hosts on MariaDB. The Settings -> Updates progress page still shows progress only on the upgrading host (upgrade_status shows the shared stage everywhere); the other hosts are still installed by hand (procedure step 5).",
+   "reviewed": "2026-12-22 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_upgrade_coordination.py::HostDetectionTests",
+    "core/tests/test_upgrade_coordination.py::UpgradeLockTests",
+    "core/tests/test_upgrade_coordination.py::ClusterMaintenanceFlagTests",
+    "core/tests/test_upgrade_coordination.py::ApplyCoordinationTests",
+    "core/tests/test_upgrade_coordination.py::TwoHostConcurrencyTests"
+   ],
+   "testing": "automated",
    "title": "Coordinated upgrade across application hosts",
-   "implementation_note": "planned — added 2026-12-21 from the 59.12 audit: maintenance flag and upgrade progress are files on one host (core/maintenance.py, core/update_progress.py), the apply lock is a per-host flock (core/upgrade/journal.py)."
+   "implementation_note": "UpgradeCoordination row (lock + maintenance flag + stage + installed release) and ClusterHost heartbeats (migration core 0162). Apply takes the database lock inside the per-host flock (conditional UPDATE; expiry UPGRADE_LOCK_SECONDS; a dead local holder pid frees it; keeper thread renews lock, flag and stage every minute on multi-host). CLUSTER_MULTI_HOST=True (explicit, documented): auto upgrade refused, Apply refused while another host's scheduler heartbeat is < CLUSTER_HOST_ALIVE_SECONDS old or the lock cannot be read, database maintenance flag set for the update script's run and read by other hosts' middleware every 5 s (lapses 10 min without renewal, 2 h max; the upgrading host ignores it and keeps the file flag), hosts older than the last installed release serve the maintenance page. Without the setting: middleware does no database read, a database lock error only logs and the flock decides, other hosts seen only warn (Apply output, preflight 'application hosts'). upgrade_status prints the shared state."
   },
   "59.19": {
    "implementation": "not_started",

@@ -14,6 +14,7 @@ Status at a glance:
 | Scheduler on every host, exactly one runner at a time | Supported; enforced in code (database lease), tested |
 | Shared rate limits, sign-in step tokens and nonces | Supported with `SHARED_CACHE_BACKEND=database`, tested |
 | Database high availability (replica promotion, managed database failover) | Approach documented; **not tested** |
+| Coordinated upgrade: one database upgrade lock, maintenance page on every host, updater refusals (`CLUSTER_MULTI_HOST`) | Supported; tested in-process with two host identities (59.18); not yet run on separate machines |
 | Rolling upgrade (hosts on different versions at once) | **Not supported**; upgrade with a short stop (below) |
 | SQLite with more than one host | **Not supported** |
 
@@ -67,9 +68,11 @@ database lease.
 - Hosts on different releases at the same time (no rolling upgrades: a newer
   host migrates the schema under the older one).
 - Leaving `SHARED_CACHE_BACKEND` unset with more than one host (see below).
-- Running the automatic updater (`clientst0r-auto-update.timer`) on more than
-  one host, or at all, in a multi-host install (it upgrades only the host it
-  runs on).
+- Automatic (nightly) upgrades in a multi-host install. With
+  `CLUSTER_MULTI_HOST=True` the updater refuses them (`upgrade_apply --auto`
+  exits with "refused"), so a timer left enabled can no longer upgrade one host
+  on its own; keep `clientst0r-auto-update.timer` disabled anyway, or it logs a
+  refusal every night. Without the setting nothing stops it, so it is not safe.
 
 ## Configuration every host needs
 
@@ -82,6 +85,7 @@ Identical on every host:
 | `API_KEY_SECRET` | `.env` | API key hashing |
 | `EMERGENCY_RESTART_SECRET`, other `.env` settings (`ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, mail, trusted proxies) | `.env` | Same behaviour on every host |
 | `SHARED_CACHE_BACKEND=database` | `.env` | See next section |
+| `CLUSTER_MULTI_HOST=True` | `.env` | Coordinated upgrades (see [Upgrading](#upgrading)) |
 | Vault root key file (if used) | `VAULT_ROOT_KEY_FILE`, default `/etc/clientst0r/vault/root.key` | Vault key hierarchy (docs/vault_security/ROOT_KEY.md) |
 | AI gateway keys (if the gateway is used) | `AI_GATEWAY_KEY_DIR` | Sealed provider keys |
 | Release signers | `/etc/clientst0r/allowed_signers` | Same releases accepted everywhere |
@@ -92,7 +96,8 @@ helper under Settings → Data) change only the host that served the request:
 in a multi-host install make such changes, then copy `.env` to the other hosts
 and reload them. Tracked as planned item 59.20.
 
-Per host (fine to differ): `RATELIMIT_CACHE_DIR`, `UPDATE_PROGRESS_DIR`,
+Per host (fine to differ): `CLUSTER_HOST_ID` (default: the hostname; set it
+when two hosts share a hostname), `RATELIMIT_CACHE_DIR`, `UPDATE_PROGRESS_DIR`,
 `LOG_DIR` (`ITDOCS_LOG_DIR`; collect logs centrally), the GeoIP database under
 `data/geoip/` (refresh it on every host: `manage.py update_geoip_db`), upgrade
 backups (`CLIENTST0R_BACKUP_DIR`).
@@ -153,10 +158,19 @@ ever finds the lease gone.
 - Each task is also claimed separately (`ScheduledTask.claim()`), and the claim
   re-checks that the task is still due inside the same UPDATE. So even two runners
   holding a stale picture of the schedule cannot run a task twice.
-- A task the dead runner was in the middle of stays marked running and is taken
-  over only after the stale-run window (`STALE_RUN_MINUTES`, 6 hours), the same
-  rule as on one host. It is never run twice, but it is late. Faster hand-over of
-  a dead runner's claimed tasks is planned item 59.17.
+- A task the dead runner was in the middle of is handed over (59.17). The task
+  row records the runner that claimed it (`claimed_by`, its lease holder id) and
+  the runner's heartbeat thread renews the claim (`claim_renewed_at`) while the
+  task runs, also after the runner lost its lease. Another runner takes the task
+  over once all of these hold, re-checked inside the claiming UPDATE: the holder
+  has no live lease in any lane, it has not renewed the claim for one lease
+  lifetime, and, when it ran on the same host, its process no longer exists. So
+  the hand-over comes one to two lease lifetimes after the host died instead of
+  after the 6-hour stale-run window, which still applies to rows claimed before
+  this release. A runner that is alive but cut off from the database for longer
+  than a lease lifetime is treated as dead: its task can then run a second time
+  on another host, and its late result is not written over the new run's claim
+  (`ScheduledTask.mark_completed()` writes only while the claim is still its own).
 - Clocks: lease expiry is computed from the clock of the host writing it. Keep
   every host on NTP; the lease lifetime is far larger than normal NTP skew.
 
@@ -166,8 +180,8 @@ Known limits with more than one host, each tracked as a planned roadmap item:
 
 | What | Effect with 2+ hosts | Planned |
 |---|---|---|
-| Maintenance flag (`var/run/maintenance.json`) and upgrade progress | Set only on the host running the upgrade; other hosts keep serving | 59.18 |
-| Apply update / repair / auto-update | Upgrades only the host that runs it | 59.18 |
+| Apply update / repair | Upgrades only the host that runs it; the other hosts follow the [procedure](#upgrading) (59.18 coordinates, it does not install on other hosts) | — |
+| Upgrade progress page (Settings → Updates) | Shows the progress only on the upgrading host; `manage.py upgrade_status` on any host shows the shared lock, stage and maintenance flag | — |
 | Outbound webhooks other than `password.*` / `vault.*`, web push, vault incident push/email/ticket notifications | Queued in memory in the web process; lost if that host dies (also true on one host) | 59.19 |
 | Settings pages that write `.env`; restart buttons; fail2ban, apt, pip and Snyk actions | Act on the serving host only | 59.20 |
 | Snyk scans started from the browser | Run in the web process of one host; the scan row stays running if that host dies | 59.19 |
@@ -178,28 +192,89 @@ Known limits with more than one host, each tracked as a planned roadmap item:
 ## Upgrading
 
 Rolling upgrades are not supported. Upgrade every host to the same release with
-one short stop:
+one short stop.
+
+### What the updater coordinates (59.18)
+
+Set `CLUSTER_MULTI_HOST=True` in `.env` on every host. Then:
+
+- **One host at a time.** Apply (Settings → Updates, `manage.py upgrade_apply`,
+  repair and resume) takes a database lock (`core_upgrade_coordination`) in
+  addition to the per-host file lock. A second host's Apply is refused with the
+  holder, host and stage. The lock is renewed every minute while the upgrade
+  runs and lapses `UPGRADE_LOCK_SECONDS` (default 20 minutes) after the
+  upgrading process stops; a lock left by a process of the same host that no
+  longer exists is free at once.
+- **Other hosts stopped first.** Every scheduler run, runner or standby, writes
+  a heartbeat row for its host (`core_cluster_host`). Apply is refused while
+  another host's heartbeat is younger than `CLUSTER_HOST_ALIVE_SECONDS`
+  (default 180), and the preflight check "application hosts" fails. Stopping a
+  host's scheduler timers and gunicorn (step 3 below) makes it count as stopped
+  after that time.
+- **No automatic upgrades.** `upgrade_apply --auto` (the nightly timer) is
+  refused.
+- **Maintenance page on every host.** While the update script runs, the
+  upgrading host also sets the maintenance flag in the database; every other
+  host serves the maintenance page (`/health/ready/` answers 503, `/health/`
+  200). The flag lapses 10 minutes after the upgrading process stops renewing
+  it, and two hours after it was set at the latest. The upgrading host itself
+  keeps using its local flag file around the migration, which works without the
+  database. Each other host reads the database flag at most every 5 seconds
+  per worker; a database error counts as no flag.
+- **No old code on the new schema.** After a successful upgrade the release it
+  installed is recorded; a host still running an older release serves the
+  maintenance page ("this server is still being brought up to the same
+  version") until it runs the same release.
+- `manage.py upgrade_status` on any host shows the hosts seen in the last 15
+  minutes, the lock holder, the stage and the flag.
+
+Without the setting (a single host, the default) none of this changes anything
+visible: the maintenance middleware never reads the database, Apply still runs
+when the database lock cannot be taken (the file lock decides, as before), the
+nightly update runs, and a second host seen in the heartbeats is reported as a
+warning in the Apply output and the preflight checks.
+
+What it does not do: install the release on the other hosts (step 5), stop
+them for you, or make rolling upgrades possible.
+
+### Procedure
 
 1. Take a backup of the database and the shared storage (your database
    service's snapshot, or `manage.py upgrade_backup` on one host).
 2. Disable the automatic updater on every host
    (`systemctl disable --now clientst0r-auto-update.timer`) if it is not already.
+   With `CLUSTER_MULTI_HOST=True` it refuses to upgrade anyway.
 3. Stop the scheduler timers and gunicorn on every host except one (host 1).
-   The balancer's readiness check takes them out.
+   The balancer's readiness check takes them out. Wait
+   `CLUSTER_HOST_ALIVE_SECONDS` (3 minutes) so their heartbeats count as
+   stopped; Apply refuses before that.
 4. On host 1, upgrade as usual (Administration → System → System Updates, or
    the command line in [UPGRADE_AND_RECOVERY.md](UPGRADE_AND_RECOVERY.md)). This
-   runs the migrations once, with the maintenance page on host 1.
+   runs the migrations once; host 1 shows the maintenance page during the
+   migration and any host still serving shows it for the whole update script.
 5. On every other host: install the same release (`git checkout` the same tag,
    install the same locked requirements, `collectstatic`), **without** running
    `migrate` (it would find nothing to do; running it twice concurrently is what
-   must be avoided). Start gunicorn and the scheduler timers.
+   must be avoided). Start gunicorn and the scheduler timers. A host started on
+   the old release by mistake serves the maintenance page instead of the app.
 6. Check `GET /health/ready/` on every host, then the version on
    Administration → System.
 
 With Docker: only the `app` service migrates (its entrypoint takes the
 pre-upgrade backup first); `app-2` and the schedulers start with
 `CLIENTST0R_SKIP_SETUP=1`. Stop `app-2` and the schedulers, pull the new image,
-start `app`, wait until it is healthy, then start the rest.
+start `app`, wait until it is healthy, then start the rest. (The Docker image
+is upgraded by pulling it, not through Apply, so the database lock and flag are
+not used there.)
+
+### Tested
+
+`core/tests/test_upgrade_coordination.py` (threads with separate database
+connections and distinct host ids: one of five simultaneous lock attempts wins,
+a second host's Apply is refused while the first holds the lock, a flag set by
+one host is seen by the other and not by itself; crash and expiry cases;
+refusals; single-host regressions) and the existing upgrade and maintenance
+tests. Not yet run with separate machines or during a real multi-host upgrade.
 
 ## Backups
 
@@ -278,7 +353,10 @@ Pass criteria (scripts/ha/evaluate.py):
 - host B's runner stands by while the hung runner renews the lease, takes over
   after the lease expires (within lease + loop + 30 s of the kill), and the lease
   row records the takeover from the killed runner;
-- the task the killed runner claimed is not run again; across both runners every
+- the task the killed runner claimed is not run while that runner lives, and is
+  handed over once after the kill, within two lease lifetimes plus the loop
+  interval plus 30 s (59.17; before 59.17 the check was that it stayed marked
+  running until the 6-hour stale-run window); across both runners every
   one-minute task runs at least 50 s apart (no double run).
 
 What it does not cover: separate machines and networks (both hosts share one

@@ -168,6 +168,12 @@ def mark_long_lane_alive():
         pass
 
 
+def _track(keeper, task_id):
+    track = getattr(keeper, 'track', None)
+    if track:
+        track(task_id)
+
+
 class Command(BaseCommand):
     help = 'Run the task scheduler - checks and executes due scheduled tasks'
 
@@ -185,6 +191,10 @@ class Command(BaseCommand):
         # holder stops renewing (core/scheduler_lease.py).
         lease_name = scheduler_lease.lease_name_for_lane(lane)
         holder = scheduler_lease.new_holder_id()
+        # 59.18: every host's scheduler (runner or standby) says it is running,
+        # so the updater can tell whether other application hosts are up.
+        from core.upgrade import coordination
+        coordination.record_heartbeat()
         if not scheduler_lease.acquire(lease_name, holder):
             held = scheduler_lease.current(lease_name)
             self.stdout.write(
@@ -197,12 +207,12 @@ class Command(BaseCommand):
         keeper = scheduler_lease.LeaseKeeper(lease_name, holder)
         keeper.start()
         try:
-            self._run_lane(lane, keeper)
+            self._run_lane(lane, keeper, holder)
         finally:
             keeper.stop()
             scheduler_lease.release(lease_name, holder)
 
-    def _run_lane(self, lane, keeper):
+    def _run_lane(self, lane, keeper, holder=''):
 
         # Seed rows for task types added since this install last ran: a new
         # periodic job must not depend on someone opening Settings > Scheduler
@@ -239,39 +249,12 @@ class Command(BaseCommand):
                 self.stdout.write(f"  Skipped: {task.get_task_type_display()} (module turned off)")
                 continue
             if task.should_run():
-                # Captured before claim() overwrites them: a task that was
-                # sitting at 'running' got here only by being stale, and the
-                # operator wants to know that happened.
-                was_stale = task.last_status == 'running'
-                stale_since = task.last_run_at
-
-                if not task.claim():
-                    # Another scheduler process took it between our read and
-                    # our write. Its run is the real one; ours would be a
-                    # duplicate.
+                outcome = self._claim_and_run(task, keeper, holder)
+                if outcome == 'skipped':
                     skipped_count += 1
-                    self.stdout.write(
-                        f"  Skipped: {task.get_task_type_display()} (claimed by another scheduler run)"
-                    )
                     continue
-
-                if was_stale:
-                    since = stale_since.isoformat() if stale_since else "an unrecorded time"
-                    self.stdout.write(self.style.WARNING(
-                        f"  Reclaimed: {task.get_task_type_display()} was left 'running' "
-                        f"since {since} by a process that did not finish"
-                    ))
-                    reclaimed_count += 1
-
-                self.stdout.write(f"  Running: {task.get_task_type_display()}")
-                try:
-                    self.run_task(task)
-                    task.mark_completed()
-                    self.stdout.write(self.style.SUCCESS(f"  ✓ Completed: {task.get_task_type_display()}"))
-                    ran_count += 1
-                except Exception as e:
-                    task.mark_completed(error=str(e))
-                    self.stdout.write(self.style.ERROR(f"  ✗ Failed: {task.get_task_type_display()} - {e}"))
+                reclaimed_count += outcome.endswith('-reclaimed')
+                ran_count += outcome.startswith('ran')
             else:
                 skipped_count += 1
                 if not task.enabled:
@@ -288,6 +271,49 @@ class Command(BaseCommand):
         if reclaimed_count:
             summary += f", {reclaimed_count} stale run(s) reclaimed"
         self.stdout.write(self.style.SUCCESS(summary))
+
+    def _claim_and_run(self, task, keeper, holder):
+        """Claim one due task and run it. Returns 'skipped', or 'ran' / 'failed'
+        with '-reclaimed' appended when a stale or abandoned claim was taken over."""
+        # Captured before claim() overwrites them: a task that was sitting at
+        # 'running' got here only by being stale (or, 59.17, by its runner
+        # being gone), and the operator wants to know that happened.
+        was_stale = task.last_status == 'running'
+        stale_since = task.last_run_at
+        dead_holder = task.claimed_by if was_stale and task.holder_is_gone() else ''
+
+        if not task.claim(holder):
+            # Another scheduler process took it between our read and our
+            # write. Its run is the real one; ours would be a duplicate.
+            self.stdout.write(
+                f"  Skipped: {task.get_task_type_display()} (claimed by another scheduler run)"
+            )
+            return 'skipped'
+
+        suffix = ''
+        if was_stale:
+            since = stale_since.isoformat() if stale_since else "an unrecorded time"
+            by = (f"by runner {dead_holder}, whose lease expired and which stopped renewing "
+                  "its claim" if dead_holder else "by a process that did not finish")
+            self.stdout.write(self.style.WARNING(
+                f"  Reclaimed: {task.get_task_type_display()} was left 'running' since {since} {by}"
+            ))
+            suffix = '-reclaimed'
+
+        self.stdout.write(f"  Running: {task.get_task_type_display()}")
+        # 59.17: the keeper renews this task's claim while it runs.
+        _track(keeper, task.pk)
+        try:
+            self.run_task(task)
+            task.mark_completed()
+            self.stdout.write(self.style.SUCCESS(f"  ✓ Completed: {task.get_task_type_display()}"))
+            return 'ran' + suffix
+        except Exception as e:
+            task.mark_completed(error=str(e))
+            self.stdout.write(self.style.ERROR(f"  ✗ Failed: {task.get_task_type_display()} - {e}"))
+            return 'failed' + suffix
+        finally:
+            _track(keeper, None)
 
     def run_task(self, task):
         """Execute the actual task based on its type.

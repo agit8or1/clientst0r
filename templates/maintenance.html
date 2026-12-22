@@ -31,7 +31,7 @@ colours are the design tokens used by static/css/errors.css.
 <body>
 <main id="main-content" role="status" aria-live="polite">
     <h1>Clientst0r is updating &mdash; back in a few minutes</h1>
-    <p>The database is being upgraded{% if target_version %} to version {{ target_version }}{% endif %}. This page reloads on its own every {{ refresh }} seconds. If you were saving something just now, save it again once the app is back.</p>
+    {% if version_behind %}<p>The database was upgraded to version {{ target_version }} and this server is still being brought up to the same version. This page reloads on its own every {{ refresh }} seconds.</p>{% else %}<p>The database is being upgraded{% if target_version %} to version {{ target_version }}{% endif %}. This page reloads on its own every {{ refresh }} seconds. If you were saving something just now, save it again once the app is back.</p>{% endif %}
     <p class="muted">If it is still showing after half an hour, tell your administrator.</p>
 </main>
 </body>

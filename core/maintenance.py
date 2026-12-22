@@ -181,9 +181,46 @@ class _FlagCache:
 
 _cache = _FlagCache()
 
+CLUSTER_CHECK_INTERVAL = 5.0   # seconds between database reads per worker (multi-host only)
+
+
+class _ClusterFlagCache:
+    """59.18, multi-host installs only (CLUSTER_MULTI_HOST): the maintenance
+    flag another host's upgrade set in the database, and a release mismatch
+    with the last upgrade. Read at most every CLUSTER_CHECK_INTERVAL seconds
+    per worker; a database error counts as "no flag" (the request then fails
+    or succeeds on its own, as without this check). On a single-host install
+    this never touches the database."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.checked = -CLUSTER_CHECK_INTERVAL
+        self.value = None
+
+    def get(self):
+        if not getattr(settings, 'CLUSTER_MULTI_HOST', False):
+            return None
+        now = time.monotonic()
+        if now - self.checked >= CLUSTER_CHECK_INTERVAL:
+            self.checked = now
+            try:
+                from core.upgrade.coordination import remote_maintenance
+                self.value = remote_maintenance()
+            except Exception:
+                logger.warning('could not read the cluster maintenance flag', exc_info=True)
+                self.value = None
+        return self.value
+
+
+_cluster_cache = _ClusterFlagCache()
+
 
 def active() -> dict | None:
-    return _cache.get()
+    """The local flag file first (no database: works while a SQLite migration
+    holds the write lock), then, on a multi-host install, the database flag."""
+    return _cache.get() or _cluster_cache.get()
 
 
 def _wants_json(request) -> bool:
@@ -204,6 +241,7 @@ def _html(flag, request=None):
     nonce = getattr(request, '_csp_nonce', None)
     return loader.get_template('maintenance.html').render({
         'refresh': REFRESH_SECONDS, 'target_version': flag.get('target_version') or '',
+        'version_behind': flag.get('reason') == 'version_behind',
         'csp_nonce': str(nonce) if nonce is not None else '',
     })
 

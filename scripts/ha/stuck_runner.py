@@ -6,7 +6,8 @@ Runs the real `run_scheduler` command (lease, heartbeat, task claim) with one
 change: the first task it runs never returns, as if the work hung or the host
 lost power during it. The test then kills this process with SIGKILL and checks
 that the other host's runner stands by while the lease is renewed, takes over
-only after it expires, and does not run the claimed task a second time.
+only after it expires, and (59.17) hands the claimed task over once the killed
+runner's lease expired and its claim was not renewed, never while it was alive.
 Prints `STUCK-IN <task_type>` once a task is claimed. Exits at once (printing
 the standby line) when another runner holds the lease; the caller retries.
 CI only: never run against a real install.

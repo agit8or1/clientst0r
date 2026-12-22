@@ -251,6 +251,15 @@ changes.
   site closed.
 - The page needs the running code to know about the flag: it works for
   upgrades *from* the release that added it onwards.
+- Several application hosts (`CLUSTER_MULTI_HOST=True`, 59.18): the upgrading
+  host also sets the flag in the database for the whole update script, and the
+  other hosts serve the same page while it is set (renewed every minute, lapses
+  10 minutes after the upgrade stops renewing it). Apply additionally takes a
+  database lock so only one host can upgrade at a time, refuses while another
+  host's scheduler ran in the last 3 minutes, and the nightly `upgrade_apply
+  --auto` is refused. On a single host (the default) the middleware never reads
+  the database and Apply runs as before. Details and the procedure:
+  [HIGH_AVAILABILITY.md](HIGH_AVAILABILITY.md#upgrading).
 
 ### Rehearsing an update on a copy of the database
 

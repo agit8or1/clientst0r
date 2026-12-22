@@ -137,13 +137,23 @@ def scheduler_checks(d, tl, params, state, db):
           'lease row records the takeover from the killed runner',
           f"takeovers {lease.get('takeovers')}, taken over from {lease.get('taken_over_from')} "
           f"at {lease.get('taken_over_at')}")
-    after_claim = [x for t, x in _runs(a + b, names) if t > held_from]
+    after_claim = [(t, x) for t, x in _runs(a + b, names) if t > held_from]
+    handover = None
     if claimed in names:
         task = db['tasks'].get(claimed, {})
-        check(claimed not in after_claim and task.get('last_status') == 'running',
-              'the task the killed runner claimed was not run again',
-              f"{claimed}: status {task.get('last_status')}, later runs {after_claim.count(claimed)} "
-              f"(reclaimed only after the {db.get('stale_run_minutes')} min stale window)")
+        # 59.17: the claimed task is handed over once the killed runner's lease
+        # expired and its claim was not renewed for one lease lifetime: never
+        # while it was alive (before the kill), exactly once after it.
+        before_kill = [x for t, x in after_claim if x == claimed and t <= kill]
+        reruns = sorted(t for t, x in after_claim if x == claimed and t > kill)
+        handover = round(reruns[0] - kill, 1) if reruns else None
+        check(not before_kill and reruns and handover <= 2 * ttl + loop + 30
+              and task.get('claimed_by') != stuck_holder,
+              'the task the killed runner claimed was handed over after its lease expired, never before',
+              f"{claimed}: runs while the runner lived {len(before_kill)}, runs after the kill {len(reruns)}, "
+              f"first {handover} s after SIGKILL (limit {2 * ttl + loop + 30} s); claimed by "
+              f"{task.get('claimed_by') or '-'} now, status {task.get('last_status')} "
+              f"(the stale-run window would have been {db.get('stale_run_minutes')} min)")
     runs = _runs(a + b, names)
     gaps = {}
     for task_type in names:
@@ -158,6 +168,7 @@ def scheduler_checks(d, tl, params, state, db):
                'B': sum("Lease 'scheduler' held by" in x for _, x in b)}
     check(runners['A'] > 0 and runners['B'] > 0, 'both runners held the lease at some point', str(runners))
     return {'claimed_task': claimed, 'takeover_seconds': round(delay, 1) if delay is not None else None,
+            'handover_seconds': handover,
             'lease_seconds': ttl, 'runs_per_task': {k: v[0] for k, v in gaps.items()}, 'lease_runs': runners}
 
 

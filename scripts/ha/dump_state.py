@@ -22,6 +22,7 @@ out = {
                 'taken_over_at': _iso(x.taken_over_at), 'expires_at': _iso(x.expires_at)}
                for x in SchedulerLease.objects.all()],
     'tasks': {t.task_type: {'last_status': t.last_status, 'run_count': t.run_count,
+                            'claimed_by': t.claimed_by, 'claim_renewed_at': _iso(t.claim_renewed_at),
                             'last_run_at': _iso(t.last_run_at), 'next_run_at': _iso(t.next_run_at)}
               for t in ScheduledTask.objects.filter(task_type__in=list(ha_tasks))},
 }

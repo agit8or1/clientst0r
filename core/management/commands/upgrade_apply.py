@@ -100,7 +100,8 @@ class Command(BaseCommand):
         result = upgrade_apply.run(target, emit=out, resume=opts['resume'], retarget=retarget,
                                    deps_check=not opts['skip_deps_check'],
                                    allow_preview=opts['allow_preview'],
-                                   allow_prerelease=opts['allow_prerelease'])
+                                   allow_prerelease=opts['allow_prerelease'],
+                                   auto=opts['auto'])
         if result['success']:
             out(self.style.SUCCESS('Upgrade complete.'))
             return

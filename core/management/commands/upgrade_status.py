@@ -36,6 +36,11 @@ class Command(BaseCommand):
                 if data.get('backup'):
                     ok, detail = snapshot.is_verified(data['backup'])
                     self.stdout.write(f"  pre-upgrade backup: {data['backup']} ({detail})")
+            # 59.18: the upgrade lock, maintenance flag and hosts every host sees.
+            from core.upgrade import coordination
+            self.stdout.write('')
+            for line in coordination.describe():
+                self.stdout.write(line)
             if a['needs_recovery']:
                 self.stdout.write('')
                 self.stdout.write('Options (docs/UPGRADE_AND_RECOVERY.md):')

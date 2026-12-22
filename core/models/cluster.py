@@ -57,3 +57,62 @@ class SharedCacheEntry(models.Model):
 
     class Meta:
         db_table = 'core_shared_cache'
+
+
+class ClusterHost(models.Model):
+    """One row per application host that ran the scheduler recently (59.18).
+
+    run_scheduler writes it once a minute on every host, runner or standby
+    (core/upgrade/coordination.py). The updater reads it: on an install set up
+    as multi-host (CLUSTER_MULTI_HOST) an upgrade is refused while another host
+    is still running, and on any install a second host seen recently is reported
+    as a warning. Never deleted automatically; an old row only stops counting."""
+    host_id = models.CharField(max_length=200, unique=True)
+    last_seen_at = models.DateTimeField()
+    version = models.CharField(max_length=64, blank=True, default='')
+    pid = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'core_cluster_host'
+
+    def __str__(self):
+        return f'{self.host_id} (v{self.version or "?"}, {self.last_seen_at:%Y-%m-%d %H:%M})'
+
+
+class UpgradeCoordination(models.Model):
+    """The database-backed upgrade lock and maintenance flag (59.18).
+
+    One row (name 'upgrade'). Apply takes the lock with a conditional UPDATE in
+    addition to the per-host flock, so only one host can start an upgrade; it
+    expires (`expires_at`, renewed while the upgrade runs on a multi-host
+    install) so a crashed upgrade never blocks the next one for good. On a
+    multi-host install the flag makes every other host serve the maintenance
+    page while the upgrade's update script runs; it lapses when the upgrading
+    process stops renewing it. The upgrading host itself keeps using the
+    maintenance file (core/maintenance.py), which works while a SQLite
+    migration holds the database's write lock. `installed_version` is the
+    release the last successful upgrade installed: a host still running an
+    older release serves the maintenance page instead of old code against the
+    new schema (multi-host installs only)."""
+    name = models.CharField(max_length=32, unique=True)
+    holder = models.CharField(max_length=200, blank=True, default='')
+    host_id = models.CharField(max_length=200, blank=True, default='')
+    acquired_at = models.DateTimeField(null=True, blank=True)
+    renewed_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    maintenance = models.BooleanField(default=False)
+    maintenance_since = models.DateTimeField(null=True, blank=True)
+    maintenance_expires_at = models.DateTimeField(null=True, blank=True)
+    target_version = models.CharField(max_length=64, blank=True, default='')
+    target_ref = models.CharField(max_length=128, blank=True, default='')
+    stage = models.CharField(max_length=32, blank=True, default='')
+    status = models.CharField(max_length=32, blank=True, default='')
+    installed_version = models.CharField(max_length=64, blank=True, default='')
+    installed_by_host = models.CharField(max_length=200, blank=True, default='')
+    updated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'core_upgrade_coordination'
+
+    def __str__(self):
+        return f'{self.name}: {self.holder or "free"}'
