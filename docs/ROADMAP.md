@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1303 complete, 21 substantial, 5 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1321 of 1339 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **98.7%** | 1303 complete, 22 substantial, 5 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1322 of 1339 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **75.1%** | 1006 of 1339 features implemented, tested and without a known gap |
 
 1339 current features counted; 148 future and 5 withdrawn features are excluded (1492 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 429 | 98.3% | 98.6% | 65.5% |
-| Integrations | 134 | 95.7% | 96.3% | 53.0% |
+| Integrations | 134 | 96.3% | 97.0% | 53.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 195 | 96.7% | 96.9% | 65.6% |
 
@@ -2995,7 +2995,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.74 Connected Applications management dashboard** *(planned — per-connection name, product, version, protocol and SDK compatibility, last inbound and outbound, mapping counts, pending / failed / dead-letter jobs with retry and redrive, conflicts, certificate expiry, latency, key rotation status, capabilities; Synchronize now, Pause / Resume, Rotate keys alongside the existing Test, Diagnostics, Permissions, Disconnect and Revoke)* — one place to run every connection.
 - **79.75 Extended MSP contracts (company details, sites, contacts, assets, inventories)** *(planned — conditional: msp-company/1, msp-site/1, msp-contact/1, msp-asset/1, msp-ticket-sync/1, msp-backup-inventory/1 and msp-endpoint-inventory/1 do not exist in the agit8or-connect catalog yet; they need versioned, negotiated upstream contracts with schemas and fixtures before any host advertises them; business contacts need their own grant)* — synchronize more than ids and names once the contracts exist.
 - **79.76 In-repository SDK aligned with the public SDK** *(planned — `agit8or_connect/` predates the public SDK hardening; move module by module to SDK 1.3 behind the existing Connect test suite, keeping local adapters, existing connections and mappings)* — one SDK instead of two.
-- **79.77 Connected-application data in Customer 360 and risk scoring** *(planned — after 79.73: endpoints online/offline, patch and endpoint security, firewalls and VPN, backup protection and last recovery points on the customer and asset pages, with current / stale / unavailable / unknown kept distinct and drill-down links to the originating product)* — use what the connected applications report where technicians already work.
+- **79.77 Connected-application data in Customer 360 and risk scoring** *(partial — v3.17.NEXT: a "Connected applications" panel on the Customer 360 overview (`connect/c360.py`, `templates/connect/_c360_panel.html`) with Rem0te device online/offline counts, St0r backup status counts (labelled backup status, never a verified restore), OPNManager firewall connectivity, VPN tunnels, configuration drift and posture, and open profile incidents with their tickets, each with its observation time and a Current / Stale / Source disconnected / Not reported badge counted per subject and never merged; drill-down to the hub page and into the originating product (schema `path` joined only to the https origin of the connection's verified address) for users with view_app_connections; the panel is absent while Connect is off, for customer users and for a customer with no profile data, link or grant; constant query count. Four health score signals (`connect/health_signals.py`: devices online, backup status current, firewalls online, open critical/high incidents) with stale, disconnected and unknown data left out as unknown, existing weights unchanged, left out while Connect is off; not done: patch and endpoint security and last recovery points (no catalog profile carries them yet), the asset pages (needs the asset correlation of 79.73))* — use what the connected applications report where technicians already work.
 
 **Sizing:** **XL** — protocol and Clientst0r side first, then the Rem0te side, then integration features.
 
