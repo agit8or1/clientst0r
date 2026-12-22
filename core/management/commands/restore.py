@@ -133,30 +133,21 @@ class Command(BaseCommand):
         self.stdout.write(f'Integrity verified: {result["files"]} file(s) match the manifest.')
 
     def _decrypt_backup(self, encrypted_file, temp_dir):
-        """Decrypt backup file"""
-        # Normalised the same way the vault normalises it, so a key shape the
-        # application accepts cannot fail at restore time. See
-        # vault.encryption.get_fernet. MultiFernet also tries
-        # APP_MASTER_KEY_PREVIOUS, so archives taken before a key rotation
-        # still restore during the transition.
-        from vault.encryption import get_multi_fernet
-        fernet = get_multi_fernet()
+        """Decrypt into a 0600 file in the private temporary directory.
 
-        # Read encrypted file
-        with open(encrypted_file, 'rb') as f:
-            encrypted_data = f.read()
-
-        # Decrypt
-        try:
-            decrypted_data = fernet.decrypt(encrypted_data)
-        except Exception as e:
-            raise CommandError(f'Decryption failed: {str(e)}. Check your APP_MASTER_KEY.')
-
-        # Write decrypted file
+        Archives written since 59.22 are streamed through the segmented
+        AES-256-GCM reader (constant memory; truncation, reordering and changes
+        are refused); older Fernet archives are still read (core.backup_crypto).
+        APP_MASTER_KEY_PREVIOUS is tried too, so archives taken before a key
+        rotation still restore during the transition."""
+        from core.backup_crypto import FORMAT_FERNET, BackupDecryptError, decrypt_to_file
         decrypted_file = temp_dir / 'decrypted_backup.tar.gz'
-        with open(decrypted_file, 'wb') as f:
-            f.write(decrypted_data)
-
+        try:
+            fmt = decrypt_to_file(encrypted_file, decrypted_file)
+        except BackupDecryptError as e:
+            raise CommandError(f'Decryption failed: {e}. Check your APP_MASTER_KEY.')
+        if fmt == FORMAT_FERNET:
+            self.stdout.write('Older archive format (single Fernet token): read into memory to decrypt.')
         return decrypted_file
 
     def _extract_archive(self, archive_file, temp_dir):
@@ -220,14 +211,16 @@ class Command(BaseCommand):
             # where other local users can read them (59.22).
             from core.upgrade.snapshot import _mysql_defaults_file
             defaults = _mysql_defaults_file(backup_dir)
+            from core.upgrade.snapshot import mysql_tools
             cmd = [
-                'mysql',
+                mysql_tools()[1] or 'mysql',
                 f'--defaults-extra-file={defaults}',
+                '--default-character-set=utf8mb4',
                 db_config['NAME']
             ]
 
             try:
-                with open(db_file, 'r') as f:
+                with open(db_file, 'rb') as f:
                     result = subprocess.run(cmd, stdin=f, stderr=subprocess.PIPE)
             finally:
                 os.unlink(defaults)

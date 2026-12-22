@@ -14,7 +14,19 @@ Clientst0r makes three kinds of backup:
 Only the off-host backup survives losing the host. Set it up on every production install.
 
 `manage.py backup` archives carry an integrity manifest (SHA-256 of every file, authenticated with a key derived
-from APP_MASTER_KEY); `manage.py restore` refuses an archive that was changed. To check that a backup and your vault
+from APP_MASTER_KEY); `manage.py restore` refuses an archive that was changed.
+
+Since 59.22, an encrypted `manage.py backup` archive (`clientst0r_backup_….tar.gz.enc`, the default) is written by
+streaming the tar through the same segmented AES-256-GCM construction as the off-host backup, with a per-archive key
+derived from APP_MASTER_KEY (format marker `CS0RBA1` at the start of the file). No unencrypted archive is written to
+disk and memory use does not grow with the archive; a changed, reordered, truncated or extended archive fails to
+decrypt. `manage.py restore` and `vault_migrate restore-test` still read archives written by earlier versions (one
+Fernet token over the whole file, starting with `gAAAAA`; those are decrypted in memory as before), and both formats
+also open with APP_MASTER_KEY_PREVIOUS after a key rotation. An archive in the new format needs this version or later
+to restore; restore with the version the archive was made with, as for every backup. On MariaDB/MySQL, `manage.py
+backup` uses the off-host backup's dump (`mysqldump --single-transaction --quick --routines --triggers --hex-blob
+--no-tablespaces`, utf8mb4, credentials in a 0600 option file, never on the command line), and `manage.py restore`
+loads it with the `mysql` (or `mariadb`) client the same way. To check that a backup and your vault
 keys really restore, use `manage.py vault_migrate restore-test` (see
 [vault_security/RECOVERY.md](vault_security/RECOVERY.md)).
 
@@ -143,12 +155,16 @@ the last `keep_daily` days is kept, and so is the newest of each of the last `ke
 ## Restore verification
 
 Every `verify_interval_days` (and after the first backup), the newest archive is downloaded into a 0700
-scratch directory on this host. Then:
+scratch directory on this host. It is then read once (since 59.21: no decrypted copy of the archive is written and no
+file is read back to hash it):
 
-1. Its SHA-256 is compared with the hash recorded at upload.
-2. It is decrypted with the backup key, and every segment must authenticate.
-3. The tar is listed and extracted. Absolute paths, `..`, links and key files are refused.
-4. Every file is checked against the manifest's SHA-256.
+1. Its SHA-256 is computed as it is read and compared with the hash recorded at upload.
+2. It is decrypted with the backup key; every segment must authenticate, and the end of the stream must be the
+   segment marked as the last one (truncation and extension are refused).
+3. The tar is extracted member by member into a new directory. Absolute paths, `..`, links, devices, key files and a
+   name that appears twice are refused; files are created new, never through an existing path.
+4. Every file's SHA-256, computed while it was written, is checked against the manifest, and a file the manifest
+   does not list is refused.
 5. The database is checked:
    - **SQLite:** the copy is opened read-only, `PRAGMA integrity_check` must return `ok`, and the row counts of
      key tables (migrations, users, organizations, vault passwords, audit log) must match the manifest.
@@ -180,18 +196,25 @@ passphrase (if the root key file was set up), and a host to restore onto.
    `VAULT_ROOT_KEY_FILE` to where it will go (a dedicated 0700 directory outside the application directory).
 3. **Fetch the archive** from the SFTP server or share, for example
    `scp backup@nas:/backups/clientst0r/clientst0r-offhost-20261120T020000Z.csbk /root/`.
-4. **Check and decrypt it** in the app directory as the application user. The key is read from a prompt
+4. **Check and unpack it in one pass** in the app directory as the application user. The key is read from a prompt
    or from `--key-file`. It is never taken as an argument, because other users can see arguments in the process list.
 
    ```bash
-   python manage.py offhost_backup check-archive /root/clientst0r-offhost-….csbk
-   python manage.py offhost_backup decrypt /root/clientst0r-offhost-….csbk /root/restore.tar.gz
-   mkdir -m 700 /root/restore && tar -xzf /root/restore.tar.gz -C /root/restore
+   python manage.py offhost_backup check-archive /root/clientst0r-offhost-….csbk --extract-to /root/restore
    ```
 
-   Neither command needs a working database or configuration on the new host. If you use `--key-file`, put the key
-   in a 0600 file and delete it afterwards.
-5. **Compare key fingerprints.** `backup/manifest.json` → `key_fingerprints` should match the keys
+   This reads the archive once: every segment is decrypted and authenticated, every file is unpacked and its SHA-256
+   compared with the manifest as it is written, and then the database is checked (the same checks as the weekly
+   restore verification below). `/root/restore` must be new or empty. Everything is unpacked into a hidden
+   `.incomplete-…` directory inside it, and only when every check passed does it become `/root/restore/backup/`
+   (mode 0700). If any check fails, nothing is left there and the command exits non-zero. A changed, truncated or
+   extended archive, or one that holds links, `..` paths, key files or files the manifest does not list, is refused.
+
+   The command needs no working database or configuration on the new host. If you use `--key-file`, put the key in a
+   0600 file and delete it afterwards. Without `--extract-to`, `check-archive` only checks (in a temporary directory
+   it removes). `offhost_backup decrypt ARCHIVE OUT.tar.gz` still writes the decrypted `tar.gz` if you want to unpack
+   it by hand, but then nothing checks the files against the manifest.
+5. **Compare key fingerprints.** `/root/restore/backup/manifest.json` → `key_fingerprints` should match the keys
    now in `.env`. In the same Python shell, `from core.upgrade.snapshot import key_fingerprint`.
 6. **Stop the application:** `sudo systemctl stop clientst0r-gunicorn clientst0r-scheduler.timer`.
 7. **Restore the database.**
@@ -213,8 +236,7 @@ passphrase (if the root key file was set up), and a host to restore onto.
     entry created after it was set up too), and open an attachment.
     Then re-check Settings → Off-host Backups. The restored settings still point at the old destination,
     and the host key will need approving again if the backup server changed.
-12. **Clean up** `/root/restore`, `/root/restore.tar.gz` and any key or passphrase file. They hold the whole
-    database in the clear.
+12. **Clean up** `/root/restore` and any key or passphrase file. They hold the whole database in the clear.
 
 To rehearse this without disturbing production, run steps 3–5 on any machine. They only read the archive.
 
@@ -226,7 +248,7 @@ tables), adds synthetic uploaded files with attachment records, a vault root key
 entries sealed under it (next to the legacy entries under APP_MASTER_KEY), and sets up an off-host backup to a mounted
 directory. It then runs `manage.py offhost_backup run`, copies the archive to a new, empty install directory with its
 own database, MEDIA_ROOT, vault key directory and `.env` (built from the escrowed values), and follows steps 2 to 10:
-`check-archive`, `decrypt`, `tar -xzf`, key fingerprints, database, uploaded files, `vault_keys restore-kit`,
+`check-archive --extract-to` (until 59.21: `check-archive`, `decrypt`, `tar -xzf`), key fingerprints, database, uploaded files, `vault_keys restore-kit`,
 `migrate`, and the application started with gunicorn until `/health/` answers 200.
 
 Afterwards it checks:
@@ -245,12 +267,14 @@ same code checkout and Python environment, and the transfer is a local copy, so 
 
 | Run | Dataset | Archive | Recovery time | Slowest steps | Verification |
 |---|---|---:|---:|---|---|
-| SQLite 3.45.1, 2026-12-21, 40-CPU VM, 31 GB RAM ([details](optimization/restore/tier500-sqlite.md)) | 500 / 10,000, 308 MB database, 2,048 MB uploads | 2,101 MB | **129 s** (repeat run: 128 s) | check-archive 55 s, migrate 25 s, decrypt 14 s, extract 13 s | PASS |
-| MariaDB 10.11.20, 2026-12-21, GitHub runner, 4 CPUs, 15 GB RAM ([details](optimization/restore/tier500-mysql.md), CI run 50873941106) | 500 / 10,000, 177 MB dump, 1,024 MB uploads | 1,039 MB | **52 s** | loading the dump 17 s, migrate 10 s, check-archive 9 s | PASS |
+| SQLite 3.45.1, 2026-12-22, 40-CPU VM, 31 GB RAM, single-pass `check-archive --extract-to` (59.21) ([details](optimization/restore/tier500-sqlite.md), [before/after](optimization/restore/single-pass-59.21.md)) | 500 / 10,000, 308 MB database, 2,048 MB uploads | 2,104 MB | **95 s** (repeat run: 94 s) | check-archive 49 s, migrate 24 s | PASS |
+| SQLite 3.45.1, 2026-12-22, same machine, before 59.21 ([before/after](optimization/restore/single-pass-59.21.md)) | same source install | 2,101 MB | **133 s** | check-archive 59 s, migrate 24 s, decrypt 16 s, extract 14 s | PASS |
+| SQLite 3.45.1, 2026-12-21, same machine, before 59.21 (first recorded run) | 500 / 10,000, 308 MB database, 2,048 MB uploads | 2,101 MB | **129 s** (repeat run: 128 s) | check-archive 55 s, migrate 25 s, decrypt 14 s, extract 13 s | PASS |
+| MariaDB 10.11.20, 2026-12-22, GitHub runner (Xeon Platinum 8573C), 4 CPUs, 15.6 GB RAM, single-pass (59.21) ([details](optimization/restore/tier500-mysql.md), CI run 50956087466) | 500 / 10,000, 177 MB dump, 1,024 MB uploads | 1,041 MB | **67 s** | loading the dump 34 s, migrate 15 s, check-archive 8 s | PASS |
+| MariaDB 10.11.20, 2026-12-21, GitHub runner, 4 CPUs, 15 GB RAM, before 59.21 (CI run 50873941106; its report is in the git history of optimization/restore/tier500-mysql.md) | 500 / 10,000, 177 MB dump, 1,024 MB uploads | 1,039 MB | **52 s** | loading the dump 17 s, migrate 10 s, check-archive 9 s | PASS |
 
-The backup itself took 120 s on SQLite (gzip of 2.4 GB) and 36 s on MariaDB (1.2 GB).
-The two runs used different machines and upload sizes, so compare each phase only with its own run. The MariaDB run
-was a single CI run, not repeated. Full per-step tables, sizes, machine and load average:
+The backup itself took 119 to 120 s on SQLite before 59.21 (gzip level 9 over 2.4 GB) and 61 to 62 s after it (uploads that do not compress are stored, the database is compressed at level 6: [gzip-levels.md](optimization/restore/gzip-levels.md)); 36 s on MariaDB (1.2 GB, before 59.21).
+SQLite and MariaDB runs used different machines and upload sizes, so compare each phase only with its own run. The two MariaDB runs are single CI runs on different runner CPUs: in the run after 59.21 the phases it does not change were slower too (loading the dump 34 s instead of 17 s, migrate 15 s instead of 10 s), while checking, decrypting and unpacking went from 17.2 s (three steps) to 8.3 s and the backup from 36 s to 24 s. Full per-step tables, sizes, machine and load average:
 [optimization/restore/](optimization/restore/). Run it yourself (about 20 minutes on SQLite, most of it seeding):
 
 ```bash
@@ -262,10 +286,13 @@ What the drill found:
 - Before this drill the steps above did not restore the vault root key file. Without
   `vault_keys restore-kit`, the restored database opened only the 200 legacy entries, and all 500 entries sealed under
   the root key failed. Step 9 and the third escrow item were added.
-- `check-archive` decrypts and unpacks the whole archive once to check it, and steps 4 and 5 then do it again. That is
-  about 55 of the 129 seconds at this size on SQLite. A single verified extraction is planned (59.21).
+- `check-archive` decrypted and unpacked the whole archive once to check it, and the restore steps then did it again
+  (about 55 of the 129 seconds at this size on SQLite). Since 59.21, `check-archive --extract-to` reads it once and
+  leaves the checked extraction for the restore: 88.8 s of checking, decrypting and unpacking became 47 to 49 s, and
+  the recovery time 133 s became 95 s on the same machine on the same day
+  ([before/after](optimization/restore/single-pass-59.21.md)).
 - Not covered by the drill: `manage.py backup` / `manage.py restore` (the on-host archive). Reading them for the
-  drill showed their MariaDB path passes the database password on the `mysqldump` / `mysql` command line, and that
-  they encrypt the whole archive in memory. Both are planned fixes (59.22). The off-host procedure above does not
-  use them.
+  drill showed their MariaDB path passed the database password on the `mysqldump` / `mysql` command line (fixed in
+  v3.17.916), used fewer dump options than the off-host backup and encrypted the whole archive in memory (both fixed
+  in 59.22, see above). The off-host procedure above does not use them.
 

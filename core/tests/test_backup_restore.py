@@ -103,7 +103,7 @@ class MysqlPasswordNotOnCommandLineTests(SimpleTestCase):
     """59.22: backup/restore hand MariaDB credentials to mysqldump/mysql in a
     0600 option file, never as --password= on the command line."""
 
-    def _run(self, method_name, module, prepare):
+    def _run(self, method_name, module, prepare, run_module=None):
         import stat
         import tempfile
         from pathlib import Path
@@ -112,16 +112,22 @@ class MysqlPasswordNotOnCommandLineTests(SimpleTestCase):
         seen = {}
 
         def fake_run(cmd, **kwargs):
+            if '--help' in cmd:
+                return mock.Mock(returncode=0, stdout='', stderr='')
             seen['cmd'] = list(cmd)
             opt = [a for a in cmd if a.startswith('--defaults-extra-file=')]
             seen['opt'] = opt[0].split('=', 1)[1] if opt else None
             if seen['opt']:
                 seen['mode'] = stat.S_IMODE(os.stat(seen['opt']).st_mode)
                 seen['content'] = Path(seen['opt']).read_text()
+            for a in cmd:
+                if a.startswith('--result-file='):
+                    Path(a.split('=', 1)[1]).write_text('-- synthetic dump\n')
             return mock.Mock(returncode=0, stderr=b'')
 
         with tempfile.TemporaryDirectory() as tmp, override_settings(DATABASES=_MYSQL_DB), \
-                mock.patch(f'{module}.subprocess.run', side_effect=fake_run):
+                mock.patch(f'{run_module or module}.subprocess.run', side_effect=fake_run), \
+                mock.patch('core.upgrade.snapshot.mysql_tools', return_value=('/usr/bin/mysqldump', '/usr/bin/mysql')):
             prepare(Path(tmp))
             cmd = load_command_class('core', module.rsplit('.', 1)[1])
             getattr(cmd, method_name)(Path(tmp))
@@ -136,7 +142,14 @@ class MysqlPasswordNotOnCommandLineTests(SimpleTestCase):
         self.assertFalse(os.path.exists(seen['opt']), 'the option file is removed afterwards')
 
     def test_backup(self):
-        self._check(self._run('_backup_database', 'core.management.commands.backup', lambda d: None))
+        seen = self._run('_backup_database', 'core.management.commands.backup', lambda d: None,
+                         run_module='core.offhost_backup.archive')
+        self._check(seen)
+        # The same dump as the off-host backup (59.22).
+        for opt in ('--single-transaction', '--quick', '--routines', '--triggers', '--hex-blob',
+                    '--no-tablespaces', '--default-character-set=utf8mb4'):
+            self.assertIn(opt, seen['cmd'])
+        self.assertTrue(any(a.startswith('--result-file=') for a in seen['cmd']))
 
     def test_restore(self):
         self._check(self._run('_restore_database', 'core.management.commands.restore',

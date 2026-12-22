@@ -5,7 +5,12 @@
     manage.py offhost_backup verify      verify the newest archive at the destination now
     manage.py offhost_backup status
     manage.py offhost_backup decrypt ARCHIVE OUTPUT.tar.gz [--key-file FILE]
-    manage.py offhost_backup check-archive ARCHIVE [--key-file FILE]
+    manage.py offhost_backup check-archive ARCHIVE [--key-file FILE] [--extract-to DIR]
+
+check-archive reads the archive once: it decrypts, unpacks and checks it in a
+single pass. With --extract-to it keeps that checked extraction for the
+restore (DIR/backup/, roadmap 59.21): DIR must be new or empty, and
+DIR/backup appears only when every check passed.
 
 decrypt / check-archive are for disaster recovery and do not need a working
 configuration or even this install's database: the key is read from
@@ -26,6 +31,9 @@ class Command(BaseCommand):
         parser.add_argument('action', choices=['tick', 'run', 'verify', 'status', 'decrypt', 'check-archive'])
         parser.add_argument('paths', nargs='*')
         parser.add_argument('--key-file', help='File holding the backup key (csbk1_…)')
+        parser.add_argument('--extract-to', metavar='DIR',
+                            help='check-archive: keep the verified extraction in DIR/backup (DIR must be new or '
+                                 'empty); it holds the whole database in the clear, so delete it after the restore')
 
     def _out(self, msg):
         self.stdout.write(msg)
@@ -66,18 +74,30 @@ class Command(BaseCommand):
                 self._out(self.style.SUCCESS(f'Decrypted {n} bytes to {dst} (mode 0600). '
                                              f'Extract with: tar -xzf {dst}'))
             elif action == 'check-archive':
-                if len(opts['paths']) != 1:
-                    raise CommandError('usage: offhost_backup check-archive ARCHIVE')
-                with tempfile.TemporaryDirectory(prefix='offhost-check-') as work:
-                    ok, checks = service.verify_file(opts['paths'][0], self._key(opts), Path(work))
-                for c, o, d in checks:
-                    self._out(f'  [{"ok" if o else "FAIL"}] {c}: {d}')
-                if not ok:
-                    raise CommandError('The archive did not pass verification.')
-                self._out(self.style.SUCCESS('The archive passed verification.'))
+                self._check_archive(opts)
         except (service.NotReady, crypto.BackupCryptoError, archive.ArchiveError) as e:
             raise CommandError(str(e))
         except CommandError:
             raise
         except Exception as e:
             raise CommandError(service._safe_message(e))
+
+    def _check_archive(self, opts):
+        from core.offhost_backup import service
+        if len(opts['paths']) != 1:
+            raise CommandError('usage: offhost_backup check-archive ARCHIVE [--extract-to DIR]')
+        if opts.get('extract_to'):
+            ok, checks, root = service.extract_verified(opts['paths'][0], self._key(opts), opts['extract_to'])
+        else:
+            with tempfile.TemporaryDirectory(prefix='offhost-check-') as work:
+                ok, checks = service.verify_file(opts['paths'][0], self._key(opts), Path(work))
+            root = None
+        for c, o, d in checks:
+            self._out(f'  [{"ok" if o else "FAIL"}] {c}: {d}')
+        if not ok:
+            raise CommandError('The archive did not pass verification.' +
+                               (' Nothing was extracted.' if opts.get('extract_to') else ''))
+        self._out(self.style.SUCCESS('The archive passed verification.'))
+        if root:
+            self._out(self.style.SUCCESS(f'Verified extraction: {root} (0700). It holds the whole database in the '
+                                         'clear; delete it after the restore.'))

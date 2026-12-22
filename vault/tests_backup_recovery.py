@@ -367,7 +367,7 @@ class BackupTamperTests(_RestoreBase, TransactionTestCase):
         self.synthetic_data()
         backup = self.backup()
         data = backup.read_bytes()
-        self.assertTrue(data.startswith(b'gAAAAA'))                  # a Fernet token, not a tar
+        self.assertTrue(data.startswith(b'CS0RBA1\n'))               # streamed AES-256-GCM (59.22), not a tar
         self.assertNotIn(b'SQLite format 3', data)
         for s in (TOKEN, TOKEN2, PW, PERSONAL):
             self.assertNotIn(s.encode(), data)
