@@ -5,6 +5,14 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.921] - 2026-12-23
+
+Agit8or Connect is switched on in Settings instead of `.env`.
+
+### Changed
+- **Administration → Integrations → Agit8or Connect** (superusers) turns Agit8or Connect on or off and sets its public address (the https address other applications reach this installation at, checked for the canonical form other applications compare). Turning it on, or changing the address while it is on, asks for your password (and authenticator code) again; turning it off needs none and keeps every connection, customer link, event and audit record. The change takes effect at once, with no restart, and is written to the audit log. (79.78)
+- `AGIT8OR_CONNECT_ENABLED` and `AGIT8OR_CONNECT_PUBLIC_URL` are no longer read from `.env` or the environment. Upgrading copies a value an installation had set there into Settings once, so Connect stays as it was; the lines can then be removed from `.env`.
+
 ## [3.17.920] - 2026-12-23
 
 Settings → Updates shows a newly published release without waiting for the next scheduled check.
