@@ -5,6 +5,16 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.923] - 2026-12-23
+
+The Agit8or Connect settings page is split into smaller functions; it works as before.
+
+### Changed
+- The Agit8or Connect settings view (Settings → Integrations → Agit8or Connect, 79.78) checks, saves and reports a
+  change in three smaller functions. Nothing visible changes: turning Connect on or changing its address still needs
+  your password, and every change is still recorded in the audit log. This brings the count of complex functions back
+  within the recorded code-quality limit, which the view had exceeded by one since 3.17.921.
+
 ## [3.17.922] - 2026-12-23
 
 Clientst0r reads only the `.env` file in its own folder.
