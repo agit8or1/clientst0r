@@ -5,6 +5,25 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.925] - 2026-12-23
+
+Settings → AI & LLM is stored in the database, with every API key encrypted.
+
+### Changed
+- The AI provider, each provider's API key, model and address, and the Google Maps, Regrid and ATTOM keys are stored
+  in the database instead of `.env` (59.25). Keys are encrypted with the installation's master key and are never shown
+  again after saving. Saving applies the change at once; the application no longer rewrites `.env` or restarts.
+  Every change is recorded in the audit log by setting name, never by value.
+- The upgrade copies these values from the installation's existing `.env` once and never overwrites a value saved in
+  the application. After upgrading, the lines can be removed from `.env`; they are no longer read.
+- The Google Maps embed is allowed only on the location page, and only when a Maps key is saved, instead of in the
+  security policy of every page.
+- Security assurance standard (MSZ-SDS v1.0, `SECURITY-ASSURANCE.md`) with a source evidence workflow and OpenSSF
+  Scorecard (#232).
+
+### Fixed
+- Property data lookups no longer call Regrid or ATTOM when no key is set.
+
 ## [3.17.924] - 2026-12-23
 
 Operator alert e-mails and the full scan's package scan are no longer lost when the web process stops.
