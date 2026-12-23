@@ -149,7 +149,8 @@ def customer_link(entry: dict, organization) -> str:
 # -- stored facts (no network) -----------------------------------------------
 
 def _connect_facts() -> list:
-    if not getattr(settings, 'AGIT8OR_CONNECT_ENABLED', False):
+    from connect.identity import enabled as connect_enabled
+    if not connect_enabled():
         return []
     from connect.models import Connection, InstallationIdentity, TenantGrant
     if InstallationIdentity.objects.filter(kill_switch_engaged=True).exists():

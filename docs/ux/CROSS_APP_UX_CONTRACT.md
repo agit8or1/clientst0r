@@ -68,7 +68,7 @@ An entry is usable when **all** hold:
 
 1. The source is configured and live:
    - Connect: `Connection.state == active` and its displayed status is not Security Blocked, Suspended or Revoked
-     (`connect/status.py`), with `AGIT8OR_CONNECT_ENABLED` on; or
+     (`connect/status.py`), with Agit8or Connect switched on in Settings; or
    - RMM: an active `RMMConnection` whose provider has a console link mode other than `none`
      (`integrations/providers/rmm/console.py`).
 2. The user may use it here: MSP staff (`psa.visibility.is_msp_staff`) and, for Connect, `view_app_connections` or a

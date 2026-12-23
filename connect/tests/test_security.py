@@ -662,11 +662,14 @@ class DisabledByDefault(ConnectTestCase):
             self.assertEqual(self.ui.get(path, secure=True, HTTP_HOST='clientst0r.test').status_code, 404, path)
 
     def test_default_setting_is_off(self):
+        # 3.17.921: switched in Settings (SystemSetting, default off); the
+        # environment is no longer read.
         from config import settings as project_settings
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop('AGIT8OR_CONNECT_ENABLED', None)
-            self.assertFalse(os.getenv('AGIT8OR_CONNECT_ENABLED', 'False').lower() == 'true')
-        self.assertIn("os.getenv('AGIT8OR_CONNECT_ENABLED', 'False')", Path(project_settings.__file__).read_text())
+        from core.models import SystemSetting
+        self.assertFalse(SystemSetting._meta.get_field('agit8or_connect_enabled').default)
+        text = Path(project_settings.__file__).read_text()
+        self.assertIn('AGIT8OR_CONNECT_ENABLED = False', text)
+        self.assertNotIn("os.getenv('AGIT8OR_CONNECT_ENABLED'", text)
 
 
 class TicketRmmV1Untouched(ConnectTestCase):

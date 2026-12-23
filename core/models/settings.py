@@ -370,6 +370,16 @@ class SystemSetting(models.Model):
     # switches it; threat_exposure.access reads it.
     threat_exposure_enabled = models.BooleanField(
         default=False, help_text='Threat & Exposure Assessment (off by default; turning it off keeps the data)')
+    # Agit8or Connect (app-to-app connections, connect/): off by default and
+    # switched in Settings -> Integrations -> Agit8or Connect, never in .env
+    # (migration 0165 carried an AGIT8OR_CONNECT_* value from .env over once).
+    # Turning it off keeps every connection, customer and audit record.
+    agit8or_connect_enabled = models.BooleanField(
+        default=False, help_text='Agit8or Connect: connections to other applications (off by default)')
+    agit8or_connect_public_url = models.CharField(
+        max_length=255, blank=True, default='',
+        help_text='The https address other applications reach this installation at, '
+                  'for example https://psa.example.com')
     psa_csat_enabled = models.BooleanField(
         default=False,
         help_text='Email a 1-5 star CSAT survey link to the requester when '

@@ -940,11 +940,13 @@ VAULT_ROOT_KEY_FILE = os.getenv('VAULT_ROOT_KEY_FILE', '/etc/clientst0r/vault/ro
 VAULT_ROOT_KEY_CONTAINER = os.getenv('VAULT_ROOT_KEY_CONTAINER', '').lower() in ('1', 'true', 'yes')
 
 # Agit8or Connect (connect/, docs/agit8or-connect/): app-to-app connections.
-# Off by default: while off every Connect URL (API, discovery, admin pages)
-# answers 404. AGIT8OR_CONNECT_PUBLIC_URL is the https base other apps reach
-# this installation at; token audiences and DPoP URLs are checked against it.
-AGIT8OR_CONNECT_ENABLED = os.getenv('AGIT8OR_CONNECT_ENABLED', 'False').lower() == 'true'
-AGIT8OR_CONNECT_PUBLIC_URL = os.getenv('AGIT8OR_CONNECT_PUBLIC_URL', '').rstrip('/')
+# Switched on, with the https address other apps reach this installation at,
+# in Settings -> Integrations -> Agit8or Connect (SystemSetting
+# agit8or_connect_enabled / agit8or_connect_public_url; connect.identity reads
+# them). Not read from the environment: these two stay off / empty and exist
+# only so tests and the interop harness can force Connect on.
+AGIT8OR_CONNECT_ENABLED = False
+AGIT8OR_CONNECT_PUBLIC_URL = ''
 
 # AI gateway (psa_ai/services/gateway_keys.py): 'in_process' (default, not
 # isolated) or 'worker' (only the restricted worker opens provider keys).

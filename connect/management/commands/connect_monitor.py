@@ -18,7 +18,7 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         from connect import identity, monitor
         if not identity.enabled():
-            self.stdout.write('Agit8or Connect is off (AGIT8OR_CONNECT_ENABLED); nothing to do.')
+            self.stdout.write('Agit8or Connect is off (Settings → Integrations → Agit8or Connect); nothing to do.')
             return
         t = monitor.run(budget=max(0.0, min(55.0, opts['budget'])))
         self.stdout.write(f"checked {t['checked']} connection(s) in {t['passes']} pass(es), "

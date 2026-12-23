@@ -7,8 +7,8 @@ What is **not** done or not proven yet. Keep this list current. Don't describe a
 - **No peer application implements the protocol yet.** Rem0te support is a proposal
   (`docs/plans/coordination/agit8or-connect-rem0te-handoff.md`). The catalog shows Rem0te as
   "Available — needs a Rem0te release with Agit8or Connect support (not yet released)". Every other app is "Planned".
-- **Off by default.** `AGIT8OR_CONNECT_ENABLED=False` makes every Connect route and page answer 404.
-  `AGIT8OR_CONNECT_PUBLIC_URL` (the externally reachable absolute https address) is **required** for pairing:
+- **Off by default.** While it is off (Settings → Integrations → Agit8or Connect, the default) every Connect route and page answers 404.
+  The public address (same settings page; the externally reachable absolute https address) is **required** for pairing:
   without it the invitation and Connect Application pages show an error, and creating an invitation, starting
   a pairing or approving a request is refused server-side. Connect never sends a relative URL to another
   application.
@@ -56,7 +56,7 @@ What is **not** done or not proven yet. Keep this list current. Don't describe a
     always refuses loopback, link-local, unspecified and metadata addresses and opens only RFC1918, CGNAT and
     ULA ranges when private networks are allowed (`allow_loopback_http` no longer permits anything).
 - **Connect endpoints are default-deny by source address** (increment B1, QC-01). Once
-  `AGIT8OR_CONNECT_ENABLED` is on, every Connect endpoint (discovery, health, pairing, token, JWKS, events,
+  Agit8or Connect is on, every Connect endpoint (discovery, health, pairing, token, JWKS, events,
   capabilities, test, customers) refuses every source address with `403 source_not_authorised` until an
   administrator allows it, at **both** the installation layer and the layer of the connection the request is for.
   A valid token never skips this. Rules are managed under Connected Applications → Network (staged, previewed,

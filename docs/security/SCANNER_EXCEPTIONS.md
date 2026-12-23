@@ -233,7 +233,7 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | Tool | Rule | Location | Reason |
 |---|---|---|---|
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `agit8or_connect/adapters/safe_http.py:211` | owner-only private directory |
-| semgrep | python.flask.security.audit.directly-returned-format-string.directly-returned-format-string | `connect/identity.py:87` | a URL for other code, not an HTTP response |
+| semgrep | python.flask.security.audit.directly-returned-format-string.directly-returned-format-string | `connect/identity.py:115` | a URL for other code, not an HTTP response |
 | semgrep | python.django.security.injection.csv-writer-injection.csv-writer-injection | `core/csv_safe.py:55` | every cell goes through safe_cell |
 | semgrep | python.lang.security.audit.non-literal-import.non-literal-import | `core/dashboard_widgets.py:2580` | name is checked against the fixed CONTRACT_MODULES allowlist above |
 | semgrep | python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query | `core/mysql_partial_unique.py:150` | quoted identifiers only, no user input |

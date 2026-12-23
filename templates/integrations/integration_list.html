@@ -20,6 +20,7 @@
             {% if counts.off %}<span class="badge bg-light text-dark border">{{ counts.off }} off</span>{% endif %}
             <a href="{% url 'integrations:health' %}" class="small ms-1" data-testid="integration-health-link"><i class="fas fa-heart-pulse me-1" aria-hidden="true"></i>{% trans "Integration health" %}</a>
             {% if can_view_validation %}<a href="{% url 'integrations:validation_register' %}" class="small ms-1" data-testid="validation-register-link"><i class="fas fa-clipboard-check me-1" aria-hidden="true"></i>{% trans "Validation register" %}</a>{% endif %}
+            {% if request.user.is_superuser %}<a href="{% url 'agit8or_connect_settings' %}" class="small ms-1" data-testid="agit8or-connect-settings-link"><i class="fas fa-link me-1" aria-hidden="true"></i>{% trans "Agit8or Connect" %}</a>{% endif %}
         </div>
     </div>
     {% if can_add %}

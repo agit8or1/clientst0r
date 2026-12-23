@@ -57,7 +57,6 @@ from datetime import timedelta
 from typing import List, Optional
 from urllib.parse import urlsplit
 
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.urls import reverse
@@ -157,18 +156,18 @@ def enabled_here() -> bool:
     return InstallationIdentity.objects.filter(pk=identity.get().pk, qc_enabled=True).exists()
 
 
-CANONICAL_BASE_MESSAGE = ('Quick Connect needs AGIT8OR_CONNECT_PUBLIC_URL in canonical form: https, lower case, no '
+CANONICAL_BASE_MESSAGE = ('Quick Connect needs the public address (Settings → Integrations → Agit8or Connect) in canonical form: https, lower case, no '
                           'path, no trailing slash, and no ":443" (for example https://psa.example.com). Other '
                           'applications compare it byte for byte.')
 
 
 def public_base_problem() -> str:
-    """'' when AGIT8OR_CONNECT_PUBLIC_URL is usable as a 1.1 ``base``
+    """'' when the public address is usable as a 1.1 ``base``
     (PROTOCOL-1.1.md §4.3): the verifier applies no normalisation."""
     problem = identity.public_url_problem()
     if problem:
         return problem
-    raw = str(getattr(settings, 'AGIT8OR_CONNECT_PUBLIC_URL', '') or '').strip()
+    raw = identity.configured_public_url()
     try:
         _, port, path = qc.parse_https_url(raw)
         qc.check_base(raw, allowed_ports=(port,))
@@ -181,7 +180,7 @@ def public_base() -> str:
     problem = public_base_problem()
     if problem:
         raise QuickConnectError('not_configured', problem)
-    return str(settings.AGIT8OR_CONNECT_PUBLIC_URL).strip()
+    return identity.configured_public_url()
 
 
 def available() -> bool:

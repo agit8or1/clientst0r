@@ -17,6 +17,7 @@ from core.views import health as core_health
 from core.views import health_ready as core_health_ready
 from core.csp_views import csp_report as core_csp_report
 from core.offline_pages import service_worker as core_service_worker
+from connect import views_setup as connect_views_setup
 
 handler404 = 'core.error_pages.not_found'
 handler500 = 'core.error_pages.server_error'
@@ -150,10 +151,14 @@ urlpatterns = [
     # Ticket ↔ paired RMM integration (ticket-rmm-v1): signed requests only.
     path('api/integration/v1/', include('psa_ai.integration_api')),
     # Agit8or Connect (app-to-app): discovery, pairing, token, events and the
-    # Connected Applications admin pages. Every route 404s unless
-    # AGIT8OR_CONNECT_ENABLED is on.
+    # Connected Applications admin pages. Every route 404s unless Agit8or
+    # Connect is switched on (Settings -> Integrations -> Agit8or Connect).
     path('', include('connect.urls_api')),
     path('settings/integrations/connected-apps/', include('connect.urls_ui')),
+    # Switching Connect on and its public address (Settings, never .env);
+    # reachable while Connect is off, superusers only.
+    path('settings/integrations/agit8or-connect/', connect_views_setup.settings_view,
+         name='agit8or_connect_settings'),
     # Quick Connect: the other application's administrator's browser lands here.
     path('agit8or-connect/', include('connect.urls_qc')),
 

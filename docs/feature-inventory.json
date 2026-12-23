@@ -21998,6 +21998,27 @@
    "testing": "automated",
    "title": "Connected-application data in Customer 360 and risk scoring"
   },
+  "79.78": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "connect/views_setup.py",
+    "connect/identity.py",
+    "core/migrations/0165_agit8or_connect_settings.py",
+    "templates/connect/setup.html"
+   ],
+   "implementation_note": "SystemSetting.agit8or_connect_enabled / agit8or_connect_public_url; config.settings no longer reads the environment.",
+   "phase": "79",
+   "readiness": "ready",
+   "reviewed": "2026-12-23",
+   "scope": "current",
+   "test_evidence": [
+    "connect/tests/test_connect_settings.py::SettingsPageTests",
+    "connect/tests/test_connect_settings.py::CarryOverMigrationTests",
+    "connect/tests/test_connect_settings.py::SwitchReadsSettingsTests"
+   ],
+   "testing": "automated",
+   "title": "Agit8or Connect switched on in Settings, not in .env"
+  },
   "79.3": {
    "implementation": "complete",
    "implementation_evidence": [

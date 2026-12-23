@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.8%** | 1304 complete, 22 substantial, 7 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.9%** | 1325 of 1340 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1007 of 1340 features implemented, tested and without a known gap |
+| **Development completion** | **98.8%** | 1305 complete, 22 substantial, 7 partial, 0 early, 7 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.9%** | 1326 of 1341 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.2%** | 1008 of 1341 features implemented, tested and without a known gap |
 
-1340 current features counted; 148 future and 5 withdrawn features are excluded (1493 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1341 current features counted; 148 future and 5 withdrawn features are excluded (1494 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 430 | 98.3% | 98.6% | 65.6% |
-| Integrations | 134 | 97.0% | 98.5% | 53.0% |
+| Integrations | 135 | 97.0% | 98.5% | 53.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 195 | 96.7% | 96.9% | 65.6% |
 
@@ -3003,6 +3003,13 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.75 Extended MSP contracts (company details, sites, contacts, assets, inventories)** *(planned — conditional: msp-company/1, msp-site/1, msp-contact/1, msp-asset/1, msp-ticket-sync/1, msp-backup-inventory/1 and msp-endpoint-inventory/1 do not exist in the agit8or-connect catalog yet; they need versioned, negotiated upstream contracts with schemas and fixtures before any host advertises them; business contacts need their own grant; proposal drafted in docs/agit8or-connect/proposals/MSP_CONTRACTS.md (v3.17.918); not implemented)* — synchronize more than ids and names once the contracts exist.
 - **79.76 In-repository SDK aligned with the public SDK** *(partial — v3.17.918: 13 modules byte-identical to SDK 1.3.0-rc.1 (audit, canonical, discovery, jws, keys, pairing, quick_connect, replay, rotation, scopes, tenants, tokens, webhooks; with directory from 79.70, `docs/agit8or-connect/PIN.json` hub_kit `aligned_modules`); kept: errors.py because Clientst0r's token endpoint answers `connection_suspended` / `connection_revoked` (79.27) and the SDK has no such codes; http.py because the SDK's address tables let `allow_private` reach local-use NAT64 64:ff9b:1::/48, which the local check refuses (never loosened); `__init__.py` version and docstring until the rest is aligned; reference_peer.py and the remaining SDK-only modules still to align)* — one SDK instead of two.
 - **79.77 Connected-application data in Customer 360 and risk scoring** *(partial — v3.17.918: a "Connected applications" panel on the Customer 360 overview (`connect/c360.py`, `templates/connect/_c360_panel.html`) with Rem0te device online/offline counts, St0r backup status counts (labelled backup status, never a verified restore), OPNManager firewall connectivity, VPN tunnels, configuration drift and posture, and open profile incidents with their tickets, each with its observation time and a Current / Stale / Source disconnected / Not reported badge counted per subject and never merged; drill-down to the hub page and into the originating product (schema `path` joined only to the https origin of the connection's verified address) for users with view_app_connections; the panel is absent while Connect is off, for customer users and for a customer with no profile data, link or grant; constant query count. Four health score signals (`connect/health_signals.py`: devices online, backup status current, firewalls online, open critical/high incidents) with stale, disconnected and unknown data left out as unknown, existing weights unchanged, left out while Connect is off; not done: patch and endpoint security and last recovery points (no catalog profile carries them yet), the asset pages (needs the asset correlation of 79.73))* — use what the connected applications report where technicians already work.
+- **79.78 Agit8or Connect switched on in Settings, not in .env** *(shipped v3.17.NEXT — Settings → Integrations →
+  Agit8or Connect (superusers): an on/off switch and the public address (canonical https, checked with the Quick
+  Connect grammar) stored in SystemSetting; turning it on or changing the address while on asks for the password (and
+  authenticator code) again, turning it off needs none and keeps every connection and record; takes effect without a
+  restart and is written to the audit log; `connect.identity` reads the setting (once per request), the environment is
+  no longer read; migration core 0165 copied an AGIT8OR_CONNECT_* value from .env into Settings once on upgrade)* —
+  the owner asked for every setting to live in Settings.
 
 **Sizing:** **XL** — protocol and Clientst0r side first, then the Rem0te side, then integration features.
 

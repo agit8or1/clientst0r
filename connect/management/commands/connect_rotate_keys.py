@@ -20,7 +20,7 @@ class Command(BaseCommand):
         from connect import identity, lifecycle
         from connect.models import Connection
         if not identity.enabled():
-            self.stdout.write('Agit8or Connect is off (AGIT8OR_CONNECT_ENABLED); nothing to do.')
+            self.stdout.write('Agit8or Connect is off (Settings → Integrations → Agit8or Connect); nothing to do.')
             return
         if opts.get('connection'):
             conn = Connection.objects.filter(pk=opts['connection']).first()

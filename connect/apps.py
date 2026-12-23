@@ -23,9 +23,10 @@ class ConnectConfig(AppConfig):
         """Startup sweep: TLS material a killed worker may have left in the
         fallback private directory (or in the temp dir, from releases that
         wrote the mTLS key there per request)."""
-        from django.conf import settings
-        if not getattr(settings, 'AGIT8OR_CONNECT_ENABLED', False):
-            return
+        # Runs whether or not Connect is switched on (that is a database
+        # setting, not readable at start-up): it only removes this user's own
+        # leftover files, so an installation that turned Connect off is
+        # cleaned too.
         try:
             from agit8or_connect.adapters.safe_http import sweep_leftovers
             sweep_leftovers()

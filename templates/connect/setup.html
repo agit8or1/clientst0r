@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% comment %}Settings -> Integrations -> Agit8or Connect (connect/views_setup.py). Superusers only; reachable while Connect is off.{% endcomment %}
+{% block title %}Agit8or Connect{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+  <li class="breadcrumb-item"><a href="{% url 'integrations:integration_list' %}">Integrations</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Agit8or Connect</li>
+</ol></nav>
+<h1 class="h4"><i class="fas fa-link" aria-hidden="true"></i> Agit8or Connect</h1>
+<p class="text-muted small u-maxw-48rem">Connections from this Clientst0r to other applications that support Agit8or Connect,
+such as Rem0te, OPNMGR and St0r: customer synchronization and status from those applications. Optional: Clientst0r works
+fully without it. Off by default. While it is off, other applications cannot reach it and its pages are hidden.</p>
+
+<div class="card mb-3 u-maxw-48rem"><div class="card-body">
+  <p class="mb-2" data-testid="connect-state">
+    {% if current.enabled %}<span class="badge bg-success">On</span> Other applications can pair with this installation at
+      <code>{{ current.public_url }}</code>.
+      <a href="{{ hub_url }}" class="ms-1">Connected Applications</a>
+    {% elif forced_on %}<span class="badge bg-warning text-dark">On (forced by the server configuration)</span>
+    {% else %}<span class="badge bg-secondary">Off</span>{% endif %}
+  </p>
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" class="u-maxw-32rem">
+    <div class="form-check form-switch mb-3">
+      <input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled"{% if form.enabled %} checked{% endif %}>
+      <label class="form-check-label" for="enabled">Turn on Agit8or Connect</label>
+    </div>
+    <label class="form-label" for="public_url">Public address</label>
+    <input class="form-control" type="url" id="public_url" name="public_url" value="{{ form.public_url }}"
+           placeholder="https://psa.example.com" maxlength="255" autocomplete="off" spellcheck="false" aria-describedby="public_url_help">
+    <div class="form-text mb-3" id="public_url_help">{{ address_rule }} Other applications use it for pairing, tokens and events.</div>
+    <fieldset class="mb-3">
+      <legend class="form-label small mb-1">Confirm it's you</legend>
+      <p class="form-text mt-0">Needed to turn Agit8or Connect on or to change its address while it is on. Turning it off needs no password.</p>
+      <label class="form-label small" for="password">Password</label>
+      <input class="form-control mb-2" type="password" id="password" name="password" autocomplete="current-password">
+      <label class="form-label small" for="otp">Authenticator code (if enabled)</label>
+      <input class="form-control mb-2" id="otp" name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="12">
+    </fieldset>
+    {% csrf_token %}
+    <button class="btn btn-primary">Save</button>
+  </form>
+  <p class="small text-muted mt-3 mb-0">Turning it off keeps every connection, customer link, event and audit record; turning it on
+  again resumes them. Each application still needs its own approval of permissions, customers and network addresses
+  before any data moves.</p>
+</div></div>
+{% endblock %}

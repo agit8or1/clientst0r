@@ -22,10 +22,17 @@ Screenshots: [Connected Applications](images/github/connected-apps-dark.png) ·
 
 ## Turning it on
 
-Set `AGIT8OR_CONNECT_ENABLED=True` and `AGIT8OR_CONNECT_PUBLIC_URL` (an https address in canonical form, for
-example `https://psa.example.com`: lower case, no path, no trailing slash) in `.env`, then restart. The page is
-**Administration → Integrations → Connected Applications**. Pairing and approval are refused until the public
-address is set. The permission **Manage connected applications** is needed to change anything.
+A superuser opens **Administration → Integrations → Agit8or Connect**, turns it on and sets the **public address**:
+the https address other applications reach this installation at, in canonical form (for example
+`https://psa.example.com`: lower case, no path, no trailing slash, no `:443`). Turning it on, or changing the address
+while it is on, asks for your password (and authenticator code) again; the change takes effect at once, with no
+restart, and is recorded in the audit log. Nothing is set in `.env`: an `AGIT8OR_CONNECT_ENABLED` /
+`AGIT8OR_CONNECT_PUBLIC_URL` value an earlier release read from `.env` was copied into Settings once by the 3.17.921
+upgrade and is no longer read.
+
+The pages are then under **Administration → Integrations → Connected Applications**. Pairing and approval are refused
+until the public address is set. The permission **Manage connected applications** is needed to change anything
+there. Turning Connect off keeps every connection, customer link, event and audit record.
 
 ## Connecting
 

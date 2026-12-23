@@ -439,7 +439,7 @@ class PublicUrlRequired(ConnectTestCase):
         for path in (UI + 'invite/', UI + 'new/rem0te/'):
             page = _get(self.ui, path).content.decode()
             self.assertIn('data-connect-not-configured', page, path)
-            self.assertIn('AGIT8OR_CONNECT_PUBLIC_URL', page, path)
+            self.assertIn('Settings → Integrations → Agit8or Connect', page, path)
         before = len(self.net.log)
         _post(self.ui, UI + 'invite/', {'peer_sources': '93.184.216.34', 'label': 'x'})
         code = self.peer.create_invitation()

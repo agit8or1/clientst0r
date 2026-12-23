@@ -56,9 +56,9 @@ def _superuser(ctx):
 def _app_connections_viewer(ctx):
     """Agit8or Connect pages: only while the feature is on, for holders of
     view_app_connections."""
-    from django.conf import settings as dj_settings
     u = _user(ctx)
-    if u is None or not getattr(dj_settings, 'AGIT8OR_CONNECT_ENABLED', False):
+    from connect.identity import enabled as connect_enabled
+    if u is None or not connect_enabled():
         return False
     from accounts.permission_utils import user_has_perm
     return user_has_perm(u, 'view_app_connections')

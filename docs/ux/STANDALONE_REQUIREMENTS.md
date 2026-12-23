@@ -33,7 +33,7 @@ None is the "real" one. The test matrix in §5 exercises each.
 | I1 | Install, setup wizard, migrations and first sign-in complete with no peer, no Connect and no IdP configured. | Fresh-install test with every integration setting at its default. |
 | I2 | Every local feature (tickets, billing, documentation, vault, customers, search, reports, backups, updates, health) works with every peer setting at its default. | Standalone smoke test (P0-1). |
 | I3 | No setup step, readiness check or banner requires or recommends a peer. | Grep `core/readiness.py`, `onboarding/steps/`; review. |
-| I4 | Peer features are off by default (`AGIT8OR_CONNECT_ENABLED=False`, Quick Connect off, no OIDC provider, no RMM). | `config/settings.py:788`; tests per flag. |
+| I4 | Peer features are off by default (Agit8or Connect off in Settings → Integrations → Agit8or Connect, Quick Connect off, no OIDC provider, no RMM). | `core/models/settings.py` (`agit8or_connect_enabled`, default off); tests per flag. |
 | I5 | No standalone feature is restricted to push Rem0te; no other RMM is degraded in its favour. Rem0te is one provider among several. | Review: every capability check goes through provider-neutral code (`integrations/ticket_rmm.py`). |
 | I6 | Local upgrades, backup and restore never contact a peer and succeed with the peer missing. | Restore test with Connect / Rem0te rows and no peer (P0-5). |
 
@@ -119,7 +119,7 @@ standalone requirement only: **high** = can block local work, **medium** = misle
 
 | Where | Rule | Status | Sev. | Finding | Fix |
 |---|---|---|---|---|---|
-| `core/navigation.py:51-59,926` Connected Applications | S4, S9 | meets | — | Shown only with `AGIT8OR_CONNECT_ENABLED` and `view_app_connections`; all Connect routes 404 while off (`connect/urls_api.py:1`). | — |
+| `core/navigation.py:51-59,926` Connected Applications | S4, S9 | meets | — | Shown only with Agit8or Connect switched on in Settings and `view_app_connections`; all Connect routes 404 while off (`connect/urls_api.py:1`). | — |
 | `core/navigation.py:901` Single sign-on | S9 | meets | — | Settings → Security, for SSO managers only. Login buttons only for enabled providers (`oidc_sso/tests.py:840`). | — |
 | `core/navigation.py:1387` RMM Devices, `:1457` RMM Alerts | S4, S8 | gap | medium | Shown to every MSP technician with no RMM connection. The pages themselves have good empty states (`templates/integrations/rmm_alerts.html:137`). | P0-3: gate on "an RMM connection exists" through the nav decision cache (`core/nav_cache.py:93` already keys on the Connect flag). |
 | `core/navigation.py:1389` Device Workspace | S4 | meets (low) | low | Works on local assets; says "No RMM manages this asset" (`templates/assets/device_workspace.html:89`). | Optional: hide with P0-3. |
