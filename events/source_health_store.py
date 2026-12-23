@@ -14,7 +14,6 @@ therefore not change the health of another source or another customer.
 from __future__ import annotations
 
 import logging
-import threading
 from datetime import timedelta
 
 from django.db import transaction
@@ -437,32 +436,10 @@ def notify(row, f, d, recovered_from='') -> bool:
         f'Last successful collection: {f["last_success_at"]:%Y-%m-%d %H:%M} UTC' if f.get('last_success_at')
         else 'Last successful collection: never',
         '', 'You get at most one of these per source and state every 30 minutes.'])
-    wid = warning_id(row.pk, d.key, now)
-    transaction.on_commit(lambda: threading.Thread(target=_send, args=(title, body, wid), daemon=True).start())
+    from core.operator_alerts import queue_email
+    queue_email(title, body, warning_id=warning_id(row.pk, d.key, now), link_path='/security/events/sources/',
+                link_label='Monitoring reliability')
     return True
-
-
-def _send(title, body, wid):
-    from django.db import close_old_connections
-    try:
-        from core.mailer import (brand_name, default_from_email, get_smtp_connection, notification_recipients,
-                                 send_to_recipients, site_url)
-        from core.models import SystemSetting, SystemWarningNotification
-        settings = SystemSetting.get_settings()
-        if not settings.smtp_enabled or not settings.smtp_host:
-            return
-        recipients = notification_recipients()
-        connection = get_smtp_connection(settings) if recipients else None
-        if connection is None:
-            return
-        sent = send_to_recipients(connection, default_from_email(settings), recipients,
-                                  f'[{brand_name(settings)}] {title}',
-                                  body + f'\n\nMonitoring reliability: {site_url(settings)}/security/events/sources/')
-        SystemWarningNotification.objects.filter(warning_id=wid).update(recipients_count=sent or 0)
-    except Exception:
-        logger.warning('could not send a source health notification', exc_info=True)
-    finally:
-        close_old_connections()
 
 
 def sweep(now=None) -> int:

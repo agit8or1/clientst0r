@@ -479,14 +479,11 @@ def run_full_scan(request):
     """
     Trigger a full security scan: Snyk open_source + code + iac, plus OS package scan.
     The Snyk scans are queued rows (core.snyk_queue) started at once in background
-    threads; the OS package scan runs in a thread of this process.
+    threads; the OS package scan is a delivery outbox row (core.operator_alerts).
     Returns a JSON envelope with IDs to poll via full_scan_status.
     """
     from django.http import JsonResponse
-    from django.core.management import call_command
-    import threading
     import uuid
-    import io
 
     if request.method != 'POST':
         return JsonResponse({'success': False, 'message': 'POST required'}, status=405)
@@ -506,15 +503,10 @@ def run_full_scan(request):
     scan_ids = {st: snyk_queue.queue_scan(st, request.user, prefix=f'full-{st}').scan_id
                 for st in snyk_scan_types}
 
-    # ── OS package scan (still a thread of this process: 59.23) ──────────────
-    def run_pkg():
-        try:
-            out = io.StringIO()
-            call_command('scan_system_packages', save=True, stdout=out)
-        except Exception as e:
-            logger.error(f'[full_scan] OS package scan failed: {e}')
-
-    threading.Thread(target=run_pkg, daemon=True).start()
+    # ── OS package scan: a delivery outbox row (59.23), run after commit on the
+    # background worker or by the scheduler if this process stops first ─────
+    from core.operator_alerts import queue_package_scan
+    queue_package_scan()
 
     return JsonResponse({
         'success': True,

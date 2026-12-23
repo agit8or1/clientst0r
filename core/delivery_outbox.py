@@ -58,6 +58,8 @@ KINDS = {
     'webpush': 'psa.webpush.deliver_outbox_row',
     'expo_push': 'api_mobile.push.deliver_outbox_row',
     'vault_incident': 'vault.notify.deliver_outbox_row',
+    'operator_email': 'core.operator_alerts.deliver_outbox_row',
+    'package_scan': 'core.operator_alerts.run_package_scan',
 }
 # Settings that switch the immediate attempt to inline per kind (tests); the
 # generic switch is DELIVERY_OUTBOX_ASYNC, then WEBHOOK_DELIVERY_ASYNC.
@@ -244,8 +246,8 @@ def system_warnings():
         'severity': 'medium',
         'category': 'delivery_outbox',
         'title': 'Background deliveries gave up after retries',
-        'detail': f'In the last 7 days: {dead_hooks} webhook event(s) and {dead_other} push or vault '
-                  f'notification(s) could not be delivered.',
+        'detail': f'In the last 7 days: {dead_hooks} webhook event(s) and {dead_other} other notification(s) or '
+                  f'background job(s) could not be delivered.',
         'action_url': url,
         'action_label': 'Delivery outbox',
         'source_date': None,

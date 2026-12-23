@@ -35,10 +35,8 @@ token, key, assertion, address list or customer data.
 from __future__ import annotations
 
 import logging
-import threading
 from datetime import timedelta
 
-from django.db import transaction
 from django.utils import timezone
 
 from . import status as st
@@ -213,8 +211,9 @@ def notify(conn, key, code='', recovered_from='') -> bool:
         return False
     if not created:
         return False
-    args = (str(conn.pk), title, _body(conn, key, code, recovered_from), warning_id(conn.pk, key, now))
-    transaction.on_commit(lambda: threading.Thread(target=_send, args=args, daemon=True).start())
+    from core.operator_alerts import queue_email
+    queue_email(title, _body(conn, key, code, recovered_from), warning_id=warning_id(conn.pk, key, now),
+                link_path=f'/settings/integrations/connected-apps/{conn.pk}/', link_label='Connection')
     return True
 
 
@@ -247,29 +246,6 @@ def _body(conn, key, code, recovered_from):
         lines += [f'It was {st.LABELS.get(recovered_from, recovered_from)} before; every check passes again.']
     lines += ['', 'You get at most one of these per connection and status every 30 minutes.']
     return '\n'.join(lines)
-
-
-def _send(conn_id, title, body, wid):
-    from django.db import close_old_connections
-    try:
-        from core.mailer import (brand_name, default_from_email, get_smtp_connection, notification_recipients,
-                                 send_to_recipients, site_url)
-        from core.models import SystemSetting, SystemWarningNotification
-        settings = SystemSetting.get_settings()
-        if not settings.smtp_enabled or not settings.smtp_host:
-            return
-        recipients = notification_recipients()
-        connection = get_smtp_connection(settings) if recipients else None
-        if connection is None:
-            return
-        text = body + f'\n\nConnection: {site_url(settings)}/settings/integrations/connected-apps/{conn_id}/'
-        sent = send_to_recipients(connection, default_from_email(settings), recipients,
-                                  f'[{brand_name(settings)}] {title}', text)
-        SystemWarningNotification.objects.filter(warning_id=wid).update(recipients_count=sent or 0)
-    except Exception:
-        logger.warning('could not send the Connect alert', exc_info=True)
-    finally:
-        close_old_connections()
 
 
 # --- system warnings and the bell ----------------------------------------------------------

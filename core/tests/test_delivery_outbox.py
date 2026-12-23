@@ -644,13 +644,15 @@ class SnykViewTests(TestCase):
         start.assert_called_once_with(scan.pk)
 
     def test_full_scan_queues_three_rows(self):
-        with mock.patch('threading.Thread'):  # the OS package scan thread
+        with mock.patch('core.delivery_outbox._kick') as kick:  # the OS package scan row (59.23)
             r, start = self._post(self.admin, 'core:run_full_scan', '')
         self.assertEqual(r.status_code, 200, r.content[:300])
         ids = r.json()['snyk_scan_ids']
         self.assertEqual(set(ids), {'open_source', 'code', 'iac'})
         self.assertEqual(SnykScan.objects.filter(status='pending', scan_id__in=ids.values()).count(), 3)
         self.assertEqual(start.call_count, 3)
+        self.assertEqual(DeliveryOutbox.objects.filter(kind='package_scan', status='pending').count(), 1)
+        kick.assert_called_once()
 
     def test_non_superuser_cannot_queue(self):
         staff = User.objects.create_user('snyk-staff', 'st@example.test', 'pw')

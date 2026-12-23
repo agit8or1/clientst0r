@@ -6,7 +6,6 @@ and the source is listed among the system warnings (and so in the daily
 digest) while it keeps being refused. Addresses and counts only: no request
 contents, headers or key secrets."""
 import logging
-import threading
 from datetime import timedelta
 
 from django.db.models import Sum
@@ -37,44 +36,28 @@ def notify_repeat_source(ip_text, count):
         return
     if not created:
         return  # already sent today (by this or another worker)
-    threading.Thread(target=_send, args=(ip_text, count, wid), daemon=True).start()
+    from core.operator_alerts import queue_email
+    queue_email(_title(ip_text, count), _body(ip_text, count), warning_id=wid,
+                link_path=f'/settings/security/api-access/refused/?ip={ip_text}',
+                link_label='Refused requests from this address')
 
 
 def _title(ip_text, count):
     return f'API access: {ip_text} refused {count}+ times in an hour'
 
 
-def _send(ip_text, count, wid):
-    from django.db import close_old_connections
-    try:
-        from core.mailer import (brand_name, default_from_email, get_smtp_connection,
-                                 notification_recipients, send_to_recipients, site_url)
-        from core.models import SystemSetting, SystemWarningNotification
-        settings = SystemSetting.get_settings()
-        if not settings.smtp_enabled or not settings.smtp_host:
-            return
-        recipients = notification_recipients()
-        connection = get_smtp_connection(settings) if recipients else None
-        if connection is None:
-            return
-        base = site_url(settings)
-        body = '\n'.join([
-            f'{brand_name(settings)} refused {count} API or webhook requests from {ip_text} within an hour.',
-            '',
-            'If this is one of your integrations, an access rule or key restriction may be blocking it.',
-            'If you do not recognise the address, no action is needed: the requests were refused.',
-            '',
-            f'Refused requests from this address: {base}/settings/security/api-access/refused/?ip={ip_text}',
-            '',
-            'You get at most one of these per address per day.',
-        ])
-        sent = send_to_recipients(connection, default_from_email(settings), recipients,
-                                  f'[{brand_name(settings)}] {_title(ip_text, count)}', body)
-        SystemWarningNotification.objects.filter(warning_id=wid).update(recipients_count=sent or 0)
-    except Exception:
-        logger.warning('could not send the API access notification', exc_info=True)
-    finally:
-        close_old_connections()
+def _body(ip_text, count):
+    from core.mailer import brand_name
+    from core.models import SystemSetting
+    return '\n'.join([
+        (f'{brand_name(SystemSetting.get_settings())} refused {count} API or webhook requests from {ip_text} '
+         'within an hour.'),
+        '',
+        'If this is one of your integrations, an access rule or key restriction may be blocking it.',
+        'If you do not recognise the address, no action is needed: the requests were refused.',
+        '',
+        'You get at most one of these per address per day.',
+    ])
 
 
 def system_warnings():

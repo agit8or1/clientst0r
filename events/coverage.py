@@ -32,7 +32,6 @@ What this module adds on top of the health contract (events.source_health):
 from __future__ import annotations
 
 import logging
-import threading
 import time
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -743,7 +742,7 @@ def notify_tick(now=None) -> int:
 
 def _notify(window, what, title, lines) -> int:
     from core.models import SystemWarningNotification
-    from .source_health_store import _send
+    from core.operator_alerts import queue_email
     wid = f'coverage:{window.pk}:{what}'
     try:
         _, created = SystemWarningNotification.objects.get_or_create(
@@ -754,7 +753,8 @@ def _notify(window, what, title, lines) -> int:
     if not created:
         return 0
     body = '\n'.join([title + '.', ''] + lines + ['', 'You get one of these per gap.'])
-    transaction.on_commit(lambda: threading.Thread(target=_send, args=(title, body, wid), daemon=True).start())
+    queue_email(title, body, warning_id=wid, link_path='/security/events/sources/',
+                link_label='Monitoring reliability')
     return 1
 
 

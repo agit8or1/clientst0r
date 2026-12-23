@@ -52,7 +52,6 @@ from __future__ import annotations
 
 import logging
 import secrets
-import threading
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -726,20 +725,11 @@ def security_admin_emails():
 
 
 def notify(lockdown, event):
-    """E-mail security administrators (no secrets, ids only). Never raises."""
+    """E-mail security administrators (no secrets, ids only) through the
+    delivery outbox (59.23). Never raises."""
     try:
-        from core.mailer import brand_name, default_from_email, get_smtp_connection, site_url
-        from core.models import SystemSetting
-        settings = SystemSetting.get_settings()
-        if not settings.smtp_enabled or not settings.smtp_host:
-            return
-        recipients = security_admin_emails()
-        if not recipients:
-            return
-        brand = brand_name(settings)
-        base = site_url(settings)
+        from core.operator_alerts import queue_email
         verb = 'activated' if event == 'activated' else 'recovered'
-        subject = f'[{brand}] Emergency vault lockdown {verb}'
         lines = [f'Emergency vault lockdown {lockdown.pk} was {verb}.', '', f'Scope: {_scope_text(lockdown)}']
         if event == 'activated':
             lines += ['', 'Matching vault access is refused on every channel until it is recovered on the '
@@ -747,19 +737,7 @@ def notify(lockdown, event):
         else:
             lines += ['', 'Revoked extension tokens, cancelled approvals and ended sessions were not restored. '
                           'Review the affected credentials and rotate them at their source.']
-        lines += ['', f'Lockdown page: {base}/vault/lockdown/{lockdown.pk}/']
-        body = '\n'.join(lines)
-        from_email = default_from_email(settings)
-        connection = get_smtp_connection(settings)
-        if connection is None:
-            return
-
-        def _send():
-            from core.mailer import send_to_recipients
-            try:
-                send_to_recipients(connection, from_email, recipients, subject, body)
-            except Exception:
-                logger.warning('Vault lockdown notification could not be sent', exc_info=True)
-        threading.Thread(target=_send, daemon=True).start()
+        queue_email(f'Emergency vault lockdown {verb}', '\n'.join(lines), audience='vault_security',
+                    link_path=f'/vault/lockdown/{lockdown.pk}/', link_label='Lockdown page')
     except Exception:
         logger.warning('Vault lockdown notification could not be prepared', exc_info=True)

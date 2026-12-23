@@ -17762,17 +17762,42 @@
    "title": "manage.py backup / restore MariaDB path without the password on the command line"
   },
   "59.23": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/operator_alerts.py",
+    "core/delivery_outbox.py",
+    "api_access/alerts.py",
+    "events/source_health_store.py",
+    "events/coverage.py",
+    "connect/alerts.py",
+    "vault/lockdown.py",
+    "core/settings_views/snyk.py"
+   ],
+   "phase": "59",
+   "readiness": "ready",
+   "reviewed": "2026-12-23",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_operator_alerts.py::OperatorEmailTests",
+    "core/tests/test_operator_alerts.py::CallerTests",
+    "core/tests/test_operator_alerts.py::PackageScanTests"
+   ],
+   "testing": "automated",
+   "title": "Durable operator alert e-mails and package scan",
+   "implementation_note": "operator_email and package_scan kinds of the delivery outbox; audience resolved at send time; per-recipient progress; audit health alert deliberately direct (DB failure path); break-glass already durable; integration retry split to 59.24."
+  },
+  "59.24": {
    "implementation": "not_started",
    "implementation_evidence": [],
    "phase": "59",
    "readiness": "not_ready",
    "readiness_gap": "Not started.",
-   "reviewed": "2026-12-22 59.19 inventory",
+   "reviewed": "2026-12-23 59.23",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
-   "title": "Durable operator alert e-mails and package scan",
-   "implementation_note": "planned — added 2026-12-22 from the 59.19 inventory: api_access/alerts.py, audit/health.py, events/coverage.py, events/source_health_store.py, connect/alerts.py, accounts/break_glass.py, vault/lockdown.py, integrations/health_overview.py and the full scan's OS package scan still use threads of the web process."
+   "title": "Integration retry survives a stopped process",
+   "implementation_note": "planned — integrations/health_overview.py _dispatch runs the retry sync in a web-process thread; needs a queued job with a lease covering a whole sync."
   },
   "59.17": {
    "implementation": "complete",

@@ -353,9 +353,9 @@
       },
       {
         "development_pct": 96.7,
-        "features": 195,
+        "features": 196,
         "implementation": {
-          "complete": 185,
+          "complete": 186,
           "early": 0,
           "not_started": 5,
           "partial": 1,
@@ -364,9 +364,9 @@
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 65.6,
-        "ready": 128,
-        "tested": 189,
+        "readiness_pct": 65.8,
+        "ready": 129,
+        "tested": 190,
         "tested_share_of_implemented_pct": 99.5,
         "testing_pct": 96.9
       }
@@ -381,9 +381,9 @@
     },
     "overall": {
       "development_pct": 98.8,
-      "features": 1342,
+      "features": 1343,
       "implementation": {
-        "complete": 1306,
+        "complete": 1307,
         "early": 0,
         "not_started": 7,
         "partial": 7,
@@ -391,16 +391,16 @@
       },
       "implemented_untested": 7,
       "readiness_pct": 75.2,
-      "ready": 1009,
+      "ready": 1010,
       "scope": {
-        "current": 1342,
+        "current": 1343,
         "future": 148,
         "withdrawn": 5
       },
-      "tested": 1327,
+      "tested": 1328,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.9,
-      "total": 1495
+      "total": 1496
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1052,7 +1052,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.917",
+      "last_activity_version": "3.17.924",
       "number": "59",
       "title": "Verified installs and upgrades",
       "workstream": "I"

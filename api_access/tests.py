@@ -943,11 +943,13 @@ class RepeatSourceAlertTests(TestCase):
     def test_email_once_per_source_per_day(self):
         from api_access import alerts
         from core.models import SystemWarningNotification
-        with mock.patch('api_access.alerts.threading.Thread') as thread:
+        from core.models import DeliveryOutbox
+        with self.captureOnCommitCallbacks(execute=False):
             alerts.notify_repeat_source('203.0.113.7', 100)
             alerts.notify_repeat_source('203.0.113.7', 100)
             alerts.notify_repeat_source('203.0.113.8', 100)
-        self.assertEqual(thread.call_count, 2)
+        # One stored e-mail per address and day (59.23: delivery outbox, not a thread).
+        self.assertEqual(DeliveryOutbox.objects.filter(kind='operator_email').count(), 2)
         self.assertTrue(SystemWarningNotification.objects.filter(warning_id=alerts.warning_id('203.0.113.7')).exists())
 
     def test_recorder_notifies_at_one_hundred(self):
