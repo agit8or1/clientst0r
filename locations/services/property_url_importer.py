@@ -5,12 +5,12 @@ Uses Claude AI to extract property data from property appraiser websites.
 Works with Duval County and other property records sites.
 """
 
-from django.conf import settings
 import logging
 import json
 
 from core.ai_models import sampling_kwargs
 from core.safe_http import FetchError, fetch_public_url
+from core import ai_config
 
 logger = logging.getLogger('locations')
 
@@ -23,14 +23,14 @@ class PropertyURLImporter:
     """Import property data from property appraiser URLs using AI."""
 
     def __init__(self):
-        if not settings.ANTHROPIC_API_KEY:
+        if not ai_config.get('ANTHROPIC_API_KEY'):
             raise ValueError("Anthropic API key is required for URL import")
 
         from anthropic import Anthropic
         from docs.services.llm_providers import anthropic_client_kwargs
         # Bounded like every AI call (P-50c): the SDK default was 600 s x 3 attempts.
-        self.client = Anthropic(**anthropic_client_kwargs(settings.ANTHROPIC_API_KEY))
-        self.model = getattr(settings, 'CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
+        self.client = Anthropic(**anthropic_client_kwargs(ai_config.get('ANTHROPIC_API_KEY')))
+        self.model = ai_config.get('CLAUDE_MODEL')
 
     def import_from_url(self, url: str) -> dict:
         """

@@ -10,7 +10,6 @@ from django.views.decorators.http import require_GET, require_http_methods
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.utils import timezone
-from django.conf import settings
 
 from . import dashboard_map
 from .models import Location, LocationFloorPlan
@@ -224,6 +223,8 @@ def location_detail(request, location_id):
     # Get property appraiser info for this location
     property_appraiser = location.get_property_appraiser_info()
 
+    from core import ai_config
+    maps_key = ai_config.get('GOOGLE_MAPS_API_KEY')
     context = {
         'location': location,
         'floor_plans': floor_plans,
@@ -232,13 +233,16 @@ def location_detail(request, location_id):
         'assets_truncated': assets_truncated,
         'website_monitors': monitors,
         'website_monitors_truncated': monitors_truncated,
-        'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
+        'google_maps_api_key': maps_key,
         'property_appraiser': property_appraiser,
         'current_organization': org,
         'in_global_view': in_global_view,
     }
 
-    return render(request, 'locations/location_detail.html', context)
+    response = render(request, 'locations/location_detail.html', context)
+    if maps_key:
+        response.csp_frame_src_extra = ['https://www.google.com']  # the Google Maps embed (59.25)
+    return response
 
 
 @login_required

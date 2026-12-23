@@ -10,7 +10,7 @@ from unittest import mock
 
 import anthropic
 import requests
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from docs.services import llm_providers as lp
 
@@ -90,7 +90,8 @@ class AnthropicCompatibleProviderTests(_AnthropicClientMixin, SimpleTestCase):
         self.assertEqual((kw['max_retries'], kw['timeout'].read), (0, lp._TEST_READ_TIMEOUT))
         from django.test import override_settings
         from locations.services.property_url_importer import PropertyURLImporter
-        with override_settings(ANTHROPIC_API_KEY='sk-ant-y'), mock.patch('anthropic.Anthropic') as client_cls:
+        with override_settings(ANTHROPIC_API_KEY='sk-ant-y'), mock.patch('anthropic.Anthropic') as client_cls, \
+                mock.patch('core.ai_config.stored', return_value=''):  # nothing saved (no database here)
             PropertyURLImporter()
         kw = client_cls.call_args.kwargs
         self.assertEqual(kw['max_retries'], 0)
@@ -333,7 +334,7 @@ class OpenAICompatibleProviderTests(SimpleTestCase):
         self.assertFalse(any(KEY in line for line in logs.output))
 
 
-class FactoryTests(SimpleTestCase):
+class FactoryTests(TestCase):  # reads Settings -> AI & LLM from the database (59.25)
     def test_factory_maps_names(self):
         with mock.patch('anthropic.Anthropic'):
             for name, cls in (('anthropic', lp.AnthropicProvider), ('ANTHROPIC', lp.AnthropicProvider),

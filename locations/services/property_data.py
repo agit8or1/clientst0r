@@ -9,10 +9,10 @@ Fetches building information from:
 """
 
 import requests
-from django.conf import settings
 from django.core.cache import cache
 import logging
 from .geocoding import get_geocoding_service
+from core import ai_config
 
 logger = logging.getLogger('locations')
 
@@ -64,11 +64,11 @@ class PropertyDataService:
         property_data = None
 
         # Try Regrid (formerly Loveland) - requires API key
-        if hasattr(settings, 'REGRID_API_KEY'):
+        if ai_config.configured('REGRID_API_KEY'):
             property_data = self._fetch_regrid_data(latitude, longitude)
 
         # Try AttomData API - requires API key
-        if not property_data and hasattr(settings, 'ATTOM_API_KEY'):
+        if not property_data and ai_config.configured('ATTOM_API_KEY'):
             property_data = self._fetch_attom_data(address)
 
         # Try local government APIs (example: some counties have open APIs)
@@ -103,7 +103,7 @@ class PropertyDataService:
         try:
             url = 'https://app.regrid.com/api/v2/parcels.json'
             headers = {
-                'Authorization': f'Bearer {settings.REGRID_API_KEY}'
+                'Authorization': f'Bearer {ai_config.get('REGRID_API_KEY')}'
             }
             params = {
                 'latitude': latitude,
@@ -152,7 +152,7 @@ class PropertyDataService:
         try:
             url = 'https://api.gateway.attomdata.com/propertyapi/v1.0.0/property/address'
             headers = {
-                'apikey': settings.ATTOM_API_KEY,
+                'apikey': ai_config.get('ATTOM_API_KEY'),
                 'accept': 'application/json'
             }
             params = {

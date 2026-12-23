@@ -380,6 +380,28 @@ class SystemSetting(models.Model):
         max_length=255, blank=True, default='',
         help_text='The https address other applications reach this installation at, '
                   'for example https://psa.example.com')
+
+    # Settings -> AI & LLM (59.25). Stored here instead of .env; the keys are
+    # encrypted with the master key. Blank model / provider / address fields
+    # mean the built-in default (core.ai_config.DEFAULTS).
+    llm_provider = models.CharField(max_length=32, blank=True, default='',
+                                    help_text='Active LLM provider (blank: anthropic)')
+    anthropic_api_key = EncryptedTextField(blank=True, help_text='Anthropic API key (encrypted)')
+    claude_model = models.CharField(max_length=100, blank=True, default='')
+    moonshot_api_key = EncryptedTextField(blank=True, help_text='Moonshot API key (encrypted)')
+    moonshot_model = models.CharField(max_length=100, blank=True, default='')
+    minimax_api_key = EncryptedTextField(blank=True, help_text='MiniMax API key (encrypted)')
+    minimax_group_id = models.CharField(max_length=100, blank=True, default='')
+    minimax_model = models.CharField(max_length=100, blank=True, default='')
+    minimax_coding_api_key = EncryptedTextField(blank=True, help_text='MiniMax coding plan API key (encrypted)')
+    minimax_coding_model = models.CharField(max_length=100, blank=True, default='')
+    openai_api_key = EncryptedTextField(blank=True, help_text='OpenAI API key (encrypted)')
+    openai_model = models.CharField(max_length=100, blank=True, default='')
+    ollama_base_url = models.CharField(max_length=255, blank=True, default='')
+    ollama_model = models.CharField(max_length=100, blank=True, default='')
+    google_maps_api_key = EncryptedTextField(blank=True, help_text='Google Maps API key (encrypted)')
+    regrid_api_key = EncryptedTextField(blank=True, help_text='Regrid parcel data API key (encrypted)')
+    attom_api_key = EncryptedTextField(blank=True, help_text='ATTOM property data API key (encrypted)')
     psa_csat_enabled = models.BooleanField(
         default=False,
         help_text='Email a 1-5 star CSAT survey link to the requester when '
@@ -507,9 +529,9 @@ class SystemSetting(models.Model):
         blank=True, default='', help_text='Printed at the foot of invoices (payment instructions, etc.). Plain text.')
 
     # PSA AI Assist (Workstream 10) — admin-controlled at top level
-    # API keys / provider / model selection live on the existing
-    # /core/settings/ai/ page which writes to .env (ANTHROPIC_API_KEY,
-    # CLAUDE_MODEL). The fields here are PSA-behavior-specific only.
+    # API keys / provider / model selection live on Settings -> AI & LLM
+    # (the llm_provider ... attom_api_key fields above, 59.25). The fields
+    # here are PSA-behavior-specific only.
     psa_ai_enabled = models.BooleanField(default=False, help_text='Enable AI Suggested Replies + Suggested Actions on PSA tickets (off by default)')
     psa_ai_min_confidence = models.DecimalField(max_digits=4, decimal_places=2, default=0.75, help_text='Suggestions below this confidence (0–1) are shown collapsed and cannot be one-click approved.')
     psa_ai_suggestion_ttl_minutes = models.PositiveIntegerField(default=60, help_text='Suggestions older than this auto-expire (cannot be applied).')

@@ -13,7 +13,7 @@ from django.contrib import messages
 from .common import is_superuser, logger
 
 
-# Secret fields on Settings → AI & LLM: form field -> .env variable. Their
+# Secret fields on Settings → AI & LLM: form field -> variable name (core.ai_config). Their
 # saved values are never sent back to the browser: the page shows "A key is
 # set", an empty submission keeps the saved key, and clear_<field> removes it.
 AI_SECRET_FIELDS = {
@@ -27,7 +27,7 @@ AI_SECRET_FIELDS = {
     'attom_api_key': 'ATTOM_API_KEY',
 }
 
-# Provider name used by the page's Test buttons -> .env variable of its key.
+# Provider name used by the page's Test buttons -> variable name of its key.
 _LLM_PROVIDER_KEY_ENV = {
     'anthropic': 'ANTHROPIC_API_KEY',
     'moonshot': 'MOONSHOT_API_KEY',
@@ -37,51 +37,33 @@ _LLM_PROVIDER_KEY_ENV = {
 }
 
 
-def _ai_env_path():
-    from django.conf import settings as django_settings
-    return django_settings.BASE_DIR / '.env'
-
-
 def _read_ai_env():
-    """KEY=value pairs from the app's .env file (empty when there is none)."""
-    env_path = _ai_env_path()
-    env_values = {}
-    if env_path.exists():
-        with open(env_path, 'r') as f:
-            for line in f:
-                line = line.strip()
-                if '=' in line and not line.startswith('#'):
-                    key, value = line.split('=', 1)
-                    env_values[key] = value
-    return env_values
+    """Saved AI & LLM values by their old variable name (59.25: stored in
+    SystemSetting, keys encrypted). Blank values are left out, so callers
+    fall back to the field's default as they did for a missing .env line."""
+    from core import ai_config
+    return {name: value for name in ai_config.FIELDS if (value := ai_config.stored(name))}
 
 
 def _saved_ai_key(env_name):
-    """The key saved in .env, for a Test button pressed with the field left
-    blank (the page never holds the saved key itself)."""
+    """The saved key, for a Test button pressed with the field left blank
+    (the page never holds the saved key itself)."""
     if not env_name:
         return ''
-    return _read_ai_env().get(env_name, '')
+    from core import ai_config
+    return ai_config.stored(env_name)
 
 
 def _env_line_value(value) -> str:
-    """A value that stays on its own .env line (no CR, LF or NUL)."""
+    """One line of text: no CR, LF or NUL (kept for model names, URLs and IDs)."""
     return str(value or '').replace('\r', '').replace('\n', '').replace('\x00', '')
-
-
-def _write_env_lines(env_path, lines):
-    """Write .env; a file created here gets mode 0600."""
-    import os
-    fd = os.open(env_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w') as f:
-        f.writelines(lines)
 
 
 def _submitted_ai_secret(request, field, current):
     """New value of a secret field: cleared, replaced, or kept as saved."""
     if request.POST.get(f'clear_{field}'):
         return ''
-    # A line break would start a new line in .env: drop any.
+    # A key is one line: drop any line break.
     submitted = request.POST.get(field, '').replace('\r', '').replace('\n', '').strip()
     return submitted or current
 
@@ -118,7 +100,7 @@ def _ai_updates(request, env_values, fields):
         elif field == 'claude_model':
             value = value.strip()
             if not is_valid_claude_model(value):
-                # Unknown or malformed (it is written into .env): keep what was saved.
+                # Unknown or malformed: keep what was saved.
                 continue
         elif field == 'ollama_base_url':
             value = value.strip()
@@ -139,78 +121,32 @@ def _ai_updates(request, env_values, fields):
 
 
 def _write_ai_env(request, updates):
-    """Write ``updates`` into .env and reload the application."""
-    import os
-
-    env_path = _ai_env_path()
-    lines = []
-    if env_path.exists():
-        with open(env_path, 'r') as f:
-            lines = f.readlines()
-
-    for key, value in updates.items():
-        # One line per setting: a line break or NUL in any submitted value
-        # (model names, URLs and IDs too, not only the secrets) would
-        # start another .env line.
+    """Save ``updates`` (old variable name -> value) on SystemSetting (59.25).
+    Takes effect at once: nothing is written to .env and nothing reloads.
+    The audit entry names the changed settings, never their values."""
+    from audit.models import AuditLog
+    from core import ai_config
+    from core.models import SystemSetting
+    s = SystemSetting.get_settings()
+    changed = []
+    for name, value in updates.items():
+        field = ai_config.FIELDS[name]
         value = _env_line_value(value)
-        found = False
-        for i, line in enumerate(lines):
-            if line.strip().startswith(f'{key}='):
-                lines[i] = f'{key}={value}\n'
-                found = True
-                break
-        if not found:
-            lines.append(f'{key}={value}\n')
-
-    # Write back to .env (create parent directory if needed). A new file
-    # holds API keys, so it is created readable by this account only; an
-    # existing file keeps the permissions it has.
-    env_path.parent.mkdir(parents=True, exist_ok=True)
-    _write_env_lines(env_path, lines)
-
-    # Automatically reload Gunicorn to apply changes (using HUP signal)
-    try:
-        import subprocess
-        import signal
-
-        result = subprocess.run(['ps', 'aux'], capture_output=True, text=True, timeout=5)
-        gunicorn_pid = None
-        for line in result.stdout.split('\n'):
-            if 'gunicorn' in line and 'master' in line:
-                parts = line.split()
-                if len(parts) > 1:
-                    gunicorn_pid = int(parts[1])
-                    break
-
-        if gunicorn_pid:
-            # Send HUP signal to reload workers (doesn't require sudo)
-            os.kill(gunicorn_pid, signal.SIGHUP)
-            messages.success(request, 'AI settings updated successfully. Application reloaded automatically.')
-        else:
-            messages.warning(request, 'AI settings updated. The application will restart shortly. '
-                                      'Please refresh the page if needed.')
-
-    except PermissionError:
-        # If we don't have permission to send signal, try systemctl restart with sudo
-        try:
-            result = subprocess.run(
-                # v3.17.518: needs the .service suffix — sudoers matches
-                # arguments literally, so the bare unit name could never
-                # match a scoped NOPASSWD rule.
-                ['sudo', 'systemctl', 'restart', 'clientst0r-gunicorn.service'],
-                capture_output=True, text=True, timeout=10)
-            if result.returncode == 0:
-                messages.success(request, 'AI settings updated successfully. Application restarted automatically.')
-            else:
-                messages.warning(request, 'AI settings updated. The application will restart shortly. '
-                                          'Please refresh the page if needed.')
-        except Exception:
-            messages.warning(request, 'AI settings updated. The application will restart shortly. '
-                                      'Please refresh the page if needed.')
-
-    except Exception:
-        messages.warning(request, 'AI settings updated. The application will restart shortly. '
-                                  'Please refresh the page if needed.')
+        if (getattr(s, field) or '') != value:
+            setattr(s, field, value)
+            changed.append(field)
+    if not changed:
+        messages.info(request, 'Nothing changed.')
+        return
+    s.save(update_fields=changed + ['updated_at'])
+    SystemSetting.forget_request_copy()
+    secrets = sorted(f for f in changed if f.endswith('_api_key'))
+    AuditLog.objects.create(
+        action='update', object_type='ai_settings', object_repr='AI & LLM settings',
+        description=f"AI & LLM settings changed: {', '.join(sorted(changed))}",
+        user=request.user, username=request.user.get_username(), path=request.path[:500],
+        extra_data={'fields': sorted(changed), 'keys_changed': secrets})
+    messages.success(request, 'AI settings saved. They apply at once.')
 
 
 def _ai_page_context(env_values):

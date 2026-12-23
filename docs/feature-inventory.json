@@ -6503,7 +6503,7 @@
    "test_evidence": [
     "core/tests/test_scan_followups.py::MediaPathContainmentTests",
     "core/tests/test_scan_followups.py::UploadErrorIsNotReflectedTests",
-    "core/tests/test_scan_followups.py::AiSettingsEnvFileTests",
+    "core/tests/test_scan_followups.py::AiSettingsStorageTests",
     "core/tests/test_scan_followups.py::SnykFailureTextTests",
     "core/tests/test_scan_followups.py::UrlHostChecksTests",
     "core/tests/test_scan_followups.py::MonitorTlsFloorTests",
@@ -17798,6 +17798,56 @@
    "testing": "none",
    "title": "Integration retry survives a stopped process",
    "implementation_note": "planned — integrations/health_overview.py _dispatch runs the retry sync in a web-process thread; needs a queued job with a lease covering a whole sync."
+  },
+  "59.25": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/ai_config.py",
+    "core/models/settings.py",
+    "core/migrations/0166_ai_settings_in_database.py",
+    "core/settings_views/ai.py",
+    "core/csp_middleware.py",
+    "config/settings.py"
+   ],
+   "implementation_note": "SystemSetting fields (keys EncryptedTextField) read via core.ai_config; page saves to DB, audited, no reload; env no longer read; one-time env copy in core 0166; Maps frame-src per page.",
+   "phase": "59",
+   "readiness": "ready",
+   "reviewed": "2026-12-23",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_ai_config.py::AccessorTests",
+    "core/tests/test_ai_config.py::CarryOverMigrationTests",
+    "core/tests/test_ai_config.py::MapsFrameTests",
+    "core/tests/test_scan_followups.py::AiSettingsStorageTests"
+   ],
+   "testing": "automated",
+   "title": "Settings → AI & LLM stored in the database, keys encrypted"
+  },
+  "59.26": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-23 59.25",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining API secrets in the database, encrypted",
+   "implementation_note": "planned — HIBP_API_KEY, MAPBOX_ACCESS_TOKEN, BING_MAPS_API_KEY, WEBPUSH_VAPID_* still read from the environment."
+  },
+  "59.27": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "59",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-23 59.25",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining application settings in the database",
+   "implementation_note": "planned — AI limits, HIBP switches, password/session/lockout policy, maps, thresholds, retention, mobile token TTL, auto-update, email timeout and similar still read from the environment; bootstrap list stays."
   },
   "59.17": {
    "implementation": "complete",

@@ -473,9 +473,6 @@ class WarrantyProviderScreenTests(_AdminCase):
 
 # --- 113.15: provider screens for the one-provider settings pages ----------------------
 
-import shutil  # noqa: E402
-import tempfile  # noqa: E402
-from pathlib import Path  # noqa: E402
 from unittest import mock  # noqa: E402
 
 from core.models import SystemSetting  # noqa: E402
@@ -572,28 +569,30 @@ class SmsProviderScreenTests(_AdminCase):
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class AiProviderScreenTests(_AdminCase):
-    """Settings → AI & LLM: one screen per LLM provider; .env is a scratch file."""
+    """Settings → AI & LLM: one screen per LLM provider; values in SystemSetting (59.25)."""
 
     def setUp(self):
         super().setUp()
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.env = self.tmp / '.env'
-        self.env.write_text(f'LLM_PROVIDER=anthropic\nANTHROPIC_API_KEY={SECRET}\nCLAUDE_MODEL=claude-opus-5-5\n'
-                            'OPENAI_MODEL=gpt-4-turbo\nMINIMAX_GROUP_ID=grp-1\nOTHER=keep\n')
-        o = override_settings(BASE_DIR=self.tmp)
-        o.enable()
-        self.addCleanup(o.disable)
-        for p in (mock.patch('subprocess.run', return_value=mock.Mock(stdout='', returncode=0)),
-                  mock.patch('os.kill')):
-            p.start()
-            self.addCleanup(p.stop)
+        self.seed(llm_provider='anthropic', anthropic_api_key=SECRET, claude_model='claude-opus-5-5',
+                  openai_model='gpt-4-turbo', minimax_group_id='grp-1')
+        p = mock.patch('subprocess.run', side_effect=AssertionError('saving AI settings must not run a command'))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def seed(self, **fields):
+        s = SystemSetting.get_settings()
+        for k, v in fields.items():
+            setattr(s, k, v)
+        s.save()
+        SystemSetting.forget_request_copy()
 
     def url(self, slug):
         return reverse('core:settings_ai_provider', args=[slug])
 
     def envd(self):
-        return dict(line.split('=', 1) for line in self.env.read_text().splitlines() if '=' in line)
+        from core import ai_config
+        SystemSetting.forget_request_copy()
+        return {name: v for name in ai_config.FIELDS if (v := ai_config.stored(name))}
 
     def test_overview_has_tiles_and_no_provider_inputs(self):
         body = self.client.get(reverse('core:settings_ai')).content.decode()
@@ -631,7 +630,6 @@ class AiProviderScreenTests(_AdminCase):
         self.assertEqual(env['CLAUDE_MODEL'], 'claude-opus-5-5')
         self.assertEqual(env['MINIMAX_GROUP_ID'], 'grp-1')
         self.assertEqual(env['LLM_PROVIDER'], 'anthropic', 'not made active unless asked')
-        self.assertEqual(env['OTHER'], 'keep')
         # Fields of another provider posted to this screen are ignored.
         self.client.post(self.url('openai'), {'anthropic_api_key': 'sk-evil', 'claude_model': 'claude-sonnet-5-5'})
         env = self.envd()
@@ -650,10 +648,10 @@ class AiProviderScreenTests(_AdminCase):
         self.client.post(reverse('core:settings_ai'), {'llm_provider': 'nonsense\nDEBUG=1'})
         self.assertEqual(self.envd()['LLM_PROVIDER'], 'moonshot')
         self.client.post(self.url('anthropic'), {'claude_model': 'claude-x\nEVIL=1'})
-        self.assertNotIn('EVIL', self.env.read_text())
+        self.assertNotIn('EVIL', str(self.envd()))
 
     def test_server_text_is_escaped(self):
-        self.env.write_text('MINIMAX_GROUP_ID="><script>alert(1)</script>\n')
+        self.seed(minimax_group_id='"><script>alert(1)</script>')
         body = self.client.get(self.url('minimax')).content.decode()
         self.assertNotIn('<script>alert(1)</script>', body)
 
@@ -661,7 +659,7 @@ class AiProviderScreenTests(_AdminCase):
         self.client.force_login(self.plain)
         self.assertEqual(self.client.get(self.url('openai')).status_code, 302)
         self.client.post(self.url('openai'), {'openai_api_key': 'sk-x'})
-        self.assertNotIn('sk-x', self.env.read_text())
+        self.assertNotIn('sk-x', str(self.envd()))
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
