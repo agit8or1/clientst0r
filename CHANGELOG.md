@@ -5,6 +5,15 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.922] - 2026-12-23
+
+Clientst0r reads only the `.env` file in its own folder.
+
+### Changed
+- Settings load `.env` from the application folder only (51.163). Before, the loader also searched every parent
+  folder, so a copy of the code placed inside an install (a development or test checkout) read that install's
+  `.env`. Installs are unaffected: their `.env` already sits in the application folder.
+
 ## [3.17.921] - 2026-12-23
 
 Agit8or Connect is switched on in Settings instead of `.env`.
