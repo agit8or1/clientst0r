@@ -52,11 +52,49 @@ def _audit(request, before, after):
         extra_data={'before': before, 'after': after}, path=request.path[:500])
 
 
+def _change_problem(request, current, wanted) -> str:
+    """'' when `wanted` may be saved, else the message to show."""
+    from tech_access.protected import has_fresh_auth, reauthenticate
+    # Turning it off never fails on the address; a new address is
+    # checked even while off, so a wrong one is caught before it is used.
+    url_changed = wanted['public_url'] != current['public_url']
+    if wanted['enabled'] or (wanted['public_url'] and url_changed):
+        problem = address_problem(wanted['public_url'])
+        if problem:
+            return problem
+    needs_password = wanted['enabled'] and (not current['enabled'] or url_changed)
+    if not needs_password or has_fresh_auth(request):
+        return ''
+    problem = reauthenticate(request, request.POST.get('password', ''), request.POST.get('otp', ''))
+    if not problem:
+        return ''
+    return ('Re-enter your password (and authenticator code) to turn Agit8or Connect on or '
+            'change its address. ' + problem)
+
+
+def _saved_message(current, wanted) -> str:
+    if wanted['enabled'] and not current['enabled']:
+        return 'Agit8or Connect is on. Pair another application under Connected Applications.'
+    if current['enabled'] and not wanted['enabled']:
+        return ('Agit8or Connect is off. Connections, customer links and records '
+                'are kept; other applications can no longer reach it.')
+    return 'Agit8or Connect settings saved.'
+
+
+def _save(request, s, current, wanted):
+    from core.models import SystemSetting
+    s.agit8or_connect_enabled = wanted['enabled']
+    s.agit8or_connect_public_url = wanted['public_url']
+    s.save(update_fields=['agit8or_connect_enabled', 'agit8or_connect_public_url', 'updated_at'])
+    SystemSetting.forget_request_copy()
+    _audit(request, current, wanted)
+    messages.success(request, _saved_message(current, wanted))
+
+
 @login_required
 @user_passes_test(_is_superuser)
 def settings_view(request):
     from core.models import SystemSetting
-    from tech_access.protected import has_fresh_auth, reauthenticate
     s = SystemSetting.get_settings()
     current = {'enabled': bool(s.agit8or_connect_enabled), 'public_url': s.agit8or_connect_public_url or ''}
     error = ''
@@ -68,31 +106,9 @@ def settings_view(request):
         if wanted == current:
             messages.info(request, 'Nothing changed.')
             return redirect('agit8or_connect_settings')
-        # Turning it off never fails on the address; a new address is
-        # checked even while off, so a wrong one is caught before it is used.
-        if wanted['enabled'] or (wanted['public_url'] and wanted['public_url'] != current['public_url']):
-            error = address_problem(wanted['public_url'])
-        needs_password = wanted['enabled'] and (not current['enabled']
-                                                or wanted['public_url'] != current['public_url'])
-        if not error and needs_password and not has_fresh_auth(request):
-            error = reauthenticate(request, request.POST.get('password', ''), request.POST.get('otp', ''))
-            if error:
-                error = 'Re-enter your password (and authenticator code) to turn Agit8or Connect on or ' \
-                        'change its address. ' + error
+        error = _change_problem(request, current, wanted)
         if not error:
-            s.agit8or_connect_enabled = wanted['enabled']
-            s.agit8or_connect_public_url = wanted['public_url']
-            s.save(update_fields=['agit8or_connect_enabled', 'agit8or_connect_public_url', 'updated_at'])
-            SystemSetting.forget_request_copy()
-            _audit(request, current, wanted)
-            if wanted['enabled'] and not current['enabled']:
-                messages.success(request, 'Agit8or Connect is on. Pair another application under Connected '
-                                          'Applications.')
-            elif current['enabled'] and not wanted['enabled']:
-                messages.success(request, 'Agit8or Connect is off. Connections, customer links and records '
-                                          'are kept; other applications can no longer reach it.')
-            else:
-                messages.success(request, 'Agit8or Connect settings saved.')
+            _save(request, s, current, wanted)
             return redirect('agit8or_connect_settings')
     return render(request, 'connect/setup.html', {
         'current': current, 'form': form, 'error': error, 'address_rule': ADDRESS_RULE,
