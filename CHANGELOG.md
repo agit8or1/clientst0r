@@ -5,6 +5,19 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.924] - 2026-12-23
+
+Operator alert e-mails and the full scan's package scan are no longer lost when the web process stops.
+
+### Changed
+- Alert e-mails about repeated refused API requests, monitoring source health and coverage gaps, connected
+  application status and emergency vault lockdowns are stored and then sent, instead of being sent from a background
+  thread of the web process (59.23). If the process stops before sending, the scheduler sends them within a minute;
+  if some addresses fail, only those are retried. With e-mail switched off nothing is sent, as before.
+- The OS package scan started by "Run full scan" is queued the same way, one at a time, and retried if it fails.
+- Integration "Retry" from the integration health page still runs in the web process; making it survive a restart is
+  planned (59.24).
+
 ## [3.17.923] - 2026-12-23
 
 The Agit8or Connect settings page is split into smaller functions; it works as before.
