@@ -950,3 +950,9 @@ If Clientst0r saves you time, a star helps other MSPs find it.
 <sub>Built by a small team and one German Shepherd. Luna supervises.</sub>
 
 </div>
+
+## Security assurance
+
+[![Security checks](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml) [![Source security evidence](https://github.com/agit8or1/clientst0r/actions/workflows/msz-source-evidence.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/msz-source-evidence.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agit8or1/clientst0r/badge)](https://scorecard.dev/viewer/?uri=github.com/agit8or1/clientst0r)
+
+See the [secure development standard](SECURITY-ASSURANCE.md), [vulnerability disclosure policy](SECURITY.md), and [CI evidence](https://github.com/agit8or1/clientst0r/actions). Workflow badges report actual runs, not a guarantee of security or certification. Source SBOMs and attestations apply to their identified source snapshot, not separate release binaries.

@@ -1,0 +1,68 @@
+name: Source security evidence
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '13 5 * * 6'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create exact tracked source snapshot
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/source"
+          git archive --format=tar.gz --output="$RUNNER_TEMP/evidence/source.tar.gz" HEAD
+          tar -xzf "$RUNNER_TEMP/evidence/source.tar.gz" -C "$RUNNER_TEMP/source"
+          git rev-parse HEAD > "$RUNNER_TEMP/evidence/commit.txt"
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ runner.temp }}/source
+          format: cyclonedx-json
+          syft-version: v1.58.0
+          output-file: ${{ runner.temp }}/evidence/source.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: Validate and checksum evidence
+        working-directory: ${{ runner.temp }}/evidence
+        run: |
+          python3 -c 'import json; x=json.load(open("source.cdx.json")); assert x["bomFormat"] == "CycloneDX" and x.get("components"), "Missing or empty component inventory"'
+          sha256sum source.tar.gz source.cdx.json commit.txt > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source-security-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 30
+  attest-source:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: source-evidence
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: source-security-evidence
+          path: evidence
+      - name: Verify evidence binding
+        working-directory: evidence
+        run: |
+          sha256sum -c SHA256SUMS
+          test "$(cat commit.txt)" = "$GITHUB_SHA"
+      - uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4.2.1
+        with:
+          subject-path: evidence/source.tar.gz
+      - uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4.2.1
+        with:
+          subject-path: evidence/source.tar.gz
+          sbom-path: evidence/source.cdx.json
