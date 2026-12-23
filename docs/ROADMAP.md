@@ -1804,7 +1804,7 @@ reconciling every historical review against the code):**
   live `threat_exposure.catalog.seed.apply()` with the 0013_catalog historical models; a test runs it against that
   state (inside a rolled-back transaction) so a later change to the seed that names a newer field fails in CI instead
   of on a fresh install or a re-advancement)*
-- **51.162 Settings → Updates checks GitHub in the background when its stored answer is old** *(shipped v3.17.NEXT —
+- **51.162 Settings → Updates checks GitHub in the background when its stored answer is old** *(shipped v3.17.920 —
   the page still renders from the stored answer and never waits for GitHub; when that answer is older than five
   minutes, never fetched or predates the last upgrade, the page then asks `settings/updates/refresh/` (POST,
   superusers, 60/h), which checks GitHub at most once per five minutes for every open page together, not while a

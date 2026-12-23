@@ -5,6 +5,13 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.920] - 2026-12-23
+
+Settings → Updates shows a newly published release without waiting for the next scheduled check.
+
+### Changed
+- Settings → Updates still opens from the stored update answer and never waits for GitHub. When that answer is more than five minutes old (or predates the last upgrade), the page now checks in the background right after it loads and shows a newer release in the "newer build" notice; the five-minute refresh of an open page does the same. GitHub is asked at most once per five minutes however many Updates pages are open, never while a failed check is backing off or an upgrade runs. Before, a release published after the last 15-minute scheduled check was not offered until "Check for updates now" was clicked. (51.162)
+
 ## [3.17.919] - 2026-12-22
 
 Dependency floor for an advisory published after 3.17.918, and a staged, verify-only check for new Agit8or Connect SDK releases.
