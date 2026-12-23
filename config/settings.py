@@ -20,8 +20,14 @@ from .version import get_version
 # which holds APP_MASTER_KEY. It gets its settings from the environment its
 # launcher passes instead, so an unreadable .env is skipped for that process
 # only; for every other process it is still an error.
+#
+# Only the .env next to this checkout is read (51.163). A bare load_dotenv()
+# searches every parent directory, so a development worktree or a scratch copy
+# inside an install would silently load that install's .env (its database,
+# keys and feature switches).
+DOTENV_PATH = Path(__file__).resolve().parent.parent / '.env'
 try:
-    load_dotenv(override=True)
+    load_dotenv(DOTENV_PATH, override=True)
 except PermissionError:
     if os.environ.get('CLIENTST0R_PROCESS_ROLE') != 'ai_gateway':
         raise

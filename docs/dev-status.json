@@ -296,9 +296,9 @@
       },
       {
         "development_pct": 98.3,
-        "features": 430,
+        "features": 431,
         "implementation": {
-          "complete": 410,
+          "complete": 411,
           "early": 0,
           "not_started": 2,
           "partial": 4,
@@ -307,9 +307,9 @@
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.6,
-        "ready": 282,
-        "tested": 424,
+        "readiness_pct": 65.7,
+        "ready": 283,
+        "tested": 425,
         "tested_share_of_implemented_pct": 99.3,
         "testing_pct": 98.6
       },
@@ -381,9 +381,9 @@
     },
     "overall": {
       "development_pct": 98.8,
-      "features": 1341,
+      "features": 1342,
       "implementation": {
-        "complete": 1305,
+        "complete": 1306,
         "early": 0,
         "not_started": 7,
         "partial": 7,
@@ -391,16 +391,16 @@
       },
       "implemented_untested": 7,
       "readiness_pct": 75.2,
-      "ready": 1008,
+      "ready": 1009,
       "scope": {
-        "current": 1341,
+        "current": 1342,
         "future": 148,
         "withdrawn": 5
       },
-      "tested": 1326,
+      "tested": 1327,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.9,
-      "total": 1494
+      "total": 1495
     },
     "source": "docs/feature-inventory.json"
   },
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.920",
+      "last_activity_version": "3.17.922",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"

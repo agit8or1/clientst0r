@@ -197,8 +197,8 @@ class RehearsalRunTests(_Base):
         self.assertEqual(env['ITDOCS_LOG_DIR'], str(self.tmp / 's' / 'logs'))
 
     def test_child_dotenv_keeps_keys_but_points_side_effects_at_the_scratch_dir(self):
-        # load_dotenv(override=True) in the child finds the nearest .env first; the
-        # live .env (database, uploads, logs) must never reach a rehearsal.
+        # The child reads only the .env next to its code; the live .env's
+        # database, uploads and logs must never reach a rehearsal.
         live = self.tmp / 'live'
         live.mkdir()
         (live / '.env').write_text('APP_MASTER_KEY=k1\nDB_ENGINE=mysql\nexport DB_NAME=prod\n'

@@ -238,10 +238,9 @@ def _child_env(scratch: Path) -> dict:
     return env
 
 
-# Settings call load_dotenv(override=True), which searches upward from the
-# code and would find the live install's .env (the scratch directory sits
-# inside the install): its values beat the child's environment. The copy
-# written next to the checked-out code is found first; it keeps the keys data
+# Settings read only the .env next to the checked-out code (load_dotenv with
+# override=True, so its values beat the child's environment). Without that
+# file the child would have no keys; the copy written there keeps the keys data
 # migrations need but points everything with a side effect into the scratch
 # directory, so a rehearsal never writes to the live database, uploads, logs
 # or backups.

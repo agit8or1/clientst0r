@@ -28277,6 +28277,22 @@
    "testing": "automated",
    "title": "Settings → Updates checks GitHub in the background when its stored answer is old"
   },
+  "51.163": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "config/settings.py"
+   ],
+   "implementation_note": "load_dotenv(DOTENV_PATH) with DOTENV_PATH = BASE_DIR/.env; no parent-directory search.",
+   "phase": "51",
+   "readiness": "ready",
+   "reviewed": "2026-12-23",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dotenv_scope.py::DotenvScopeTests"
+   ],
+   "testing": "automated",
+   "title": "Settings read only the checkout's own .env"
+  },
   "117.110": {
    "implementation": "complete",
    "implementation_evidence": [

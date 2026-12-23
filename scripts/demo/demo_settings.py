@@ -22,7 +22,7 @@ See scripts/demo/README.md.
 import os
 from pathlib import Path
 
-# config.settings calls load_dotenv(), which walks up from config/ and would
+# config.settings calls load_dotenv() on the checkout's .env, which would
 # pick up the deployment's .env (database credentials, the real encryption key,
 # AI provider keys). The demo must never read it: neutralise load_dotenv before
 # config.settings is imported and supply throwaway values for what it requires.
