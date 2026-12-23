@@ -36,3 +36,7 @@ Targets are not guarantees. If no fix exists, assess reachability and exposure, 
 Verification matrix: use the Actions results for the applicable commit; confirm enabled workflows, required checks, scanner alerts, SBOM availability and release evidence. Recheck weekly, after security-relevant changes, and before release. Publish only verifiable, non-sensitive results; do not claim certification or zero vulnerabilities.
 
 Independent penetration testing and formal certification require separate qualified assessment. No badge or successful scan guarantees absence of vulnerabilities.
+
+## Canonical version and updates
+
+The central baseline is [MSZ-SDS v1.0](https://github.com/agit8or1/security-assurance/blob/f3d602f444b258a1f91a3ef575b634dcad6eb4a6/SECURITY-STANDARD.md) (immutable revision `f3d602f444b258a1f91a3ef575b634dcad6eb4a6`). Review updates against this revision, propose pinned changes via pull request, and require the project's own CI before adopting. Do not fetch executable policy from a floating branch during a build.
