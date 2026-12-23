@@ -4,10 +4,7 @@ Package scanner access, fail2ban address handling, firewall rule validation,
 firewall/fail2ban audit entries and the AI & LLM page's saved keys. Nothing
 here touches the host: the root helper and process signalling are mocked.
 """
-import shutil
 import subprocess
-import tempfile
-from pathlib import Path
 from unittest import mock
 
 from django.conf import settings as django_settings
@@ -278,23 +275,24 @@ class AISettingsKeyTests(_Base):
 
     def setUp(self):
         super().setUp()
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        (self.tmp / '.env').write_text(
-            f'ANTHROPIC_API_KEY={SECRET}\nGOOGLE_MAPS_API_KEY={MAPS}\nOTHER=keep\n')
-        o = override_settings(BASE_DIR=self.tmp)
-        o.enable()
-        self.addCleanup(o.disable)
-        # Saving signals gunicorn: make sure nothing real is found or signalled.
-        for p in (mock.patch('subprocess.run', return_value=subprocess.CompletedProcess([], 0, stdout='', stderr='')),
-                  mock.patch('os.kill')):
+        from core.models import SystemSetting
+        s = SystemSetting.get_settings()
+        s.anthropic_api_key, s.google_maps_api_key = SECRET, MAPS
+        s.save()
+        SystemSetting.forget_request_copy()
+        # Saving is a database write (59.25): no command runs, nothing is signalled.
+        for p in (mock.patch('subprocess.run', side_effect=AssertionError('no command may run')),
+                  mock.patch('os.kill', side_effect=AssertionError('nothing may be signalled'))):
             p.start()
             self.addCleanup(p.stop)
         _login(self.client, self.su)
         self.url = reverse('core:settings_ai')
 
     def env(self):
-        return dict(line.split('=', 1) for line in (self.tmp / '.env').read_text().splitlines() if '=' in line)
+        from core import ai_config
+        from core.models import SystemSetting
+        SystemSetting.forget_request_copy()
+        return {name: v for name in ai_config.FIELDS if (v := ai_config.stored(name))}
 
     def test_saved_keys_never_appear_in_the_page(self):
         r = self.client.get(self.url)
@@ -317,18 +315,17 @@ class AISettingsKeyTests(_Base):
         env = self.env()
         self.assertEqual(env['ANTHROPIC_API_KEY'], SECRET)
         self.assertEqual(env['GOOGLE_MAPS_API_KEY'], MAPS)
-        self.assertEqual(env['OTHER'], 'keep')
 
     def test_new_value_replaces_and_clear_removes(self):
         self.client.post(self.url, {'llm_provider': 'anthropic', 'anthropic_api_key': 'sk-ant-new',
                                     'clear_google_maps_api_key': '1'})
         env = self.env()
         self.assertEqual(env['ANTHROPIC_API_KEY'], 'sk-ant-new')
-        self.assertEqual(env['GOOGLE_MAPS_API_KEY'], '')
+        self.assertEqual(env.get('GOOGLE_MAPS_API_KEY', ''), '')
 
-    def test_line_breaks_cannot_add_env_lines(self):
+    def test_line_breaks_are_dropped_from_keys(self):
         self.client.post(self.url, {'llm_provider': 'anthropic', 'anthropic_api_key': 'abc\nDEBUG=True'})
-        self.assertNotIn('DEBUG', self.env())
+        self.assertEqual(self.env()['ANTHROPIC_API_KEY'], 'abcDEBUG=True')
 
     def test_test_button_with_blank_field_uses_the_saved_key(self):
         with mock.patch('core.services.api_key_validator.APIKeyValidator.validate_anthropic',

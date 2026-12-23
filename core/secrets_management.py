@@ -19,6 +19,7 @@ from cryptography.hazmat.backends import default_backend
 from django.conf import settings
 from django.core.management.base import BaseCommand
 import base64
+from core import ai_config
 
 logger = logging.getLogger('core')
 
@@ -254,7 +255,7 @@ def validate_secrets_configuration():
         errors.append("SECRET_KEY and API_KEY_SECRET must be different")
 
     # Check Anthropic API key
-    if not settings.ANTHROPIC_API_KEY:
+    if not ai_config.get('ANTHROPIC_API_KEY'):
         errors.append("ANTHROPIC_API_KEY not set (AI features disabled)")
 
     return errors

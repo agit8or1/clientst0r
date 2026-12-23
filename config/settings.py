@@ -721,9 +721,10 @@ CSP_POLICY = {
     # CSP_IMG_SRC_EXTRA (117.74, was any https: host).
     'img-src': [_CSP.SELF, 'data:', 'blob:', *CSP_MAP_TILE_HOSTS, *CSP_IMG_SRC_EXTRA],
     'connect-src': [_CSP.SELF, 'https://api.pwnedpasswords.com', 'https://embed.diagrams.net'],
-    # www.google.com: the location page's Google Maps embed, only when a
-    # Google Maps key is configured (the enforced policy blocked it otherwise).
-    'frame-src': [_CSP.SELF, 'https://embed.diagrams.net'] + (['https://www.google.com'] if os.getenv('GOOGLE_MAPS_API_KEY', '') else []),
+    # www.google.com (the location page's Google Maps embed) is added by that
+    # page only, when a Google Maps key is saved (response.csp_frame_src_extra,
+    # core.csp_middleware; 59.25).
+    'frame-src': [_CSP.SELF, 'https://embed.diagrams.net'],
     'worker-src': [_CSP.SELF],
     'manifest-src': [_CSP.SELF],
     'object-src': [_CSP.NONE],
@@ -806,34 +807,24 @@ ALLOW_PRIVATE_IP_INTEGRATIONS = os.getenv('ALLOW_PRIVATE_IP_INTEGRATIONS', 'Fals
 WEBSITE_DOWN_ALERT_THRESHOLD = os.getenv('WEBSITE_DOWN_ALERT_THRESHOLD', '2')
 WAN_DOWN_ALERT_THRESHOLD = os.getenv('WAN_DOWN_ALERT_THRESHOLD', '2')
 
-# AI and External API Configuration
-# Multi-LLM Provider Support
-LLM_PROVIDER = os.getenv('LLM_PROVIDER', 'anthropic')  # anthropic, moonshot, minimax, minimax_coding, openai, ollama
-
-# Anthropic Claude
-ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY', '')
-CLAUDE_MODEL = os.getenv('CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
-
-# Moonshot AI (Kimi)
-MOONSHOT_API_KEY = os.getenv('MOONSHOT_API_KEY', '')
-MOONSHOT_MODEL = os.getenv('MOONSHOT_MODEL', 'moonshot-v1-8k')  # moonshot-v1-8k, moonshot-v1-32k, moonshot-v1-128k
-
-# MiniMax Chat API
-MINIMAX_API_KEY = os.getenv('MINIMAX_API_KEY', '')
-MINIMAX_GROUP_ID = os.getenv('MINIMAX_GROUP_ID', '')
-MINIMAX_MODEL = os.getenv('MINIMAX_MODEL', 'abab6.5-chat')  # abab6.5-chat, abab6.5s-chat, abab5.5-chat
-
-# MiniMax Coding Plan API (M2.5)
-MINIMAX_CODING_API_KEY = os.getenv('MINIMAX_CODING_API_KEY', '')
-MINIMAX_CODING_MODEL = os.getenv('MINIMAX_CODING_MODEL', 'MiniMax-M2.5')
-
-# OpenAI (future support)
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
-OPENAI_MODEL = os.getenv('OPENAI_MODEL', 'gpt-4o')  # gpt-4o, gpt-4-turbo, gpt-3.5-turbo
-
-# Ollama (on-premises, no API key required)
-OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
-OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'llama3.2')
+# AI & LLM providers (59.25): stored in the database on Settings -> AI & LLM
+# (SystemSetting, keys encrypted) and read through core.ai_config. The
+# environment is no longer read for these; the names below stay empty and are
+# only overridden by tests and development settings.
+LLM_PROVIDER = ''
+ANTHROPIC_API_KEY = ''
+CLAUDE_MODEL = ''
+MOONSHOT_API_KEY = ''
+MOONSHOT_MODEL = ''
+MINIMAX_API_KEY = ''
+MINIMAX_GROUP_ID = ''
+MINIMAX_MODEL = ''
+MINIMAX_CODING_API_KEY = ''
+MINIMAX_CODING_MODEL = ''
+OPENAI_API_KEY = ''
+OPENAI_MODEL = ''
+OLLAMA_BASE_URL = ''
+OLLAMA_MODEL = ''
 
 # AI Abuse Controls (cost protection and PII redaction)
 AI_MAX_PROMPT_LENGTH = int(os.getenv('AI_MAX_PROMPT_LENGTH', '10000'))  # characters
@@ -843,8 +834,8 @@ AI_MAX_DAILY_SPEND_PER_USER = float(os.getenv('AI_MAX_DAILY_SPEND_PER_USER', '10
 AI_MAX_DAILY_SPEND_PER_ORG = float(os.getenv('AI_MAX_DAILY_SPEND_PER_ORG', '100.00'))  # USD
 AI_PII_REDACTION_ENABLED = os.getenv('AI_PII_REDACTION_ENABLED', 'True').lower() == 'true'
 
-# Google Maps API for geocoding and satellite imagery
-GOOGLE_MAPS_API_KEY = os.getenv('GOOGLE_MAPS_API_KEY', '')
+# Google Maps API for geocoding and satellite imagery (59.25: Settings -> AI & LLM, core.ai_config)
+GOOGLE_MAPS_API_KEY = ''
 
 # Mapbox API (alternative to Google Maps)
 MAPBOX_ACCESS_TOKEN = os.getenv('MAPBOX_ACCESS_TOKEN', '')
@@ -857,8 +848,9 @@ MAP_DEFAULT_ZOOM = int(os.getenv('MAP_DEFAULT_ZOOM', '4'))  # Default zoom level
 MAP_DRAGGING_ENABLED = os.getenv('MAP_DRAGGING_ENABLED', 'true').lower() == 'true'  # Enable map dragging
 
 # Property data APIs
-REGRID_API_KEY = os.getenv('REGRID_API_KEY', '')  # Regrid (formerly Loveland) parcel data
-ATTOM_API_KEY = os.getenv('ATTOM_API_KEY', '')    # AttomData property records
+# 59.25: Settings -> AI & LLM (encrypted), read through core.ai_config.
+REGRID_API_KEY = ''  # Regrid (formerly Loveland) parcel data
+ATTOM_API_KEY = ''   # AttomData property records
 
 # Django REST Framework
 REST_FRAMEWORK = {

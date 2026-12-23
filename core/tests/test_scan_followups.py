@@ -163,8 +163,9 @@ class UploadErrorIsNotReflectedTests(TestCase):
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
-class AiSettingsEnvFileTests(TestCase):
-    """Every value written to .env stays on one line; a new .env is 0600."""
+class AiSettingsStorageTests(TestCase):
+    """Settings -> AI & LLM is stored in the database (59.25): values stay on
+    one line, keys are encrypted at rest, .env is never written."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -173,32 +174,55 @@ class AiSettingsEnvFileTests(TestCase):
         override = override_settings(BASE_DIR=Path(self.tmp.name))
         override.enable()
         self.addCleanup(override.disable)
-        ps = mock.patch('subprocess.run', return_value=mock.Mock(stdout='', returncode=0))
+        ps = mock.patch('subprocess.run', side_effect=AssertionError('no command may run'))
         ps.start()
         self.addCleanup(ps.stop)
         user = get_user_model().objects.create_user('ai_env', 'a@x.com', 'pw', is_staff=True, is_superuser=True)
         self.client.force_login(user)
 
-    def test_line_breaks_in_any_field_cannot_add_env_lines(self):
+    def row(self):
+        from core.models import SystemSetting
+        return SystemSetting.objects.get(pk=1)
+
+    def test_line_breaks_are_dropped(self):
         self.client.post(reverse('core:settings_ai'), {
-            'openai_model': 'gpt-4o\nDEBUG=True', 'ollama_base_url': 'http://x\r\nSECRET_KEY=known',
-            'minimax_group_id': 'g\x00\nAPP_MASTER_KEY=x', 'moonshot_model': 'm\nALLOWED_HOSTS=*'})
-        text = self.env.read_text()
-        for line in text.splitlines():
-            self.assertFalse(line.startswith(('DEBUG=', 'SECRET_KEY=', 'APP_MASTER_KEY=', 'ALLOWED_HOSTS=')), line)
-        self.assertIn('OPENAI_MODEL=gpt-4oDEBUG=True\n', text)
-        self.assertNotIn('\x00', text)
+            'openai_model': 'gpt-4o\nDEBUG=True', 'minimax_group_id': 'g\x00\nAPP_MASTER_KEY=x',
+            'moonshot_model': 'm\nALLOWED_HOSTS=*'})
+        row = self.row()
+        self.assertEqual(row.openai_model, 'gpt-4oDEBUG=True')
+        for value in (row.openai_model, row.minimax_group_id, row.moonshot_model):
+            self.assertNotIn('\n', value)
+            self.assertNotIn('\x00', value)
 
-    def test_new_env_file_is_owner_only(self):
-        self.client.post(reverse('core:settings_ai'), {'openai_model': 'gpt-4o'})
-        self.assertEqual(self.env.stat().st_mode & 0o777, 0o600)
-
-    def test_existing_env_file_keeps_its_mode(self):
+    def test_env_file_is_never_created_or_changed(self):
+        self.client.post(reverse('core:settings_ai'), {'openai_model': 'gpt-4o', 'openai_api_key': 'sk-new-1'})
+        self.assertFalse(self.env.exists())
         self.env.write_text('X=1\n')
         os.chmod(self.env, 0o640)
-        self.client.post(reverse('core:settings_ai'), {'openai_model': 'gpt-4o'})
+        self.client.post(reverse('core:settings_ai'), {'openai_api_key': 'sk-new-2'})
+        self.assertEqual(self.env.read_text(), 'X=1\n')
         self.assertEqual(self.env.stat().st_mode & 0o777, 0o640)
-        self.assertIn('X=1\n', self.env.read_text())
+        self.assertEqual(self.row().openai_api_key, 'sk-new-2')
+
+    def test_keys_are_encrypted_at_rest_and_never_audited(self):
+        from django.db import connection
+
+        from audit.models import AuditLog
+        self.client.post(reverse('core:settings_ai'), {'anthropic_api_key': 'sk-ant-secret-59-25'})
+        with connection.cursor() as cur:
+            cur.execute('SELECT anthropic_api_key FROM system_settings WHERE id = 1')
+            raw = cur.fetchone()[0]
+        self.assertTrue(raw)
+        self.assertNotIn('sk-ant-secret-59-25', raw)
+        self.assertEqual(self.row().anthropic_api_key, 'sk-ant-secret-59-25')
+        entry = AuditLog.objects.filter(object_type='ai_settings').latest('id')
+        self.assertIn('anthropic_api_key', entry.description)
+        self.assertNotIn('sk-ant-secret-59-25', entry.description + str(entry.extra_data))
+
+    def test_saved_values_apply_without_a_restart(self):
+        from core import ai_config
+        self.client.post(reverse('core:settings_ai'), {'llm_provider': 'ollama', 'ollama_model': 'qwen3'})
+        self.assertEqual((ai_config.get('LLM_PROVIDER'), ai_config.get('OLLAMA_MODEL')), ('ollama', 'qwen3'))
 
 
 class SnykFailureTextTests(SimpleTestCase):

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -68,11 +67,13 @@ def _system_setting():
 def _resolve_api_key():
     """Deprecated: ticket AI no longer uses the install-wide key (security
     finding S2). Kept so older imports keep working; nothing here calls it."""
-    return os.getenv('ANTHROPIC_API_KEY', '').strip()
+    from core import ai_config
+    return ai_config.get('ANTHROPIC_API_KEY').strip()
 
 
 def _resolve_model():
-    return os.getenv('CLAUDE_MODEL', 'claude-sonnet-4-6').strip()
+    from core import ai_config
+    return ai_config.get('CLAUDE_MODEL', 'claude-sonnet-4-6').strip()
 
 
 def prepare_policy_call(ticket, user):

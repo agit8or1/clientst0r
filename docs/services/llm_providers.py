@@ -9,6 +9,7 @@ from typing import Dict, Any, Optional
 import requests
 import json
 import time
+from core import ai_config
 
 # Ceiling for a single LLM HTTP call. Deliberately below the gunicorn worker
 # --timeout (300s) so a slow/stuck model raises a caught Timeout and we return
@@ -634,54 +635,53 @@ def get_configured_provider() -> Optional[LLMProvider]:
     Mirrors the provider selection in `AIDocumentationGenerator._init_provider`
     so receipt OCR and AI doc generation hit the same backend.
     """
-    from django.conf import settings
 
-    provider_name = (getattr(settings, 'LLM_PROVIDER', 'anthropic') or '').lower()
+    provider_name = (ai_config.get('LLM_PROVIDER') or '').lower()
 
     if provider_name == 'anthropic':
-        key = getattr(settings, 'ANTHROPIC_API_KEY', '')
+        key = ai_config.get('ANTHROPIC_API_KEY')
         if not key:
             return None
         return get_llm_provider('anthropic',
             api_key=key,
-            model=getattr(settings, 'CLAUDE_MODEL', 'claude-sonnet-4-5-20250929'),
+            model=ai_config.get('CLAUDE_MODEL'),
         )
 
     if provider_name == 'openai':
-        key = getattr(settings, 'OPENAI_API_KEY', '')
+        key = ai_config.get('OPENAI_API_KEY')
         if not key:
             return None
         return get_llm_provider('openai',
             api_key=key,
-            model=getattr(settings, 'OPENAI_MODEL', 'gpt-4o-mini'),
+            model=ai_config.get('OPENAI_MODEL'),
         )
 
     if provider_name == 'ollama':
-        base = getattr(settings, 'OLLAMA_BASE_URL', '')
+        base = ai_config.get('OLLAMA_BASE_URL')
         if not base:
             return None
         return get_llm_provider('ollama',
             base_url=base,
-            model=getattr(settings, 'OLLAMA_MODEL', 'llava'),
+            model=ai_config.get('OLLAMA_MODEL'),
         )
 
     if provider_name == 'moonshot':
-        key = getattr(settings, 'MOONSHOT_API_KEY', '')
+        key = ai_config.get('MOONSHOT_API_KEY')
         if not key:
             return None
         return get_llm_provider('moonshot',
             api_key=key,
-            model=getattr(settings, 'MOONSHOT_MODEL', 'moonshot-v1-8k'),
+            model=ai_config.get('MOONSHOT_MODEL'),
         )
 
     if provider_name in ('minimax', 'minimax_coding'):
-        key = getattr(settings, 'MINIMAX_API_KEY', '')
+        key = ai_config.get('MINIMAX_API_KEY')
         if not key:
             return None
         return get_llm_provider(provider_name,
             api_key=key,
-            group_id=getattr(settings, 'MINIMAX_GROUP_ID', ''),
-            model=getattr(settings, 'MINIMAX_MODEL', 'abab6.5-chat'),
+            group_id=ai_config.get('MINIMAX_GROUP_ID'),
+            model=ai_config.get('MINIMAX_MODEL'),
         )
 
     return None
@@ -694,29 +694,28 @@ def is_llm_configured() -> tuple[bool, str]:
     Returns:
         tuple: (is_configured: bool, provider_name: str)
     """
-    from django.conf import settings
 
-    provider_name = getattr(settings, 'LLM_PROVIDER', 'anthropic').lower()
+    provider_name = ai_config.get('LLM_PROVIDER').lower()
 
     # Check if the selected provider has its required credentials
     if provider_name == 'anthropic':
-        api_key = getattr(settings, 'ANTHROPIC_API_KEY', '')
+        api_key = ai_config.get('ANTHROPIC_API_KEY')
         return (bool(api_key), 'Anthropic Claude')
     elif provider_name == 'moonshot':
-        api_key = getattr(settings, 'MOONSHOT_API_KEY', '')
+        api_key = ai_config.get('MOONSHOT_API_KEY')
         return (bool(api_key), 'Moonshot AI (Kimi)')
     elif provider_name == 'minimax':
-        api_key = getattr(settings, 'MINIMAX_API_KEY', '')
-        group_id = getattr(settings, 'MINIMAX_GROUP_ID', '')
+        api_key = ai_config.get('MINIMAX_API_KEY')
+        group_id = ai_config.get('MINIMAX_GROUP_ID')
         return (bool(api_key and group_id), 'MiniMax Chat')
     elif provider_name == 'minimax_coding':
-        api_key = getattr(settings, 'MINIMAX_CODING_API_KEY', '')
+        api_key = ai_config.get('MINIMAX_CODING_API_KEY')
         return (bool(api_key), 'MiniMax Coding Plan (M2.5)')
     elif provider_name == 'openai':
-        api_key = getattr(settings, 'OPENAI_API_KEY', '')
+        api_key = ai_config.get('OPENAI_API_KEY')
         return (bool(api_key), 'OpenAI')
     elif provider_name == 'ollama':
-        base_url = getattr(settings, 'OLLAMA_BASE_URL', 'http://localhost:11434')
+        base_url = ai_config.get('OLLAMA_BASE_URL')
         return (bool(base_url), 'Ollama (On-Premises)')
     else:
         return (False, 'Unknown')

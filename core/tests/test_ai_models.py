@@ -5,8 +5,6 @@ The dropdown topped out at Claude Opus/Sonnet 4.5 and still listed two retired
 Claude 3.5 models. Newer models also reject `temperature`, which the property
 URL importer and the triage generator always sent.
 """
-import tempfile
-from pathlib import Path
 from unittest import mock
 
 from django.conf import settings as django_settings
@@ -67,23 +65,27 @@ class SamplingParamTests(SimpleTestCase):
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class SettingsAiViewTests(TestCase):
-    """BASE_DIR points at a temp dir so the view's .env is a scratch file, and
-    subprocess.run is stubbed so a save never signals the real gunicorn."""
+    """Settings -> AI & LLM saves to SystemSetting (59.25): no .env, no reload."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.env = Path(self.tmp.name) / '.env'
-        override = override_settings(BASE_DIR=Path(self.tmp.name))
-        override.enable()
-        self.addCleanup(override.disable)
-        ps = mock.patch('subprocess.run',
-                        return_value=mock.Mock(stdout='', returncode=0))
+        ps = mock.patch('subprocess.run', side_effect=AssertionError('saving AI settings must not run a command'))
         ps.start()
         self.addCleanup(ps.stop)
         user = get_user_model().objects.create_user(
             'ai_su', 'a@x.com', 'pw', is_staff=True, is_superuser=True)
         self.client.force_login(user)
+
+    def stored(self, field):
+        from core.models import SystemSetting
+        return getattr(SystemSetting.objects.get(pk=1), field)
+
+    def save(self, **fields):
+        from core.models import SystemSetting
+        s = SystemSetting.get_settings()
+        for k, v in fields.items():
+            setattr(s, k, v)
+        s.save()
+        SystemSetting.forget_request_copy()
 
     def html(self):
         # 113.15: the Claude model is on the Anthropic provider screen.
@@ -98,17 +100,15 @@ class SettingsAiViewTests(TestCase):
         self.assertNotIn('claude-3-5-haiku-20241022', html)
 
     def test_a_saved_model_outside_the_list_stays_selected(self):
-        self.env.write_text('CLAUDE_MODEL=claude-opus-4-1-20250805\n')
+        self.save(claude_model='claude-opus-4-1-20250805')
         self.assertIn('value="claude-opus-4-1-20250805" selected', self.html())
 
     def test_saving_a_listed_model_writes_it(self):
         self.client.post(reverse('core:settings_ai'), {'claude_model': 'claude-sonnet-5-5'})
-        self.assertIn('CLAUDE_MODEL=claude-sonnet-5-5\n', self.env.read_text())
+        self.assertEqual(self.stored('claude_model'), 'claude-sonnet-5-5')
 
-    def test_a_malformed_model_is_not_written_to_env(self):
-        self.env.write_text('CLAUDE_MODEL=claude-opus-5-5\n')
+    def test_a_malformed_model_is_not_saved(self):
+        self.save(claude_model='claude-opus-5-5')
         self.client.post(reverse('core:settings_ai'),
                          {'claude_model': 'claude-x\nEVIL=1'})
-        text = self.env.read_text()
-        self.assertIn('CLAUDE_MODEL=claude-opus-5-5\n', text)
-        self.assertNotIn('EVIL', text)
+        self.assertEqual(self.stored('claude_model'), 'claude-opus-5-5')

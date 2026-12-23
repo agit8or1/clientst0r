@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 96.7,
-        "features": 196,
+        "development_pct": 95.7,
+        "features": 199,
         "implementation": {
-          "complete": 186,
+          "complete": 187,
           "early": 0,
-          "not_started": 5,
+          "not_started": 7,
           "partial": 1,
           "substantial": 4
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 65.8,
-        "ready": 129,
-        "tested": 190,
+        "readiness_pct": 65.3,
+        "ready": 130,
+        "tested": 191,
         "tested_share_of_implemented_pct": 99.5,
-        "testing_pct": 96.9
+        "testing_pct": 96.0
       }
     ],
     "method": {
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.8,
-      "features": 1343,
+      "development_pct": 98.7,
+      "features": 1346,
       "implementation": {
-        "complete": 1307,
+        "complete": 1308,
         "early": 0,
-        "not_started": 7,
+        "not_started": 9,
         "partial": 7,
         "substantial": 22
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.2,
-      "ready": 1010,
+      "readiness_pct": 75.1,
+      "ready": 1011,
       "scope": {
-        "current": 1343,
+        "current": 1346,
         "future": 148,
         "withdrawn": 5
       },
-      "tested": 1328,
+      "tested": 1329,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.9,
-      "total": 1496
+      "testing_pct": 98.7,
+      "total": 1499
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1052,7 +1052,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.924",
+      "last_activity_version": "3.17.925",
       "number": "59",
       "title": "Verified installs and upgrades",
       "workstream": "I"

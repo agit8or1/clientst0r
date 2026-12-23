@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 import logging
 import os
+from core import ai_config
 
 logger = logging.getLogger('locations')
 
@@ -24,7 +25,7 @@ class SatelliteImageryService:
     BING_STATIC_URL = 'https://dev.virtualearth.net/REST/v1/Imagery/Map'
 
     def __init__(self):
-        self.google_api_key = getattr(settings, 'GOOGLE_MAPS_API_KEY', None)
+        self.google_api_key = ai_config.get('GOOGLE_MAPS_API_KEY')
         self.mapbox_token = getattr(settings, 'MAPBOX_ACCESS_TOKEN', None)
         self.bing_api_key = getattr(settings, 'BING_MAPS_API_KEY', None)
 

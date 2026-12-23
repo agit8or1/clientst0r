@@ -53,8 +53,8 @@ from .system import (
     system_status, AUDIT_PURGE_MIN_DAYS, AUDIT_PURGE_MAX_DAYS, maintenance,
 )
 from .ai import (
-    AI_SECRET_FIELDS, _LLM_PROVIDER_KEY_ENV, _ai_env_path, _read_ai_env, _saved_ai_key, _env_line_value,
-    _write_env_lines, _submitted_ai_secret, _ai_updates, _write_ai_env, _ai_page_context, settings_ai,
+    AI_SECRET_FIELDS, _LLM_PROVIDER_KEY_ENV, _read_ai_env, _saved_ai_key, _env_line_value,
+    _submitted_ai_secret, _ai_updates, _write_ai_env, _ai_page_context, settings_ai,
     settings_ai_provider, test_llm_connection,
 )
 from .snyk import (

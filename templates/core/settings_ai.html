@@ -165,7 +165,7 @@ rendered: the page says one is set.
                         <input type="checkbox" class="form-check-input" id="make_active" name="make_active"{% if current_llm_provider == provider.key %} checked disabled{% endif %}>
                         <label class="form-check-label" for="make_active">{% if current_llm_provider == provider.key %}{{ provider.label }} is the active provider{% else %}Make {{ provider.label }} the active provider{% endif %}</label>
                     </div>
-                    <p class="small text-muted">Saving writes these values to the .env file and restarts the application (about 2-3 seconds). Other providers' keys and models are not changed.</p>
+                    <p class="small text-muted">Saving stores these values in the database (keys encrypted) and applies them at once. Other providers' keys and models are not changed.</p>
                     <div class="d-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-primary" id="saveSettingsBtn"><i class="fas fa-save" aria-hidden="true"></i> Save {{ provider.label }}</button>
                         <a href="{% url 'core:settings_ai' %}" class="btn btn-secondary">Back to AI &amp; LLM settings</a>
@@ -274,11 +274,11 @@ rendered: the page says one is set.
 
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle" aria-hidden="true"></i>
-                        <strong>Automatic Restart:</strong> When you save settings, the application will automatically restart to apply the new API keys. This takes about 2-3 seconds.
+                        <strong>Applied at once:</strong> Saved settings take effect immediately; nothing restarts. API keys are stored encrypted and are never shown again.
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center">
-                        <small class="text-muted">Changes are saved to .env file</small>
+                        <small class="text-muted">Stored in the database; keys encrypted</small>
                         <button type="submit" class="btn btn-primary" id="saveSettingsBtn">
                             <i class="fas fa-save" aria-hidden="true"></i> Save Settings
                         </button>
@@ -363,8 +363,8 @@ rendered: the page says one is set.
         <div class="spinner-border text-primary mb-3 restart-spinner">
             <span class="visually-hidden">Loading...</span>
         </div>
-        <p class="h4 restart-title mb-2">Now restarting services...</p>
-        <p class="restart-note mb-0">Applying your API key changes</p>
+        <p class="h4 restart-title mb-2">Saving settings...</p>
+        <p class="restart-note mb-0">Applying your changes</p>
     </div>
 </div>
 

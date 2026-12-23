@@ -41,6 +41,14 @@ def _is_html(response):
     return content_type.split(';', 1)[0].strip().lower() in ('text/html', 'application/xhtml+xml')
 
 
+def _add_page_frames(config, response):
+    """A page that embeds a third-party frame names its https host on the
+    response (the location page's Google Maps embed when a key is saved, 59.25)."""
+    frames = [f for f in (getattr(response, 'csp_frame_src_extra', ()) or ()) if str(f).startswith('https://')]
+    if frames:
+        config['frame-src'] = list(config.get('frame-src', [CSP.SELF])) + frames
+
+
 def build_csp_header(request, response, policy=None):
     """Return (header_name, value, extra_headers) for this response."""
     config = dict(policy if policy is not None else getattr(settings, 'CSP_POLICY', {}))
@@ -49,6 +57,8 @@ def build_csp_header(request, response, policy=None):
     # preview) gets the matching frame-ancestors.
     if response.get('X-Frame-Options', '').upper() == 'SAMEORIGIN':
         config['frame-ancestors'] = [CSP.SELF]
+
+    _add_page_frames(config, response)
 
     if 'style-src-elem' in config and _third_party_styles(request, response):
         config['style-src-elem'] = [CSP.SELF, CSP.UNSAFE_INLINE]

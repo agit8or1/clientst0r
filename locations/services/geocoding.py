@@ -7,10 +7,10 @@ Supports multiple providers:
 """
 
 import requests
-from django.conf import settings
 from django.core.cache import cache
 import logging
 import time
+from core import ai_config
 
 logger = logging.getLogger('locations')
 
@@ -25,7 +25,7 @@ class GeocodingService:
     CACHE_TTL = 86400 * 30  # 30 days
 
     def __init__(self):
-        self.google_api_key = getattr(settings, 'GOOGLE_MAPS_API_KEY', None)
+        self.google_api_key = ai_config.get('GOOGLE_MAPS_API_KEY')
         self.use_google = bool(self.google_api_key)
 
     def geocode_address(self, address: str) -> dict | None:

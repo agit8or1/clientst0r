@@ -4,9 +4,9 @@ Supports Anthropic Claude, Moonshot AI (Kimi), MiniMax, and OpenAI.
 """
 
 from core.error_responses import public_error
-from django.conf import settings
 import json
 from .llm_providers import get_llm_provider
+from core import ai_config
 
 
 class AIDocumentationGenerator:
@@ -19,48 +19,48 @@ class AIDocumentationGenerator:
         request then follows that customer's AI policy and refuses text that
         contains a credential (docs.services.ai_guard, 117.21)."""
         # Get provider configuration from settings
-        provider_name = getattr(settings, 'LLM_PROVIDER', 'anthropic')
+        provider_name = ai_config.get('LLM_PROVIDER')
 
         # Build provider-specific kwargs
         if provider_name == 'anthropic':
-            api_key = settings.ANTHROPIC_API_KEY
-            model = getattr(settings, 'CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
+            api_key = ai_config.get('ANTHROPIC_API_KEY')
+            model = ai_config.get('CLAUDE_MODEL')
             if not api_key:
                 raise ValueError("ANTHROPIC_API_KEY not configured. Please configure in Settings → AI.")
             provider_kwargs = {'api_key': api_key, 'model': model}
 
         elif provider_name == 'moonshot':
-            api_key = getattr(settings, 'MOONSHOT_API_KEY', '')
-            model = getattr(settings, 'MOONSHOT_MODEL', 'moonshot-v1-8k')
+            api_key = ai_config.get('MOONSHOT_API_KEY')
+            model = ai_config.get('MOONSHOT_MODEL')
             if not api_key:
                 raise ValueError("MOONSHOT_API_KEY not configured. Please configure in Settings → AI.")
             provider_kwargs = {'api_key': api_key, 'model': model}
 
         elif provider_name == 'minimax':
-            api_key = getattr(settings, 'MINIMAX_API_KEY', '')
-            group_id = getattr(settings, 'MINIMAX_GROUP_ID', '')
-            model = getattr(settings, 'MINIMAX_MODEL', 'abab6.5-chat')
+            api_key = ai_config.get('MINIMAX_API_KEY')
+            group_id = ai_config.get('MINIMAX_GROUP_ID')
+            model = ai_config.get('MINIMAX_MODEL')
             if not api_key or not group_id:
                 raise ValueError("MINIMAX_API_KEY and MINIMAX_GROUP_ID not configured. Please configure in Settings → AI.")
             provider_kwargs = {'api_key': api_key, 'group_id': group_id, 'model': model}
 
         elif provider_name == 'minimax_coding':
-            api_key = getattr(settings, 'MINIMAX_CODING_API_KEY', '')
-            model = getattr(settings, 'MINIMAX_CODING_MODEL', 'MiniMax-M2.5')
+            api_key = ai_config.get('MINIMAX_CODING_API_KEY')
+            model = ai_config.get('MINIMAX_CODING_MODEL')
             if not api_key:
                 raise ValueError("MINIMAX_CODING_API_KEY not configured. Please configure in Settings → AI.")
             provider_kwargs = {'api_key': api_key, 'model': model}
 
         elif provider_name == 'openai':
-            api_key = getattr(settings, 'OPENAI_API_KEY', '')
-            model = getattr(settings, 'OPENAI_MODEL', 'gpt-4o')
+            api_key = ai_config.get('OPENAI_API_KEY')
+            model = ai_config.get('OPENAI_MODEL')
             if not api_key:
                 raise ValueError("OPENAI_API_KEY not configured. Please configure in Settings → AI.")
             provider_kwargs = {'api_key': api_key, 'model': model}
 
         elif provider_name == 'ollama':
-            base_url = getattr(settings, 'OLLAMA_BASE_URL', 'http://localhost:11434')
-            model = getattr(settings, 'OLLAMA_MODEL', 'llama3.2')
+            base_url = ai_config.get('OLLAMA_BASE_URL')
+            model = ai_config.get('OLLAMA_MODEL')
             provider_kwargs = {'base_url': base_url, 'model': model}
 
         else:
