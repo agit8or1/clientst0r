@@ -675,7 +675,7 @@ def effective_hourly_rate_by_tech(start_date, end_date, organization=None):
 def revenue_leakage(start_date, end_date, organization=None,
                     stale_days=30, trend_months=6):
     """
-    Three categories of leakage:
+    Four categories of leakage (the fourth, 92.3, is counted usage not billed):
       1. **Stale unbilled time** — billable TicketTimeEntry rows ≥
          `stale_days` old that aren't on any invoice. TicketTimeEntry has
          no direct `invoice` FK; we use `InvoiceLineItem.source='time'` +
@@ -841,10 +841,13 @@ def revenue_leakage(start_date, end_date, organization=None,
         })
     stuck_out.sort(key=lambda r: r['amount'], reverse=True)
 
+    usage_out = _unbilled_usage(organization)
+
     totals = {
         'stale': round(sum(r['amount_at_risk'] for r in stale_out), 2),
         'expired_blocks': round(sum(r['unused_value'] or 0 for r in expired_out), 2),
         'stuck': round(sum(r['amount'] for r in stuck_out), 2),
+        'usage': round(sum(r['amount'] for r in usage_out), 2),
         'stale_hours_without_rate': round(sum(r['hours_without_rate'] for r in stale_out), 2),
         'stale_entries_without_rate': sum(r['entries_without_rate'] for r in stale_out),
         'expired_blocks_without_rate': sum(1 for r in expired_out if r['unused_value'] is None),
@@ -852,17 +855,35 @@ def revenue_leakage(start_date, end_date, organization=None,
     totals['is_complete'] = (totals['stale_entries_without_rate'] == 0
                              and totals['expired_blocks_without_rate'] == 0)
     totals['grand_total'] = round(
-        totals['stale'] + totals['expired_blocks'] + totals['stuck'], 2
+        totals['stale'] + totals['expired_blocks'] + totals['stuck'] + totals['usage'], 2
     )
 
     return {
         'stale_unbilled': stale_out,
         'expired_blocks': expired_out,
         'stuck_drafts': stuck_out,
+        'unbilled_usage': usage_out,
         'totals': totals,
         'stale_days': stale_days,
         **analysis.result(),
     }
+
+
+def _unbilled_usage(organization):
+    """92.3: devices and seats counted independently from the customer's
+    inventory but not billed: open under-billing adjustment requests
+    (psa.billing.usage). Only reliable counts open a request, so nothing here
+    comes from stale or conflicting data."""
+    from psa.models import UsageAdjustmentRequest
+    qs = (UsageAdjustmentRequest.objects.filter(state=UsageAdjustmentRequest.STATE_OPEN,
+                                                direction=UsageAdjustmentRequest.UNDER)
+          .select_related('client_org', 'meter', 'meter__contract'))
+    qs = scope_to_organizations(qs, 'client_org', organization)
+    rows = [{'request_id': r.pk, 'client_id': r.client_org_id, 'client_name': r.client_org.name,
+             'contract_id': r.meter.contract_id, 'meter': r.meter.name, 'unit': r.meter.get_unit_display(),
+             'period_start': r.period_start, 'units': float(r.delta_quantity), 'amount': float(r.amount)}
+            for r in qs.order_by('-amount')[:500]]
+    return rows
 
 
 #: Phase 36.6 aging buckets: (key, label, min days, max days or None).

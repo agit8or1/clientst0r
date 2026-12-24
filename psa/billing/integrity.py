@@ -16,8 +16,11 @@ Read-only helpers (nothing here changes an invoice, a charge or a count):
   stale counts    device / seat counts whose source reading is older than
                   Settings -> Billing "Count is stale after" (102.12).
   reconciliation  per agreement and month: expected (the agreement's fixed
-                  recurring lines at today's terms), invoiced and what the
-                  accounting system holds (102.13).
+                  recurring lines at today's terms plus the usage counted
+                  independently from the customer's inventory, 92.2 -- never
+                  the invoice's own usage), invoiced and what the accounting
+                  system holds (102.13). Usage that cannot be counted
+                  independently is marked as not checked.
   history         who approved, held, sent, pushed or changed the invoice
                   and the decisions on its lines (102.14).
   sync failures   invoices whose accounting push failed or whose outcome is
@@ -53,6 +56,9 @@ COUNT_SOURCES = [
     ('directory', 'Directory / user sync'),
     ('import', 'Import'),
     ('api', 'API'),
+    ('backup', 'Backup system sync'),
+    ('license', 'Licence sync'),
+    ('inventory', 'Endpoint inventory (RMM, MDM and backup)'),
 ]
 COUNT_SOURCE_LABELS = dict(COUNT_SOURCES)
 
@@ -560,6 +566,12 @@ class ReconRow:
     synced: object = None       # Decimal | None
     status: str = ''
     note: str = ''
+    # 92.2: usage expected from independent counts (UsageSnapshot), the
+    # usage on the invoice, and whether every usage meter could be checked.
+    usage_expected: object = None   # Decimal | None
+    usage_invoiced: Decimal = ZERO
+    usage_verified: bool = True
+    usage_note: str = ''
 
 
 def _fixed_expected(contract, period):
@@ -588,10 +600,52 @@ def _meter_total(invoice):
     return total
 
 
+def _latest_reliable(meters, period):
+    from psa.models import UsageSnapshot
+    snaps = {}
+    for snap in (UsageSnapshot.objects.filter(meter__in=meters, period_start=period, status__in=UsageSnapshot.RELIABLE,
+                                              observed_quantity__isnull=False).order_by('meter_id', '-taken_at', '-pk')):
+        snaps.setdefault(snap.meter_id, snap)
+    return snaps
+
+
+def _usage_expected(contract, period):
+    """(expected usage amount | None, note) for the agreement's usage meters
+    in `period`, from the latest reliable independent count of each
+    (psa.billing.usage). None when a meter is counted by hand or has no
+    reliable count for the period: the usage cannot be checked."""
+    from core.money import line_total
+    meters = list(contract.meters.filter(is_active=True))
+    manual = [m.name for m in meters if m.count_basis == 'manual']
+    if manual:
+        return None, f'Usage counted by hand, not checked: {", ".join(manual)}.'
+    snaps = _latest_reliable(meters, period)
+    missing = [m.name for m in meters if m.pk not in snaps]
+    if missing:
+        return None, f'No current independent count for: {", ".join(missing)}.'
+    return sum((line_total(m.billable_quantity(snaps[m.pk].observed_quantity), m.unit_price) for m in meters),
+               Decimal('0.00')), ''
+
+
+def _set_expected(r, fixed, invoice_usage):
+    """Expected = fixed lines + independently counted usage; when usage
+    cannot be checked, the invoice's own usage (so only fixed differences
+    show) and the row says so."""
+    usage, note = _usage_expected(r.contract, r.period)
+    r.usage_invoiced = invoice_usage
+    if usage is None:
+        r.usage_verified, r.usage_note = False, note
+        r.usage_expected = None
+        r.expected = fixed + invoice_usage
+    else:
+        r.usage_expected = usage
+        r.expected = fixed + usage
+
+
 def reconciliation(user, start, end, *, today=None):
     """Rows for agreement periods starting in [start, end) plus totals."""
     from psa.billing import queue as bq
-    from psa.models import Contract, Invoice
+    from psa.models import Invoice
     today = today or timezone.localdate()
     allowed = bq.allowed_customers(user, bq.VIEW)
     invs = (Invoice.objects.filter(source_contract__isnull=False, billing_period_start__gte=start,
@@ -612,49 +666,78 @@ def reconciliation(user, start, end, *, today=None):
             r.note = 'The agreement could not be priced for this period.'
             r.expected = None
         else:
-            # Usage on the invoice is expected as counted.
-            r.expected = fixed + _meter_total(inv)
+            _set_expected(r, fixed, _meter_total(inv))
         if inv.accounting_external_id:
             r.synced = inv.provider_total_amount
         rows.append(r)
+    rows.extend(_due_rows(start, end, today, allowed, seen))
+    for r in rows:
+        r.status, r.note = _recon_status(r)
+    return rows, _recon_totals(rows)
+
+
+def _due_rows(start, end, today, allowed, seen):
+    """Agreement periods due in [start, end) that have no invoice yet."""
+    from psa.models import Contract
     due = (Contract.objects.filter(status='active', next_billing_date__gte=start, next_billing_date__lt=end,
-                                   next_billing_date__lte=today)
+                                   next_billing_date__lte=today, paused_at__isnull=True)
            .exclude(billing_frequency='none').select_related('client_org'))
     if allowed is not None:
         due = due.filter(client_org_id__in=allowed)
+    out = []
     for c in due:
-        if (c.pk, c.next_billing_date) in seen or c.paused_at:
+        fixed = None if (c.pk, c.next_billing_date) in seen else _fixed_expected(c, c.next_billing_date)
+        if fixed is None:
             continue
-        fixed = _fixed_expected(c, c.next_billing_date)
-        if not fixed:
-            continue
-        rows.append(ReconRow(contract=c, period=c.next_billing_date, expected=fixed))
+        r = ReconRow(contract=c, period=c.next_billing_date)
+        _set_expected(r, fixed, ZERO)
+        if r.expected:
+            out.append(r)
+    return out
+
+
+def _recon_totals(rows):
+    totals = {'expected': ZERO, 'invoiced': ZERO, 'synced': ZERO, 'problems': 0, 'underbilled': ZERO,
+              'overbilled': ZERO, 'unverified': 0}
     for r in rows:
-        r.status, r.note = _recon_status(r)
-    totals = {
-        'expected': sum((r.expected or ZERO for r in rows), ZERO),
-        'invoiced': sum((r.invoiced for r in rows), ZERO),
-        'synced': sum((r.synced or ZERO for r in rows), ZERO),
-        'problems': sum(1 for r in rows if r.status != 'ok'),
-    }
-    return rows, totals
+        expected = r.expected or ZERO
+        totals['expected'] += expected
+        totals['invoiced'] += r.invoiced
+        totals['synced'] += r.synced or ZERO
+        totals['problems'] += r.status != 'ok'
+        totals['unverified'] += not r.usage_verified
+        if r.status in ('underbilled', 'overbilled'):
+            totals[r.status] += abs(expected - r.invoiced)
+    return totals
 
 
 RECON_LABELS = {
     'ok': 'Agrees',
     'not_invoiced': 'Not invoiced yet',
     'differs': 'Invoiced amount differs from the agreement',
+    'underbilled': 'Under-billed: counted usage is more than invoiced',
+    'overbilled': 'Over-billed: invoiced usage is more than counted',
     'not_synced': 'Not in the accounting system yet',
     'not_read_back': 'Pushed; total not read back yet',
     'sync_differs': 'Accounting total differs',
 }
 
 
+def _difference_status(r):
+    """Under- or over-billed when the independently counted usage differs
+    from the invoice's usage; otherwise the agreement's terms differ."""
+    gap = (r.usage_expected - r.usage_invoiced) if r.usage_verified and r.usage_expected is not None else ZERO
+    if abs(gap) >= Decimal('0.01'):
+        state = 'underbilled' if gap > 0 else 'overbilled'
+        return state, f'Counted usage {r.usage_expected}, invoiced {r.usage_invoiced}.'
+    return 'differs', r.note or 'The agreement\'s terms changed since, or the invoice was edited.'
+
+
 def _recon_status(r):
     if r.invoice is None:
         return 'not_invoiced', r.note or 'The period is due and has no invoice.'
     if r.expected is not None and abs(r.expected - r.invoiced) >= Decimal('0.01'):
-        return 'differs', r.note or 'The agreement\'s terms changed since, or the invoice was edited.'
+        return _difference_status(r)
     inv = r.invoice
     if inv.status == 'draft':
         return 'ok', 'Draft: not posted yet.'

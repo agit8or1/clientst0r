@@ -20,17 +20,17 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1308 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1329 of 1346 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1011 of 1346 features implemented, tested and without a known gap |
+| **Development completion** | **98.6%** | 1311 complete, 23 substantial, 8 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1334 of 1351 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.1%** | 1014 of 1351 features implemented, tested and without a known gap |
 
-1346 current features counted; 148 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1351 current features counted; 143 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 150 | 100.0% | 98.0% | 86.7% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
-| Billing | 106 | 100.0% | 100.0% | 76.4% |
+| Billing | 111 | 99.3% | 100.0% | 75.7% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
@@ -54,8 +54,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 36 |
-| 🟡 Partial | 6 |
-| ⬜ Planned | 18 |
+| 🟡 Partial | 7 |
+| ⬜ Planned | 17 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -126,7 +126,7 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 - 80 — [Agit8or Identity: single sign-on for people](#phase-80) (🔵 In progress)
 - 81 — [API access control and network restrictions](#phase-81) (🟡 Partial)
 - 82 — [Shared operational event and alert foundation](#phase-82) (🔵 In progress)
-- 92 — [Verified usage and recurring billing](#phase-92) (⬜ Planned)
+- 92 — [Verified usage and recurring billing](#phase-92) (🟡 Partial)
 - 93 — [Business-hours SLA calendars](#phase-93) (🔵 In progress)
 - 95 — [PSA migration importers](#phase-95) (🔵 In progress)
 
@@ -146,11 +146,12 @@ Work being implemented now or approved as the next P0 task.
 |---|---|---|---|---|---|
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
-| 3 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | Close the phase once 93.8 is released | — |
-| 4 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
-| 5 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
-| 6 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
-| 7 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
+| 3 | 92 — [Verified usage and recurring billing](#phase-92) | — | 🟡 Partial | 92.1 recurring charge generation | 70; Rem0te counts (92.4) |
+| 4 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | Close the phase once 93.8 is released | — |
+| 5 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
+| 6 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
+| 7 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
+| 8 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 
 <!-- /generated:now -->
 
@@ -228,7 +229,7 @@ unchanged. Click a feature for its details.
 | 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 hours, rates and SLA with 70.4 contract line items |
 | 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.11 sandbox verification; 71.9 other providers |
 | 72 | [Payment processing and sales tax](#phase-72) | — | 🔵 In progress | 71 | Provider verification; payment posting to accounting |
-| 92 | [Verified usage and recurring billing](#phase-92) | — | ⬜ Planned | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
+| 92 | [Verified usage and recurring billing](#phase-92) | — | 🟡 Partial | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
 | 102 | [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 15, 36, 75, 92, 101 | — |
 | 104 | [Customer approvals, deposits, change orders and portal billing](#phase-104) | P1 | ⬜ Planned | 72, 101, 103 | 104.1 out-of-scope approval |
 
@@ -488,7 +489,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 
 <!-- generated:later -->
 
-- **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 92 [Verified usage and recurring billing](#phase-92) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
+- **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
 - **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
@@ -3506,11 +3507,11 @@ Automation that can be inspected, tested before it runs and cannot run away. Ext
 
 <a id="phase-92"></a>
 
-## Phase 92 — Verified usage and recurring billing **(M · billing)** [planned]
-<!-- phase: ws=B view=later deps="70; Rem0te counts (92.4)" next="92.1 recurring charge generation" note="Prerequisite of 102" -->
-**Status:** ⬜ Planned · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 70; Rem0te counts (92.4)  
+## Phase 92 — Verified usage and recurring billing **(M · billing)** [in progress]
+<!-- phase: ws=B view=now state=partial deps="70; Rem0te counts (92.4)" next="92.1 recurring charge generation" note="Prerequisite of 102; 92.2-92.4, 92.6, 92.7 brought into scope by the owner's 2026-12-24 assignment" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 70; Rem0te counts (92.4)  
 **Next:** 92.1 recurring charge generation  
-**Note:** Prerequisite of 102
+**Note:** Prerequisite of 102; 92.2-92.4, 92.6, 92.7 brought into scope by the owner's 2026-12-24 assignment
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -3520,20 +3521,35 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 
 - **92.1 Recurring charge generation** *(planned)* — a scheduler job creates each next-period charge once,
   with an audit trail; the "recurring" option on charges does this today in name only.
-- **92.2 Usage count snapshots** *(planned)* — monthly per-customer device and user counts with source,
+- **92.2 Usage count snapshots** *(shipped v3.17.926 — a usage meter says what it is checked against (managed
+  endpoints across RMM, MDM and backup, one kind of device, or licence seats purchased or in use); a daily count
+  (`psa_count_usage`, Billing → Usage counts, "Count now") stores each count as a snapshot with every source, its
+  last sync, the identities counted, merges, exclusions and conflicts; a count from stale, missing or conflicting
+  data is recorded as such and never proposes a change; meters gain included units and a minimum commitment, and
+  an editor on the agreement page)* — monthly per-customer device and user counts with source,
   observed time and verification state (verified, stale, unverified); stale or unverified counts never update
   a meter.
-- **92.3 Reconciliation** *(planned)* — billed versus observed per agreement; differences become adjustment
+- **92.3 Reconciliation** *(shipped v3.17.926 — a reliable count that differs from what is (or will be) billed
+  opens one adjustment request per meter and period; before the period is invoiced an approval corrects the count,
+  after it raises a charge or credit that still goes through Ready for Billing; approval needs
+  billing_manage_charges for the customer, re-checks the comparison, is audited, and a replayed count adds no
+  request or charge; open under-billing appears in the Revenue Leakage report and its CSV; there is no automatic
+  adjustment (owner decision 2026-12-10))* — billed versus observed per agreement; differences become adjustment
   requests that need approval, never automatic invoice changes.
-- **92.4 Count sources** *(planned)* — synced RMM devices first, Rem0te through a signed count once the
+- **92.4 Count sources** *(partial — synced RMM devices, MDM devices, backup-protected systems and Microsoft 365,
+  Google Workspace and Pax8 licence seats shipped v3.17.926, one device counted once across sources by asset,
+  serial or RMM link (host name only when it cannot join two devices); Rem0te signed counts still need the contract)*
+  — synced RMM devices first, Rem0te through a signed count once the
   contract supports it, Microsoft 365 seats from licensing.
 
-- **92.6 Backup service billing from verified counts** *(planned, added 2026-11-20)* — per protected device,
+- **92.6 Backup service billing from verified counts** *(partial — per protected system shipped v3.17.926 through
+  the same review; per GB/TB not built: no provider reports a reliable measurement yet)* — per protected device,
   server, workstation or licensed user, per GB/TB only where the provider reports a reliable measurement, or
   a fixed monthly service; counts come from 74.7–74.9 and go through the same review step as other verified
   usage — never an automatic invoice change. Reuses contracts, service plans and invoicing; no second billing
   engine.
-- **92.7 Device-management billing from verified MDM counts** *(planned, added 2026-11-20)* — same rules, counts
+- **92.7 Device-management billing from verified MDM counts** *(shipped v3.17.926 — MDM-managed devices as a
+  meter's count, with the MDM module's freshness rule)* — same rules, counts
   from Phase 106.
 
 **Sizing:** **M**.
@@ -4020,8 +4036,10 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
   before billing.
 - **102.13 Billing reconciliation** *(shipped v3.17.890 — per agreement period and month: expected (the agreement's
   fixed lines at today's terms plus the usage counted), invoiced and the total the accounting system reported,
-  with not invoiced, differs, not synced, not read back and accounting drift states, and a CSV)* — expected vs
-  invoiced vs synced.
+  with not invoiced, differs, not synced, not read back and accounting drift states, and a CSV; audit 2026-12-24:
+  the usage part of "expected" was read from the invoice itself, so usage could never differ — since v3.17.926 it
+  comes from the independent count (92.2), with under-billed and over-billed states, and usage that cannot be
+  counted independently is marked as not checked)* — expected vs invoiced vs synced.
 - **102.14 Approval history** *(shipped v3.17.890 — the invoice's audit trail (created, approved, held, sent,
   pushed, edited) with the approvals on its lines)* — who approved what.
 - **102.15 Recovery from failed accounting sync** *(shipped v3.17.890 — failed and unresolved pushes and dead or waiting

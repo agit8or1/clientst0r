@@ -350,6 +350,11 @@ def psa_revenue_leakage(request):
                 f"{r['days_stuck']} days stuck",
                 f"{r['amount']:.2f}",
             ])
+        for r in data['unbilled_usage']:   # 92.3
+            writer.writerow([
+                'Counted Usage Not Billed', r['client_name'], f"{r['meter']} from {r['period_start']}",
+                f"{r['units']:g} {r['unit']}", f"{r['amount']:.2f}",
+            ])
         writer.writerow([
             'TOTAL', '', '', '',
             f"{data['totals']['grand_total']:.2f}",
