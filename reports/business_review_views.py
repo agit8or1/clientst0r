@@ -16,7 +16,7 @@ from datetime import date
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import Http404, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -203,10 +203,7 @@ def portal_reviews(request):
 
 def _portal_review(request, pk):
     org, qs = _portal_reviews(request)
-    review = qs.filter(pk=pk).first()
-    if review is None:
-        raise Http404('No such review.')
-    return org, review
+    return org, get_object_or_404(qs, pk=pk)
 
 
 def portal_review(request, pk):

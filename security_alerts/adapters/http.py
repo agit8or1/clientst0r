@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 
 import requests
 
+from core.safe_http import HTTPFailureDetails
+
 CONNECT_TIMEOUT = 5
 READ_TIMEOUT = 20
 MAX_READ_ATTEMPTS = 3
@@ -38,16 +40,9 @@ RETRY_STATUSES = (429, 500, 502, 503, 504)
 _sleep = time.sleep
 
 
-class VendorHTTPError(Exception):
+class VendorHTTPError(HTTPFailureDetails, Exception):
     """A vendor call failed. ``status_code`` is the HTTP status (None for a
     network error), ``retry_after`` seconds when the vendor said so."""
-
-    def __init__(self, message, *, status_code=None, retry_after=None, health_reason=''):
-        super().__init__(message)
-        self.status_code = status_code
-        self.retry_after = retry_after
-        if health_reason:
-            self.health_reason = health_reason
 
 
 class AmbiguousWrite(VendorHTTPError):

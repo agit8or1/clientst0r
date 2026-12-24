@@ -1467,6 +1467,49 @@ def approvals_list(request):
     })
 
 
+def _service_request_decided(approval, user, approved, comment):
+    from psa.service_requests import on_approval_decided
+    on_approval_decided(approval, user, approved)
+
+
+def _roadmap_item_decided(approval, user, approved, comment):
+    # 116.20: the customer's decision on a technology roadmap item.
+    from customer360.roadmap_conversions import on_approval_decided
+    on_approval_decided(approval, user, approved)
+
+
+def _change_order_decided(approval, user, approved, comment):
+    # 104.3: the customer's decision on a change order (project or agreement).
+    from psa.billing import change_orders
+    change_orders.on_approval_decided(approval, user, approved, comment)
+
+
+def _extra_work_decided(approval, user, approved, comment):
+    # Phase 102.9: the customer's decision on extra work; its time and items bill only once approved.
+    from psa.billing.extra_work import on_approval_decided
+    on_approval_decided(approval, user, approved, comment)
+
+
+# Client approval object type -> (label for the log, follow-up run by the feature that asked).
+APPROVAL_FOLLOW_UPS = {
+    SERVICE_REQUEST_APPROVAL_TYPE: ('service request', _service_request_decided),
+    'customer360.TechnologyRoadmapItem': ('roadmap', _roadmap_item_decided),
+    'psa.ChangeOrder': ('change order', _change_order_decided),
+    'psa.ExtraWorkRequest': ('extra work', _extra_work_decided),
+}
+
+
+def _approval_follow_up(approval, user, approved, comment):
+    """The decision is recorded already; a failing follow-up is logged and never undoes it."""
+    label, hook = APPROVAL_FOLLOW_UPS.get(approval.object_type, (None, None))
+    if hook is None:
+        return
+    try:
+        hook(approval, user, approved, comment)
+    except Exception:
+        logger.exception('%s approval follow-up failed for #%s', label, approval.pk)
+
+
 @portal_psa_required
 @require_http_methods(['POST'])
 def approval_decide(request, pk):
@@ -1503,34 +1546,7 @@ def approval_decide(request, pk):
     except ValueError as exc:
         messages.error(request, str(exc))
         return redirect('portal:approvals_list')
-    if approval.object_type == SERVICE_REQUEST_APPROVAL_TYPE:
-        try:
-            from psa.service_requests import on_approval_decided
-            on_approval_decided(approval, request.user, decision == 'approve')
-        except Exception:
-            logger.exception('service request approval follow-up failed for #%s', approval.pk)
-    if approval.object_type == 'customer360.TechnologyRoadmapItem':
-        # 116.20: the customer's decision on a technology roadmap item.
-        try:
-            from customer360.roadmap_conversions import on_approval_decided as roadmap_decided
-            roadmap_decided(approval, request.user, decision == 'approve')
-        except Exception:
-            logger.exception('roadmap approval follow-up failed for #%s', approval.pk)
-    if approval.object_type == 'psa.ChangeOrder':
-        # 104.3: the customer's decision on a change order (project or agreement).
-        try:
-            from psa.billing import change_orders
-            change_orders.on_approval_decided(approval, request.user, decision == 'approve', comment)
-        except Exception:
-            logger.exception('change order approval follow-up failed for #%s', approval.pk)
-    if approval.object_type == 'psa.ExtraWorkRequest':
-        # Phase 102.9: the customer's decision on extra work; its time and
-        # items bill only once approved.
-        try:
-            from psa.billing.extra_work import on_approval_decided as extra_work_decided
-            extra_work_decided(approval, request.user, decision == 'approve', comment)
-        except Exception:
-            logger.exception('extra work approval follow-up failed for #%s', approval.pk)
+    _approval_follow_up(approval, request.user, decision == 'approve', comment)
     if (approval.object_type == SERVICE_REQUEST_APPROVAL_TYPE
             and approval.related_ticket_id):
         # Put the decision on the request's timeline where the requester

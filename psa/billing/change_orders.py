@@ -45,6 +45,8 @@ from django.utils import timezone
 
 from core.money import quantize_cents
 
+from .extra_work import _close_approval  # same client-approval close-out as extra work requests
+
 APPROVAL_OBJECT_TYPE = 'psa.ChangeOrder'
 RECORD_PERMISSION = 'billing_manage_charges'
 MAX_AMOUNT = Decimal('99999999.99')
@@ -153,17 +155,6 @@ def _agreement_charge(co, user):
         created_by=user if getattr(user, 'pk', None) else None)
     ChangeOrder.objects.filter(pk=co.pk).update(charge=charge)
     co.charge = charge
-
-
-def _close_approval(co, user, approved, comment):
-    a = co.approval
-    if a is not None and a.status in ('pending', 'blocked'):
-        if approved is None:
-            a.status = 'cancelled'
-            a.decision_comment = comment[:5000]
-            a.save(update_fields=['status', 'decision_comment'])
-        else:
-            a.decide(user=user, approved=approved, comment=comment)
 
 
 def on_approval_decided(approval, user, approved, comment=''):

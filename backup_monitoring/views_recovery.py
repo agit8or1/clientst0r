@@ -120,15 +120,9 @@ def restore_request_detail(request, pk):
 
 def _step_up(request) -> str:
     """'' when the user confirmed their identity recently or with this POST."""
-    from tech_access.protected import has_fresh_auth, reauthenticate
-    password = request.POST.get('confirm_password', '')
-    if password:
-        err = reauthenticate(request, password, request.POST.get('confirm_otp', ''))
-        if err:
-            return err
-    if not has_fresh_auth(request):
-        return 'Confirm your password (and authenticator code) to approve or deny a restore.'
-    return ''
+    from tech_access.protected import confirm_identity
+    return confirm_identity(
+        request, missing='Confirm your password (and authenticator code) to approve or deny a restore.')
 
 
 @login_required

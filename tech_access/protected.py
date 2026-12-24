@@ -255,6 +255,28 @@ def has_fresh_auth(request) -> bool:
     return 0 <= age <= FRESH_AUTH_SECONDS
 
 
+def confirm_identity(request, *, password_field='confirm_password', otp_field='confirm_otp',
+                     missing='Confirm your password (and authenticator code).') -> str:
+    """Step-up for a form that carries the password (and authenticator code) itself: '' when the
+    user confirmed their identity with this POST or recently, otherwise the message to show."""
+    password = request.POST.get(password_field, '')
+    if password:
+        err = reauthenticate(request, password, request.POST.get(otp_field, ''))
+        if err:
+            return err
+    return '' if has_fresh_auth(request) else missing
+
+
+def form_step_up(request, password_field='password', otp_field='otp') -> bool:
+    """confirm_identity for a form posting `password` / `otp`: True when confirmed; a wrong password or code
+    is shown as a message (no password at all just means not confirmed)."""
+    err = confirm_identity(request, password_field=password_field, otp_field=otp_field)
+    if err and request.POST.get(password_field):
+        from django.contrib import messages
+        messages.error(request, err)
+    return not err
+
+
 # --- approvers and notifications ------------------------------------------
 
 def approvers():

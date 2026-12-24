@@ -775,10 +775,9 @@ FEED_CONTENT_TYPES = frozenset({
 })
 
 
-class DownloadError(FetchError):
-    """A download failed. `status_code` / `retry_after` (seconds) when the
-    server answered; `health_reason` uses the events.source_health
-    vocabulary (82.7) so the caller can classify it."""
+class HTTPFailureDetails:
+    """Mixin for an exception about a failed HTTP call: `status_code` / `retry_after` (seconds) when the
+    server answered; `health_reason` uses the events.source_health vocabulary (82.7)."""
 
     def __init__(self, message, *, status_code=None, retry_after=None, health_reason=''):
         super().__init__(message)
@@ -786,6 +785,12 @@ class DownloadError(FetchError):
         self.retry_after = retry_after
         if health_reason:
             self.health_reason = health_reason
+
+
+class DownloadError(HTTPFailureDetails, FetchError):
+    """A download failed. `status_code` / `retry_after` (seconds) when the
+    server answered; `health_reason` uses the events.source_health
+    vocabulary (82.7) so the caller can classify it."""
 
 
 class RateLimitedError(DownloadError):

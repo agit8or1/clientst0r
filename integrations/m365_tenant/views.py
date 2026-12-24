@@ -17,14 +17,8 @@ from . import reports
 
 def _reauth(request):
     """Password (+ authenticator code) in the same form, or a fresh step-up."""
-    from tech_access.protected import has_fresh_auth, reauthenticate
-    pw = request.POST.get('password', '')
-    if pw:
-        err = reauthenticate(request, pw, request.POST.get('otp', ''))
-        if err:
-            messages.error(request, err)
-            return False
-    return has_fresh_auth(request)
+    from tech_access.protected import form_step_up
+    return form_step_up(request)
 
 
 # -- inventory and reports ------------------------------------------------------------

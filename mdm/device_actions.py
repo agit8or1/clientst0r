@@ -228,14 +228,6 @@ def check(http_request, act, client_factory=None):
 
 
 def cancel(http_request, act):
-    from rmm_permissions.approvals import reject
-    if act.requested_by_id != http_request.user.pk:
-        raise DeviceActionError('Only the requester cancels a request.')
-    if act.status not in (A.PENDING_APPROVAL, A.APPROVED):
-        raise DeviceActionError('Only a request that was not sent can be cancelled.')
-    if act.approval_id:
-        reject(act.approval, http_request, 'Cancelled by the requester')
-    act.status = A.CANCELLED
-    act.save(update_fields=['status', 'updated_at'])
-    _audit(http_request.user, act, 'Device action cancelled by the requester.', http_request)
-    return act
+    from .policy_assignment import cancel_by_requester
+    return cancel_by_requester(http_request, act, DeviceActionError, lambda a: _audit(
+        http_request.user, a, 'Device action cancelled by the requester.', http_request))
