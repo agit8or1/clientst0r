@@ -31,6 +31,7 @@ from . import comanaged_views as _cm_views  # noqa: E402
 # 89.2: published consolidated business reviews; 77.1: the portal dashboard.
 from reports import business_review_views as _br_views  # noqa: E402
 from . import dashboard as _dashboard  # noqa: E402
+from backup_monitoring import portal_views as _bm_portal
 
 urlpatterns = [
     path('files/<int:pk>/open/', _office_views.office_open, name='office_open'),
@@ -144,6 +145,10 @@ urlpatterns = [
     path('co-managed/docs/new/', _cm_views.doc_create, name='comanaged_doc_create'),
     path('co-managed/docs/<int:pk>/', _cm_views.doc_detail, name='comanaged_doc_detail'),
     path('co-managed/docs/<int:pk>/edit/', _cm_views.doc_edit, name='comanaged_doc_edit'),
+    # 74.11 / 77.8: recovery report and restore requests (off unless switched on per customer).
+    path('backups/', views.portal_required(_bm_portal.portal_recovery_report), name='backup_recovery'),
+    path('backups/restore/', views.portal_required(_bm_portal.portal_restore_request),
+         name='backup_restore_request'),
     # Customer switcher for users who belong to several customers.
     path('switch/', views.switch_customer, name='switch_customer'),
 ]

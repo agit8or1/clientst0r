@@ -2,6 +2,10 @@
 {% block title %}Record restore test{% endblock %}
 {% block content %}
 <h2>Record restore test</h2>
-<form method="post" class="card card-body u-maxw-640px">{% csrf_token %}{{ form.as_p }}
+<p class="text-muted small u-maxw-640px">A restore test is a restore someone actually performed and checked. It is recorded by a person with evidence (notes, a file, or both) and is the only thing that counts as a verified restore: a successful backup does not.</p>
+{% if linked %}<div class="alert alert-info small u-maxw-640px" role="status">Recorded for restore request #{{ linked.pk }} ({{ linked.system_name }}).</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card card-body u-maxw-640px">{% csrf_token %}
+{% if linked %}<input type="hidden" name="restore_request" value="{{ linked.pk }}">{% endif %}
+{{ form.as_p }}
 <div><button class="btn btn-primary">Save</button> <a class="btn btn-link" href="{% url 'backup_monitoring:restore_test_list' %}">Cancel</a></div></form>
 {% endblock %}

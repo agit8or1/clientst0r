@@ -5,6 +5,7 @@
 {% load portal_comanaged %}
 {% load customer360_portal %}
 {% load threat_exposure_tags %}
+{% load backup_portal %}
 {% portal_theme_mode as theme_mode %}
 {% portal_brand_name as msp_name %}
 {% portal_look as look %}
@@ -78,6 +79,9 @@
                 {% if request|te_portal_decisions %}
                 <a href="{% url 'portal:threat_decisions' %}" {% if current == 'threat_decisions' or current == 'threat_decision' %}aria-current="page"{% endif %}><i class="fas fa-file-signature" aria-hidden="true"></i> Risk decisions</a>
                 {% endif %}
+                {% with bm_target=request|bm_portal_recovery %}{% if bm_target %}
+                <a href="{% url bm_target %}" {% if current == 'backup_recovery' or current == 'backup_restore_request' %}aria-current="page"{% endif %}><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Backups</a>
+                {% endif %}{% endwith %}
                 {% if request|c360_portal_profile %}
                 <a href="{% url 'portal:c360_profile' %}" {% if current == 'c360_profile' %}aria-current="page"{% endif %}><i class="fas fa-building-circle-check" aria-hidden="true"></i> Our IT profile</a>
                 {% endif %}

@@ -436,6 +436,7 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | **Backup monitoring** | | | | | | | | | | | | |
 | `view_backup_status` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
 | `manage_backup_integrations` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| `approve_backup_restore` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
 | **Security alerts** | | | | | | | | | | | | |
 | `security_alerts_view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
 | `security_alerts_manage_connections` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
@@ -802,6 +803,7 @@ Customer backup jobs, repositories, alerts and restore tests.
 |---|---|---|---|---|---|
 | `view_backup_status` | View / list | standard | staff only | enforced | View backup monitoring: jobs, runs, repositories, alerts and restore tests |
 | `manage_backup_integrations` | Manage settings | sensitive | staff only | enforced | Create / edit / delete backup connections (provider credentials, ingest secrets) and alert policies; record restore tests and acknowledge backup alerts |
+| `approve_backup_restore` | Approve | sensitive | staff only | enforced | Approve or deny restore requests (never the requester; password confirmation). Clientst0r records the decision; the restore is carried out in the backup product |
 
 ### Security alerts
 
@@ -1081,7 +1083,7 @@ Threat & Exposure Assessment (Phase 118): risk scores, assessments, evidence, fi
 | `pricing` | pricing_* (MSP staff); cost fields need pricing_view_internal_cost_rates (pricing.permissions) |
 | `crm` | crm_* (MSP staff only section) |
 | `security_alerts` | security_alerts_* (MSP staff only section) |
-| `backup_monitoring` | view_backup_status / manage_backup_integrations per customer (MSP staff only section) |
+| `backup_monitoring` | view_backup_status / manage_backup_integrations / approve_backup_restore per customer (MSP staff only section) |
 | `compliance` | compliance_evidence per customer (+ client scope for MSP staff, Owner / Admin membership for customer users) |
 | `field_ops` | MSP staff + tickets_* |
 | `statuspage` | membership admin role |

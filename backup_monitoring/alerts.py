@@ -16,6 +16,9 @@ Rules (thresholds from BackupAlertPolicy, per customer or the default):
                      backup covers; an unmatched asset is "unknown" and never
                      raises this
   restore_failed     (customer level) the latest restore test of a system failed
+  restore_due        (customer level, off unless the policy turns reminders on)
+                     a protected system was never restore-tested or its latest
+                     test is older than the policy's restore test age
 
 Tickets: an alert about a backup job that clears because a later backup
 succeeded resolves its ticket (through the same automatic-close checks as
@@ -251,6 +254,36 @@ def _desired_for_customers(now):
                 organization=t.organization, system=t.system, asset=t.system.asset if t.system_id else None,
                 kind='restore_failed', severity='critical', title=f'Restore test failed: {t.label}',
                 detail=f'Restore test on {t.tested_on} failed. {t.notes}'.strip()[:2000])
+    out.update(_restore_due(now, policy_for))
+    return out
+
+
+def _restore_due(now, policy_for):
+    """Scheduled restore test reminders: customers whose policy turns them on
+    get one "restore test due" alert per protected system (with a backup job)
+    that was never restore-tested or whose latest test is older than the
+    policy's restore test age. A passed backup never satisfies it."""
+    from .models import ProtectedSystem
+    out = {}
+    today = now.date()
+    latest = {}
+    for t in RestoreTest.objects.filter(system__isnull=False).order_by('-tested_on', '-pk') \
+            .values('system_id', 'tested_on'):
+        latest.setdefault(t['system_id'], t['tested_on'])
+    for system in ProtectedSystem.objects.filter(customer__isnull=False, jobs__isnull=False).distinct() \
+            .select_related('customer', 'asset'):
+        policy = policy_for(system.customer)
+        if not policy.restore_test_reminders:
+            continue
+        tested = latest.get(system.pk)
+        if tested is not None and (today - tested).days <= policy.restore_test_max_age_days:
+            continue
+        detail = (f'Last restore test {tested} ({(today - tested).days} d ago)' if tested else
+                  'No restore test on record') + (f'; policy: every {policy.restore_test_max_age_days} d. '
+                                                  'A successful backup does not count as a tested restore.')
+        out[(system.customer_id, f'restore_due:sys:{system.pk}')] = {
+            'organization': system.customer, 'system': system, 'asset': system.asset, 'kind': 'restore_due',
+            'severity': 'warning', 'title': f'Restore test due: {system.name}', 'detail': detail}
     return out
 
 

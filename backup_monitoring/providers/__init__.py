@@ -3,7 +3,16 @@
 Only providers that really work are registered. Acronis, Cove, Datto and
 Synology are planned and deliberately have no class here.
 """
-from .base import BaseBackupProvider, JobInfo, ProviderError, ReplicationInfo, RepositoryInfo, RunInfo
+from .base import (
+    BaseBackupProvider,
+    JobInfo,
+    ProviderError,
+    RecoveryPointInfo,
+    RecoveryPointList,
+    ReplicationInfo,
+    RepositoryInfo,
+    RunInfo,
+)
 from .comet import CometBackupProvider
 from .pbs import ProxmoxBackupServerProvider
 from .push import BorgProvider, KopiaProvider, ResticProvider
@@ -33,7 +42,8 @@ def is_push_provider(kind) -> bool:
 
 
 __all__ = ['BaseBackupProvider', 'BACKUP_PROVIDER_REGISTRY', 'get_backup_provider', 'is_push_provider',
-           'JobInfo', 'RunInfo', 'RepositoryInfo', 'ReplicationInfo', 'ProviderError']
+           'JobInfo', 'RunInfo', 'RepositoryInfo', 'ReplicationInfo', 'ProviderError', 'RecoveryPointInfo',
+           'RecoveryPointList']
 
 # Credential fields each API provider needs (the connection form asks for
 # these; all are stored sealed in BackupConnection.credentials).

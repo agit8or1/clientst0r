@@ -13,6 +13,8 @@ created — assets stay "unknown" in coverage until mapped by another source):
                    Warning / Failed, state Working = running)
   * repository  <- GET /api/v1/backupInfrastructure/repositories/states
                    (capacityGB / usedSpaceGB)
+  * recovery    <- GET /api/v1/restorePoints, tied to jobs through
+    points         GET /api/v1/backups (backup id -> job id)
   * server info <- GET /api/v1/serverInfo
 """
 from datetime import datetime, timedelta, timezone
@@ -21,7 +23,7 @@ from typing import List, Optional
 from django.utils.dateparse import parse_datetime
 
 from . import _http
-from .base import BaseBackupProvider, JobInfo, ProviderError, RepositoryInfo, RunInfo
+from .base import BaseBackupProvider, JobInfo, ProviderError, RecoveryPointInfo, RecoveryPointList, RepositoryInfo, RunInfo
 
 LABEL = 'Veeam'
 API_VERSION = '1.1-rev0'
@@ -50,6 +52,16 @@ def _bytes_from_gb(value):
         return int(float(value) * GB)
     except (TypeError, ValueError):
         return None
+
+
+def _restore_point(p, job_of):
+    when = _dt(p.get('creationTime'))
+    if not p.get('id') or when is None:
+        return None
+    name, platform = str(p.get('name') or ''), str(p.get('platformName') or '')
+    return RecoveryPointInfo(
+        external_id=str(p['id']), point_at=when, job_external_id=job_of.get(str(p.get('backupId')), ''),
+        label=(f'{name} ({platform})' if platform else name)[:255], kind=str(p.get('type') or 'restore point')[:30])
 
 
 class VeeamBackupProvider(BaseBackupProvider):
@@ -88,6 +100,10 @@ class VeeamBackupProvider(BaseBackupProvider):
         return _http.json_of(resp, LABEL)
 
     def _paged(self, path, params=None):
+        return self._paged_with_end(path, params)[0]
+
+    def _paged_with_end(self, path, params=None):
+        """(items, reached_the_end): False when MAX_PAGES cut the list short."""
         out = []
         for page in range(MAX_PAGES):
             body = self._get(path, dict(params or {}, skip=page * PAGE, limit=PAGE)) or {}
@@ -96,8 +112,20 @@ class VeeamBackupProvider(BaseBackupProvider):
                 raise ProviderError(f'Veeam returned no list for {path}.', 'invalid_response')
             out += data
             if len(data) < PAGE:
-                break
-        return out
+                return out, True
+        return out, False
+
+    def list_recovery_points(self) -> RecoveryPointList:
+        """Restore points (GET /api/v1/restorePoints), each tied to its job
+        through its backup (GET /api/v1/backups: backup id -> job id). Job
+        level like the rest of this provider: no protected systems are made;
+        the machine name is the point's label. Read-only."""
+        backups, backups_done = self._paged_with_end('/api/v1/backups')
+        job_of = {str(b['id']): str(b.get('jobId') or '') for b in backups if b.get('id')}
+        points, points_done = self._paged_with_end('/api/v1/restorePoints',
+                                                   {'orderColumn': 'CreationTime', 'orderAsc': 'false'})
+        out = [rp for rp in (_restore_point(p, job_of) for p in points) if rp is not None]
+        return RecoveryPointList(points=out, complete=backups_done and points_done)
 
     def test_connection(self):
         try:

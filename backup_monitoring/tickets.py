@@ -10,34 +10,42 @@ class TicketSetupError(Exception):
     """The PSA has no queue / status / priority / type to file a ticket under."""
 
 
-def create_ticket_for_alert(alert, user=None):
+def new_ticket(organization, subject, description, *, user=None, priority_code='P3', source='monitoring'):
+    """A PSA ticket under the default queue / status / type. Raises
+    TicketSetupError when the service desk is not set up."""
     from psa.models import Queue, Ticket, TicketPriority, TicketStatus, TicketType
+    priority = TicketPriority.objects.filter(code=priority_code).first() or TicketPriority.objects.first()
+    queue = Queue.objects.filter(is_active=True).first()
+    status = TicketStatus.objects.filter(slug='new').first() or TicketStatus.objects.first()
+    ticket_type = TicketType.objects.first()
+    if not (priority and queue and status and ticket_type):
+        raise TicketSetupError('The service desk has no queue, status, priority or ticket type configured.')
+    return Ticket.objects.create(organization=organization, subject=subject[:255], description=description,
+                                 queue=queue, priority=priority, status=status, ticket_type=ticket_type,
+                                 source=source, created_by=user)
+
+
+def create_ticket_for_alert(alert, user=None):
     with transaction.atomic():
         from .models import BackupAlert
         locked = BackupAlert.objects.select_for_update().get(pk=alert.pk)
         if locked.ticket_id:
             alert.ticket = locked.ticket
             return locked.ticket, False
-        priority = (TicketPriority.objects.filter(code=SEVERITY_PRIORITY.get(alert.severity, 'P3')).first()
-                    or TicketPriority.objects.first())
-        queue = Queue.objects.filter(is_active=True).first()
-        status = TicketStatus.objects.filter(slug='new').first() or TicketStatus.objects.first()
-        ticket_type = TicketType.objects.first()
-        if not (priority and queue and status and ticket_type):
-            raise TicketSetupError('The service desk has no queue, status, priority or ticket type configured.')
-        ticket = Ticket.objects.create(
-            organization=alert.organization,
-            subject=f'[Backup] {alert.title[:200]}',
-            description=(f'{alert.detail}\n\nConnection: {alert.connection.name} '
-                         f'({alert.connection.get_provider_display()})' if alert.connection_id else
-                         f'{alert.detail}\n\nCustomer-level backup coverage alert.'),
-            queue=queue, priority=priority,
-            status=status,
-            ticket_type=ticket_type, source='monitoring', created_by=user)
+        ticket = new_ticket(
+            alert.organization, f'[Backup] {alert.title[:200]}',
+            (f'{alert.detail}\n\nConnection: {alert.connection.name} '
+             f'({alert.connection.get_provider_display()})' if alert.connection_id else
+             f'{alert.detail}\n\nCustomer-level backup coverage alert.'),
+            user=user, priority_code=SEVERITY_PRIORITY.get(alert.severity, 'P3'))
         locked.ticket = ticket
         locked.save(update_fields=['ticket'])
     alert.ticket = ticket
     return ticket, True
+
+
+def note(ticket, body):
+    _note(ticket, body)
 
 
 def _note(ticket, body):

@@ -12,6 +12,8 @@ Mapping:
   * verification<- the verification state of each group's newest snapshot
                    (integrity check; kept apart from backup success)
   * replication <- GET /admin/sync (sync jobs: last-run-state / endtime)
+  * recovery    <- the same snapshot list: one snapshot = one recovery point
+    points        (time, size, verification, protected flag); read-only
   * run         <- GET /nodes/localhost/tasks?typefilter=backup (one task =
                    one run; OK / WARNINGS: n / any other status = failed),
                    sized from the matching snapshot in
@@ -24,7 +26,8 @@ import requests
 
 from core.safe_http import OutboundPolicy, UnsafeURLError, configured_service_policy, guard_session, validate_url
 
-from .base import BaseBackupProvider, JobInfo, ProviderError, ReplicationInfo, RepositoryInfo, RunInfo
+from .base import (BaseBackupProvider, JobInfo, ProviderError, RecoveryPointInfo, RecoveryPointList, ReplicationInfo,
+                   RepositoryInfo, RunInfo)
 
 TIMEOUT = 20
 
@@ -186,20 +189,44 @@ class ProxmoxBackupServerProvider(BaseBackupProvider):
         if getattr(self, '_sizes_cache', None) is not None:
             return self._sizes_cache
         sizes = {}
+        self._snapshots_raw, self._snapshots_complete = [], True
         for s in self._stores():
             if s.get('error'):
+                self._snapshots_complete = False
                 continue
             store = s['store']
             try:
                 snaps = self._get(f'/admin/datastore/{store}/snapshots') or []
             except ProviderError:
+                self._snapshots_complete = False
                 continue
+            self._snapshots_raw += [(store, sn) for sn in snaps]
             for sn in snaps:
                 key = f"{store}:{sn['backup-type']}/{sn['backup-id']}"
                 sizes.setdefault(key, []).append((sn.get('backup-time') or 0, sn.get('size'),
                                                   (sn.get('verification') or {}).get('state', '')))
         self._sizes_cache = sizes
         return sizes
+
+    def list_recovery_points(self) -> RecoveryPointList:
+        """Every snapshot of every readable datastore (one snapshot = one
+        recovery point). Complete only when every datastore was listed, so a
+        datastore that could not be read never makes its points look pruned."""
+        self._snapshot_sizes()
+        out = []
+        for store, sn in self._snapshots_raw:
+            when = _ts(sn.get('backup-time'))
+            if when is None or not sn.get('backup-type') or sn.get('backup-id') is None:
+                continue
+            gid = f"{sn['backup-type']}/{sn['backup-id']}"
+            state = (sn.get('verification') or {}).get('state', '')
+            out.append(RecoveryPointInfo(
+                external_id=f"{store}:{gid}:{int(sn['backup-time'])}", point_at=when,
+                job_external_id=f'{store}:{gid}', system_external_id=gid,
+                label=(str(sn.get('comment') or '') or gid)[:255], kind='snapshot',
+                size_bytes=sn.get('size') if isinstance(sn.get('size'), int) else None,
+                verification_state=state if state in ('ok', 'failed') else '', protected=bool(sn.get('protected'))))
+        return RecoveryPointList(points=out, complete=self._snapshots_complete)
 
     def list_runs(self, since: Optional[datetime] = None) -> List[RunInfo]:
         params = {'typefilter': 'backup', 'limit': 500}

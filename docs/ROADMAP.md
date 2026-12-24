@@ -287,7 +287,7 @@ unchanged. Click a feature for its details.
 | 23 | [Security Event & Incident Workflows](#phase-23) | — | 🟡 Partial | — | Approval-driven security automation (Phase 86); playbooks run only after approval since v3.17.737 |
 | 56 | [Ticket AI Assist and RMM handoff](#phase-56) | — | 🔵 In progress | 57; Rem0te ticket-rmm-v1 | Remaining Rem0te-side items move with 63.11–63.16 |
 | 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants |
-| 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.11 permissioned backup actions; 74.7 when the St0r API lands |
+| 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.13 opt-in provider actions; 74.7 when the St0r API lands |
 | 79 | [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | Rem0te contract | 79.29 needs an owner-approved public harness release |
 | 82 | [Shared operational event and alert foundation](#phase-82) | — | 🔵 In progress | 81 | 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors |
 | 84 | [Security connector framework and vendor integrations](#phase-84) | P3\* | ⬜ Planned | 81, 82 | 84.1 connector SDK; vendor batches |
@@ -2790,9 +2790,9 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 <a id="phase-74"></a>
 
 ## Phase 74 — Backup monitoring, backup management and endpoint health **(XL · P1 · backup)** [in progress]
-<!-- phase: ws=D stage=2 view=next order=8 deps="63, 82; St0r API (74.7)" next="74.11 permissioned backup actions; 74.7 when the St0r API lands" blocker="74.7 needs St0r’s integration API (in development, St0r PR #54)" unblock="St0r ships /api/v1 with scoped tokens" -->
+<!-- phase: ws=D stage=2 view=next order=8 deps="63, 82; St0r API (74.7)" next="74.13 opt-in provider actions; 74.7 when the St0r API lands" blocker="74.7 needs St0r’s integration API (in development, St0r PR #54)" unblock="St0r ships /api/v1 with scoped tokens" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 63, 82; St0r API (74.7)  
-**Next:** 74.11 permissioned backup actions; 74.7 when the St0r API lands  
+**Next:** 74.13 opt-in provider actions; 74.7 when the St0r API lands  
 **Blocked:** 74.7 needs St0r’s integration API (in development, St0r PR #54) — *unblocks when:* St0r ships /api/v1 with scoped tokens
 
 <details markdown="1">
@@ -2849,7 +2849,14 @@ keeps that. Specification: `docs/plans/backup-integrations/README.md`.
   offline; deduplicated by provider event identity so repeated delivery never opens a second ticket; flows
   into the existing alert-to-ticket policy and the Phase 82 event layer. A ticket closes only after a later
   successful backup or a recorded technician decision.
-- **74.11 Permissioned backup actions** *(planned — after 74.7–74.10)* — start a backup, view schedules,
+- **74.11 Permissioned backup actions** *(partial — recovery points shipped v3.17.926 (PBS snapshots, Veeam restore
+  points tied to jobs, Comet snapshots from job history labelled as such; as-of time, stale labelling, retention
+  compliance against a per-customer policy on the Alert policy page); restore requests shipped v3.17.926 (technician or,
+  where the customer's policy allows, a portal user with ticket permission; ticket + PSAApproval; approved on the request
+  page by a second person holding the new `approve_backup_restore` permission with password step-up; progress recorded
+  by a person; audited; no provider is ever called); restore tests with evidence files and scheduled "restore test due"
+  reminders (off by default) shipped v3.17.926; starting a backup and any provider-side restore action planned as
+  74.13)* — start a backup, view schedules,
   configuration and retention, request a restore and follow its status, where the provider's API supports it
   (checked per connection from the provider's reported capabilities). Restores and anything destructive need
   a permission of their own, step-up authentication and an audit record; ordinary technicians never get
@@ -2857,6 +2864,11 @@ keeps that. Specification: `docs/plans/backup-integrations/README.md`.
 - **74.12 Backup reports** *(shipped v3.17.885 — per-customer protection and restore-verification report on
   screen, PDF and CSV; coverage added to the evidence pack; `protection_report()` ready for 89.2)* — per-customer protection and restore-verification report (PDF/CSV),
   feeding the evidence pack (74.6) and service reviews (89.2).
+- **74.13 Opt-in provider restore and backup actions** *(planned, added 2026-12-24)* — for a provider whose API
+  supports it, an explicit per-connection opt-in (default off) to start a backup or hand an approved restore request to
+  the backup product, with a separate write credential, the restore approval and step-up of 74.11, an audit record and
+  the result read back; never for providers without a documented action API. Also: listing Comet vault snapshots
+  without a live device connection when the API allows it.
 
 Customer-portal backup status is 77.8; backup billing from verified counts is 92.6.
 
@@ -2931,7 +2943,10 @@ Depends on Phases 72, 73 and 74.
 
 **Added 2026-11-20 (planned):**
 
-- **77.8 Backup status for customers** — protected-device counts, backup health, latest backup and restore
+- **77.8 Backup status for customers** *(partial — recovery report in the portal shipped v3.17.926: protected and
+  unprotected systems, last successful backup, last verified restore, recovery points summary and open restore
+  requests, customer-scoped, stale data labelled, off by default per customer (Alert policy); backup-related tickets
+  not listed there yet)* — protected-device counts, backup health, latest backup and restore
   verification, backup-related tickets; never backup contents or internal provider configuration. Needs 74.9.
 - **77.9 Maintenance notices and managed assets** — scheduled maintenance from the status page and the
   customer's managed devices (with MDM compliance once Phase 106 lands), filtered by portal permissions.

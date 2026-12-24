@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Restore requests{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-database me-2" aria-hidden="true"></i>Backup Monitoring</h2>
+{% include "backup_monitoring/_nav.html" with bm_tab="requests" %}
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+<p class="text-muted small mb-0">Restore requests are approved by a second person holding "Approve backup restores" and carried out in the backup product. Clientst0r records them; it never starts a restore itself.</p>
+<div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="?show={% if show == 'open' %}all{% else %}open{% endif %}">{% if show == 'open' %}Show all{% else %}Open only{% endif %}</a>
+<a class="btn btn-sm btn-primary" href="{% url 'backup_monitoring:restore_request_create' %}">Request restore</a></div></div>
+<div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 small"><thead class="table-light"><tr><th scope="col">#</th><th scope="col">Customer</th><th scope="col">System</th><th scope="col">Point</th><th scope="col">Requested</th><th scope="col">Via</th><th scope="col">Status</th><th scope="col">Ticket</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{% url 'backup_monitoring:restore_request_detail' r.pk %}">#{{ r.pk }}</a></td><td>{{ r.organization.name }}</td><td>{{ r.system_name }}</td>
+<td>{% if r.point_at %}{{ r.point_at|date:"Y-m-d H:i" }}{% else %}Newest{% endif %}</td><td>{{ r.created_at|date:"Y-m-d H:i" }} {{ r.requested_by|default:"" }}</td><td>{{ r.get_requested_via_display }}</td>
+<td>{{ r.get_status_display }}</td><td>{% if r.ticket %}<a href="{% url 'psa:ticket_detail' r.ticket.ticket_number %}">{{ r.ticket.ticket_number }}</a>{% else %}&mdash;{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No restore requests.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

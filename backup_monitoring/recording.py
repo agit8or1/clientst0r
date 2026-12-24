@@ -181,6 +181,7 @@ def poll_connection(connection, now=None):
         jobs = provider.list_jobs()
         runs = provider.list_runs(since)
         replications = provider.list_replications()
+        points, points_error = _list_points(provider)
         server = provider.server_info()
     except ProviderError as exc:
         connection.last_poll_status, connection.last_poll_error = 'error', exc.public_message
@@ -225,11 +226,15 @@ def poll_connection(connection, now=None):
                 late += 1
                 d = coverage.delay_seconds(occurred, now)
                 max_delay = d if max_delay is None or (d is not None and d > max_delay) else max_delay
+        if points is not None:
+            record_recovery_points(connection, points, now)
         connection.last_poll_at = now
         connection.last_poll_status, connection.last_poll_error = 'ok', ''
         update = ['last_poll_attempt_at', 'last_poll_at', 'last_poll_status', 'last_poll_error']
-        if server:
-            connection.capabilities = dict(server, checked_at=now.isoformat())
+        if server or points_error:
+            connection.capabilities = dict(server or {}, checked_at=now.isoformat())
+            if points_error:
+                connection.capabilities['recovery_points_error'] = points_error
             update.append('capabilities')
         connection.save(update_fields=update)
     try:
@@ -241,6 +246,116 @@ def poll_connection(connection, now=None):
     _record_health(connection, now, window_start=since_window, retrieved=len(runs), committed=len(runs) - rejected,
                    rejected=rejected, times=[r.finished_at or r.started_at for r in runs])
     return {'ok': True, 'message': 'ok', 'runs': created}
+
+
+def _list_points(provider):
+    """(RecoveryPointList or None, error text). Recovery points are optional:
+    a provider that cannot list them leaves the rest of the poll intact and
+    the points it had stay with their old as-of time (shown as such)."""
+    from .providers import ProviderError
+    try:
+        return provider.list_recovery_points(), ''
+    except ProviderError as exc:
+        return None, exc.public_message
+    except Exception as exc:  # a points bug must not stop the poll
+        logger.exception('recovery point listing failed for backup connection %s', provider.connection.pk)
+        return None, f'Unexpected error while listing recovery points ({exc.__class__.__name__}). See the server log.'
+
+
+MAX_POINTS_PER_POLL = 20000
+
+
+def _point_targets(connection):
+    """{job external id: job} and {system external id: system} of a connection."""
+    jobs = {j.external_id: j for j in BackupJob.objects.filter(connection=connection).select_related('system')}
+    systems = {s.external_id: s for s in ProtectedSystem.objects.filter(connection=connection)}
+    return jobs, systems
+
+
+def _point_owner(job, system, connection):
+    """(system, customer) a point belongs to: its job's, else its system's,
+    else the connection's default customer."""
+    system = system or (job.system if job is not None else None)
+    if job is not None and job.organization_id:
+        return system, job.organization
+    if system is not None and system.customer_id:
+        return system, system.customer
+    return system, connection.default_customer
+
+
+def _point_fields(info, job, system, connection):
+    system, org = _point_owner(job, system, connection)
+    return {'organization': org, 'system': system, 'job': job, 'point_at': info.point_at,
+            'label': (info.label or '')[:255], 'kind': (info.kind or '')[:30], 'size_bytes': info.size_bytes,
+            'verification_state': (info.verification_state or '')[:10], 'protected': bool(info.protected)}
+
+
+def _sort_points(connection, listing, existing, now, source):
+    """Split a listing into (new rows, changed rows, unchanged pks, seen ids)."""
+    from .models import RecoveryPoint
+    jobs, systems = _point_targets(connection)
+    seen, new, changed, unchanged = set(), [], [], []
+    for info in listing.points[:MAX_POINTS_PER_POLL]:
+        ext = (info.external_id or '')[:255]
+        if not ext or ext in seen:
+            continue
+        seen.add(ext)
+        fields = _point_fields(info, jobs.get(info.job_external_id), systems.get(info.system_external_id),
+                               connection)
+        point = existing.get(ext)
+        if point is None:
+            new.append(RecoveryPoint(connection=connection, external_id=ext, source=source, first_seen_at=now,
+                                     last_seen_at=now, **fields))
+        elif _apply_point(point, fields):
+            point.last_seen_at = now
+            changed.append(point)
+        else:
+            unchanged.append(point.pk)
+    return new, changed, unchanged, seen
+
+
+def _delete_pks(model, pks):
+    removed = 0
+    for i in range(0, len(pks), 500):
+        removed += model.objects.filter(pk__in=pks[i:i + 500]).delete()[0]
+    return removed
+
+
+def record_recovery_points(connection, listing, now=None):
+    """Mirror the provider's recovery points (read-only). A complete listing
+    replaces the connection's inventory points, so pruned points go; a
+    partial or job-history listing only adds and refreshes. Returns
+    {'created', 'updated', 'removed'}."""
+    from .models import POINT_SOURCE_HISTORY, POINT_SOURCE_INVENTORY, RecoveryPoint
+    now = now or timezone.now()
+    source = POINT_SOURCE_HISTORY if listing.source == 'job_history' else POINT_SOURCE_INVENTORY
+    existing = {p.external_id: p for p in RecoveryPoint.objects.filter(connection=connection)}
+    new, changed, unchanged, seen = _sort_points(connection, listing, existing, now, source)
+    RecoveryPoint.objects.bulk_create(new, batch_size=500)
+    RecoveryPoint.objects.bulk_update(changed, list(_POINT_FIELDS) + ['last_seen_at'], batch_size=500)
+    for i in range(0, len(unchanged), 500):
+        RecoveryPoint.objects.filter(pk__in=unchanged[i:i + 500]).update(last_seen_at=now)
+    removed = 0
+    if listing.complete and len(listing.points) <= MAX_POINTS_PER_POLL:
+        removed = _delete_pks(RecoveryPoint, [p.pk for ext, p in existing.items()
+                                              if ext not in seen and p.source == POINT_SOURCE_INVENTORY])
+    return {'created': len(new), 'updated': len(changed) + len(unchanged), 'removed': removed}
+
+
+_POINT_FIELDS = ('organization', 'system', 'job', 'point_at', 'label', 'kind', 'size_bytes', 'verification_state',
+                 'protected')
+
+
+def _apply_point(point, fields):
+    """Set `fields` on `point`; True when anything changed."""
+    dirty = False
+    for k in _POINT_FIELDS:
+        current = getattr(point, f'{k}_id') if k in ('organization', 'system', 'job') else getattr(point, k)
+        wanted = fields[k].pk if k in ('organization', 'system', 'job') and fields[k] is not None else fields[k]
+        if current != wanted:
+            setattr(point, k, fields[k])
+            dirty = True
+    return dirty
 
 
 def _record_health(connection, now, *, error=None, diagnostic='', window_start=None, retrieved=0, committed=0,
