@@ -633,8 +633,8 @@ expires = 2027-06-10
 tool = "ruff"
 rule = "S608"
 path = "integrations/providers/accounting/quickbooks_online.py"
-count = 7
-reason = "QuickBooks Online query language sent over its HTTPS API, not SQL; read-only queries; text literals go through _qbo_literal (escapes backslash and quote), numbers and dates are formatted by the code."
+count = 11
+reason = "QuickBooks Online query language sent over its HTTPS API, not SQL; read-only queries; text literals go through _qbo_literal (escapes backslash and quote), numbers and dates are formatted by the code. 73.3/73.7 (v3.17.926) added the vendor and bill lookups (DisplayName, DocNumber), both through _qbo_literal."
 owner = "security maintainers"
 expires = 2027-06-10
 
