@@ -529,6 +529,12 @@ class NetworkLink(models.Model):
     remote_description = models.CharField(max_length=255, blank=True)
 
     source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='lldp')
+    # Where this adjacency came from (file name, API client, integration),
+    # shown beside its as-of time (last_seen_at). Empty for older records.
+    source_label = models.CharField(max_length=255, blank=True)
+    feed = models.ForeignKey(
+        'TopologyFeed', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='links')
     first_seen_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(db_index=True)
 
@@ -588,6 +594,10 @@ class SwitchPortEntry(models.Model):
         'assets.Asset', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='switch_port_entries')
     ip_address = models.GenericIPAddressField(null=True, blank=True)
+    source_label = models.CharField(max_length=255, blank=True)
+    feed = models.ForeignKey(
+        'TopologyFeed', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='port_entries')
 
     first_seen_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(db_index=True)
@@ -603,3 +613,135 @@ class SwitchPortEntry(models.Model):
 
     def __str__(self):
         return f'{self.switch_asset_id} {self.port_name} → {self.mac_address}'
+
+
+# ---------------------------------------------------------------------------
+# Topology from supplied data: staged feeds, review queue, move history
+# ---------------------------------------------------------------------------
+
+class TopologyFeed(models.Model):
+    """One supplied batch of neighbour or port rows: an uploaded file, an API
+    request, or data an integration already synced. Nothing in it reaches the
+    topology until a technician approves its proposals."""
+    SOURCE_KINDS = [
+        ('upload', 'File upload'),
+        ('api', 'API'),
+        ('integration', 'Integration'),
+        ('collector', 'Site collector'),
+    ]
+    DATA_KINDS = [('link', 'Neighbours'), ('port', 'Switch ports')]
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name='topology_feeds')
+    location = models.ForeignKey(
+        'locations.Location', on_delete=models.CASCADE, related_name='topology_feeds')
+    data_kind = models.CharField(max_length=8, choices=DATA_KINDS)
+    source_kind = models.CharField(max_length=12, choices=SOURCE_KINDS)
+    source_label = models.CharField(max_length=255, blank=True)
+    # When the data was true (supplied by the exporter), not when it arrived.
+    as_of = models.DateTimeField()
+    received_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        'auth.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+')
+    row_count = models.PositiveIntegerField(default=0)
+    accepted_count = models.PositiveIntegerField(default=0)
+    # Capped list of {"row": n, "error": "..."}; never the row's content.
+    errors = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = 'network_discovery_topology_feeds'
+        ordering = ['-received_at']
+        indexes = [models.Index(fields=['organization', 'location', '-received_at'],
+                                name='nd_feed_org_loc_idx')]
+
+    def __str__(self):
+        return f'{self.get_data_kind_display()} from {self.source_label or self.source_kind}'
+
+
+class TopologyProposal(models.Model):
+    """One proposed link or port entry waiting for a technician's decision."""
+    STATUS = [('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')]
+    BASIS_CHOICES = [
+        ('asset_id', 'Asset ID'), ('serial', 'Serial number'), ('mac', 'MAC address'),
+        ('ip', 'IP address (weak)'), ('name', 'Name only (weak)'),
+        ('ambiguous', 'Several assets match'), ('', 'No match'),
+    ]
+    STRONG_BASES = ('asset_id', 'serial', 'mac')
+
+    feed = models.ForeignKey(TopologyFeed, on_delete=models.CASCADE, related_name='proposals')
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name='topology_proposals')
+    location = models.ForeignKey(
+        'locations.Location', on_delete=models.CASCADE, related_name='topology_proposals')
+    kind = models.CharField(max_length=8, choices=TopologyFeed.DATA_KINDS)
+    row_number = models.PositiveIntegerField(default=0)
+    data = models.JSONField(default=dict)
+
+    # The device that reported (neighbour: local device; port: the switch) and
+    # the other end (neighbour: remote device; port: the device on the port).
+    primary_asset = models.ForeignKey(
+        'assets.Asset', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    primary_basis = models.CharField(max_length=10, blank=True, choices=BASIS_CHOICES)
+    peer_asset = models.ForeignKey(
+        'assets.Asset', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    peer_basis = models.CharField(max_length=10, blank=True, choices=BASIS_CHOICES)
+
+    status = models.CharField(max_length=10, choices=STATUS, default='pending', db_index=True)
+    decided_by = models.ForeignKey(
+        'auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = 'network_discovery_topology_proposals'
+        ordering = ['feed_id', 'row_number']
+        indexes = [models.Index(fields=['organization', 'location', 'status'],
+                                name='nd_prop_org_loc_st_idx')]
+
+    def __str__(self):
+        return f'{self.kind} proposal {self.pk} ({self.status})'
+
+    @property
+    def is_applicable(self) -> bool:
+        """Without a device to anchor on, a row cannot be applied at all."""
+        return self.primary_asset_id is not None and self.primary_basis in ('asset_id', 'serial', 'mac', 'ip', 'name')
+
+    @property
+    def is_weak(self) -> bool:
+        """Matched only by IP or name (or ambiguous): never approved in bulk."""
+        weak = ('ip', 'name', 'ambiguous')
+        return self.primary_basis in weak or self.peer_basis in weak
+
+
+class TopologyMove(models.Model):
+    """A device whose switch or port changed between two approved snapshots."""
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name='topology_moves')
+    location = models.ForeignKey(
+        'locations.Location', on_delete=models.CASCADE, related_name='topology_moves')
+    device_asset = models.ForeignKey(
+        'assets.Asset', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='topology_moves')
+    mac_address = models.CharField(max_length=32, db_index=True)
+    from_switch = models.ForeignKey(
+        'assets.Asset', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    from_port = models.CharField(max_length=120, blank=True)
+    to_switch = models.ForeignKey(
+        'assets.Asset', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    to_port = models.CharField(max_length=120, blank=True)
+    # When the new position was true (the supplying snapshot's as-of time).
+    moved_at = models.DateTimeField(db_index=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    source_label = models.CharField(max_length=255, blank=True)
+    feed = models.ForeignKey(
+        TopologyFeed, on_delete=models.SET_NULL, null=True, blank=True, related_name='moves')
+    approved_by = models.ForeignKey(
+        'auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        db_table = 'network_discovery_topology_moves'
+        ordering = ['-moved_at']
+
+    def __str__(self):
+        return f'{self.mac_address}: {self.from_port} -> {self.to_port}'

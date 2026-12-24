@@ -381,6 +381,13 @@ class SystemSetting(models.Model):
         help_text='The https address other applications reach this installation at, '
                   'for example https://psa.example.com')
 
+    # Network topology from supplied data (network_discovery, roadmap 33.5/108.5):
+    # off by default, switched in Settings -> Integrations -> Network topology
+    # data. Off hides the topology pages, refuses the API and uploads, and
+    # nothing is staged; turning it off keeps every stored record.
+    topology_ingest_enabled = models.BooleanField(
+        default=False, help_text='Network topology from uploaded or pushed data (off by default)')
+
     # Settings -> AI & LLM (59.25). Stored here instead of .env; the keys are
     # encrypted with the master key. Blank model / provider / address fields
     # mean the built-in default (core.ai_config.DEFAULTS).

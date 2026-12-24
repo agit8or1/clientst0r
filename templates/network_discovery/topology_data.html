@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Topology data — {{ location.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="fas fa-file-import" aria-hidden="true"></i> Topology data</h4>
+    <div>
+        <a href="{% url 'network_discovery:topology' organization.pk location.pk %}" class="btn btn-outline-secondary btn-sm">Topology</a>
+        <a href="{% url 'network_discovery:port_map' organization.pk location.pk %}" class="btn btn-outline-secondary btn-sm">Port map</a>
+        <a href="{% url 'network_discovery:topology_review' organization.pk location.pk %}" class="btn btn-primary btn-sm">Review queue ({{ pending }})</a>
+    </div>
+</div>
+<p class="text-muted">{{ organization.name }} · {{ location.name }}. Data you supply (file or API) is staged here and applied only after a technician approves it. Nothing is collected from the network.</p>
+
+{% if may_edit %}
+<div class="card mb-3"><div class="card-body">
+  <form method="post" enctype="multipart/form-data" action="{% url 'network_discovery:topology_upload' organization.pk location.pk %}" class="row g-2 align-items-end">
+    {% csrf_token %}
+    <div class="col-md-3"><label class="form-label small" for="kind">Kind of data</label>
+      <select class="form-select form-select-sm" id="kind" name="kind"><option value="link">Neighbours (links)</option><option value="port">Switch ports (MAC table)</option></select></div>
+    <div class="col-md-4"><label class="form-label small" for="file">CSV or JSON file (up to {{ limits.file_mb }} MB)</label>
+      <input class="form-control form-control-sm" type="file" id="file" name="file" accept=".csv,.json"></div>
+    <div class="col-md-3"><label class="form-label small" for="as_of">Data as of (optional, ISO 8601)</label>
+      <input class="form-control form-control-sm" id="as_of" name="as_of" placeholder="2026-12-24T08:30:00Z"></div>
+    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Stage for review</button></div>
+  </form>
+  <p class="small text-muted mt-2 mb-0">Limits: {{ limits.rows.link }} neighbour rows and {{ limits.rows.port }} port rows per file; invalid rows are refused individually and listed below.
+    Sample files: <a href="{% url 'network_discovery:topology_sample_neighbours' %}">neighbours.csv</a>, <a href="{% url 'network_discovery:topology_sample_ports' %}">ports.csv</a>.
+    Columns, neighbours: <code>{{ columns.link|join:", " }}</code>. Ports: <code>{{ columns.port|join:", " }}</code>.
+    Devices are matched by asset id, serial number or MAC; a row matched only by IP or name is flagged and needs explicit confirmation.</p>
+</div></div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-header py-2"><strong>Recent feeds</strong></div>
+{% if feeds %}<table class="table table-sm mb-0 align-middle"><thead><tr><th>Kind</th><th>Source</th><th>Data as of</th><th>Received</th><th>Rows</th><th>Refused rows</th></tr></thead><tbody>
+{% for f in feeds %}<tr><td class="small">{{ f.get_data_kind_display }}</td><td class="small">{{ f.get_source_kind_display }}: {{ f.source_label|default:"—" }}</td>
+<td class="small">{{ f.as_of|date:"j M Y, H:i" }}</td><td class="small text-muted">{{ f.received_at|date:"j M Y, H:i" }}</td>
+<td class="small">{{ f.accepted_count }} / {{ f.row_count }}</td>
+<td class="small">{% for e in f.errors|slice:":5" %}row {{ e.row }}: {{ e.error }}{% if not forloop.last %}; {% endif %}{% endfor %}{% if f.errors|length > 5 %} (+{{ f.errors|length|add:"-5" }} more){% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="card-body text-muted">No data supplied yet.</div>{% endif %}</div>
+
+<div class="card"><div class="card-header py-2"><strong>Device moves</strong></div>
+{% include "network_discovery/_moves_table.html" with moves=moves %}</div>
+{% endblock %}

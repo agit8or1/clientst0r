@@ -1,0 +1,3 @@
+local_asset_id,local_serial,local_mac,local_ip,local_name,local_port,remote_asset_id,remote_serial,remote_mac,remote_ip,remote_name,remote_port,remote_description,protocol
+,SN-CORE-0001,,,core-sw-1,Gi1/0/48,,SN-AP-0007,,,ap-lobby,eth0,Ceiling access point,lldp
+,,AA-BB-CC-00-00-02,,dist-sw-2,Te1/1/1,,,AA-BB-CC-00-00-01,,core-sw-1,Te1/1/2,Uplink,cdp

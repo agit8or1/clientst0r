@@ -1,7 +1,7 @@
 """Phase 32 (v3.17.556) — network discovery URLs."""
 from django.urls import path
 
-from . import views
+from . import views, views_topology
 
 app_name = 'network_discovery'
 
@@ -41,4 +41,17 @@ urlpatterns = [
          views.topology, name='topology'),
     path('orgs/<int:org_id>/locations/<int:location_id>/port-map/',
          views.port_map, name='port_map'),
+
+    # Topology from supplied data: module switch, upload, review queue.
+    path('settings/topology/', views_topology.settings_view, name='topology_settings'),
+    path('samples/neighbours.csv', views_topology.sample_neighbours, name='topology_sample_neighbours'),
+    path('samples/ports.csv', views_topology.sample_ports, name='topology_sample_ports'),
+    path('orgs/<int:org_id>/locations/<int:location_id>/topology-data/',
+         views_topology.data_home, name='topology_data'),
+    path('orgs/<int:org_id>/locations/<int:location_id>/topology-data/upload/',
+         views_topology.upload_feed, name='topology_upload'),
+    path('orgs/<int:org_id>/locations/<int:location_id>/topology-data/review/',
+         views_topology.review_queue, name='topology_review'),
+    path('orgs/<int:org_id>/locations/<int:location_id>/topology-data/review/decide/',
+         views_topology.review_decide, name='topology_decide'),
 ]

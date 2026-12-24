@@ -126,6 +126,7 @@ ALLOWED_UNLINKED = {
     'inventory:transaction_list': 'reached from inventory:inventory_dashboard',
     'locations:location_list': 'reached from the dashboard and location forms (Clients > Infrastructure)',
     'netconfig:lifecycle': 'reached from netconfig:device_list',
+    'network_discovery:topology_settings': 'reached from Settings > Integrations (integrations:integration_list, superusers)',
     'processes:execution_list': 'reached from processes:process_list',
     'processes:global_process_list': 'reached from processes:process_list (Global Workflows button, superusers)',
     'psa:request_type_list': 'reached from psa:service_catalog',

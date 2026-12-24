@@ -1268,6 +1268,13 @@
    "check": "the link is found by the SHA-256 of its random token only; the page shows that link's own document (same customer, checked again) while the link is unexpired, unrevoked and under its view limit (docs/share.py find_link, unavailable_reason)",
    "reviewed": "2026-12-24",
    "reviewed_by": "107.2 (code read and tests: docs/tests_share_107.py)"
+  },
+  {
+   "route": "/api/topology/v1/organizations/<int:org_id>/locations/<int:location_id>/<str:endpoint>/",
+   "view": "network_discovery.api_topology.RowsView",
+   "check": "org_id must be in api.scoping.accessible_org_ids and the location is filtered by that organization; key owner needs assets_edit for the customer (network_discovery/api_topology.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "Objective 19 review (code read)"
   }
  ]
 }
