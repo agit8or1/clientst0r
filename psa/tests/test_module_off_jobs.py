@@ -22,6 +22,7 @@ PSA_JOBS = (
     'psa_run_recurring_tickets', 'psa_poll_email', 'psa_send_outbound',
     'psa_ticket_reminders', 'psa_auto_replenish_suggestions', 'psa_run_recurring_purchases',
     'psa_count_usage',
+    'rmm_warranty_tickets',
 )
 
 

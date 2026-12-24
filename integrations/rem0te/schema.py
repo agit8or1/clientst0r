@@ -198,6 +198,15 @@ def errors(name: str, value: Any, revision: int = IMPLEMENTED_REVISION, unknown:
     return out
 
 
+def errors_for(schema_doc: dict, value: Any, unknown: list[str] | None = None) -> list[str]:
+    """Errors of `value` against a schema document Clientst0r holds itself
+    (the proposed, inactive revision-4 schemas in contract/proposed/ —
+    revision4.py); the same validator as the vendored schemas."""
+    out: list[str] = []
+    _errors(value, schema_doc, '', out, unknown)
+    return out
+
+
 def peer_revision(doc_or_revision) -> int:
     v = doc_or_revision.get('contract_revision') if isinstance(doc_or_revision, dict) else doc_or_revision
     return v if isinstance(v, int) and not isinstance(v, bool) and v >= 1 else 1

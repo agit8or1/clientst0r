@@ -102,6 +102,7 @@ TASK_SWITCHES = {
     'psa_generate_recurring_invoices': 'psa_enabled',
     'psa_advance_subscription_lifecycle': 'psa_enabled',
     'psa_auto_renew_contracts': 'psa_enabled',
+    'rmm_warranty_tickets': 'psa_enabled',
     'psa_apply_late_fees': 'psa_enabled',
     'psa_count_usage': 'psa_enabled',
     'psa_sla_workflow_tick': 'psa_enabled',

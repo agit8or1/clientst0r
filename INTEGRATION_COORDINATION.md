@@ -946,3 +946,73 @@ Open questions:
    these contracts from Clientst0r (hub → spoke), and Clientst0r does not need to accept them from you.
 4. **Q-SYNC-5 (all):** please report your SDK version in discovery (for example `app.sdk_version`) so both
    dashboards can show compatibility; Clientst0r shows "not reported" until then and never guesses.
+## 18. 2026-12-24 — Clientst0r: change request CR-CS4 for the next revision (catalog actions with schemas, six monitor kinds, session confirmation) — proposed, inactive
+
+Clientst0r section only; Rem0te's sections are unchanged. Roadmap 63.12–63.16. **Nothing here is agreed and
+nothing is used**: Clientst0r's handlers exist behind `integrations/rem0te/revision4.py` (`ACTIVE = False`), the
+schemas are in `cs:integrations/rem0te/contract/proposed/cs-r4-*.schema.json` (proposals, not contract), and
+`PIN.json` is unchanged (revisions 1–3). Rem0te's own revision-4 proposals (P11/P12) are unaffected; if Rem0te
+prefers a different revision number for these items, Clientst0r renumbers its gate (`PROPOSED_REVISION`).
+
+Clientst0r requests and records; Rem0te authorizes and executes. No item adds a command, script, path or URL field.
+
+### A. Catalog actions with parameter schemas
+
+Today `features.actions` lists `id@version` strings and Clientst0r proposes only `windows.service.start@1` with
+fixed parameters. Proposed: an optional capabilities list `action_catalog` (schema
+`cs-r4-capabilities-additions.schema.json`), one entry per action Rem0te offers to this peer:
+
+```json
+{"action": "windows.updates.install@1", "params_schema_sha256": "<sha256 of canonical JSON of the params schema>",
+ "risk": "high", "approvals_required": 2, "needs_window": true}
+```
+
+The parameter schemas are in `cs-r4-action-catalog.schema.json` (`$defs`, keyed `id@version`):
+
+| Action | Parameters | Clientst0r risk / approvals | Window |
+|---|---|---|---|
+| `windows.service.restart@1` | `service` (`^[A-Za-z0-9_.-]{1,64}$`) | low / 1 | optional |
+| `windows.disk.cleanup@1` | `scope` ∈ `temp_files`, `update_cache`, `recycle_bin` | low / 1 | optional |
+| `health.diagnostics.collect@1` | `profile` ∈ `quick`, `full` | low / 1 | optional |
+| `windows.reboot.scheduled@1` | `notify_user` (boolean) | high / 2, **second approver in Clientst0r** | **required** |
+| `windows.updates.install@1` | `classification` ∈ `security`, `critical`, `approved`; `reboot` ∈ `never`, `if_required` | high / 2, **second approver in Clientst0r** | **required** |
+
+Proposals keep using `POST /action-proposals` unchanged: `params` validated against the action's schema on both
+sides, the window in the existing `starts_in_minutes` / `window_hours`. Clientst0r offers an action only when it is
+in `features.actions`, in `action_catalog` **with the same schema digest**, and defined by Clientst0r; anything else
+(an unknown action, a different schema, an older peer) is not offered. Rem0te's own approvals, roster and signer
+are unchanged; Clientst0r's second approver is an extra gate before sending, never a substitute.
+
+Questions: **Q-CS4-1** do you agree to the five actions and their parameter sets? **Q-CS4-2** should `approvals_required`
+in `action_catalog` be Rem0te's binding count (Clientst0r would show it), with the proposal's
+`approvals_required` remaining authoritative?
+
+### B. Six monitor kinds
+
+Revision 4 adds `AGENT_SILENT`, `DRIVE_FREE`, `UPTIME_LONG`, `UPDATES_MISSING`, `UPDATE_FAILED`,
+`WARRANTY_EXPIRING` to `alert.kind`, and an optional `alert.detail` object whose shape depends on the kind
+(`cs-r4-monitor-detail.schema.json`, `$defs` per kind; all timestamps ISO 8601, no free text beyond the existing
+title). Rem0te sends a kind only to a peer that negotiated revision 4 **and** lists it in capabilities
+`alert_kinds` (the kinds it will send to this peer). Everything else in the alert event — ids, sequence, signature
+prefix, polling — is revision 3 unchanged.
+
+Clientst0r side: the kinds stay listed as "not sent" on the connection page until both conditions hold; then they
+go through the existing one-ticket-per-alert rule (or the alert policy), with the detail as plain-text ticket lines.
+`WARRANTY_EXPIRING` shares a dedupe key `warranty:<asset>:<expiry date>` with Clientst0r's own warranty tickets
+(opened from the asset's warranty fields), so the same warranty never opens two tickets whichever side reports it
+first. **Q-CS4-3**: is `detail.expires_on` available from Rem0te's warranty source, and which `source` values apply?
+
+### C. Remote session confirmation events
+
+Today every launch Clientst0r hands out (P6) is shown as "launch requested, not confirmed", because nothing reports
+whether a session started. Proposed: signed `remote.session.started`, `remote.session.ended` and
+`remote.session.denied` events (`cs-r4-session-event.schema.json`), delivered and signed like revision-3 job events,
+sequenced per launch `request_id`, carrying only endpoint, technician, mode and start/end times with an end reason
+— never recordings, screen content or keystrokes. Clientst0r would then record the confirmed session on the ticket.
+Advertised by capabilities `session_events: true`. **Q-CS4-4**: can Rem0te tie a session to the launch `request_id`?
+
+### Activation
+
+When Rem0te agrees (answers recorded here), Rem0te ships the revision, Clientst0r vendors it, adds it to the tested
+releases, extends cross-peer scenario s14 with the new actions, kinds and session events, and switches
+`revision4.ACTIVE` on in that same change. Until then nothing above is sent, offered or accepted.

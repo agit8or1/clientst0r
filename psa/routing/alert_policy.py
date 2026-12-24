@@ -69,6 +69,10 @@ TICKET_SOURCES = {'rem0te', 'rmm'}
 REM0TE_KIND_CATEGORY = {
     'OFFLINE': 'offline', 'DISK_FREE': 'disk', 'CPU_HIGH': 'cpu', 'MEMORY_HIGH': 'memory',
     'SERVICE_STOPPED': 'service', 'REBOOT_PENDING': 'reboot_pending', 'SITE_OUTAGE': 'site_outage',
+    # Revision 4 (proposed, inactive; integrations/rem0te/monitor_kinds.py):
+    # reach the policy only once both sides agree and Rem0te sends them.
+    'AGENT_SILENT': 'offline', 'DRIVE_FREE': 'disk', 'UPTIME_LONG': 'reboot_pending',
+    'UPDATES_MISSING': 'windows_update', 'UPDATE_FAILED': 'windows_update',
 }
 # First match wins; checked against the alert type and text, lower-cased.
 KEYWORDS = [

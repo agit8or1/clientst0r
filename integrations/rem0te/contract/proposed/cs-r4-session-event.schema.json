@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clientst0r:proposed:ticket-rmm-v1:r4:session-event",
+  "title": "ticket-rmm-v1 revision 4 (proposed, inactive): remote session confirmation event (CR-CS4 C)",
+  "description": "Proposed by Clientst0r, not agreed. Rem0te tells Clientst0r that a session it launched for a ticket (POST /remote/launch, P6) actually started and when it ended. Signed and delivered like revision-3 job events ({event, signature}, rem0te-event-v1 prefix), sequenced per launch request_id. Until it exists Clientst0r labels every launch 'launch requested, not confirmed'. No recording, screen content or keystrokes are ever sent.",
+  "type": "object",
+  "properties": {
+    "contract": {
+      "type": "string",
+      "const": "ticket-rmm-v1"
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "remote.session.started",
+        "remote.session.ended",
+        "remote.session.denied"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "peer_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@-]+$"
+    },
+    "organization_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@-]+$"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "rem0te_endpoint_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+$"
+        },
+        "technician_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._:@-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "control"
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "technician",
+                "user",
+                "timeout",
+                "policy",
+                "agent_lost"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rem0te_endpoint_id",
+        "technician_id",
+        "mode",
+        "started_at",
+        "ended_at",
+        "end_reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "contract",
+    "event_id",
+    "sequence",
+    "type",
+    "occurred_at",
+    "peer_id",
+    "organization_id",
+    "request_id",
+    "session"
+  ],
+  "additionalProperties": false
+}

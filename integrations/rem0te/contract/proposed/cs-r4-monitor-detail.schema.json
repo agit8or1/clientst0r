@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clientst0r:proposed:ticket-rmm-v1:r4:monitor-detail",
+  "title": "ticket-rmm-v1 revision 4 (proposed, inactive): alert kinds and alert.detail payloads (CR-CS4 B)",
+  "description": "Proposed by Clientst0r, not agreed. Revision 4 adds six values to alert.kind and an optional alert.detail object whose shape depends on the kind ($defs, one per kind). Everything else in the alert (ids, severity, state, sequence, signature) is revision 3 unchanged. A Rem0te sends these kinds only to a peer that negotiated revision 4 and only those it lists in capabilities.alert_kinds.",
+  "$defs": {
+    "AGENT_SILENT": {
+      "type": "object",
+      "properties": {
+        "last_seen_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "silent_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "threshold_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "last_seen_at",
+        "silent_minutes",
+        "threshold_minutes"
+      ],
+      "additionalProperties": false
+    },
+    "DRIVE_FREE": {
+      "type": "object",
+      "properties": {
+        "drive": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^([A-Z]:|/[A-Za-z0-9._/-]{0,62})$"
+        },
+        "free_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "free_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "threshold_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "drive",
+        "free_bytes",
+        "total_bytes",
+        "free_percent",
+        "threshold_percent",
+        "observed_at"
+      ],
+      "additionalProperties": false
+    },
+    "UPTIME_LONG": {
+      "type": "object",
+      "properties": {
+        "last_boot_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "uptime_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "threshold_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "last_boot_at",
+        "uptime_days",
+        "threshold_days"
+      ],
+      "additionalProperties": false
+    },
+    "UPDATES_MISSING": {
+      "type": "object",
+      "properties": {
+        "missing_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "security_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "kbs": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "pattern": "^KB[0-9]{4,8}$"
+          }
+        },
+        "evidence_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "missing_count",
+        "security_count",
+        "kbs",
+        "evidence_at"
+      ],
+      "additionalProperties": false
+    },
+    "UPDATE_FAILED": {
+      "type": "object",
+      "properties": {
+        "kb": {
+          "type": "string",
+          "pattern": "^KB[0-9]{4,8}$"
+        },
+        "failed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(0x[0-9A-Fa-f]{1,8}|[A-Z_]{1,40})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "kb",
+        "failed_at",
+        "error_code",
+        "attempts"
+      ],
+      "additionalProperties": false
+    },
+    "WARRANTY_EXPIRING": {
+      "type": "object",
+      "properties": {
+        "expires_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "days_remaining": {
+          "type": "integer",
+          "minimum": -3650,
+          "maximum": 3650
+        },
+        "vendor": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "vendor_lookup",
+            "manual"
+          ]
+        }
+      },
+      "required": [
+        "expires_on",
+        "days_remaining",
+        "source"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
