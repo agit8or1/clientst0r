@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load passkey_tags %}
+{% block title %}Device action #{{ a.pk }}{% endblock %}
+{% block content %}
+<h2 class="h4">Device action #{{ a.pk }}: {{ a.get_action_display }} — <a href="{% url 'mdm:device_detail' a.device.pk %}">{{ a.device }}</a></h2>
+<p class="small">{{ a.organization.name }} · requested by {{ a.requested_by.username }} {{ a.created_at|date:"Y-m-d H:i" }} · reason: {{ a.reason }}<br>
+Status: <strong>{{ a.get_status_display }}</strong>{% if a.result_message %} — {{ a.result_message }}{% endif %}</p>
+{% if a.provider_confirmation %}<p class="small">Intune read-back: {% for k, v in a.provider_confirmation.items %}{{ k }}: {{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+{% if a.status == 'pending_approval' %}<div class="alert alert-info small">Waiting for approval on the <a href="{% url 'rmm_permissions:approvals' %}">RMM Approvals</a> page.</div>{% endif %}
+{% if mine and a.status == 'approved' %}
+<form method="post" action="{% url 'mdm:device_action_op' a.pk %}" class="card mb-3"><div class="card-body">{% csrf_token %}
+    {% if a.action == 'retire' %}<label class="form-label" for="confirm_name">Type the device name <code>{{ a.device.name|default:a.device.provider_id }}</code> to confirm</label>
+    <input class="form-control mb-2" id="confirm_name" name="confirm_name" autocomplete="off">{% endif %}
+    <div class="d-flex flex-wrap gap-2">
+        <input type="password" name="password" class="form-control w-auto" placeholder="Your password" aria-label="Password" autocomplete="current-password">
+        <input name="otp" class="form-control w-auto" placeholder="Authenticator code" aria-label="Authenticator code" autocomplete="one-time-code">
+        {% passkey_confirm_link %}
+        <button name="op" value="send" class="btn btn-danger">Send to Intune</button>
+    </div>
+</div></form>
+{% endif %}
+{% if a.status == 'sent' %}<form method="post" action="{% url 'mdm:device_action_op' a.pk %}">{% csrf_token %}<button name="op" value="check" class="btn btn-sm btn-outline-primary">Check Intune again</button></form>{% endif %}
+{% if mine and a.status in 'pending_approval approved' %}<form method="post" action="{% url 'mdm:device_action_op' a.pk %}" class="mt-2">{% csrf_token %}<button name="op" value="cancel" class="btn btn-sm btn-outline-secondary">Cancel request</button></form>{% endif %}
+{% endblock %}

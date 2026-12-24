@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Device action - {{ d }}{% endblock %}
+{% block content %}
+<h2 class="h4">Request a device action: {{ d }}</h2>
+<p class="small text-muted">{{ d.organization.name }} · {{ d.connection.name }} · serial {{ d.serial_number|default:"not reported" }} · assigned to {{ d.assigned_user_email|default:"nobody" }}.
+Nothing is sent now: a second person who may administer devices here approves it, then you send it with your password (retire also needs the device name typed). Intune is read back to confirm.</p>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+    <fieldset class="mb-2"><legend class="h6">Action</legend>
+    {% for value, label in actions %}<div class="form-check"><input class="form-check-input" type="radio" name="action" id="action-{{ value }}" value="{{ value }}" required><label class="form-check-label" for="action-{{ value }}">{{ label }}</label></div>{% endfor %}
+    </fieldset>
+    <label class="form-label" for="reason">Reason (approvers see it)</label>
+    <input class="form-control mb-2" id="reason" name="reason" required>
+    <button class="btn btn-danger">Request</button>
+    <a class="btn btn-outline-secondary" href="{% url 'mdm:device_detail' d.pk %}">Back</a>
+</div></form>
+{% endblock %}

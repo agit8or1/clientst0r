@@ -4,7 +4,9 @@ Device management (MDM) integrations — roadmap Phase 106.
 Clientst0r does not run an MDM server. It reads inventory and compliance from
 the customer's MDM provider (Microsoft Intune with Entra ID, Jamf Pro, Kandji,
 Apple Business Manager, Android Enterprise) and records it; it never sends a
-device command (approved device actions are 106.4, later).
+device command except an approved device action (106.4, mdm/device_actions.py):
+lock or retire on Intune, approved by a second person, with step-up, through a
+separate administrative app registration, confirmed by reading the device back.
 
 Tenancy: one install serves one MSP and `Organization` is a customer. A
 connection belongs to one customer (`organization` set) or is MSP-wide
@@ -103,6 +105,13 @@ class MdmConnection(models.Model):
     excess_permissions = models.JSONField(default=list, blank=True,
                                           help_text='Granted permissions beyond read-only inventory.')
 
+    # 106.4 approved device actions: a SEPARATE app registration with the
+    # privileged-operations permission, sealed; never used by the read sync.
+    actions_enabled = models.BooleanField(default=False, help_text='Allow approved lock / retire requests to be '
+                                                                   'sent through this connection (Intune only).')
+    action_credentials = SealedTextField(blank=True)
+    action_credentials_updated_at = models.DateTimeField(null=True, blank=True)
+
     sync_interval_minutes = models.PositiveIntegerField(default=240)
     last_sync_at = models.DateTimeField(null=True, blank=True, help_text='Last complete, successful sync.')
     last_sync_attempt_at = models.DateTimeField(null=True, blank=True)
@@ -135,6 +144,18 @@ class MdmConnection(models.Model):
     def set_credentials(self, data):
         self.credentials = self._meta.get_field('credentials').seal_json(data or {})
         self.credentials_updated_at = timezone.now()
+
+    def get_action_credentials(self):
+        if not self.action_credentials:
+            return {}
+        try:
+            return self._meta.get_field('action_credentials').unseal_json(self.action_credentials) or {}
+        except Exception:  # noqa: BLE001 - an unreadable sealed value reads as not configured
+            return {}
+
+    def set_action_credentials(self, data):
+        self.action_credentials = self._meta.get_field('action_credentials').seal_json(data or {})
+        self.action_credentials_updated_at = timezone.now()
 
     def is_due(self, now=None):
         now = now or timezone.now()
@@ -446,3 +467,48 @@ class PolicyAssignmentTarget(models.Model):
 
     def __str__(self):
         return f'{self.device_name}: {self.get_result_display()}'
+
+
+class MdmDeviceAction(models.Model):
+    """106.4 An approved device action (lock or retire) for one managed device.
+    Requested, approved by a second person bound to the digest, sent once by
+    the requester after step-up, and confirmed only by reading the device back
+    from the provider."""
+    ACTION_LOCK, ACTION_RETIRE = 'lock', 'retire'
+    ACTION_CHOICES = [(ACTION_LOCK, 'Remote lock'), (ACTION_RETIRE, 'Retire (remove company data)')]
+    PENDING_APPROVAL, APPROVED, SENT, CONFIRMED = 'pending_approval', 'approved', 'sent', 'confirmed'
+    FAILED, REJECTED, CANCELLED = 'failed', 'rejected', 'cancelled'
+    STATUS_CHOICES = [
+        (PENDING_APPROVAL, 'Waiting for approval'), (APPROVED, 'Approved — ready to send'),
+        (SENT, 'Sent — waiting for the provider to confirm'), (CONFIRMED, 'Confirmed by the provider'),
+        (FAILED, 'Failed'), (REJECTED, 'Approval rejected'), (CANCELLED, 'Cancelled'),
+    ]
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    connection = models.ForeignKey(MdmConnection, on_delete=models.PROTECT, related_name='device_actions')
+    device = models.ForeignKey(MdmDevice, on_delete=models.PROTECT, related_name='actions')
+    action = models.CharField(max_length=10, choices=ACTION_CHOICES)
+    reason = models.CharField(max_length=500)
+    digest = models.CharField(max_length=64)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING_APPROVAL)
+    approval = models.ForeignKey('rmm_permissions.RMMApproval', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='+')
+    ticket = models.ForeignKey('psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    m365_proposal = models.ForeignKey('integrations.M365AdminProposal', on_delete=models.SET_NULL, null=True,
+                                      blank=True, related_name='device_actions')
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='+')
+    sent_at = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    result_message = models.CharField(max_length=500, blank=True)
+    provider_confirmation = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organization', 'status'], name='mdm_action_org_status')]
+
+    def __str__(self):
+        return f'{self.get_action_display()} {self.device} (#{self.pk})'

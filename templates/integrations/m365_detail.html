@@ -11,6 +11,14 @@
         <form method="post" action="{% url 'integrations:m365_test' connection.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-outline-info">
             <i class="fas fa-plug"></i> Test
         </button></form>
+        {% if connection.organization_id %}
+        <a href="{% url 'integrations:m365_tenant' connection.pk %}" class="btn btn-outline-primary">
+            <i class="fas fa-users"></i> Tenant inventory
+        </a>
+        <a href="{% url 'integrations:m365_admin_access' connection.pk %}" class="btn btn-outline-secondary">
+            <i class="fas fa-user-shield"></i> Administrative access
+        </a>
+        {% endif %}
         <a href="{% url 'integrations:m365_edit' connection.pk %}" class="btn btn-outline-secondary">
             <i class="fas fa-edit"></i> Edit
         </a>

@@ -295,7 +295,7 @@ unchanged. Click a feature for its details.
 | 87 | [Alert routing, on-call and escalation](#phase-87) | P3\* | ⬜ Planned | 82, 85 | 87.1 notification routing |
 | 88 | [Service dependency and impact mapping](#phase-88) | P3\* | ⬜ Planned | 16, 82 | 88.2 impact analysis |
 | 106 | [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 64, 74.9, 82, 92 | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider |
-| 109 | [Microsoft 365 administration](#phase-109) | P3 | ⬜ Planned | 64, 82 | 109.1 structured tenant models |
+| 109 | [Microsoft 365 administration](#phase-109) | P3 | 🔵 In progress | 64, 82 | Live verification of 109.1 to 109.3 against an authorized test tenant; 109.5 scheduled refresh and approved baseline |
 
 <details markdown="1">
 <summary>1 completed phases</summary>
@@ -4187,12 +4187,12 @@ Android Enterprise through a supporting provider. No native MDM server. Specific
   and RMM devices by stable identifiers; unmatched devices stay "unmatched", never duplicated.
 - **106.3 Compliance views and alerts** *(shipped v3.17.885 — per-customer overview, device list with filters and CSV, compliance alert page; not-compliant, unencrypted, stale-device, stale-connection and expiring-credential alerts on the Phase 82 event layer, one ticket per alert by customer policy)* — non-compliant, unencrypted and stale devices per customer,
   through the Phase 82 event layer into tickets.
-- **106.4 Approved device actions** *(planned — after 106.1–106.3)* — enrollment and assignment workflows, policy
+- **106.4 Approved device actions** *(partial — lock and retire on Microsoft Intune shipped v3.17.926: request, digest-bound second-person approval, requester step-up, typed device name for retire, sent through a separate action app registration, confirmed only when Intune's read-back lists the action; refusals make no provider call; mocked Graph only, live tenant verification pending; enrollment and assignment workflows, app deployment, lost mode, wipe and other providers planned)* — enrollment and assignment workflows, policy
   and profile assignment, app deployment, lock, lost mode, retire and wipe, only where the provider supports
   them. Wipe, retire and other destructive actions need their own permission, fresh authentication, typed
   confirmation and an audit record; no AI-initiated destructive action; the provider's own authorization
   stays separate from the Clientst0r approval.
-- **106.5 Offboarding and onboarding** *(shipped v3.17.885 — ticket Device steps: leaver review and authorized retirement per assigned device, license recovery and documentation update; joiner assignment, enrollment, enrollment confirmed and documentation update; every step an approval-gated ticket checklist step, no command sent; the Phase 109 account-disable request is not part of it)* — the employee-leaver checklist gains an MDM device review,
+- **106.5 Offboarding and onboarding** *(shipped v3.17.885 — ticket Device steps: leaver review and authorized retirement per assigned device, license recovery and documentation update; joiner assignment, enrollment, enrollment confirmed and documentation update; every step an approval-gated ticket checklist step, no command sent; audit 2026-12-24: the account-disable request is now the 109.3 offboarding proposal from the same ticket, and device retire or lock is a 106.4 request)* — the employee-leaver checklist gains an MDM device review,
   authorized retirement and license recovery steps, each an approved task, ending in a documentation update.
 - **106.6 One device record across sources** *(shipped v3.17.885 — MDM facts with source, last sync and currency in the Device Workspace and on the MDM device page with the matched asset and RMM device; unified device report with CSV; verified per-customer device counts deduplicated across providers for 92.7; Rem0te devices appear through the existing RMM records)* — asset, RMM (including Linux and macOS devices from
   Rem0te, shown at the level Rem0te actually supports) and MDM facts on one device page, each with its source
@@ -4255,22 +4255,32 @@ Reuses Phase 16 relationships, Phase 53 readiness and the vault's permission mod
 
 <a id="phase-109"></a>
 
-## Phase 109 — Microsoft 365 administration **(L · P3 · cloud)** [planned]
-<!-- phase: ws=D stage=6 view=later deps="64, 82" next="109.1 structured tenant models" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 64, 82  
-**Next:** 109.1 structured tenant models
+## Phase 109 — Microsoft 365 administration **(L · P3 · cloud)** [in progress]
+<!-- phase: ws=D stage=6 view=later deps="64, 82" next="Live verification of 109.1 to 109.3 against an authorized test tenant; 109.5 scheduled refresh and approved baseline" -->
+**Status:** 🔵 In progress · **Priority:** P3 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 64, 82  
+**Next:** Live verification of 109.1 to 109.3 against an authorized test tenant; 109.5 scheduled refresh and approved baseline
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-Today: read-only tenant inventory with manual sync, not verified against a real tenant.
+*Audit 2026-12-24:* the earlier summary "Today: read-only tenant inventory with manual sync" was inaccurate. The
+Microsoft 365 connection's app registration also sends and replies to mail for the helpdesk mailbox (Mail.Send) and
+marks polled messages read, and the separate Documents capability (per-user delegated consent) creates, uploads and
+exports files. Tenant inventory reads remain GET-only. Tenant administration (109.3) never uses that connection: it
+writes only through a separate administrative app registration, after an approved proposal. Nothing in this phase
+has been verified against a live tenant: every test mocks Microsoft Graph (live tenant verification pending: needs
+an authorized test tenant).
 
-- **109.1 Structured tenant models** replacing the single cached JSON row, with history *(planned)*.
+- **109.1 Structured tenant models** replacing the single cached JSON row, with history *(shipped v3.17.926 — tenant users (incl. guests, enabled state, last sign-in where available), groups and direct memberships, snapshots with per-section availability and a change log of added, removed and changed fields; a refused permission reads "not available (permission X missing)" and keeps the last good data; licences linked through the licensing records; every row customer-scoped; platform-owned connections refused; mocked Graph only)*.
 - **109.2 Users, licenses, guests, dormant and disabled accounts, MFA registration, security defaults,
-  conditional-access visibility, service health and baseline drift** *(planned)*.
+  conditional-access visibility, service health and baseline drift** *(shipped v3.17.926 — per-customer tenant page: users and guests, dormant (setting per connection) and disabled accounts, licence utilisation from licensing, group membership, MFA registration, Conditional Access, security defaults and Secure Score with drift against the previous read, open service-health incidents, change log; each section shows its last good read and stale data is labelled; drift is against the previous read, an approved baseline is 109.5; mocked Graph only)*.
 - **109.3 Prepared new-user provisioning from a ticket** — user, licenses, groups, mailbox, onboarding tasks;
-  approval before anything is written to the tenant; least-privilege delegated access *(planned)*.
+  approval before anything is written to the tenant; least-privilege delegated access *(shipped v3.17.926 — onboarding and offboarding proposals from the new_employee and offboard request tickets: preview, digest-bound second-person approval (RMM approvals, action identity.administer), requester step-up, execution through a separate administrative app registration with application permissions (not delegated) configured apart from the read connection; idempotent create (lookup by UPN and immutable id, no adoption of users Clientst0r did not create), assignLicense add and remove sets, group membership, mailbox provisioning read-back, block sign-in, session revocation, licence and group removal, mailbox and Intune notes, device lock or retire requests (106.4); each step confirmed by read-back, partial runs resumable within 24 hours, temporary password stored in the customer's vault, ticket timeline notes; mocked Graph only)*.
 - **109.4 Google Workspace inventory** where practical *(planned)*.
+- **109.5 Scheduled tenant inventory refresh and drift against an approved baseline** — a pinned, approved
+  snapshot to compare against, and an opt-in scheduled read with the existing bounded refresh rules *(planned)*.
+- **109.6 Two-administrator approval to turn on tenant administration** — enabling administrative access or
+  replacing its app registration as a protected change, instead of one administrator with step-up *(planned)*.
 
 </details>
 

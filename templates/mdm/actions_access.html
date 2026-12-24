@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load passkey_tags %}
+{% block title %}Device actions - {{ conn.name }}{% endblock %}
+{% block content %}
+<h2 class="h4">Device actions — {{ conn.name }}</h2>
+<p class="small text-muted">Inventory reads use the connection's read-only registration. Approved lock and retire requests are sent through a <strong>separate</strong> app registration with <code>DeviceManagementManagedDevices.PrivilegedOperations.All</code> and <code>DeviceManagementManagedDevices.Read.All</code>, bound to tenant <code>{{ conn.account_ref }}</code>.</p>
+{% if tenant_mismatch %}<div class="alert alert-warning">The stored registration was saved for another tenant and will not be used. Enter it again.</div>{% endif %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="actions_enabled" id="actions_enabled" {% if conn.actions_enabled %}checked{% endif %}>
+        <label class="form-check-label" for="actions_enabled">Allow approved lock / retire requests through this connection</label></div>
+    <div class="row g-2">
+        <div class="col-md-6"><label class="form-label" for="client_id">Action app — client ID</label><input class="form-control" id="client_id" name="client_id" autocomplete="off" placeholder="{% if has_creds %}{{ client_id }} (leave blank to keep){% endif %}"></div>
+        <div class="col-md-6"><label class="form-label" for="client_secret">Action app — client secret</label><input class="form-control" type="password" id="client_secret" name="client_secret" autocomplete="new-password" placeholder="{% if has_creds %}stored — leave blank to keep{% endif %}"></div>
+    </div>
+    <hr>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="password" name="password" class="form-control w-auto" placeholder="Your password" aria-label="Password" autocomplete="current-password">
+        <input name="otp" class="form-control w-auto" placeholder="Authenticator code" aria-label="Authenticator code" autocomplete="one-time-code">
+        {% passkey_confirm_link %}
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="{% url 'mdm:connection_list' %}">Back</a>
+    </div>
+</div></form>
+{% endblock %}

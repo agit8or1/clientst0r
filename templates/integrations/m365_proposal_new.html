@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Microsoft 365 proposal - {{ ticket.ticket_number }}{% endblock %}
+{% block content %}
+<h2 class="h4">Microsoft 365 provisioning proposal — ticket {{ ticket.ticket_number }}</h2>
+<p class="small text-muted">Preview first. A proposal changes nothing: a second person approves it, then you execute it with your password. Every step is confirmed by reading the tenant back.</p>
+<form method="get" class="d-flex gap-2 mb-3">
+    <label class="visually-hidden" for="connection">Connection</label>
+    <select name="connection" id="connection" class="form-select w-auto">
+        <option value="">Choose the customer's Microsoft 365 connection</option>
+        {% for c in connections %}<option value="{{ c.pk }}" {% if connection and c.pk == connection.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <label class="visually-hidden" for="kind">Kind</label>
+    <select name="kind" id="kind" class="form-select w-auto">
+        <option value="onboard" {% if kind == 'onboard' %}selected{% endif %}>Onboarding</option>
+        <option value="offboard" {% if kind == 'offboard' %}selected{% endif %}>Offboarding</option>
+    </select>
+    <button class="btn btn-outline-secondary">Choose</button>
+</form>
+{% if not connections %}<p class="text-muted">This customer has no Microsoft 365 connection of its own.</p>{% endif %}
+{% if connection %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+    <input type="hidden" name="connection" value="{{ connection.pk }}"><input type="hidden" name="kind" value="{{ kind }}">
+    <div class="row g-2">
+        <div class="col-md-6"><label class="form-label" for="upn">Sign-in name (UPN)</label><input class="form-control" id="upn" name="upn" value="{{ values.upn }}"></div>
+        <div class="col-md-6"><label class="form-label" for="display_name">Display name</label><input class="form-control" id="display_name" name="display_name" value="{{ values.display_name }}"></div>
+        {% if kind == 'onboard' %}
+        <div class="col-md-3"><label class="form-label" for="given_name">First name</label><input class="form-control" id="given_name" name="given_name" value="{{ values.given_name }}"></div>
+        <div class="col-md-3"><label class="form-label" for="surname">Last name</label><input class="form-control" id="surname" name="surname" value="{{ values.surname }}"></div>
+        <div class="col-md-3"><label class="form-label" for="job_title">Job title</label><input class="form-control" id="job_title" name="job_title" value="{{ values.job_title }}"></div>
+        <div class="col-md-3"><label class="form-label" for="department">Department</label><input class="form-control" id="department" name="department" value="{{ values.department }}"></div>
+        <div class="col-md-3"><label class="form-label" for="usage_location">Usage location</label><input class="form-control" id="usage_location" name="usage_location" maxlength="2" value="{{ values.usage_location }}"></div>
+        <div class="col-md-4"><label class="form-label" for="sku_ids">Licences</label>
+            <select multiple class="form-select" id="sku_ids" name="sku_ids" size="5">{% for s in skus %}<option value="{{ s.vendor_subscription_id|lower }}" {% if s.vendor_subscription_id|lower in values.sku_ids %}selected{% endif %}>{{ s.product.name }} ({{ s.vendor_consumed }}/{{ s.quantity_purchased }})</option>{% endfor %}</select></div>
+        <div class="col-md-5"><label class="form-label" for="group_ids">Groups</label>
+            <select multiple class="form-select" id="group_ids" name="group_ids" size="5">{% for g in groups %}<option value="{{ g.object_id|lower }}" {% if g.object_id|lower in values.group_ids %}selected{% endif %}>{{ g.display_name }} ({{ g.kind_label }})</option>{% endfor %}</select></div>
+        {% else %}
+        <div class="col-md-6"><label class="form-label" for="mailbox">Mailbox</label>
+            <select class="form-select" id="mailbox" name="mailbox">{% for m in mailbox_options %}<option {% if m == values.mailbox %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label" for="device_action">Intune devices of this person</label>
+            <select class="form-select" id="device_action" name="device_action">{% for a in device_actions %}<option value="{{ a }}" {% if a == values.device_action %}selected{% endif %}>{% if a == 'none' %}No device request{% else %}Request {{ a }} (separate approval){% endif %}</option>{% endfor %}</select></div>
+        {% endif %}
+    </div>
+    <div class="mt-3"><button name="step" value="preview" class="btn btn-outline-primary">Preview</button></div>
+    {% if preview %}
+    <hr>
+    <h3 class="h6">Preview</h3>
+    {% for e in preview.errors %}<div class="alert alert-danger py-1 small mb-1">{{ e }}</div>{% endfor %}
+    {% for w in preview.warnings %}<div class="alert alert-warning py-1 small mb-1">{{ w }}</div>{% endfor %}
+    {% if not preview.decision.allowed %}<div class="alert alert-danger py-1 small">{{ preview.decision.reason }}</div>{% endif %}
+    <ol class="small">{% for key, label, params in preview.steps %}<li>{{ label }}</li>{% endfor %}</ol>
+    {% if preview.kind == 'offboard' %}<p class="small text-muted">Removes {{ preview.spec.remove_sku_ids|length }} licence(s) and {{ preview.spec.remove_group_ids|length }} group membership(s) as last read; {{ preview.spec.device_ids|length }} device(s).</p>{% endif %}
+    {% if preview.ok %}
+    <input type="hidden" name="digest" value="{{ preview.digest }}">
+    <label class="form-label" for="reason">Reason (approvers see it)</label>
+    <input class="form-control mb-2" id="reason" name="reason" required>
+    <button name="step" value="submit" class="btn btn-primary">Record proposal and ask for approval</button>
+    {% endif %}
+    {% endif %}
+</div></form>
+{% endif %}
+{% endblock %}

@@ -1253,17 +1253,24 @@
    "title": "Compliance views and alerts"
   },
   "106.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "mdm/device_actions.py",
+    "mdm/views_actions.py",
+    "mdm/models.py",
+    "integrations/providers/m365_admin.py",
+    "templates/mdm/device_action.html"
+   ],
+   "implementation_note": "Built 2026-12-24: Intune lock and retire as approval-gated requests (device.administer, digest-bound peer approval), requester step-up, typed device name for retire, sent through a separate action app registration (MdmConnection.action_credentials), confirmed only from managedDevices deviceActionResults read-back. Enrollment/assignment workflows, app deployment, lost mode, wipe and non-Intune providers not built.",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Explicitly after 106.1-106.3; provider-dependent actions.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph). Other actions and providers not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "mdm/tests_device_actions.py::DeviceActionTests"
+   ],
+   "testing": "automated",
    "title": "Approved device actions"
   },
   "106.5": {
@@ -1274,11 +1281,11 @@
     "templates/mdm/lifecycle.html",
     "templates/psa/ticket_detail.html"
    ],
-   "implementation_note": "Built 2026-12-08: Device steps on a ticket add approval-gated checklist steps (service_intelligence.workflows.add_step): leaver review + authorized retirement (evidence, depends on review) per device assigned to the person, license recovery and documentation update last; joiner assignment, enrollment, enrollment confirmed, documentation update. Person suggested from the offboard / new_employee request form or the ticket contact; re-running adds only uncovered devices; audited. No command is sent to the provider.",
+   "implementation_note": "Built 2026-12-08: Device steps on a ticket add approval-gated checklist steps (service_intelligence.workflows.add_step): leaver review + authorized retirement (evidence, depends on review) per device assigned to the person, license recovery and documentation update last; joiner assignment, enrollment, enrollment confirmed, documentation update. Person suggested from the offboard / new_employee request form or the ticket contact; re-running adds only uncovered devices; audited. No command is sent to the provider. Audit 2026-12-24: the account-disable request is the 109.3 offboarding proposal from the same ticket; device retire/lock is a 106.4 request.",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Phase 109 account-disable request step not available yet; Not yet verified against a live sandbox tenant of each provider.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness_gap": "Not yet verified against a live sandbox tenant of each provider.",
+   "reviewed": "2026-12-24 v3.17.926",
    "scope": "current",
    "test_evidence": [
     "mdm/tests.py::LifecycleTests"
@@ -1422,48 +1429,67 @@
    "title": "SNMP, LLDP/CDP, MAC and ARP tables, switch-port association and SNMP-based network monitoring"
   },
   "109.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/models/m365_tenant.py",
+    "integrations/m365_tenant/sync.py",
+    "integrations/m365_tenant/fetch.py",
+    "integrations/providers/m365.py"
+   ],
+   "implementation_note": "Built 2026-12-24: M365TenantUser (guests via userType, accountEnabled, signInActivity where available, MFA registration), M365TenantGroup, M365GroupMembership (members paged with a graph.microsoft.com host check), M365TenantSnapshot (per-section availability, security posture, service health) and M365TenantChange (added/removed/changed fields). Each Graph read degrades to \"not available (permission X missing)\"; a failed read keeps the last good rows; licences linked through licensing.sync (no copy); customer-owned connections only.",
    "phase": "109",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 109 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_m365_admin.py::TenantInventoryTests",
+    "integrations/tests_m365_admin.py::TenantViewIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Structured tenant models"
   },
   "109.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "integrations/providers/m365.py",
-    "licensing/models.py"
+    "integrations/m365_tenant/reports.py",
+    "integrations/m365_tenant/views.py",
+    "templates/integrations/m365_tenant.html"
    ],
-   "implementation_note": "M365 licence sync exists; no structured users, MFA, guests or drift views.",
+   "implementation_note": "Built 2026-12-24: per-customer tenant page with users and guests, dormant (dormant_days per connection) and disabled accounts, licence utilisation from licensing records, group membership, MFA registration, Conditional Access, security defaults, Secure Score with delta and drift against the previous snapshot, open service-health issues and the change log; each section shows its last good read and is labelled stale or not available. Drift against an approved baseline is 109.5.",
    "phase": "109",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly missing.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 109 view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_m365_admin.py::TenantInventoryTests",
+    "integrations/tests_m365_admin.py::TenantViewIsolationTests"
+   ],
+   "testing": "automated",
    "title": "**109.2 Users, licenses, guests, dormant and disabled accounts, MFA registration, security defaults,"
   },
   "109.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/m365_tenant/proposals.py",
+    "integrations/m365_tenant/steps.py",
+    "integrations/providers/m365_admin.py",
+    "integrations/m365_tenant/views.py",
+    "templates/integrations/m365_proposal_new.html",
+    "templates/integrations/m365_proposal_detail.html",
+    "rmm_permissions/catalog.py"
+   ],
+   "implementation_note": "Built 2026-12-24: onboarding/offboarding proposals from new_employee and offboard tickets; preview, digest-bound second-person approval (identity.administer, rmm_permissions approvals), requester step-up, execution through M365AdminClient built only from the separate administrative app registration (application permissions, not delegated); idempotent create/licence/group steps, read-back confirmation per step, resumable partial runs (24 h), temporary password stored in the vault, ticket notes and audit. Unauthorized requests make no Graph call.",
    "phase": "109",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 109 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph). Enabling administrative access is one administrator with step-up; two-administrator approval is 109.6.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_m365_admin.py::ProposalTests"
+   ],
+   "testing": "automated",
    "title": "Prepared new-user provisioning from a ticket"
   },
   "109.4": {
@@ -1479,6 +1505,34 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Google Workspace inventory"
+  },
+  "109.5": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24 (gap found while building 109.1-109.3).",
+   "phase": "109",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "future",
+   "scope_reason": "Phase 109 follow-up, view later.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Scheduled tenant inventory refresh and drift against an approved baseline"
+  },
+  "109.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24 (gap found while building 109.1-109.3).",
+   "phase": "109",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "future",
+   "scope_reason": "Phase 109 follow-up, view later.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Two-administrator approval to turn on tenant administration"
   },
   "11.1": {
    "implementation": "complete",

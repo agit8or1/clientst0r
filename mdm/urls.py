@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_policy
+from . import views, views_actions, views_policy
 
 app_name = 'mdm'
 
@@ -9,6 +9,11 @@ urlpatterns = [
     path('devices/', views.device_list, name='device_list'),
     path('devices/<int:pk>/', views.device_detail, name='device_detail'),
     path('devices/<int:pk>/match/', views.device_match, name='device_match'),
+    # 106.4 approved device actions
+    path('devices/<int:pk>/actions/new/', views_actions.action_new, name='device_action_new'),
+    path('device-actions/<int:pk>/', views_actions.action_detail, name='device_action'),
+    path('device-actions/<int:pk>/op/', views_actions.action_op, name='device_action_op'),
+    path('connections/<int:pk>/actions-access/', views_actions.actions_access, name='actions_access'),
     path('compliance/', views.compliance, name='compliance'),
     path('alerts/<int:pk>/decide/', views.alert_decide, name='alert_decide'),
     path('report/', views.report, name='report'),
