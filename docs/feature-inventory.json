@@ -21311,7 +21311,7 @@
     "portal/models.py",
     "accounts/roles_views.py"
    ],
-   "implementation_note": "Per-member location limits applied to tickets, ticket approvals and co-managed assets/documents; no tenant-level groups, no invoice or per-location dashboard filter.",
+   "implementation_note": "Per-member location limits applied to tickets, ticket approvals and co-managed assets/documents; no tenant-level groups, no invoice or per-location dashboard filter. A member's own tickets stay visible whatever their site (owner decision 2026-12-24).",
    "phase": "77",
    "readiness": "not_ready",
    "readiness_gap": "Invoices, assets and documents have no location of their own; tenant-level permissions not built",

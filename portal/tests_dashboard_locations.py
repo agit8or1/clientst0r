@@ -70,6 +70,12 @@ class DashboardLocationTests(TestCase):
         cls.t_none = mkt('UNPLACED-ISSUE', cls.a)
         cls.t_b = mkt('OTHER-CUSTOMER-TICKET', cls.b, cls.b_loc)
 
+    def _ticket(self, subject, site, by):
+        from psa.models import Ticket
+        fields = ('queue', 'priority', 'ticket_type', 'status', 'visibility', 'client_can_view', 'source')
+        return Ticket.objects.create(organization=self.a, subject=subject, site=site, created_by=by,
+                                     **{k: getattr(self.t_none, k) for k in fields})
+
     # --- dashboard ---------------------------------------------------------------------------
 
     def test_dashboard_shows_own_customer_only_and_no_billing_or_assets_without_permission(self):
@@ -121,6 +127,16 @@ class DashboardLocationTests(TestCase):
             self.assertEqual(c.get(f'/portal/t/{t.ticket_number}/').status_code, 404)
         self.assertContains(c.get('/portal/home/'), 'Open tickets: 1')
 
+    def test_restricted_member_still_sees_tickets_they_opened_without_a_site(self):
+        # Owner decision 2026-12-24: a location limit never hides the member's own tickets.
+        mine = self._ticket('MY-UNPLACED', None, self.hq_user)
+        c = _login(self.hq_user)
+        r = c.get('/portal/')
+        self.assertContains(r, 'MY-UNPLACED')
+        self.assertNotContains(r, 'UNPLACED-ISSUE')
+        self.assertEqual(c.get(f'/portal/t/{mine.ticket_number}/').status_code, 200)
+        self.assertEqual(c.get(f'/portal/t/{self.t_none.ticket_number}/').status_code, 404)
+
     def test_a_scope_with_no_locations_means_every_location(self):
         PortalLocationScope.objects.filter(membership=self.m_hq).first().locations.clear()
         Membership.objects.get(pk=self.m_hq.pk)
@@ -167,7 +183,11 @@ class DashboardLocationTests(TestCase):
         scope = PortalLocationScope.objects.get(membership=self.m_free)
         self.assertEqual(set(scope.locations.values_list('pk', flat=True)), {self.branch.pk})
         self.assertTrue(AuditLog.objects.filter(extra_data__event='membership.portal_locations_changed').exists())
-        self.assertNotContains(_login(self.free).get('/portal/'), 'HQ-PRINTER')
+        # Another person's HQ ticket is now outside the limit; the member's own stay visible.
+        theirs = self._ticket('HQ-OTHERS', self.hq, self.hq_user)
+        r = _login(self.free).get('/portal/')
+        self.assertNotContains(r, theirs.subject)
+        self.assertContains(r, 'HQ-PRINTER')
 
     def test_customer_user_cannot_set_locations(self):
         r = _login(self.free).post(f'/accounts/roles/portal-access/{self.m_hq.pk}/locations/', {'locations': []})

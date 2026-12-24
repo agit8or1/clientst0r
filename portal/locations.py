@@ -11,8 +11,10 @@ A portal member may be limited to one or more of the customer's locations
     (customer360.sites.site_asset_ids: hardware at the site, devices in a
     rack there, asset <-> location relationships).
   * Safe default: a record with no location is visible ONLY to members who
-    are not limited. A limited member never sees "unplaced" tickets, assets
-    or customer documents; the MSP assigns a site to widen what they see.
+    are not limited, except the member's own tickets, which stay visible
+    whatever their site (owner decision 2026-12-24). A limited member never
+    sees other people's "unplaced" tickets, unplaced assets or customer
+    documents; the MSP assigns a site to widen what they see.
     Documents have no location at all, so a limited member gets no
     customer-specific documents (the shared knowledge base is not a customer
     record and stays available).
@@ -55,9 +57,15 @@ def is_restricted(membership) -> bool:
 
 
 def restrict_tickets(qs, membership):
-    """Tickets of `qs` the member may see by location."""
+    """Tickets of `qs` the member may see by location. The member's own
+    tickets (psa.visibility.own_tickets_q) stay visible whatever their site:
+    a location limit narrows the customer's other tickets, never the
+    requester's view of what they opened (owner decision 2026-12-24)."""
     ids = allowed_location_ids(membership)
-    return qs if ids is None else qs.filter(site_id__in=ids)
+    if ids is None:
+        return qs
+    from psa.visibility import own_tickets_q
+    return qs.filter(Q(site_id__in=ids) | own_tickets_q(membership.user))
 
 
 def visible_asset_ids(membership):
