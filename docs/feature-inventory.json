@@ -23732,19 +23732,30 @@
    "title": "Batch A"
   },
   "84.5": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "security_alerts/adapters/defender.py"
+    "security_alerts/adapters/defender.py",
+    "security_alerts/adapters/http.py",
+    "security_alerts/adapters/base.py",
+    "security_alerts/views.py",
+    "security_alerts/migrations/0014_endpoint_isolation_requests.py"
    ],
-   "implementation_note": "Defender adapter is a reference stub only; CrowdStrike and SentinelOne absent.",
+   "implementation_note": "partial — Microsoft Defender for Endpoint polling connector from the published API (token, alerts with lastUpdateTime filter and paging, empty-window probe), bounded vendor HTTP client, polling off by default, last successful poll and stale state on Vendor Connections, polled/webhook dedupe. CrowdStrike Falcon and SentinelOne not built (API docs behind vendor sign-in).",
    "phase": "84",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "CrowdStrike Falcon and SentinelOne not built; Defender tested with mocked documented responses only, never against a live tenant",
+   "reviewed": "2026-12-24 dev/sec-integrations",
    "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "scope_reason": "Phase view later; the Defender connector was built ahead of the phase (2026-12-24)",
+   "test_evidence": [
+    "security_alerts/tests_defender.py::DefenderPollTests",
+    "security_alerts/tests_defender.py::VendorHttpRetryTests",
+    "security_alerts/tests_defender.py::PolledAndWebhookDedupeTests",
+    "security_alerts/tests_defender.py::ConnectorDisabledByDefaultTests",
+    "security_alerts/tests_defender.py::ConnectionListPollStateTests",
+    "security_alerts/tests_defender.py::PollingOffIsAPushSourceTests"
+   ],
+   "testing": "automated",
    "title": "Batch B"
   },
   "84.6": {
@@ -23788,6 +23799,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "ExploitHound and MailThreatZero"
+  },
+  "84.9": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: GCC High / DoD hosts and a live verification.",
+   "phase": "84",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built",
+   "reviewed": "2026-12-24 dev/sec-integrations",
+   "scope": "future",
+   "scope_reason": "Phase not started, view later",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Defender for Endpoint government clouds"
   },
   "85.1": {
    "implementation": "early",
@@ -23884,21 +23909,29 @@
    "title": "Workflow builder"
   },
   "86.2": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
+    "security_alerts/isolation.py",
     "security_alerts/models.py",
-    "security_alerts/tests_playbook_approval.py"
+    "security_alerts/views.py",
+    "templates/security_alerts/_endpoint_actions.html",
+    "security_alerts/migrations/0014_endpoint_isolation_requests.py"
    ],
-   "implementation_note": "Playbooks with approval before auto-run; action catalog limited to ticket, email, quarantine flag, workflow rule.",
+   "implementation_note": "partial — endpoint isolation and release requests with approval, vendor send, read-back confirmation, honest unavailable/failed states, audit and timeline; playbook step records requests only; quarantine tag reported as a label. Other actions (process termination, service restarts, account disabling, network blocks, scripts, reboots), scoped action tokens and timeouts not built.",
    "phase": "86",
    "readiness": "not_ready",
-   "readiness_gap": "Endpoint action catalog not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Only isolation and release are in the action catalog; approval uses the connection-management permission (86.4); not run against a live vendor",
+   "reviewed": "2026-12-24 dev/sec-integrations",
    "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
+   "scope_reason": "Phase view later; isolation requests built ahead of the phase (2026-12-24)",
    "test_evidence": [
     "security_alerts/tests_playbook_approval.py::AutoRunDefaultTests",
-    "security_alerts/tests_playbook_approval.py::RunPlaybookViewTests"
+    "security_alerts/tests_playbook_approval.py::RunPlaybookViewTests",
+    "security_alerts/tests_isolation.py::IsolationLifecycleTests",
+    "security_alerts/tests_isolation.py::UnavailableIsNotSuccessTests",
+    "security_alerts/tests_isolation.py::QuarantineTagIsNotIsolationTests",
+    "security_alerts/tests_isolation.py::ScheduledReadBackTests",
+    "security_alerts/tests_isolation.py::IsolationViewTests"
    ],
    "testing": "automated",
    "title": "Approval gates and action catalog"
@@ -23918,6 +23951,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Rem0te endpoint actions"
+  },
+  "86.4": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned.",
+   "phase": "86",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built",
+   "reviewed": "2026-12-24 dev/sec-integrations",
+   "scope": "future",
+   "scope_reason": "Phase not started, view later",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dedicated endpoint-action permission and second approver"
   },
   "87.1": {
    "implementation": "early",

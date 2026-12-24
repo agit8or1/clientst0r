@@ -3286,7 +3286,7 @@ vendor's test environment.
   (never shown again), test connection, customers, categories, severity mapping, polling frequency, routing,
   test ingestion, retention and sync status.
 - **84.4 Batch A** *(planned)* — Wazuh, Microsoft Sentinel, OPNsense, pfSense.
-- **84.5 Batch B** *(planned)* — Microsoft Defender for Endpoint (replacing the reference stub), CrowdStrike
+- **84.5 Batch B** *(partial — Microsoft Defender for Endpoint shipped v3.17.926: the reference stub replaced by a polling connector built from Microsoft's published API (client-credentials token, `GET /api/alerts` filtered on lastUpdateTime with paging, empty-window probe), credentials as encrypted JSON on the connection, the bounded vendor client `security_alerts/adapters/http.py` (connect/read timeouts, no redirects, Microsoft API hosts only, reads retried with backoff, long Retry-After recorded for the poller, writes never resent after an unclear answer), cursor and last success kept by the monitoring health record, "Last successful poll" and a Stale badge on Vendor Connections, polled and webhook alerts deduplicated by alert id; scheduled API polling behind a new switch that is off on every existing and new connection; tested with mocked responses only, not against a live tenant. CrowdStrike Falcon and SentinelOne planned: their API documentation is only available behind a vendor sign-in, so it could not be verified)* — Microsoft Defender for Endpoint (replacing the reference stub), CrowdStrike
   Falcon, SentinelOne.
 - **84.6 Batch C** *(planned)* — Splunk, Elastic Security, Graylog.
 - **84.7 Later batches** *(planned, in order of API availability)* — IBM QRadar; Sophos and Huntress;
@@ -3295,6 +3295,9 @@ vendor's test environment.
   Mimecast; Tenable, Qualys and Greenbone / OpenVAS.
 - **84.8 ExploitHound and MailThreatZero** *(planned)* — optional native connectors for vulnerability,
   exposure and email-threat findings, mapped to customers and assets where the APIs provide it.
+- **84.9 Defender for Endpoint government clouds** *(planned)* — the GCC High and DoD API and sign-in hosts
+  as a per-connection choice (only the commercial hosts are allowed today), and a live verification of the
+  Defender connector against a test tenant.
 
 **Sizing:** **XL** — SDK and generic receivers first, then one batch at a time.
 
@@ -3347,13 +3350,16 @@ because an event or a model said so.
 - **86.1 Workflow builder** *(planned)* — triggers, enrichment, severity routing, tickets, incidents,
   notifications and IOC lookups, with dry runs, versions, execution history, failure recovery, per-customer
   policies and an emergency stop.
-- **86.2 Approval gates and action catalog** *(planned)* — isolation, process termination, service restarts,
+- **86.2 Approval gates and action catalog** *(partial — endpoint isolation and release shipped v3.17.926: `EndpointIsolationRequest` (requested, approved, sent, vendor acknowledged, confirmed isolated, released, failed, rejected, not available) in `security_alerts/isolation.py`; requested by a technician on the incident or by the new playbook step "Request endpoint isolation" (the playbook keeps its 51.20 approval; even an auto-run playbook only records the request), approved or rejected by someone holding security_alerts_manage_connections for the incident's customer, sent only through a connection of the incident's own customer with endpoint actions switched on (off by default), confirmed only from the vendor's read-back of the device (Defender machine actions) with source and time shown, unavailable or failed never shown as success, every change on the incident timeline and in the audit log; the quarantine tag step now reports "tagged … label only, not isolated" instead of "ok … flagged for quarantine". Process termination, service restarts, account disabling, network blocks, scripts and reboots, scoped action tokens and timeouts remain planned)* — isolation, process termination, service restarts,
   account disabling, firewall and network blocks, quarantine, scripts and reboots each need their own
   permission and an approval record, with scoped action tokens, timeouts and idempotency. Automated
   remediation is off by default.
 - **86.3 Rem0te endpoint actions** *(planned — needs Rem0te contract additions)* — endpoint detail and
   monitoring history, diagnostics and evidence collection, approved remediation with tracked results, and
   remote sessions where authorized.
+- **86.4 Dedicated endpoint-action permission and second approver** *(planned)* — a role permission of its
+  own for approving endpoint actions (today the connection-management permission), and an optional rule that
+  the approver is not the requester.
 
 > Prerequisite added 2026-11-20: 51.20 (playbooks behind approval) ships first. Phase 86 then becomes the one
 > automation path for security actions; no fifth rule engine — it reuses the workflow engine's safety work

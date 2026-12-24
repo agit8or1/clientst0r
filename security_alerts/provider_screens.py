@@ -26,9 +26,40 @@ _ICON = {'edr': 'fa-shield-halved', 'av': 'fa-virus-slash', 'firewall': 'fa-fire
 _CATEGORY_LABEL = dict(SecurityVendorConnection.PROVIDER_CATEGORIES)
 
 
+# Vendors with a working API adapter: how to create the credentials (84.5).
+API_SETUP = {
+    'defender': {
+        'key_location': ('In Microsoft Entra ID, register an application, add the WindowsDefenderATP API '
+                         'application permissions Alert.Read.All (alerts), and Machine.ReadWrite.All plus '
+                         'Machine.Isolate only if isolation requests will be used; grant admin consent and create '
+                         'a client secret. Paste {"tenant_id": "…", "client_id": "…", "client_secret": "…"} as '
+                         'the credentials (stored encrypted, never shown again). Leave the base URL empty for '
+                         'https://api.security.microsoft.com or give your regional api host.'),
+        'steps': ('Register the app and grant the permissions above.',
+                  'Save the connection with the credentials JSON, then Test.',
+                  'Switch on scheduled polling when the test succeeds (it is off by default).',
+                  ('Optionally allow endpoint actions: isolation requests then still need an approval per '
+                   'request, and Defender executes them.')),
+    },
+}
+
+
 def _spec(key, label):
     cat = VENDOR_CATEGORY.get(key, 'edr')
     api = polls_api(key)
+    setup = API_SETUP.get(key) if api else None
+    if setup:
+        return ProviderSpec(
+            key=key, label=label, icon=_ICON[cat], auth='api_key',
+            fields=('base_url', 'credentials_encrypted', 'poll_interval_minutes', 'api_polling_enabled',
+                    'endpoint_actions_enabled'),
+            secrets=('credentials_encrypted',),
+            summary=f'{_CATEGORY_LABEL[cat]} alerts from {label}, polled from its API (off until switched on) '
+                    f'or received through the signed webhook.',
+            key_location=setup['key_location'], steps=setup['steps'],
+            webhook='Alerts can also arrive through the signed webhook; the same alert id is stored once.',
+            test_connection=True,
+        )
     return ProviderSpec(
         key=key, label=label, icon=_ICON[cat],
         auth='api_key' if api else 'webhook',

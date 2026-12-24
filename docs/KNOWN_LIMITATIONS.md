@@ -45,7 +45,8 @@ responses only. None has been run against a live or sandbox account. Details per
 - Backup: Veeam, Comet (74.2, 74.8), Proxmox Backup Server.
 - Device management: Intune, Jamf, Kandji, Apple Business Manager, Android Enterprise (106.1–106.6).
 - Microsoft 365 / Graph (51.59, 117.99), Google Workspace licensing (73.1).
-- Security vendors: Microsoft Defender is a labelled reference stub (`security_alerts/adapters/defender.py`); native
+- Security vendors: Microsoft Defender for Endpoint alert polling and isolation requests are built (84.5, 86.2;
+  tested with documented responses only, not a live tenant); other native
   EDR, identity, firewall and scanner APIs are blocked on documentation and credentials (119.23–119.25, in progress on
   another branch; Phase 84 future).
 - Threat-intelligence feeds tested with fixtures only (119.6–119.8, in progress on another branch).

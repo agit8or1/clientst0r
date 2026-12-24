@@ -60,7 +60,20 @@ Be clear about how they feed Clientst0r, because the provider list is longer tha
   connection are filed under that customer; an MSP-wide connection files alerts under no customer (they show as
   "unscoped" until someone reads the payload).
 - **Active** and **Pull alerts on poll** are separate switches; the poll interval only matters for a vendor that
-  can be polled.
+  can be polled. For a vendor Clientst0r can poll, **Poll the vendor API** is a further switch, off on every
+  connection until an administrator turns it on; until then the connection is webhook only.
+- **Microsoft Defender for Endpoint** can be polled (v3.17.926, roadmap 84.5). The credentials are a JSON object
+  `{"tenant_id": …, "client_id": …, "client_secret": …}` of a Microsoft Entra app registration with the
+  WindowsDefenderATP application permission to read alerts (and Machine.ReadWrite.All plus Machine.Isolate only if
+  isolation requests will be used); they are stored encrypted and never shown again. Each poll signs in with the
+  client-credentials flow and reads `GET /api/alerts` for alerts changed since the end of the last complete poll
+  (the first poll looks back 24 hours). Calls have connect and read timeouts, follow no redirects, go only to
+  Microsoft's API hosts, and are retried a few times with backoff; a failed poll is retried later and never moves
+  the cursor. The list's **Last successful poll** column shows when a poll last succeeded and a **Stale** badge
+  when none succeeded within the expected interval. An alert posted to the webhook and polled later (same alert
+  id) is stored once. The connector is tested against Microsoft's documented responses, not a live tenant.
+- **Allow endpoint actions** (off by default) lets approved isolation requests be sent through the connection (see
+  *Endpoint isolation* below).
 - Seeing the list needs the view permission; creating, editing and issuing credentials needs the
   manage-connections permission.
 
@@ -255,8 +268,12 @@ steps available are:
 
 - **Create PSA ticket**: opens a ticket for the incident (`[Security Incident] <title>`, priority from severity).
 - **Send email**: to the address in the step.
-- **Flag asset for quarantine**: adds the tag `security-quarantine` to the documented asset whose name or
-  hostname equals the incident's asset hint. It marks the asset; it does not isolate anything.
+- **Tag asset "security-quarantine" (label only, no isolation)**: adds the tag `security-quarantine` to the
+  documented asset whose name or hostname equals the incident's asset hint. The timeline records it as
+  `status=tagged` with "a label only: the endpoint is not isolated"; it is never reported as an isolation.
+- **Request endpoint isolation (needs approval)**: records an isolation request (or a release, with
+  `{"action": "release"}` in the step config) that waits for its own approval; see *Endpoint isolation*. Even an
+  auto-run playbook only records the request.
 - **Run PSA workflow rule**: does **not** run the rule. It reports "not supported" in the timeline, because
   workflow rules fire on ticket events.
 
@@ -271,6 +288,26 @@ incident opens and is recorded as "automatic run". The list's **Runs** column sh
 
 Playbooks are created and edited in the Django admin (**Remediation playbooks**, with their steps inline); the
 application has no editor for them.
+
+### Endpoint isolation
+
+The incident page's **Endpoint actions** card lists every isolation and release request with its true state, the
+source of that state and its time. Clientst0r requests and records; the security vendor approves and executes.
+
+1. A technician with the acknowledge permission presses **Request isolation** (or **Request release**), or a
+   playbook step records the request. The request names the vendor device from the incident's alerts.
+2. Someone holding the manage-connections permission for the incident's customer presses **Approve and send** (or
+   **Reject**). Only then is the request sent, and only through a connection of the incident's own customer (or an
+   MSP-wide one) whose vendor supports isolation and whose **Allow endpoint actions** switch is on.
+3. The vendor's answer moves it to *Vendor acknowledged — not confirmed*. **Check device state** (and the scheduled
+   poll every few minutes) reads the device back from the vendor; only that read-back sets *Confirmed isolated* or
+   *Released*. An earlier isolation of the same device never confirms a new request.
+
+*Not available — nothing sent* (no capable connection, endpoint actions switched off, unknown device), *Rejected*
+and *Failed* are never shown as a success. A send without a clear answer stays *Sent — no vendor answer yet* and
+is never repeated blindly; the read-back decides. Every change is written to the timeline and the audit log. A
+`security-quarantine` tag is shown separately as a label. Today only Microsoft Defender for Endpoint supports
+isolation.
 
 **OPTIONAL AI.** The product contains an incident summary that adds an AI-written note to the timeline, gated
 by the AI setting (`psa_ai_enabled`). The incident page does not currently offer a button for it.
@@ -357,9 +394,9 @@ permission held at one customer applies only to that customer's records.
 | Permission | What it allows |
 |---|---|
 | View security alerts | Open the lists, alerts, incidents, playbooks, Threat Overview, connection, rule and SIEM lists, and the digest page. |
-| Acknowledge alerts | Acknowledge, dismiss, resolve and convert alerts; change incident status and add notes; approve and run a playbook. |
+| Acknowledge alerts | Acknowledge, dismiss, resolve and convert alerts; change incident status and add notes; approve and run a playbook; request endpoint isolation or release and check its state. |
 | Create auto-ticket rules | Create and edit Auto-Ticket Rules. |
-| Manage connections | Create and edit vendor connections and SIEM endpoints, issue credentials, manage digest subscriptions. |
+| Manage connections | Create and edit vendor connections and SIEM endpoints, issue credentials, manage digest subscriptions; approve or reject endpoint isolation requests. |
 | SLA reports (MSP-wide) | Alert Response Times. |
 
 The built-in Security Analyst role has view and acknowledge; Security Administrator adds rules and connections.
@@ -369,10 +406,12 @@ in, and each is protected by its own token or signature.
 
 ## Limits to know about
 
-- No vendor is polled; everything arrives by webhook.
+- Only Microsoft Defender for Endpoint is polled (when switched on); every other vendor arrives by webhook.
 - Every new alert opens or joins an incident.
 - Incidents have no assignee control; SLA policies and playbooks are edited in the Django admin.
-- The playbook workflow-rule step runs nothing, and quarantine only tags the asset.
+- The playbook workflow-rule step runs nothing, and the quarantine step only tags the asset.
+- Endpoint isolation is available through Microsoft Defender for Endpoint only, and has not been run against a
+  live tenant.
 - The alert list shows at most 500 alerts and the incident list 300; use the filters.
 
 ## Module switches and webhook limits

@@ -983,7 +983,8 @@ class WebhookProtectionTests(TestCase):
 class VendorCapabilityHonestyTests(TestCase):
     """No page, test or poll claims an API integration that does not exist
     (gap 6.02 / 9.01): every vendor is webhook only until a working adapter
-    lands; the Defender reference stub never reports success."""
+    lands. v3.17.926 (84.5): Microsoft Defender for Endpoint has one; the
+    rest stay webhook only and never report success."""
 
     def setUp(self):
         self.org = _make_org('Honesty Co', 'honesty-co')
@@ -994,27 +995,28 @@ class VendorCapabilityHonestyTests(TestCase):
         self.c = Client()
         self.c.force_login(self.user)
 
-    def test_no_vendor_polls_today(self):
+    def _webhook_conn(self, **kwargs):
+        return SecurityVendorConnection.objects.create(
+            organization=self.org, name='Webhook conn', provider='crowdstrike_falcon', category='edr', **kwargs)
+
+    def test_only_vendors_with_a_working_adapter_poll(self):
         from security_alerts.capabilities import polls_api
-        for value, _label in SecurityVendorConnection.PROVIDER_CHOICES:
-            self.assertFalse(polls_api(value), value)
+        polling = {v for v, _label in SecurityVendorConnection.PROVIDER_CHOICES if polls_api(v)}
+        self.assertEqual(polling, {'defender'})
 
     def test_form_labels_every_vendor_webhook_only(self):
         from security_alerts.forms import SecurityVendorConnectionForm
         labels = dict(SecurityVendorConnectionForm().fields['provider'].choices)
-        self.assertIn('webhook only', labels['defender'])
+        self.assertNotIn('webhook only', labels['defender'])
         self.assertIn('webhook only', labels['crowdstrike_falcon'])
-        self.assertEqual(len([l for v, l in labels.items() if v and 'webhook only' not in l]), 0)
+        self.assertEqual([v for v, l in labels.items() if v and 'webhook only' not in l], ['defender'])
 
-    def test_stub_connection_test_is_not_implemented(self):
-        from integrations.sdk.registry import get
-        conn = _make_conn(self.org, base_url='https://graph.example.com')
-        result = get('security_defender').test_connection(conn)
-        self.assertFalse(result['ok'])
-        self.assertEqual(result['code'], 'not_implemented')
+    def test_webhook_only_vendor_has_no_api_adapter(self):
+        from security_alerts.capabilities import api_adapter
+        self.assertIsNone(api_adapter('crowdstrike_falcon'))
 
     def test_test_view_reports_not_implemented(self):
-        conn = _make_conn(self.org, base_url='https://graph.example.com')
+        conn = self._webhook_conn(base_url='https://graph.example.com')
         r = self.c.post(f'/security/connections/{conn.pk}/test/')
         self.assertEqual(r.status_code, 200)
         data = r.json()
@@ -1023,16 +1025,16 @@ class VendorCapabilityHonestyTests(TestCase):
         self.assertIn('webhook', data['message'])
 
     def test_sync_view_does_not_mark_ok(self):
-        conn = _make_conn(self.org)
+        conn = self._webhook_conn()
         r = self.c.post(f'/security/connections/{conn.pk}/sync/')
         self.assertEqual(r.status_code, 302)
         conn.refresh_from_db()
         self.assertNotEqual(conn.last_sync_status, 'ok')
         self.assertIsNone(conn.last_sync_at)
 
-    def test_poller_skips_the_stub(self):
+    def test_poller_skips_a_webhook_only_vendor(self):
         from io import StringIO
-        conn = _make_conn(self.org)
+        conn = self._webhook_conn(api_polling_enabled=True)
         out = StringIO()
         call_command('poll_security_alerts', stdout=out)
         conn.refresh_from_db()
@@ -1040,7 +1042,7 @@ class VendorCapabilityHonestyTests(TestCase):
         self.assertIn('webhook only', out.getvalue())
 
     def test_list_shows_webhook_only_and_hides_test_and_sync(self):
-        conn = _make_conn(self.org)
+        conn = self._webhook_conn()
         r = self.c.get('/security/connections/')
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
