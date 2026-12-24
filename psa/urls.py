@@ -3,6 +3,7 @@ from django.urls import path
 from . import billing_integrity_views, billing_queue_views, billing_usage_views, dispatch_views, workflow_charge_views, workflow_pending_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 from . import field_views
+from .views import vendor_bills as _vb
 from . import attention_views as _attention_views
 from . import bulk_tickets as _bulk
 from . import desk_views as _desk
@@ -329,6 +330,21 @@ urlpatterns = [
     path('purchase-orders/<int:pk>/receive/', views.po_receive, name='po_receive'),
     path('back-orders/', views.back_order_list, name='back_order_list'),
     path('back-orders/<int:pk>/cancel/', views.back_order_cancel, name='back_order_cancel'),
+
+    # 73.7 — Vendor bills, three-way match, returns (RMA), received goods billed to the customer
+    path('vendor-bills/', _vb.vendor_bill_list, name='vendor_bill_list'),
+    path('vendor-bills/<int:pk>/', _vb.vendor_bill_detail, name='vendor_bill_detail'),
+    path('vendor-bills/<int:pk>/edit/', _vb.vendor_bill_edit, name='vendor_bill_edit'),
+    path('vendor-bills/<int:pk>/approve/', _vb.vendor_bill_approve, name='vendor_bill_approve'),
+    path('vendor-bills/<int:pk>/void/', _vb.vendor_bill_void, name='vendor_bill_void'),
+    path('vendor-bills/<int:pk>/push/', _vb.vendor_bill_push, name='vendor_bill_push'),
+    path('vendor-bills/<int:pk>/apply-credit/', _vb.vendor_bill_apply_credit, name='vendor_bill_apply_credit'),
+    path('purchase-orders/<int:po_pk>/bills/new/', _vb.vendor_bill_new, name='vendor_bill_new'),
+    path('purchase-orders/<int:po_pk>/bills/import/', _vb.vendor_bill_import, name='vendor_bill_import'),
+    path('purchase-orders/<int:po_pk>/returns/new/', _vb.vendor_rma_new, name='vendor_rma_new'),
+    path('purchase-orders/<int:po_pk>/bill-customer/', _vb.po_bill_customer, name='po_bill_customer'),
+    path('vendor-returns/<int:pk>/', _vb.vendor_rma_detail, name='vendor_rma_detail'),
+    path('vendor-returns/<int:pk>/status/', _vb.vendor_rma_status, name='vendor_rma_status'),
 
     # Procurement (Phase 4.3) — Vendors
     path('vendors/', views.vendor_list, name='vendor_list'),

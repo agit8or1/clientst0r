@@ -937,6 +937,11 @@ SECTIONS = (
         Tab(_('Requisitions'), 'psa:requisition_list', 'fa-clipboard-list'),
         Tab(_('Purchase Orders'), 'psa:po_list', 'fa-file-invoice'),
         Tab(_('Back-orders'), 'psa:back_order_list', 'fa-hourglass-half'),
+        # 73.7: vendor bills (three-way match, approval, accounting push) and returns.
+        Tab(_('Vendor bills'), 'psa:vendor_bill_list', 'fa-file-invoice-dollar',
+            keywords='accounts payable three-way match vendor invoice rma return credit',
+            also=('psa:vendor_bill_detail', 'psa:vendor_bill_edit', 'psa:vendor_bill_new',
+                  'psa:vendor_rma_new', 'psa:vendor_rma_detail', 'psa:po_bill_customer')),
         Tab(_('Vendors'), 'psa:vendor_list', 'fa-truck', link_only=True),
     )),
     Section('psa_vendors', 'psa', _('Vendors'), gate=_all(_msp_staff, _psa, _procurement), tabs=(

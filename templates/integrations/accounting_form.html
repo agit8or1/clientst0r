@@ -72,6 +72,13 @@
                 {% if provider.help.payment_account_code %}<div class="form-text">{{ provider.help.payment_account_code }}</div>{% endif %}
             </div>
             {% endif %}
+            {% if 'bill_expense_account_code' in provider.fields %}
+            <div class="col-md-6">
+                <label class="form-label" for="bill_expense_account_code">{{ field_labels.bill_expense_account_code }}</label>
+                <input type="text" id="bill_expense_account_code" name="bill_expense_account_code" class="form-control" maxlength="40" value="{{ item.bill_expense_account_code|default:'' }}">
+                <div class="form-text">{{ provider.help.bill_expense_account_code|default:'Approved vendor bills: the expense account for bill lines without a GL code.' }} Leave blank to refuse such bills instead.</div>
+            </div>
+            {% endif %}
             {% if 'item_mappings' in provider.fields %}
             <div class="col-12">
                 <label class="form-label" for="item_mappings">GL code to item mappings</label>

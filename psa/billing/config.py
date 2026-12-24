@@ -97,6 +97,19 @@ SPECS = (
          'A draft agreement invoice whose total before tax differs from the previous invoice of the same agreement '
          'by this percent or more is flagged for review. 0 turns it off.', 'int', 'Review before posting', False,
          1000, '%'),
+    Spec('vendor_bill_price_tolerance_pct', 'Vendor bill price tolerance (percent)',
+         'Three-way match: a vendor bill\'s unit price may differ from the purchase order price by this percent '
+         '(or the amount below, whichever is larger) and still match. 0 requires the exact price.', 'percent',
+         'Vendor bills', False, Decimal(100), '%'),
+    Spec('vendor_bill_price_tolerance_amount', 'Vendor bill price tolerance (amount)',
+         'Three-way match: a vendor bill\'s unit price may differ from the purchase order price by this amount '
+         'per unit (or the percent above, whichever is larger). 0 requires the exact price.', 'money',
+         'Vendor bills', False, Decimal('9999999999.99'), '$'),
+    Spec('vendor_bill_qty_tolerance_pct', 'Vendor bill quantity tolerance',
+         'Three-way match: the quantity billed for a purchase order line may exceed the quantity received by '
+         'this percent and still match. 0 means never more than was received. A bill that does not match can '
+         'only be approved with a reason by someone allowed to approve invoices.', 'percent', 'Vendor bills',
+         False, Decimal(100), '%'),
     Spec('psa_auto_push_recurring_invoices', 'Push recurring invoices to accounting automatically',
          'The recurring-invoice job pushes each new agreement invoice to the connected accounting system. '
          'Invoices held for approval are never pushed until approved.', 'bool', 'Accounting'),

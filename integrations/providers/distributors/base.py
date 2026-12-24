@@ -33,6 +33,7 @@ class BaseDistributorProvider(BaseProvider):
     supports_contacts = False
     supports_tickets = False
     supports_webhooks = True  # most distributors emit ASN / order webhooks
+    supports_catalog = True   # 73.3: False where list_products is not available
 
     # Subclasses set this; used to populate base_url when the connection
     # row leaves it blank. Lets admins create connections without needing
@@ -80,6 +81,12 @@ class BaseDistributorProvider(BaseProvider):
         """Return {order_id, status, items: [...], tracking: [...]} or
         {'error': '...'} (73.2: order status refresh)."""
         raise NotImplementedError
+
+    def get_invoice(self, invoice_number: str, *,
+                    customer_id: str | None = None) -> dict[str, Any]:
+        """73.7: the distributor's invoice for a vendor bill, or {'error': ...}.
+        Default: not supplied by this distributor (# default ok)."""
+        return {'error': f'{self.provider_name} does not supply invoice data here; enter the bill by hand.'}
 
     def handle_webhook(self, *, headers: dict[str, str], raw_body: bytes) -> dict[str, Any]:
         """

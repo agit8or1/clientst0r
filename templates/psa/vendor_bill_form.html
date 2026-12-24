@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{% if bill %}Edit bill {{ bill.vendor_invoice_number }}{% else %}Enter vendor bill{% endif %} — {{ po.po_number }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_list' %}">Purchase Orders</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_detail' po.pk %}">{{ po.po_number }}</a></li>
+        <li class="breadcrumb-item active">{% if bill %}Edit bill{% else %}Enter vendor bill{% endif %}</li>
+    </ol>
+</nav>
+<h1 class="h3">{% if bill %}Edit bill {{ bill.vendor_invoice_number }}{% else %}Enter vendor bill{% endif %} <small class="text-muted">{{ po.vendor_name }} · {{ po.po_number }}</small></h1>
+
+{% if not bill and distributor_orders %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Import from the distributor</strong></div>
+    <div class="card-body">
+        <form method="post" action="{% url 'psa:vendor_bill_import' po.pk %}" class="row g-2 align-items-end">
+            {% csrf_token %}
+            <div class="col-md-5">
+                <label class="form-label" for="imp-order">Distributor order</label>
+                <select id="imp-order" name="distributor_order" class="form-select">
+                    {% for o in distributor_orders %}<option value="{{ o.pk }}">{{ o.connection_name }} — {{ o.external_order_id|default:o.pk }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="imp-number">Distributor invoice number</label>
+                <input id="imp-number" type="text" name="invoice_number" class="form-control" maxlength="80" required>
+            </div>
+            <div class="col-md-3"><button type="submit" class="btn btn-outline-primary w-100">Import invoice</button></div>
+        </form>
+        <p class="form-text mb-0">Reads the invoice from the distributor (where its adapter supplies invoice data) into a draft bill; lines are matched to this order by SKU. Check it before approving.</p>
+    </div>
+</div>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="vendor_invoice_number">Vendor invoice number</label>
+                <input type="text" id="vendor_invoice_number" name="vendor_invoice_number" class="form-control" maxlength="80" required value="{% if posted %}{{ posted.vendor_invoice_number }}{% else %}{{ bill.vendor_invoice_number|default:'' }}{% endif %}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="bill_date">Bill date</label>
+                <input type="date" id="bill_date" name="bill_date" class="form-control" required value="{% if posted %}{{ posted.bill_date }}{% else %}{{ bill.bill_date|date:'Y-m-d' }}{% endif %}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="due_date">Due date</label>
+                <input type="date" id="due_date" name="due_date" class="form-control" value="{% if posted %}{{ posted.due_date }}{% else %}{{ bill.due_date|date:'Y-m-d' }}{% endif %}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="tax_amount">Tax</label>
+                <input type="text" inputmode="decimal" id="tax_amount" name="tax_amount" class="form-control" value="{% if posted %}{{ posted.tax_amount }}{% else %}{{ bill.tax_amount|default:'0.00' }}{% endif %}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="shipping_amount">Shipping</label>
+                <input type="text" inputmode="decimal" id="shipping_amount" name="shipping_amount" class="form-control" value="{% if posted %}{{ posted.shipping_amount }}{% else %}{{ bill.shipping_amount|default:'0.00' }}{% endif %}">
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="notes">Notes</label>
+                <textarea id="notes" name="notes" rows="2" class="form-control">{% if posted %}{{ posted.notes }}{% else %}{{ bill.notes|default:'' }}{% endif %}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Lines</strong> <span class="text-muted small">— one per purchase order line billed; leave a row blank to skip it</span></div>
+        <table class="table table-sm mb-0">
+            <caption class="visually-hidden">Bill lines</caption>
+            <thead class="table-light"><tr><th scope="col">PO line</th><th scope="col">Description</th><th scope="col">Receipt</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">GL code</th></tr></thead>
+            <tbody>
+            {% for li in lines %}
+                <tr>
+                    <td><select name="li_po_line" class="form-select form-select-sm" aria-label="Purchase order line"><option value="">Not on the PO</option>{% for pl in po_lines %}<option value="{{ pl.pk }}" {% if li.po_line_id == pl.pk %}selected{% endif %}>{{ pl.description|truncatechars:40 }} ({{ pl.quantity }} @ {{ pl.unit_price }})</option>{% endfor %}</select></td>
+                    <td><input type="text" name="li_description" class="form-control form-control-sm" maxlength="300" value="{{ li.description }}" aria-label="Description"><input type="hidden" name="li_sku" value="{{ li.sku }}"></td>
+                    <td><select name="li_receipt_line" class="form-select form-select-sm" aria-label="Receipt"><option value="">—</option>{% for rl in receipt_lines %}<option value="{{ rl.pk }}" {% if li.receipt_line_id == rl.pk %}selected{% endif %}>#{{ rl.receipt_id }} {{ rl.po_line.description|truncatechars:20 }} +{{ rl.quantity_received }}</option>{% endfor %}</select></td>
+                    <td><input type="text" inputmode="decimal" name="li_quantity" class="form-control form-control-sm" value="{{ li.quantity }}" aria-label="Quantity"></td>
+                    <td><input type="text" inputmode="decimal" name="li_unit_price" class="form-control form-control-sm" value="{{ li.unit_price }}" aria-label="Unit price"></td>
+                    <td><input type="text" name="li_gl_account_code" class="form-control form-control-sm" maxlength="40" value="{{ li.gl_account_code }}" aria-label="GL code"></td>
+                </tr>
+            {% endfor %}
+            {% if not lines %}{% for pl in po_lines %}
+                <tr>
+                    <td><select name="li_po_line" class="form-select form-select-sm" aria-label="Purchase order line"><option value="">Not on the PO</option>{% for o in po_lines %}<option value="{{ o.pk }}" {% if o.pk == pl.pk %}selected{% endif %}>{{ o.description|truncatechars:40 }} ({{ o.quantity }} @ {{ o.unit_price }})</option>{% endfor %}</select></td>
+                    <td><input type="text" name="li_description" class="form-control form-control-sm" maxlength="300" value="{{ pl.description }}" aria-label="Description"><input type="hidden" name="li_sku" value="{{ pl.sku }}"></td>
+                    <td><select name="li_receipt_line" class="form-select form-select-sm" aria-label="Receipt"><option value="">—</option>{% for rl in receipt_lines %}{% if rl.po_line_id == pl.pk %}<option value="{{ rl.pk }}">#{{ rl.receipt_id }} +{{ rl.quantity_received }}</option>{% endif %}{% endfor %}</select></td>
+                    <td><input type="text" inputmode="decimal" name="li_quantity" class="form-control form-control-sm" value="{{ pl.received_quantity }}" aria-label="Quantity"></td>
+                    <td><input type="text" inputmode="decimal" name="li_unit_price" class="form-control form-control-sm" value="{{ pl.unit_price }}" aria-label="Unit price"></td>
+                    <td><input type="text" name="li_gl_account_code" class="form-control form-control-sm" maxlength="40" aria-label="GL code"></td>
+                </tr>
+            {% endfor %}{% endif %}
+                <tr>
+                    <td><select name="li_po_line" class="form-select form-select-sm" aria-label="Purchase order line (extra row)"><option value="">Not on the PO</option>{% for pl in po_lines %}<option value="{{ pl.pk }}">{{ pl.description|truncatechars:40 }}</option>{% endfor %}</select></td>
+                    <td><input type="text" name="li_description" class="form-control form-control-sm" maxlength="300" aria-label="Description (extra row)"><input type="hidden" name="li_sku" value=""></td>
+                    <td><select name="li_receipt_line" class="form-select form-select-sm" aria-label="Receipt (extra row)"><option value="">—</option></select></td>
+                    <td><input type="text" inputmode="decimal" name="li_quantity" class="form-control form-control-sm" aria-label="Quantity (extra row)"></td>
+                    <td><input type="text" inputmode="decimal" name="li_unit_price" class="form-control form-control-sm" aria-label="Unit price (extra row)"></td>
+                    <td><input type="text" name="li_gl_account_code" class="form-control form-control-sm" maxlength="40" aria-label="GL code (extra row)"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <button type="submit" class="btn btn-primary">Save and check the match</button>
+    <a href="{% if bill %}{% url 'psa:vendor_bill_detail' bill.pk %}{% else %}{% url 'psa:po_detail' po.pk %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+</form>
+{% endblock %}

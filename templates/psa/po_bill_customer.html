@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Bill received items — {{ po.po_number }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_list' %}">Purchase Orders</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_detail' po.pk %}">{{ po.po_number }}</a></li>
+        <li class="breadcrumb-item active">Bill received items</li>
+    </ol>
+</nav>
+<h1 class="h3">Bill received items to {{ po.client_org.name|default:'the customer' }}</h1>
+{% if refusal %}
+<div class="alert alert-info" role="status">{{ refusal }}</div>
+{% else %}
+<p class="text-muted">Each chosen line becomes one account charge for the customer, which appears on Ready for Billing and is invoiced from there. A received line is billed once; units already returned to the vendor are left out.</p>
+<form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+        <table class="table table-sm mb-0">
+            <caption class="visually-hidden">Received lines not billed yet</caption>
+            <thead class="table-light"><tr><th scope="col">Bill</th><th scope="col">Received line</th><th scope="col" class="text-end">Qty</th><th scope="col">Price per unit to the customer</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td><input type="checkbox" class="form-check-input" name="bill_{{ row.receipt_line.pk }}" id="bill_{{ row.receipt_line.pk }}" checked><label class="visually-hidden" for="bill_{{ row.receipt_line.pk }}">Bill {{ row.receipt_line.po_line.description }}</label></td>
+                    <td>#{{ row.receipt_line.receipt_id }} {{ row.receipt_line.po_line.description }}</td>
+                    <td class="text-end">{{ row.quantity }}</td>
+                    <td><input type="text" inputmode="decimal" name="price_{{ row.receipt_line.pk }}" class="form-control form-control-sm" value="{{ row.default_price }}" aria-label="Price per unit for {{ row.receipt_line.po_line.description }}"></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="text-muted">Everything received is already billed (or returned).</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if rows %}<button type="submit" class="btn btn-success">Create account charges</button>{% endif %}
+    <a href="{% url 'psa:po_detail' po.pk %}" class="btn btn-outline-secondary">Cancel</a>
+</form>
+{% endif %}
+{% endblock %}

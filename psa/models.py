@@ -7450,6 +7450,11 @@ class POReceiptLine(models.Model):
     )
     assets = models.ManyToManyField('assets.Asset', blank=True, related_name='po_receipt_lines',
                                     help_text='Assets created or completed from this line\'s serials.')
+    # 73.7: the account charge that billed these units to the customer (Ready
+    # for Billing). One-to-one, so a received line is billed at most once.
+    customer_charge = models.OneToOneField(
+        'psa.Charge', on_delete=models.SET_NULL, null=True, blank=True, related_name='po_receipt_line',
+        help_text='The customer charge these received units were billed through.')
 
     class Meta:
         db_table = 'psa_po_receipt_lines'
@@ -7533,6 +7538,243 @@ class DistributorOrder(models.Model):
 
     def __str__(self):
         return f'{self.po.po_number} -> {self.connection_name} {self.external_order_id or self.state}'
+
+
+# ---------------------------------------------------------------------------
+# 73.7 — Vendor bills, three-way match, vendor returns (RMA) and credits
+# ---------------------------------------------------------------------------
+
+class VendorBill(models.Model):
+    """73.7: a vendor's invoice for goods ordered on a purchase order.
+
+    Entered by hand or imported from a distributor's invoice data. Its lines
+    point at the purchase order lines (and, optionally, the receipt lines)
+    they charge for; psa.vendor_bills checks them against what was ordered
+    and received (three-way match) before the bill can be approved, and
+    pushes an approved bill to the accounting system once, through the
+    accounting outbox (integrations.AccountingSyncJob, kind push_vendor_bill).
+
+    Money is Decimal: subtotal = sum of line totals, total = subtotal + tax +
+    shipping - vendor credit applied (VendorCreditApplication)."""
+    STATUS_CHOICES = [
+        ('draft', 'Draft'),
+        ('approved', 'Approved'),
+        ('void', 'Void'),
+    ]
+    MATCH_CHOICES = [
+        ('unchecked', 'Not checked'),
+        ('matched', 'Matched'),
+        ('mismatch', 'Mismatch'),
+    ]
+    SOURCE_CHOICES = [
+        ('manual', 'Entered by hand'),
+        ('distributor', 'Distributor invoice'),
+    ]
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='psa_vendor_bills')
+    po = models.ForeignKey(PurchaseOrder, on_delete=models.RESTRICT, related_name='vendor_bills')
+    vendor = models.ForeignKey('assets.Vendor', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='vendor_bills')
+    vendor_name = models.CharField(max_length=200)
+    vendor_invoice_number = models.CharField(max_length=80,
+                                             help_text="The vendor's own invoice number.")
+    bill_date = models.DateField()
+    due_date = models.DateField(null=True, blank=True)
+    currency = models.CharField(max_length=8, default='USD')
+
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    shipping_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    credit_applied = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='draft')
+    match_status = models.CharField(max_length=12, choices=MATCH_CHOICES, default='unchecked')
+    match_problems = models.JSONField(default=list, blank=True,
+                                      help_text='The last three-way match: [{line, kind, message}].')
+    match_checked_at = models.DateTimeField(null=True, blank=True)
+    source = models.CharField(max_length=12, choices=SOURCE_CHOICES, default='manual')
+    distributor_order = models.ForeignKey(DistributorOrder, on_delete=models.SET_NULL, null=True, blank=True,
+                                          related_name='vendor_bills')
+
+    override_reason = models.TextField(blank=True,
+                                       help_text='Why a bill that did not match was approved anyway.')
+    approved_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, blank=True, related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    accounting_provider = models.CharField(max_length=50, blank=True)
+    accounting_external_id = models.CharField(max_length=120, blank=True)
+    last_push_error = models.CharField(max_length=500, blank=True)
+
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_vendor_bills'
+        ordering = ['-bill_date', '-pk']
+        indexes = [
+            models.Index(fields=['organization', 'status', '-bill_date']),
+            models.Index(fields=['po', 'status']),
+        ]
+
+    def __str__(self):
+        return f'{self.vendor_name} {self.vendor_invoice_number} ({self.po.po_number})'
+
+    def recompute_totals(self):
+        from decimal import Decimal
+
+        from core.money import money
+        subtotal = Decimal('0.00')
+        for li in self.lines.all():
+            subtotal += li.line_total
+        credit = Decimal('0.00')
+        for app in self.credit_applications.all():
+            credit += app.amount
+        self.subtotal = money(subtotal)
+        self.credit_applied = money(credit)
+        self.total = money(self.subtotal + (self.tax_amount or Decimal(0))
+                           + (self.shipping_amount or Decimal(0)) - self.credit_applied)
+        return self.total
+
+
+class VendorBillLine(models.Model):
+    bill = models.ForeignKey(VendorBill, on_delete=models.CASCADE, related_name='lines')
+    po_line = models.ForeignKey(PurchaseOrderLineItem, on_delete=models.RESTRICT, null=True, blank=True,
+                                related_name='bill_lines',
+                                help_text='Blank = a charge that is not on the purchase order (fails the match).')
+    receipt_line = models.ForeignKey(POReceiptLine, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='bill_lines')
+    description = models.CharField(max_length=300)
+    sku = models.CharField(max_length=80, blank=True)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    gl_account_code = models.CharField(max_length=40, blank=True,
+                                       help_text='Expense account for the accounting push; blank uses the '
+                                                 "connection's bill expense account.")
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = 'psa_vendor_bill_lines'
+        ordering = ['sort_order', 'pk']
+
+    def __str__(self):
+        return f'{self.description} x{self.quantity}'
+
+    @property
+    def line_total(self):
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
+
+
+class VendorRMA(models.Model):
+    """73.7: a return to the vendor of goods received on a purchase order.
+
+    Lines name the receipt lines being returned (never more than was received
+    less what other open returns already take back). `credit_expected` is
+    what the vendor should credit; `credit_received` is the credit the vendor
+    confirmed, which can then be applied to a later bill from the same vendor
+    (VendorCreditApplication) until it is used up."""
+    STATUS_CHOICES = [
+        ('requested', 'Requested'),
+        ('authorized', 'Authorized by vendor'),
+        ('shipped', 'Shipped back'),
+        ('credited', 'Credit received'),
+        ('closed', 'Closed'),
+        ('rejected', 'Rejected by vendor'),
+        ('cancelled', 'Cancelled'),
+    ]
+    INACTIVE_STATES = ('rejected', 'cancelled')
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='psa_vendor_rmas')
+    po = models.ForeignKey(PurchaseOrder, on_delete=models.RESTRICT, related_name='vendor_rmas')
+    rma_number = models.CharField(max_length=30, unique=True)  # RMA-YYYY-NNNNN
+    vendor_reference = models.CharField(max_length=80, blank=True,
+                                        help_text="The vendor's return authorization number.")
+    vendor_name = models.CharField(max_length=200)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='requested')
+    reason = models.TextField()
+    credit_expected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    credit_received = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_vendor_rmas'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organization', 'status'])]
+
+    def __str__(self):
+        return f'{self.rma_number} ({self.po.po_number})'
+
+    def save(self, *args, **kwargs):
+        if not self.rma_number:
+            self.rma_number = self.next_number()
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def next_number(cls):
+        from django.db.models import Max
+        from django.utils import timezone
+        prefix = f'RMA-{timezone.localdate().year}-'
+        last = cls.objects.filter(rma_number__startswith=prefix).aggregate(Max('rma_number'))['rma_number__max']
+        try:
+            n = int(last.split('-')[-1]) if last else 0
+        except (ValueError, IndexError):
+            n = 0
+        return f'{prefix}{n + 1:05d}'
+
+    @property
+    def credit_applied(self):
+        from decimal import Decimal
+        return sum((a.amount for a in self.credit_applications.all()), Decimal('0.00'))
+
+    @property
+    def credit_available(self):
+        return (self.credit_received or 0) - self.credit_applied
+
+
+class VendorRMALine(models.Model):
+    rma = models.ForeignKey(VendorRMA, on_delete=models.CASCADE, related_name='lines')
+    receipt_line = models.ForeignKey(POReceiptLine, on_delete=models.RESTRICT, related_name='rma_lines')
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit_credit = models.DecimalField(max_digits=12, decimal_places=2)
+    serial_numbers = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = 'psa_vendor_rma_lines'
+
+    def __str__(self):
+        return f'{self.rma.rma_number}: {self.quantity}'
+
+    @property
+    def line_total(self):
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_credit)
+
+
+class VendorCreditApplication(models.Model):
+    """73.7: part (or all) of a vendor's RMA credit used against a later bill."""
+    rma = models.ForeignKey(VendorRMA, on_delete=models.RESTRICT, related_name='credit_applications')
+    bill = models.ForeignKey(VendorBill, on_delete=models.CASCADE, related_name='credit_applications')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    applied_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    applied_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'psa_vendor_credit_applications'
+        constraints = [models.UniqueConstraint(fields=['rma', 'bill'], name='psa_one_credit_per_rma_bill')]
+
+    def __str__(self):
+        return f'{self.rma.rma_number} -> {self.bill.vendor_invoice_number}: {self.amount}'
 
 
 # ---------------------------------------------------------------------------

@@ -931,3 +931,90 @@ class XeroProvider(BaseAccountingProvider):
             'status': 'paid' if _D(str(amount_due)) == 0 else 'open',
             'error': None,
         }
+
+    # ---- 73.7: vendor bills (accounts payable) -------------------------------
+
+    def _ensure_supplier(self, name: str) -> str:
+        """The Xero contact for supplier `name`: an exact Name match, else a new one."""
+        from urllib.parse import quote
+        safe = name.replace('"', '\\"')
+        where = quote(f'Name=="{safe}"')
+        resp = self._api('GET', f'/Contacts?where={where}')
+        if resp.status_code == 200:
+            rows = (resp.json() or {}).get('Contacts') or []
+            if rows:
+                return rows[0]['ContactID']
+        resp = self._api('POST', '/Contacts', json={'Contacts': [{'Name': name[:255]}]})
+        if resp.status_code not in (200, 201):
+            raise AccountingProviderError(f'Xero create-contact failed: {resp.status_code} {resp.text[:200]}')
+        rows = (resp.json() or {}).get('Contacts') or []
+        if not rows:
+            raise AccountingProviderError('Xero create-contact returned no rows')
+        return rows[0]['ContactID']
+
+    @staticmethod
+    def _vendor_bill_body(bill, rows, contact_id, idempotency_key):
+        due = bill.due_date or bill.bill_date
+        inv = {
+            'Type': 'ACCPAY',
+            'Contact': {'ContactID': contact_id},
+            'Date': bill.bill_date.isoformat() if bill.bill_date else None,
+            'DueDate': due.isoformat() if due else None,
+            'InvoiceNumber': (bill.vendor_invoice_number or '')[:255] or None,
+            'Reference': f'{bill.po.po_number} ({idempotency_key})'[:255],
+            'LineItems': [{'Description': r['description'], 'Quantity': float(r['quantity']),
+                           'UnitAmount': float(r['unit_price']), 'AccountCode': str(r['account'])}
+                          for r in rows],
+            'LineAmountTypes': 'NoTax',
+            'CurrencyCode': bill.currency or None,
+            'Status': 'AUTHORISED',
+        }
+        return {'Invoices': [{k: v for k, v in inv.items() if v is not None}]}
+
+    def push_vendor_bill(self, bill, *, idempotency_key, request_id) -> dict[str, Any]:
+        """An approved vendor bill as an ACCPAY invoice. InvoiceNumber is the
+        vendor's invoice number; Reference carries the PO number and the push
+        key find_vendor_bill_by_key searches for before a retry. Amounts are
+        sent as NoTax: the bill's tax is its own line, as billed."""
+        if bill.accounting_external_id:
+            return {'success': True, 'skipped': True, 'external_id': bill.accounting_external_id,
+                    'note': 'already pushed'}
+        try:
+            rows = self.vendor_bill_rows(bill)
+            contact_id = self._ensure_supplier(bill.vendor_name)
+        except AccountingPreflightError as exc:
+            return {'success': False, 'preflight': True, 'error': str(exc)}
+        except AccountingProviderError as exc:
+            return {'success': False, 'error': str(exc)}
+        result, _data = self._write(
+            'push_vendor_bill', 'POST', '/Invoices', self._vendor_bill_body(bill, rows, contact_id, idempotency_key),
+            resource_type='vendor_bill', resource_id=bill.pk, entity='Invoices', id_field='InvoiceID',
+            request_id=request_id,
+            summary=f'vendor bill={bill.vendor_invoice_number} po={bill.po.po_number} key={idempotency_key}')
+        if result.get('success') and not result.get('external_id'):
+            return {'success': False, 'ambiguous': True, 'error': 'Xero returned no InvoiceID'}
+        return result
+
+    @staticmethod
+    def _live_bill_with_key(rows, key):
+        for row in rows:
+            if key in str(row.get('Reference') or '') and \
+                    str(row.get('Status') or '').upper() not in ('VOIDED', 'DELETED'):
+                return row
+        return None
+
+    def find_vendor_bill_by_key(self, bill, key: str) -> dict[str, Any]:
+        from urllib.parse import quote
+        safe = key.replace('"', '')
+        where = quote(f'Type=="ACCPAY"&&Reference!=null&&Reference.Contains("{safe}")')
+        try:
+            resp = self._api('GET', f'/Invoices?where={where}')
+        except AccountingProviderError as exc:
+            return {'status': 'error', 'external_id': '', 'data': {}, 'error': str(exc)}
+        if resp.status_code != 200:
+            return {'status': 'error', 'external_id': '', 'data': {},
+                    'error': f'HTTP {resp.status_code}: {resp.text[:200]}'}
+        row = self._live_bill_with_key((resp.json() or {}).get('Invoices') or [], key)
+        if row is None:
+            return {'status': 'absent', 'external_id': '', 'data': {}, 'error': ''}
+        return {'status': 'found', 'external_id': str(row.get('InvoiceID') or ''), 'data': row, 'error': ''}

@@ -1,9 +1,12 @@
 """
 TD Synnex distributor adapter — Stellr API.
 
-Catalog, price-and-availability, and webhook surfaces are wired and
-production-ready. Order placement is implemented and disabled-by-default
-per DistributorConnection.sync_enabled.
+Price-and-availability, order placement and status, and webhook surfaces are
+wired (not yet verified against a live account). Catalog listing is NOT
+available: the API has no catalog enumeration this adapter uses, so
+list_products raises instead of returning an empty list that would look like
+an empty catalog (73.3). Order placement is disabled-by-default per
+DistributorConnection.sync_enabled.
 
 API docs: https://developer.tdsynnex.com (Stellr API).
 Auth: OAuth2 client-credentials → bearer token (cached).
@@ -40,6 +43,7 @@ TOKEN_TTL_SECONDS = 50 * 60
 
 class TDSynnexProvider(BaseDistributorProvider):
     provider_name = 'TD Synnex'
+    supports_catalog = False  # 73.3: see list_products
     DEFAULT_BASE_URL = DEFAULT_BASE_URL
 
     def __init__(self, connection):
@@ -97,11 +101,10 @@ class TDSynnexProvider(BaseDistributorProvider):
 
     def list_products(self, *, search: str | None = None,
                       page_size: int = 50, **kwargs) -> list[dict[str, Any]]:
-        # TD Synnex catalog uses price-availability with manufacturer filter.
-        # Without an SKU list there's no public-catalog enumeration, so this
-        # returns the cached recent searches if any. Recommend price/stock
-        # lookup by known SKU instead.
-        return []
+        # 73.3: not available. There is no catalog enumeration in the API
+        # this adapter uses; look up price and availability by part number.
+        raise ProviderError('TD Synnex catalog listing is not available; look up price and availability '
+                            'by part number instead.')
 
     def get_pricing(self, sku: str, *, qty: int = 1,
                     customer_id: str | None = None) -> dict[str, Any]:

@@ -13,7 +13,8 @@ from .provider_screens import ProviderCategory, ProviderSpec
 # ---------------------------------------------------------------------------
 
 _ACCOUNTING_COMMON = ('name', 'organization', 'is_active', 'sync_enabled', 'default_tax_rate',
-                      'client_id', 'client_secret', 'payment_account_code', 'webhook_key')
+                      'client_id', 'client_secret', 'payment_account_code', 'webhook_key',
+                      'bill_expense_account_code')
 
 ACCOUNTING = ProviderCategory(
     key='accounting',
@@ -29,6 +30,7 @@ ACCOUNTING = ProviderCategory(
         'client_secret': 'Client secret',
         'payment_account_code': 'Payment bank account',
         'webhook_key': 'Webhook key',
+        'bill_expense_account_code': 'Vendor bill expense account',
     },
     providers=(
         ProviderSpec(
@@ -47,6 +49,8 @@ ACCOUNTING = ProviderCategory(
                 'webhook_key': 'The verifier token shown on the Webhooks page of your app in the Intuit '
                                'developer portal.',
                 'client_id': 'From Keys & credentials of your app (use the Production keys for a live company).',
+                'bill_expense_account_code': 'Approved vendor bills: the QuickBooks Online expense account id for '
+                                             'bill lines, shipping and tax without a GL code.',
             },
             summary='Push invoices, payments and customers to a QuickBooks Online company.',
             key_location='Intuit developer portal → your app → Keys & credentials (Client ID and Client Secret).',
@@ -78,6 +82,8 @@ ACCOUNTING = ProviderCategory(
                                         'against. Payments are not pushed until it is set.',
                 'webhook_key': 'The webhooks key of your app (My Apps → your app → Webhooks).',
                 'client_id': 'From My Apps → your app → Configuration.',
+                'bill_expense_account_code': 'Approved vendor bills: the Xero expense account code for bill lines, '
+                                             'shipping and tax without a GL code.',
             },
             summary='Push invoices, payments and contacts to a Xero organisation.',
             key_location='Xero developer portal → My Apps → your app → Configuration (Client id; generate a '
@@ -126,17 +132,20 @@ DISTRIBUTORS = ProviderCategory(
         'country': 'Country code',
         'base_url': 'API base URL',
         'webhook_secret': 'Webhook signing secret',
+        'api_environment': 'API environment',
     },
     providers=(
         ProviderSpec(
             key='ingram_xvantage', label='Ingram Micro Xvantage', icon='fa-boxes-stacked',
             auth='oauth2_client_credentials',
-            fields=_DIST_COMMON + ('customer_number', 'country'),
+            fields=_DIST_COMMON + ('customer_number', 'country', 'api_environment'),
             required=('name', 'client_id', 'client_secret', 'customer_number'),
             secrets=('client_id', 'client_secret', 'customer_number', 'webhook_secret'),
             labels={'customer_number': 'Ingram customer (reseller) number'},
             help={
-                'base_url': 'Blank uses https://api.ingrammicro.com:443. Use the sandbox host while testing.',
+                'base_url': 'Blank uses https://api.ingrammicro.com:443 (the sandbox is on the same host).',
+                'api_environment': 'Sandbox sends every call to Ingram\'s test environment (/sandbox paths); '
+                                   'Production places real orders.',
                 'country': 'Two-letter country code of your Ingram account (sent as IM-CountryCode; default US).',
                 'webhook_secret': 'The secret Ingram signs webhook deliveries with (X-Hub-Signature).',
             },
@@ -168,7 +177,8 @@ DISTRIBUTORS = ProviderCategory(
                 'webhook_secret': 'The secret TD Synnex signs deliveries with (X-TDS-Signature).',
             },
             placeholders={'base_url': 'https://apis.tdsynnex.com'},
-            summary='Price and availability and orders through the TD Synnex Stellr API.',
+            summary='Price and availability and orders through the TD Synnex Stellr API. Catalog listing is '
+                    'not available for TD Synnex: look products up by part number.',
             key_location='TD Synnex developer portal → your application (client ID and secret); the customer '
                          'number is on your TD Synnex account.',
             steps=(

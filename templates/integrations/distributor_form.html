@@ -35,6 +35,16 @@
                 {% if provider.help.base_url %}<div class="form-text">{{ provider.help.base_url }}</div>{% endif %}
             </div>
             {% endif %}
+            {% if 'api_environment' in provider.fields %}
+            <div class="col-md-3">
+                <label class="form-label" for="api_environment">{{ field_labels.api_environment }}</label>
+                <select id="api_environment" name="api_environment" class="form-select">
+                    <option value="production" {% if not item or item.api_environment != 'sandbox' %}selected{% endif %}>Production</option>
+                    <option value="sandbox" {% if item and item.api_environment == 'sandbox' %}selected{% endif %}>Sandbox</option>
+                </select>
+                {% if provider.help.api_environment %}<div class="form-text">{{ provider.help.api_environment }}</div>{% endif %}
+            </div>
+            {% endif %}
             {% if 'country' in provider.fields %}
             <div class="col-md-3">
                 <label class="form-label" for="country">{{ field_labels.country }}</label>
