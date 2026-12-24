@@ -46,6 +46,7 @@ class ScheduledTask(models.Model):
         ('psa_generate_recurring_invoices', 'PSA Recurring Invoices (current period only)'),
         ('psa_advance_subscription_lifecycle', 'PSA Contract Lifecycle (resume / cancel / expire)'),
         ('psa_auto_renew_contracts', 'PSA Contract Auto-Renewal'),
+        ('rmm_warranty_tickets', 'Warranty-Expiring Tickets'),
         ('psa_sla_workflow_tick', 'PSA SLA Workflow Tick'),
         ('psa_escalate_idle_approvals', 'PSA Idle Approval Escalation'),
         ('psa_run_recurring_purchases', 'PSA Recurring Purchase Requisitions'),
@@ -580,6 +581,14 @@ class ScheduledTask(models.Model):
             'description': 'Renew ended contracts that have auto-renew on (applies rollover)',
             'interval_minutes': 1440,
             'enabled': True,
+        },
+        {
+            # 63.35: opt-in (owner decision 2026-12-24).
+            'task_type': 'rmm_warranty_tickets',
+            'description': 'Open one staff ticket per asset whose warranty expires within 30 days, '
+                           'shared with Rem0te warranty alerts so each asset gets one ticket',
+            'interval_minutes': 1440,
+            'enabled': False,
         },
         {
             'task_type': 'psa_sla_workflow_tick',

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1309 complete, 22 substantial, 8 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1331 of 1348 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.0%** | 1011 of 1348 features implemented, tested and without a known gap |
+| **Development completion** | **98.6%** | 1310 complete, 22 substantial, 8 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1332 of 1349 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.0%** | 1012 of 1349 features implemented, tested and without a known gap |
 
-1348 current features counted; 148 future and 5 withdrawn features are excluded (1501 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1349 current features counted; 147 future and 5 withdrawn features are excluded (1501 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
-| Integrations | 137 | 96.7% | 98.5% | 52.6% |
+| Integrations | 138 | 96.7% | 98.6% | 52.9% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 199 | 95.7% | 96.0% | 65.3% |
 
@@ -2457,7 +2457,7 @@ approves, executes and verifies.
 - **63.32 MeshCentral provider** *(shipped v3.17.909 — owner request 2026-12-16: read-only client for MeshCentral's /control.ashx WebSocket (the protocol meshctrl uses), on the established websocket-client (its process-wide cookie jar disabled, so no cookie from one connection reaches another) library (Apache-2.0, hash-locked; owner decision 2026-12-17 replaced the earlier hand-written standard-library client, its framing and handshake code removed) behind the same outbound address checks, with redirects refused and a per-message size cap: sign-in with a login token or account username and password (x-meshauth), device groups mapped to customers, devices with name, hostname, OS, device type, the address the agent connects from, online state and last connection, server-side paging (maxdeviceview), single-device refresh and "Open in MeshCentral" links; bounded timeouts, limited retries with backoff, the socket closed every time, outbound policy and TLS verification as for the other providers, https only. MeshCentral has events and notifications but no alerts, so no alerts are synced; serial, MAC, disks and adapters need per-device calls that are not made. Not verified against a live MeshCentral server)* — provider type `meshcentral`; no privileged actions are run in the RMM (only the read actions meshes, nodes, lastconnects and lastconnect can be sent).
 - **63.33 Setup guides and provider list for the new RMM providers** *(shipped v3.17.909 — docs/INTEGRATION_SETUP_GUIDE.md (also the in-app Integrations guide): a section for each of Syncro RMM, N-able N-central, N-able N-sight, Kaseya VSA 10, ConnectWise RMM, Pulseway and MeshCentral with what is synced, credentials, least-privilege role, base URL or region, steps and limits, a row each in the customer/site/device-link table, an RMM troubleshooting list (bad credentials, rate limits, MeshCentral TLS, N-sight redirects) and a plain note that all seven are read-only and not yet confirmed against a live account; listings in README.md, FEATURES.md (Limited), COMPARISON.md, docs/msp-documentation.md and the Hudu and IT Glue import guides. The Integrations provider picker already lists all seven from the catalog. Guard: core/tests/test_doc_integrity.py::RMMProviderGuideTests)* — per-provider setup guides (API credentials, least-privilege role, base URL), the Integrations provider list, README and FEATURES integration listings.
 - **63.34 Activate contract revision 4 with Rem0te (CR-CS4)** *(planned — conditional on Rem0te agreeing to and shipping the proposal in INTEGRATION_COORDINATION.md §18)* — vendor the agreed schemas, add the release to the tested matrix, extend cross-peer scenario s14 with the catalog actions, the six monitor kinds and session confirmation events, record confirmed sessions on the ticket, then switch `revision4.ACTIVE` on.
-- **63.35 Schedule local warranty tickets** *(planned — owner decision needed: whether warranty-expiring tickets open automatically)* — `manage.py rmm_warranty_tickets` opens them on demand today; a scheduler entry and a Settings switch (off by default) would run it daily.
+- **63.35 Schedule local warranty tickets** *(shipped v3.17.926 — owner decision 2026-12-24: a daily Scheduled Tasks entry `rmm_warranty_tickets`, off until an administrator turns it on, skipped while the Service Desk module is off)* — `manage.py rmm_warranty_tickets` opens them on demand; the scheduler entry runs it daily once enabled.
 
 Acceptance: the end-to-end chain alert → ticket → diagnostics → proposal → approval in Rem0te → signed
 result → verified recovery → ticket update runs in the cross-peer suite with both applications' real code.

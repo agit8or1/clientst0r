@@ -13,5 +13,8 @@ class Command(BaseCommand):
                             help='Expiring within this many days (default 30).')
 
     def handle(self, *, days, **kwargs):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'rmm_warranty_tickets'):
+            return
         n = warranty_tickets.open_local_all(days=max(1, min(days, 365)))
         self.stdout.write(f'{n} warranty ticket(s) opened.')

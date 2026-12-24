@@ -27,6 +27,7 @@ COMMAND_TASKS = {
     'psa_generate_recurring_invoices': ('psa_generate_recurring_invoices', ['--no-catch-up']),
     'psa_advance_subscription_lifecycle': ('psa_advance_subscription_lifecycle', []),
     'psa_auto_renew_contracts': ('psa_auto_renew_contracts', []),
+    'rmm_warranty_tickets': ('rmm_warranty_tickets', []),
     'psa_sla_workflow_tick': ('psa_sla_workflow_tick', []),
     'psa_escalate_idle_approvals': ('psa_escalate_idle_approvals', []),
     'psa_run_recurring_purchases': ('psa_run_recurring_purchases', []),

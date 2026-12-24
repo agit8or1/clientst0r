@@ -30614,17 +30614,24 @@
    "title": "Activate contract revision 4 with Rem0te (CR-CS4)"
   },
   "63.35": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-24: manage.py rmm_warranty_tickets runs on demand only.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/models/scheduling.py",
+    "core/management/commands/run_scheduler.py",
+    "psa_ai/management/commands/rmm_warranty_tickets.py",
+    "core/migrations/0167_warranty_tickets_task.py"
+   ],
+   "implementation_note": "Daily ScheduledTask rmm_warranty_tickets (PERIODIC_COMMAND_DEFAULTS, enabled False), gated by psa_enabled; owner decision 2026-12-24.",
    "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "Owner decision needed.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
-   "scope": "future",
-   "scope_reason": "Owner decision needed on automatic warranty tickets.",
-   "test_evidence": [],
-   "testing": "none",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_scheduler_periodic_jobs.py::RegistryTests",
+    "psa/tests/test_module_off_jobs.py::PsaJobsSkippedWhileModuleOffTests"
+   ],
+   "testing": "automated",
    "title": "Schedule local warranty tickets"
   }
  },
