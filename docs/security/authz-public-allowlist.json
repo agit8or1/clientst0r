@@ -874,6 +874,15 @@
    "owner": "docs",
    "mechanism": "unguessable 256-bit link token (only its hash is stored), expiry, revocation, view limit, optional password with lockout, rate limited per address and per link",
    "reviewed": "2026-12-24"
+  },
+  {
+   "match": {
+    "view": "telephony.views_webhook.webhook"
+   },
+   "reason": "Phone provider / PBX bridge call events (Phase 99); 404 unless telephony and the connection are on.",
+   "owner": "telephony",
+   "mechanism": "provider signature (Twilio auth-token HMAC-SHA1; signed contract HMAC-SHA256 with mandatory timestamp), replay claim, per-address and per-connection rate limits",
+   "reviewed": "2026-12-24"
   }
  ]
 }

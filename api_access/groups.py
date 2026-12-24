@@ -21,6 +21,7 @@ ENDPOINT_GROUPS = {
     'accounting_webhook': ('Accounting system webhooks', SURFACE_WEBHOOK),
     'partner_webhook': ('Ticket partner webhooks', SURFACE_WEBHOOK),
     'emergency_restart': ('Emergency restart webhook', SURFACE_WEBHOOK),
+    'telephony_webhook': ('Phone system webhooks', SURFACE_WEBHOOK),
 }
 
 INTEGRATIONS = {
@@ -33,6 +34,7 @@ INTEGRATIONS = {
     'gocardless': 'GoCardless',
     'accounting': 'QuickBooks Online / Xero',
     'ticket_partner': 'Ticket partners',
+    'telephony': 'Phone system',
 }
 
 # (path prefix, endpoint group, integration)
@@ -45,6 +47,7 @@ _ROUTES = (
     ('/integrations/accounting/webhooks/', 'accounting_webhook', 'accounting'),
     ('/psa/partners/webhook/', 'partner_webhook', 'ticket_partner'),
     ('/core/emergency-restart/', 'emergency_restart', ''),
+    ('/telephony/webhooks/', 'telephony_webhook', 'telephony'),
     ('/api/integration/v1/', 'integration_api', 'rem0te'),
     ('/api/mobile/v1/', 'mobile_api', ''),
     ('/api/v2/graphql/', 'graphql', ''),

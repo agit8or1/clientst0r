@@ -1352,6 +1352,13 @@
    "check": "psa.quote_cash_views._quote: MSP staff only, quote looked up inside _quote_scope (customers the user can reach), then quotes_edit on the quote's organization (psa/quote_cash_views.py)",
    "reviewed": "2026-12-24",
    "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/telephony/calls/<int:pk>/notes/",
+   "view": "telephony.views_calls.call_notes",
+   "check": "POST only; _post_action loads the call through _call_or_404 = access.visible_calls(user) (customer tickets_view reach or the user's own call), 404 otherwise (telephony/views_calls.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "dev/telephony (code read)"
   }
  ]
 }

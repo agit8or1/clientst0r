@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load telephony %}
 
 {% block title %}{{ contact.full_name }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
 
@@ -36,7 +37,7 @@
                     {% endif %}
                     {% if contact.phone %}
                     <dt class="col-5 text-muted small">Phone</dt>
-                    <dd class="col-7 small"><a href="tel:{{ contact.phone }}">{{ contact.phone }}</a></dd>
+                    <dd class="col-7 small">{% telephony_phone contact.phone %}</dd>
                     {% endif %}
                     {% if contact.mobile %}
                     <dt class="col-5 text-muted small">Mobile</dt>
@@ -205,6 +206,7 @@
                 {% endif %}
             </div>
         </div>
+        <div class="mt-4">{% telephony_call_log contact=contact %}</div>
 
     </div>
 </div>
