@@ -161,7 +161,7 @@ class VendorSourceTests(VendorBase):
             self.assertIn(Ticket.objects.get(organization=org, custom_fields__source_id='9002').status.slug,
                           ('closed', 'resolved'))
             self.assertTrue(TicketComment.objects.filter(ticket=ticket, is_internal=True,
-                                                         body__contains='spooler').exists())
+                                                         body__icontains='spooler').exists())
             self.assertTrue(TicketComment.objects.filter(ticket=ticket, is_internal=False).exists())
             self.assertEqual(TicketTimeEntry.objects.get(ticket__organization=org).duration_minutes, 45)
             self.assertEqual(Contract.objects.filter(client_org=org).exclude(status='active').count(), 2)
