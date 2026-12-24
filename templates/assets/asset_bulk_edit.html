@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Edit selected assets{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'assets:asset_list' %}">Assets</a></li>
+    <li class="breadcrumb-item active">Edit selected</li>
+</ol></nav>
+<h2 class="mb-1">Edit {{ assets|length }} asset{{ assets|length|pluralize }}</h2>
+<p class="text-muted small">{{ org.name }}. Tick the fields to change; you see every change before anything is saved.
+{% if skipped %}<strong>{{ skipped|length }} selected asset{{ skipped|length|pluralize }} cannot be edited by you and {{ skipped|length|pluralize:"is,are" }} left out.</strong>{% endif %}</p>
+{% if errors %}<div class="alert alert-danger" role="alert"><ul class="mb-0">{% for f, e in errors.items %}<li>{% if f %}{{ f }}: {% endif %}{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{% url 'assets:asset_bulk_edit' %}" class="card card-body">
+    {% csrf_token %}
+    <input type="hidden" name="step" value="preview">
+    {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+    {% for name, label in fields.items %}
+    <div class="row g-2 align-items-center mb-2">
+        <div class="col-md-4"><div class="form-check">
+            <input class="form-check-input" type="checkbox" name="use_{{ name }}" value="1" id="use-{{ forloop.counter }}">
+            <label class="form-check-label" for="use-{{ forloop.counter }}">{{ label }}</label></div></div>
+        <div class="col-md-8">
+            {% if name == 'needs_reorder' %}
+            <select class="form-select" name="val_{{ name }}" aria-label="{{ label }} value"><option value="true">Yes</option><option value="false">No</option></select>
+            {% elif name == 'warranty_expiry' %}
+            <input class="form-control" type="date" name="val_{{ name }}" aria-label="{{ label }} value">
+            {% else %}
+            <input class="form-control" type="text" name="val_{{ name }}" maxlength="200" aria-label="{{ label }} value">
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    <div class="form-text mb-3">Leaving a ticked text field empty clears it.</div>
+    <div><button class="btn btn-primary" type="submit">Preview changes</button> <a class="btn btn-outline-secondary" href="{% url 'assets:asset_list' %}">Cancel</a></div>
+</form>
+<h3 class="h6 mt-4">Selected assets</h3>
+<ul class="small">{% for a in assets %}<li>{{ a.name }}</li>{% endfor %}</ul>
+{% endblock %}

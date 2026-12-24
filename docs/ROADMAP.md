@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1308 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1329 of 1346 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1011 of 1346 features implemented, tested and without a known gap |
+| **Development completion** | **98.7%** | 1310 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1331 of 1348 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.0%** | 1011 of 1348 features implemented, tested and without a known gap |
 
-1346 current features counted; 148 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1348 current features counted; 149 future and 5 withdrawn features are excluded (1502 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 187 | 99.9% | 100.0% | 86.6% |
+| Documentation | 189 | 99.9% | 100.0% | 85.7% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
 | Integrations | 135 | 97.0% | 98.5% | 53.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
@@ -54,8 +54,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 36 |
-| 🟡 Partial | 6 |
-| ⬜ Planned | 18 |
+| 🟡 Partial | 7 |
+| ⬜ Planned | 17 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -172,7 +172,8 @@ Approved, in priority order, not started (or started only in parts already liste
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
 | 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.29 needs an owner-approved public harness release | Rem0te contract |
 | 8 | 95 — [PSA migration importers](#phase-95) | — | 🔵 In progress | 95.2 run the ITFlow importer against a real ITFlow installation | 61, 94.3 |
-| 9 | 119 — [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) | 118, 117 |
+| 9 | 107 — [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | 🟡 Partial | 107.4 retire duplicate graphs; 107.5-107.7 follow-ups | 16, 53 |
+| 10 | 119 — [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) | 118, 117 |
 
 <!-- /generated:next -->
 
@@ -254,7 +255,7 @@ unchanged. Click a feature for its details.
 | 62 | [Pluggable document editors](#phase-62) | — | 🔵 In progress | documents | 62.5 Google Docs connector |
 | 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.2–73.5 ordering, receiving, warranty |
 | 95 | [PSA migration importers](#phase-95) | — | 🔵 In progress | 61, 94.3 | 95.2 run the ITFlow importer against a real ITFlow installation |
-| 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
+| 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | 🟡 Partial | 16, 53 | 107.4 retire duplicate graphs; 107.5-107.7 follow-ups |
 | 108 | [Discovery scope approval and suggested-device staging](#phase-108) | P3 | ⬜ Planned | 32, 33 | 108.1 approved scan ranges |
 | 116 | [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 53, 74, 78, 93, 115 | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial |
 
@@ -489,7 +490,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 <!-- generated:later -->
 
 - **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 92 [Verified usage and recurring billing](#phase-92) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
-- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
+- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
@@ -4182,19 +4183,44 @@ the wipe permission is refused at the API.
 
 <a id="phase-107"></a>
 
-## Phase 107 — Documentation search, attachments, sharing and asset history **(L · P3 · documentation)** [planned]
-<!-- phase: ws=C stage=4 view=later deps="16, 53" next="107.1 ranked search" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 16, 53  
-**Next:** 107.1 ranked search
+## Phase 107 — Documentation search, attachments, sharing and asset history **(L · P3 · documentation)** [in progress]
+<!-- phase: ws=C stage=4 state=partial view=next deps="16, 53" next="107.4 retire duplicate graphs; 107.5-107.7 follow-ups" -->
+**Status:** 🟡 Partial · **Priority:** P3 · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 16, 53  
+**Next:** 107.4 retire duplicate graphs; 107.5-107.7 follow-ups
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **107.1 Ranked full-text search** for documents, assets and the knowledge base *(planned)*.
-- **107.2 Document attachments and expiring share links** *(planned)* — share links scoped, logged and revocable.
-- **107.3 Per-asset field history and bulk asset editing** *(planned)*.
+- **107.1 Ranked full-text search** for documents, assets and the knowledge base *(shipped v3.17.926 — audit
+  2026-12-24: delivered earlier under 113.26 (full-text matching with word-by-word, alias and snippet support) and
+  113.30 (bm25 relevance on SQLite, InnoDB full-text on MariaDB/MySQL); the record said "planned" only because the phase
+  was never reconciled)*.
+- **107.2 Document attachments and expiring share links** *(shipped v3.17.926 — document attachments panel on the
+  document page (upload, list, download through `files:serve_attachment`, remove; same size, type, content and
+  private-storage rules as every attachment, `files_*` permissions on the document, audited). Share links: one
+  document or one earlier version, expiry from 1 hour to 90 days, optional password (hashed; ten wrong passwords lock
+  the link), optional view limit, view count, revoke at any time; only the SHA-256 of the 256-bit token is stored; the
+  public page `/shared/d/<token>/` is read-only, rate limited per address and per link, never cached or indexed, shows
+  internal-only blocks removed, credential-shaped text hidden and links into the vault reduced to text, never
+  attachments; create, revoke and every view or failed password is audited; unknown, expired, revoked, used-up and
+  unpublished links answer alike; `docs/share.py`, `docs/share_views.py`, `docs/views/sharing.py`)* — share links
+  scoped, logged and revocable. Open: share links for global knowledge-base articles and uploaded files are not
+  offered (planned 107.5).
+- **107.3 Per-asset field history and bulk asset editing** *(shipped v3.17.926 — `assets.AssetChange` written from the
+  asset save signal so web edits, bulk edits, API, imports and sync are all covered (field, old and new value, who,
+  source, batch); history page per asset, compare an earlier moment with today, compare two assets of the same
+  customer; staff bulk edit of up to 200 selected assets of the selected customer for eleven plain fields, with a
+  preview of every change before it is applied, per-asset permission check, per-asset save and audit entry;
+  secret-looking custom fields are never stored; `assets/history.py`, `assets/bulk.py`,
+  `assets/views/history_pages.py`)*. Open: tag changes are not in the history (planned 107.6); saves from the REST
+  API record the change as "system" until the API sets the actor (planned 107.7).
 - **107.4 Retire duplicate graphs** *(planned)* — one relationship view instead of the asset map, topology and
   connectivity diagrams.
+- **107.5 Share links for global knowledge-base articles and uploaded files** *(planned)* — needs a rule for which
+  articles are public-safe and a file download path that does not use the private media route.
+- **107.6 Tag and relationship changes in asset history** *(planned)*.
+- **107.7 Attribute REST API and mobile asset edits in asset history** *(planned)* — set the acting user on the asset
+  before saving so these show a person rather than "system".
 
 Reuses Phase 16 relationships, Phase 53 readiness and the vault's permission model.
 

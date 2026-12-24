@@ -1,0 +1,10 @@
+{% extends "docs/share/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block brand %}{{ org_name }}{% endblock %}
+{% block content %}
+<article class="card cs-card"><div class="card-body">
+    <h1 class="h3">{{ title }}</h1>
+    {% if version_number %}<p class="small text-body-secondary">Version {{ version_number }}</p>{% endif %}
+    <div class="doc-body">{{ body|safe }}</div>
+</div></article>
+{% endblock %}

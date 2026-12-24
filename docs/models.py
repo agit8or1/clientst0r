@@ -887,3 +887,4 @@ from .agreement_models import Agreement, AgreementReminder, AgreementRevision, A
 
 # KB dead-link check results (kb_link_check scheduler task).
 from .kb_link_models import KBDeadLink, KBExternalLink  # noqa: E402,F401
+from .share_models import DocumentShareLink  # noqa: E402,F401

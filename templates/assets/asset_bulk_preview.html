@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Review bulk changes{% endblock %}
+{% block content %}
+<h2 class="mb-1">Review changes</h2>
+<p class="text-muted small">{{ changed }} asset{{ changed|pluralize }} will change{% if unchanged %}; {{ unchanged }} already match and stay as they are{% endif %}. Each asset is saved and audited on its own.</p>
+<div class="table-responsive"><table class="table table-sm" data-testid="bulk-preview">
+    <thead><tr><th>Asset</th><th>Field</th><th>From</th><th>To</th></tr></thead>
+    <tbody>
+    {% for row in rows %}{% for f, old, new in row.changes %}
+    <tr><td>{{ row.asset.name }}</td><td><code>{{ f }}</code></td><td>{{ old|default:"(empty)" }}</td><td>{{ new|default:"(empty)" }}</td></tr>
+    {% endfor %}{% endfor %}
+    </tbody>
+</table></div>
+<form method="post" action="{% url 'assets:asset_bulk_edit' %}" class="d-flex gap-2 flex-wrap">
+    {% csrf_token %}
+    <input type="hidden" name="step" value="apply">
+    {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+    {% for name, raw in hidden %}<input type="hidden" name="use_{{ name }}" value="1"><input type="hidden" name="val_{{ name }}" value="{{ raw }}">{% endfor %}
+    {% if changed %}<button class="btn btn-primary" type="submit">Apply to {{ changed }} asset{{ changed|pluralize }}</button>{% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'assets:asset_list' %}">Cancel</a>
+</form>
+{% endblock %}

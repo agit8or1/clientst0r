@@ -3,7 +3,7 @@ Customer portal vs staff backend: which "surface" a request belongs to.
 
 The customer portal (portal pages, the portal sign-in, and the links sent to
 customers: quote signing, CSAT surveys, secure replies and secure notes,
-public status pages, unsubscribe links, contract signing under /sign/) is one
+public status pages, unsubscribe links, contract signing under /sign/, document share links under /shared/) is one
 surface. Everything else is
 the staff backend. The split lets the firewall apply a separate country
 policy to each (core/firewall_middleware.py), keeps customer accounts on the
@@ -45,7 +45,7 @@ SHARED = 'shared'
 
 # URL namespaces that are wholly portal. contract_sign is /sign/: the
 # account-less contract signing pages customers open from an e-mail.
-PORTAL_NAMESPACES = frozenset({'portal', 'portal_auth', 'contract_sign'})
+PORTAL_NAMESPACES = frozenset({'portal', 'portal_auth', 'contract_sign', 'doc_share'})
 
 # Customer-facing views outside those namespaces: token links sent to
 # customers by email, and pages a customer opens without a staff account.
