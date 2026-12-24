@@ -109,7 +109,7 @@ def _dashboard_rows(conns):
     fixed number of grouped queries however many connections there are (no
     per-connection queries, and never a call to the other application)."""
     from django.db.models import Count, Max
-    from .models import CustomerLink, InboundEvent, OutboundEvent, TenantGrant
+    from .models import CustomerLink, InboundEvent, OutboundEvent, SyncConflict, TenantGrant
     from . import status
     ids = [c.pk for c in conns]
 
@@ -125,6 +125,10 @@ def _dashboard_rows(conns):
             .values('connection', 'status').annotate(n=Count('pk')):
         states[(r['connection'], r['status'])] = r['n']
     inbound = grouped(InboundEvent.objects.all(), last=Max('received_at'))
+    sync_conflicts = grouped(SyncConflict.objects.filter(resolved_at__isnull=True), n=Count('pk'))
+    from django.utils import timezone
+    from . import sync_review
+    now = timezone.now()
     rows = []
     for c in conns:
         rows.append({
@@ -139,6 +143,8 @@ def _dashboard_rows(conns):
             'last_in': (inbound.get(c.pk) or {}).get('last'),
             'last_out': (out.get(c.pk) or {}).get('last'),
             'conflicts': (c.directory_last_counts or {}).get('conflict', 0),
+            'sync_conflicts': (sync_conflicts.get(c.pk) or {}).get('n', 0),
+            'cert': sync_review.certificate(c, now), 'compat': sync_review.compatibility(c),
         })
     return rows
 

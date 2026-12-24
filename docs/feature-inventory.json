@@ -22001,11 +22001,11 @@
     "connect/migrations/0010_customer_directory.py",
     "templates/connect/directory_import.html"
    ],
-   "implementation_note": "Import, populate (export selection), link, unmapped and conflict review, scheduled previews, name authority; never grants operational access.",
+   "implementation_note": "Import, populate (export selection), link, unmapped and conflict review, scheduled previews, name authority; never grants operational access. After a disconnect and re-pairing with the same installation, earlier links are offered as suggestions.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "Tested against in-process reference peers only; no run against live rem0te, OPNMGR or St0r installations.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_customer_directory.py::ImportTests",
@@ -22013,7 +22013,8 @@
     "connect/tests/test_customer_directory.py::MultipleInstallationsTests",
     "connect/tests/test_customer_directory.py::WizardUiTests",
     "connect/tests/test_customer_directory.py::ScheduledPreviewTests",
-    "connect/tests/test_customer_directory.py::NegotiationTests"
+    "connect/tests/test_customer_directory.py::NegotiationTests",
+    "connect/tests/test_connect_sync.py::DisconnectReconnectTests"
    ],
    "testing": "automated",
    "title": "Customer import and sync wizard (customer-directory/1)"
@@ -22047,13 +22048,20 @@
     "connect/migrations/0011_msp_profiles.py",
     "connect/signals.py",
     "agit8or_connect/sync.py",
-    "agit8or_connect/catalog.py"
+    "agit8or_connect/catalog.py",
+    "connect/sync_review.py",
+    "connect/views_sync.py",
+    "connect/migrations/0012_sync_review.py",
+    "integrations/rem0te/alerts.py",
+    "templates/connect/sync_conflict.html",
+    "templates/connect/sync_subjects.html",
+    "templates/connect/sync_report.html"
    ],
-   "implementation_note": "Receipts/cursors, prepare/apply_change, three profiles in, ticket lifecycle out, dedupe with ticket-rmm-v1. Asset correlation and pull reconciliation not done.",
+   "implementation_note": "Receipts/cursors, prepare/apply_change, three profiles in, ticket lifecycle out; conflict review (keep local / accept peer / dismiss, audited, customer-scoped); device and backup subjects linked to RMMDevice/ProtectedSystem/Asset by external id or serial (admin-confirmed); reconciliation report with CSV; incident_id == ticket-rmm-v1 alert_id, one ticket across channels and across a reconnect. Firewall subject linking (79.79) and pull reconciliation not done.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Asset correlation not built; not run on MariaDB CI or against live applications.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "readiness_gap": "Pull reconciliation and firewall subject linking not built; not run on MariaDB CI or against live applications.",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_hub_profiles.py::Rem0teProfileTests",
@@ -22061,7 +22069,12 @@
     "connect/tests/test_hub_profiles.py::OpnmgrTicketLifecycleTests",
     "connect/tests/test_hub_profiles.py::St0rProfileTests",
     "connect/tests/test_hub_profiles.py::MultipleInstallationsProfileTests",
-    "connect/tests/test_hub_profiles.py::DedupWithTicketRmmV1Tests"
+    "connect/tests/test_hub_profiles.py::DedupWithTicketRmmV1Tests",
+    "connect/tests/test_connect_sync.py::ConflictReviewTests",
+    "connect/tests/test_connect_sync.py::SubjectLinkTests",
+    "connect/tests/test_connect_sync.py::ReconciliationReportTests",
+    "connect/tests/test_connect_sync.py::OneIncidentOneTicketTests",
+    "connect/tests/test_connect_sync.py::DisconnectReconnectTests"
    ],
    "testing": "automated",
    "title": "Hub synchronization engine and MSP profiles"
@@ -22071,33 +22084,46 @@
    "implementation_evidence": [
     "connect/views_ui.py",
     "templates/connect/index.html",
-    "templates/connect/detail.html"
+    "templates/connect/detail.html",
+    "connect/sync_review.py",
+    "connect/diagnostics.py",
+    "connect/migrations/0012_sync_review.py"
    ],
-   "implementation_note": "Index dashboard from local records in grouped queries; Synchronize now and Retry failed jobs on the detail page. Certificate expiry, latency and SDK compatibility are not stored, so not shown.",
+   "implementation_note": "Index dashboard from local records in grouped queries; Synchronize now and Retry failed jobs on the detail page; certificate expiry from diagnostics kept on the connection and shown with days left and a warning threshold; compatibility (protocol, negotiated extensions, expected profile, local SDK version); open sync conflicts. Latency and the peer SDK version are not available, so not shown.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "not run against live applications",
-   "reviewed": "2026-12-22 v3.17.918",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_dashboard_79_74.py::DashboardRenderTests",
-    "connect/tests/test_dashboard_79_74.py::DashboardControlTests"
+    "connect/tests/test_dashboard_79_74.py::DashboardControlTests",
+    "connect/tests/test_connect_sync.py::CertificateAndCompatibilityTests"
    ],
    "testing": "automated",
    "title": "Connected Applications management dashboard"
   },
   "79.75": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Needs versioned upstream contracts first. Proposal drafted in docs/agit8or-connect/proposals/MSP_CONTRACTS.md with draft schemas (v3.17.918); not implemented, not advertised.",
+   "implementation": "early",
+   "implementation_evidence": [
+    "connect/msp_contracts.py",
+    "connect/models.py",
+    "connect/migrations/0012_sync_review.py",
+    "docs/agit8or-connect/proposals/examples"
+   ],
+   "implementation_note": "Receive path for msp-company/1, msp-site/1, msp-contact/1 prepared and switched off (nothing advertised; OFFERED empty): draft-schema validation, grant + customer-directory link, contacts:read, revisions, pending records, field-level authority and conflicts. Needs versioned upstream contracts before it can be used; asset, inventories and ticket-sync contracts not started.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not started; no upstream contracts.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "readiness_gap": "Not advertised or usable until the contracts exist upstream; review screen for pending sites and contacts not built.",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "future",
    "scope_reason": "Conditional on new agit8or-connect contracts (msp-company/1 and the others) agreed upstream.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_msp_contracts.py::DraftSchemaTests",
+    "connect/tests/test_msp_contracts.py::MapperTests",
+    "connect/tests/test_msp_contracts.py::ReceivePathTests"
+   ],
+   "testing": "automated",
    "title": "Extended MSP contracts (company details, sites, contacts, assets, inventories)"
   },
   "79.76": {
@@ -22129,13 +22155,15 @@
     "accounts/client_workspace.py",
     "templates/connect/_c360_panel.html",
     "templates/connect/_c360_counts.html",
-    "templates/accounts/workspace/_overview.html"
+    "templates/accounts/workspace/_overview.html",
+    "templates/connect/_asset_subjects.html",
+    "assets/views/asset_pages.py"
    ],
-   "implementation_note": "Customer 360 overview panel (devices, backups, firewalls/VPN/drift/posture, open incidents with tickets; current/stale/disconnected/not reported per subject; safe product links) and four health score signals with unknown handling. Not done: patch and endpoint security and last recovery points (no profile carries them), asset pages (needs 79.73 asset correlation).",
+   "implementation_note": "Customer 360 overview panel (devices, backups, firewalls/VPN/drift/posture, open incidents with tickets; current/stale/disconnected/not reported per subject; safe product links) and four health score signals with unknown handling. Not done: patch and endpoint security and last recovery points (no profile carries them). Asset page shows linked endpoint and backup records with freshness.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not run against live connected applications; patch/endpoint security, last recovery points and asset pages not built.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "readiness_gap": "Not run against live connected applications; patch/endpoint security and last recovery points not built.",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_c360_profiles.py::PanelRenderTests",
@@ -22146,7 +22174,8 @@
     "connect/tests/test_c360_profiles.py::ProductLinkTests",
     "connect/tests/test_c360_profiles.py::QueryBoundTests",
     "connect/tests/test_c360_profiles.py::HealthSignalTests",
-    "connect/tests/test_c360_profiles.py::EndToEndTests"
+    "connect/tests/test_c360_profiles.py::EndToEndTests",
+    "connect/tests/test_connect_sync.py::SubjectLinkTests"
    ],
    "testing": "automated",
    "title": "Connected-application data in Customer 360 and risk scoring"
@@ -22199,11 +22228,11 @@
     "agit8or_connect/webhooks.py",
     "connect/models.py"
    ],
-   "implementation_note": "Signed replay-protected delivery with retries and failed queue; incoming events stored.",
+   "implementation_note": "Signed replay-protected delivery with retries and failed queue; incoming events stored, and events of a negotiated MSP status profile applied (79.73). Audit 2026-12-24: roadmap note \"acting on them is planned\" corrected.",
    "phase": "79",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_security.py::Webhooks",
@@ -30765,6 +30794,19 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Dashboard figures refresh scans all open tickets on MariaDB"
+  },
+  "79.79": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: firewall inventory/health subjects linked to assets like devices and backups.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-24 dev/connect-sync",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Firewall subjects linked to assets"
   }
  },
  "schema": 1

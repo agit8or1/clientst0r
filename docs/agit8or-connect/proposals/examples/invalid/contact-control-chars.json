@@ -1,0 +1,13 @@
+{
+  "description": "control characters in a name",
+  "type": "msp.contact.snapshot",
+  "data": {
+    "schema": "msp.contact/1",
+    "revision": 1,
+    "observed_at": 1767225600,
+    "contact_id": "ct-9",
+    "company_id": "cust-1",
+    "display_name": "Pat\u0007",
+    "status": "active"
+  }
+}

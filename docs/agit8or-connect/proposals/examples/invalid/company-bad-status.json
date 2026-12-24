@@ -1,0 +1,12 @@
+{
+  "description": "status outside the enum",
+  "type": "msp.company.snapshot",
+  "data": {
+    "schema": "msp.company/1",
+    "revision": 1,
+    "observed_at": 1767225600,
+    "company_id": "cust-1",
+    "name": "Acme",
+    "status": "deleted"
+  }
+}

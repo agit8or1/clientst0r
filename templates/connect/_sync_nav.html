@@ -1,0 +1,9 @@
+<p class="small mb-1"><a href="{% url 'connect:detail' conn.pk %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ conn.remote_display_name|default:app_label }}</a></p>
+<h1 class="h3"><i class="fas fa-arrows-rotate" aria-hidden="true"></i> Synchronization <span class="text-muted h6">{{ app_label }}</span></h1>
+{% if conn.state != 'active' %}<div class="alert alert-warning" data-sync-inactive>The connection is not active ({{ conn.get_state_display }}). Nothing it reported is current; the data below is kept and shown as disconnected.</div>{% endif %}
+<nav aria-label="Synchronization" class="mb-3">
+<ul class="nav nav-tabs">
+  <li class="nav-item"><a class="nav-link{% if tab == 'report' %} active{% endif %}" href="{% url 'connect:sync_report' conn.pk %}">Reconciliation</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'conflicts' %} active{% endif %}" href="{% url 'connect:sync_conflicts' conn.pk %}">Conflicts</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'subjects' %} active{% endif %}" href="{% url 'connect:sync_subjects' conn.pk %}">Devices and backups</a></li>
+</ul></nav>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% comment %}Reconciliation of reported profile data for one connection. Local records only; no tokens or keys.{% endcomment %}
+{% block title %}Synchronization — {{ conn.remote_display_name|default:app_label }}{% endblock %}
+{% block content %}
+{% include "connect/_sync_nav.html" %}
+<p class="text-muted">What {{ app_label }} reported to this Clientst0r, by type, for the customers you can see. A row is <strong>current</strong> only when the connection is active, the customer is still granted and the observation is recent; otherwise it is <strong>stale</strong> or <strong>disconnected</strong> and never counted as healthy.</p>
+<div class="row g-3 mb-3">
+<div class="col-md-4"><div class="card h-100"><div class="card-body small">
+<h2 class="h6">Overall</h2>
+<p class="mb-1" data-sync-overall="{{ report.overall }}">{% if report.overall == 'current' %}<span class="text-success-emphasis"><i class="fas fa-check" aria-hidden="true"></i> All reported rows are current</span>{% elif report.overall == 'conflicts' %}<span class="text-danger-emphasis"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> {{ report.open_conflicts }} open conflict{{ report.open_conflicts|pluralize }}</span>{% elif report.overall == 'stale' %}<span class="text-warning-emphasis"><i class="fas fa-clock" aria-hidden="true"></i> Some rows are stale or disconnected</span>{% elif report.overall == 'disconnected' %}<span class="text-warning-emphasis"><i class="fas fa-plug-circle-xmark" aria-hidden="true"></i> Source disconnected: no current data</span>{% else %}<span class="text-muted">Nothing reported yet</span>{% endif %}</p>
+<p class="mb-0">Last successful synchronization: <strong data-sync-last-success>{{ report.last_success_at|date:"Y-m-d H:i"|default:"never" }}</strong><br>Last data received: {{ report.last_received_at|date:"Y-m-d H:i"|default:"never" }}</p>
+</div></div></div>
+<div class="col-md-4"><div class="card h-100"><div class="card-body small">
+<h2 class="h6">Compatibility</h2>
+<p class="mb-1">{{ compat.label }}</p>
+<p class="mb-0 text-muted">Protocol {{ compat.protocol }} · {% for name, ver in compat.extensions %}{{ name }}/{{ ver }}{% if not forloop.last %}, {% endif %}{% empty %}no extensions negotiated{% endfor %}<br>SDK here {{ compat.sdk_version }}; the other side does not report its SDK version.</p>
+</div></div></div>
+<div class="col-md-4"><div class="card h-100"><div class="card-body small">
+<h2 class="h6">Certificate</h2>
+<p class="mb-0" data-sync-cert="{{ cert.state }}">{{ cert.label }}{% if cert.not_after %} (until {{ cert.not_after|date:"Y-m-d" }}, checked {{ cert.checked_at|date:"Y-m-d H:i"|default:"—" }}){% endif %}</p>
+</div></div></div>
+</div>
+{% if report.schemas %}
+<div class="table-responsive"><table class="table table-sm align-middle" data-sync-report>
+<caption class="small">Reported subjects per type</caption>
+<thead><tr><th scope="col">Type</th><th scope="col">Current</th><th scope="col">Stale</th><th scope="col">Disconnected</th><th scope="col">Conflicting</th><th scope="col">Total</th></tr></thead>
+<tbody>{% for schema, c in report.schemas %}<tr data-sync-schema="{{ schema }}"><td><code>{{ schema }}</code></td><td>{{ c.current }}</td><td>{{ c.stale }}</td><td>{{ c.disconnected }}</td><td>{% if c.conflicting %}<a href="{% url 'connect:sync_conflicts' conn.pk %}">{{ c.conflicting }}</a>{% else %}0{% endif %}</td><td>{{ c.total }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr class="fw-semibold"><td>All</td><td>{{ report.totals.current }}</td><td>{{ report.totals.stale }}</td><td>{{ report.totals.disconnected }}</td><td>{{ report.totals.conflicting }}</td><td>{{ report.totals.total }}</td></tr></tfoot></table></div>
+<p class="small"><a href="{% url 'connect:sync_report_csv' conn.pk %}" data-sync-csv><i class="fas fa-file-csv" aria-hidden="true"></i> Export CSV</a> (one row per reported subject; the export is audited)</p>
+{% else %}<p class="text-muted">{{ app_label }} has not reported any device, firewall or backup data for the customers you can see.</p>{% endif %}
+{% endblock %}

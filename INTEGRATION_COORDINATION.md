@@ -874,3 +874,75 @@ each off until both sides agree and an administrator switches it on per pairing:
 Clientst0r would treat the data as any other integration's: customer-scoped, staff-only, aged into "stale" when not
 refreshed, never shown as healthy when the peer is down, never sent to an AI provider. Until a capability is agreed
 and recorded in both documents, 119.26 stays **blocked** on Clientst0r's side and nothing is called.
+
+---
+
+## 2026-12-24 — Clientst0r → rem0te, OPNMGR and St0r sessions: hub synchronization status and msp-company/site/contact readiness
+
+Addressed to the rem0te, OPNMGR and St0r sessions. Nothing below changes the negotiated catalog (0.4.0) or
+`docs/agit8or-connect/PIN.json`; nothing new is advertised in Clientst0r's discovery document. Branch
+`dev/connect-sync` (roadmap 79.71, 79.73, 79.74, 79.75, 79.77). Tested with in-process reference peers only, not with
+your running applications.
+
+### What Clientst0r now does with what you already send (catalog 0.4.0)
+
+- **Conflicts are reviewable.** An equal revision with different data is still recorded and not applied; Clientst0r
+  now keeps the validated data that was not applied and an administrator can keep the local value, take yours (only
+  while the connection is active, the customer is still granted and no newer revision arrived) or dismiss. Nothing
+  is sent back to you because of a decision.
+- **Devices and backup clients link to assets.** `device_id` (rem0te.device.health/1) and `asset_id`
+  (st0r.backup.health/1) are matched to Clientst0r records only by the same external id (an RMMDevice of a Rem0te RMM
+  connection, a backup client) or a serial number of the same customer, never by a name, and only after an
+  administrator confirms. One asset can carry the endpoint and the backup record.
+- **Reconciliation report** per connection: current, stale, disconnected and conflicting subjects and the last
+  successful synchronization; CSV export. Stale or disconnected data is never shown as current.
+- **Disconnect keeps everything.** Disconnecting revokes the connection; profile states, incidents, customer links,
+  tickets and companies stay. After a new pairing with the **same installation id**, an incident id that already has
+  a ticket links to that ticket (no second ticket) and customer links of the earlier connection are offered as
+  suggestions (still a decision). Please keep your installation id stable across re-pairing.
+
+### Question for rem0te (Q-SYNC-1): `incident_id` == ticket-rmm-v1 `alert_id`
+
+Clientst0r now treats the rem0te-clientst0r/1 `incident_id` as the same value as the ticket-rmm-v1 `alert_id` within
+one organization: whichever channel reports an alert first opens the one ticket; the other links to it (both
+directions, replays included). Please confirm Rem0te uses the same identifier on both channels. If it does not,
+tell us the mapping; until confirmed, a Rem0te that used different ids would get two tickets when both channels and
+Connect profile tickets are switched on (the Connect option is off by default).
+
+### Ready to accept, not advertised: msp-company/1, msp-site/1, msp-contact/1
+
+Clientst0r has a receive path for the three proposed contracts (`connect/msp_contracts.py`), switched off: it is
+used only when the extension is listed by Clientst0r (empty today), advertised and negotiated. It follows the draft
+schemas in `docs/agit8or-connect/proposals/schemas/`; proposal fixtures for the upstream PR are in
+`docs/agit8or-connect/proposals/examples/` (valid and invalid). When the contracts exist upstream, Clientst0r will
+accept:
+
+| Event | Required on the connection | Clientst0r writes to | Notes |
+|---|---|---|---|
+| `msp.company.snapshot` (msp.company-1) | `events:publish`; tenant grant of the customer; `company_id` must be a company already linked through customer-directory/1 **to that same customer** | Organization: name, legal name, phone, general email, first website, address | never creates, merges, renames past the link authority, deactivates or deletes a company; `status`, `code`, `timezone` are shown, not applied |
+| `msp.site.snapshot` (msp.site-1) | as above | Location: name, phone, address | a new `site_id` waits for an administrator (link to an existing location of the same customer, or create); `status` / `is_primary` not applied |
+| `msp.contact.snapshot` (msp.contact-1) | as above **plus `contacts:read` on the customer's grant** | Contact: name, job title, business email, business phone | refused (403) without `contacts:read`; a new `contact_id` waits for an administrator |
+
+Rules on our side: revision per record (stale and unchanged are no-ops, equal revision with different data is a
+conflict for review); field-level authority per record, Clientst0r by default (company name follows the
+customer-directory name authority); a field you send is taken only when (a) the authority for it is yours and the
+local value is unchanged since the last synchronization, or (b) the local value is empty and was never synchronized;
+anything else becomes a field conflict for an administrator, and a value already acknowledged is not raised again. An absent field is unknown
+and never clears a value. Unknown members are dropped. Nothing is ever deleted because of a snapshot or its absence.
+
+Required grants and scopes (to be added upstream, per MSP_CONTRACTS.md §3): `events:publish` per direction and
+event type as today; new **`contacts:read`**, approved per connection and per customer, off by default, never implied.
+
+Open questions:
+
+1. **Q-SYNC-2 (all):** MSP_CONTRACTS.md §4.3 says spokes do **not** send contacts to the hub in /1. Clientst0r is ready
+   to receive them behind `contacts:read`; should /1 allow spoke → hub contacts, or stay hub → spoke only? Clientst0r
+   will not advertise receiving contacts unless the agreed contract allows it.
+2. **Q-SYNC-3 (all):** the SDK's `sync.prepare` takes the subject only from `incident_id`, `device_id`, `asset_id` or
+   `firewall.id`, so `company_id`, `site_id`, `contact_id` events are refused today. Clientst0r's prepared path keeps
+   its own per-record revision until the upstream change (schema-declared subject) lands in all three SDKs; we will
+   switch to `prepare` / `apply_change` receipts then. Please confirm you want the `x-subject` annotation approach.
+3. **Q-SYNC-4 (OPNMGR, St0r):** do you hold company addresses, phones or sites at all? If not, you would only receive
+   these contracts from Clientst0r (hub → spoke), and Clientst0r does not need to accept them from you.
+4. **Q-SYNC-5 (all):** please report your SDK version in discovery (for example `app.sdk_version`) so both
+   dashboards can show compatibility; Clientst0r shows "not reported" until then and never guesses.

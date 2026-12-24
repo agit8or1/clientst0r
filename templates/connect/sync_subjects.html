@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% comment %}Reported devices and backup clients and their links to local records. Ids and names only.{% endcomment %}
+{% block title %}Devices and backups — {{ conn.remote_display_name|default:app_label }}{% endblock %}
+{% block content %}
+{% include "connect/_sync_nav.html" %}
+<p class="text-muted">Devices and backup clients {{ app_label }} reports, and the Clientst0r records they belong to. Suggestions come from the same external id or serial number of the same customer, never from a name; nothing is linked until you confirm. One asset can carry both its endpoint and its backup records.</p>
+{% if rows %}
+<div class="table-responsive"><table class="table table-sm align-middle" data-sync-subjects>
+<thead><tr><th scope="col">Customer</th><th scope="col">Reported</th><th scope="col">State</th><th scope="col">Linked to</th>{% if can_manage %}<th scope="col">Decision</th>{% endif %}</tr></thead>
+<tbody>{% for r in rows %}{% with s=r.s %}<tr data-sync-subject="{{ s.pk }}">
+<td>{{ s.organization.name }}</td>
+<td class="small">{% if s.schema == 'rem0te.device.health/1' %}Device{% else %}Backup client{% endif %} <code>{{ s.subject_id }}</code></td>
+<td class="small">{{ s.state }} <span class="text-muted">observed {{ s.observed_at|date:"Y-m-d H:i"|default:"—" }}</span></td>
+<td class="small">{% if s.link_status == 'confirmed' %}{% if s.asset %}<a href="{% url 'assets:asset_detail' s.asset.pk %}">{{ s.asset.name }}</a>{% endif %}{% if s.rmm_device %} · device {{ s.rmm_device.device_name }}{% endif %}{% if s.protected_system %} · backup client {{ s.protected_system.name }}{% endif %}<div class="text-muted">{{ s.linked_by|default:"" }} {{ s.linked_at|date:"Y-m-d H:i" }}</div>{% elif s.link_status == 'rejected' %}<span class="text-muted">Left unlinked</span>{% else %}<span class="text-muted">Not linked</span>{% endif %}</td>
+{% if can_manage %}<td class="small">
+<form method="post" class="d-flex flex-wrap gap-1 align-items-center">{% csrf_token %}<input type="hidden" name="state" value="{{ s.pk }}">
+{% if r.suggestions %}<select name="choice" class="form-select form-select-sm w-auto" aria-label="Suggested match for {{ s.subject_id }}">{% for g in r.suggestions %}<option value="{{ g.asset_id|default:'' }}:{{ g.rmm_device_id|default:'' }}:{{ g.protected_system_id|default:'' }}">{% if g.asset_name %}{{ g.asset_name }}{% else %}{{ g.rmm_device_name|default:g.protected_system_name }}{% endif %} — {{ g.why }}</option>{% endfor %}</select>{% endif %}
+<input name="asset_id" inputmode="numeric" class="form-control form-control-sm w-auto" size="8" placeholder="or asset id" aria-label="Asset id of the same customer for {{ s.subject_id }}">
+<button class="btn btn-sm btn-outline-primary" name="op" value="link">Link</button>
+{% if s.link_status != 'rejected' %}<button class="btn btn-sm btn-outline-secondary" name="op" value="unlink">Leave unlinked</button>{% endif %}
+</form></td>{% endif %}
+</tr>{% endwith %}{% endfor %}</tbody></table></div>
+{% if pager.has_other_pages %}<nav aria-label="Pages" class="small">{% if pager.has_previous %}<a href="?page={{ pager.previous_page_number }}">Previous</a>{% endif %} Page {{ pager.number }} of {{ pager.paginator.num_pages }} {% if pager.has_next %}<a href="?page={{ pager.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+{% else %}<p class="text-muted">{{ app_label }} has not reported devices or backup clients for the customers you can see.</p>{% endif %}
+{% endblock %}
