@@ -1,0 +1,22 @@
+{% if on %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="fas fa-phone me-1" aria-hidden="true"></i> Calls</h6>
+    <a class="small" href="{% url 'telephony:call_list' %}">All calls</a>
+  </div>
+  <div class="card-body p-0">
+    {% if calls %}
+    <ul class="list-group list-group-flush">
+      {% for call in calls %}
+      <li class="list-group-item py-2 small d-flex justify-content-between">
+        <a href="{% url 'telephony:call_detail' call.pk %}">
+          <i class="fas {% if call.direction == 'inbound' %}fa-arrow-down{% else %}fa-arrow-up{% endif %} me-1" aria-hidden="true"></i>
+          {{ call.get_direction_display }} · {{ call.get_state_display }}</a>
+        <span class="text-muted">{{ call.created_at|date:"M j, H:i" }}{% if call.duration_s %} · {{ call.duration_s }}s{% endif %}{% if call.user %} · {{ call.user.get_full_name|default:call.user.username }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted small m-3">No calls recorded.</p>{% endif %}
+  </div>
+</div>
+{% endif %}

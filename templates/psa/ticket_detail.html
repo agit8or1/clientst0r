@@ -3,6 +3,7 @@
 {% load vault_access %}
 {% load ticket_routing %}
 {% load ai_history %}
+{% load telephony %}
 {% load psa_ui %}
 {% load service_intelligence %}
 {% load static %}
@@ -443,6 +444,7 @@
 
     <div class="col-lg-4">
         {% if is_msp_staff and customer_sentiment %}{% include "psa_ai/_ticket_sentiment.html" %}{% endif %}
+        {% telephony_call_log ticket=ticket %}
         {% if is_msp_staff %}
         {# 52.24 — customer follow-up cycle #}
         {% if followup %}

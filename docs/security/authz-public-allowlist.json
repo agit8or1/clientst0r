@@ -865,6 +865,15 @@
    "owner": "payments",
    "mechanism": "sign-in checked inside the view; anonymous requests change nothing",
    "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "telephony.views_webhook.webhook"
+   },
+   "reason": "Phone provider / PBX bridge call events (Phase 99); 404 unless telephony and the connection are on.",
+   "owner": "telephony",
+   "mechanism": "provider signature (Twilio auth-token HMAC-SHA1; signed contract HMAC-SHA256 with mandatory timestamp), replay claim, per-address and per-connection rate limits",
+   "reviewed": "2026-12-24"
   }
  ]
 }

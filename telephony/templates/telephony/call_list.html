@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Calls{% endblock %}
+{% block content %}
+<h1 class="h3"><i class="fas fa-phone me-1" aria-hidden="true"></i> Calls</h1>
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-auto"><label class="form-label" for="state">State</label>
+    <select class="form-select form-select-sm" id="state" name="state"><option value="">Any</option>
+      {% for v, l in states %}<option value="{{ v }}"{% if v == state %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto form-check ms-2"><input class="form-check-input" type="checkbox" id="mine" name="mine" value="1"{% if mine %} checked{% endif %}>
+    <label class="form-check-label" for="mine">My calls</label></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filter</button></div>
+</form>
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+  <thead><tr><th scope="col">When</th><th scope="col">Direction</th><th scope="col">Number</th><th scope="col">Customer</th>
+    <th scope="col">Technician</th><th scope="col">State</th><th scope="col">Duration</th><th scope="col">Ticket</th></tr></thead>
+  <tbody>
+  {% for call in page %}
+  <tr>
+    <td><a href="{% url 'telephony:call_detail' call.pk %}">{{ call.created_at|date:"Y-m-d H:i" }}</a></td>
+    <td>{{ call.get_direction_display }}</td>
+    <td>{{ call.remote_display|default:"—" }}</td>
+    <td>{% if call.customer_visible %}{{ call.client_org.name }}{% if call.contact %} · {{ call.contact }}{% endif %}{% elif call.client_org_id %}<span class="text-muted">A customer you do not have access to</span>{% else %}<span class="text-muted">{{ call.get_match_state_display }}</span>{% endif %}</td>
+    <td>{% if call.user %}{{ call.user.get_full_name|default:call.user.username }}{% else %}—{% endif %}</td>
+    <td>{{ call.get_state_display }}{% if call.outcome %} <span class="text-muted small">({{ call.outcome }})</span>{% endif %}</td>
+    <td>{% if call.duration_s is not None %}{{ call.duration_s }}s{% else %}—{% endif %}</td>
+    <td>{% if call.ticket and call.customer_visible %}<a href="{% url 'psa:ticket_detail' call.ticket.ticket_number %}">{{ call.ticket.ticket_number }}</a>{% else %}—{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">No calls.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.has_other_pages %}
+<nav aria-label="Pages"><ul class="pagination pagination-sm">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}&state={{ state }}{% if mine %}&mine=1{% endif %}">Previous</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}&state={{ state }}{% if mine %}&mine=1{% endif %}">Next</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

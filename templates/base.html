@@ -304,7 +304,7 @@
     </footer>
     </div>{# .app-main #}
     </div>{# .app-layout #}
-    {% if user.is_authenticated %}{% include "core/_shortcut_help.html" %}{% endif %}
+    {% if user.is_authenticated %}{% include "core/_shortcut_help.html" %}{% load telephony %}{% telephony_popup %}{% endif %}
 
 
     <script src="{% static 'vendor/bootstrap/5.3.0/js/bootstrap.bundle.min.js' %}"></script>

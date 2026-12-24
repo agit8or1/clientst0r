@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load telephony %}
+{% block title %}Call {{ call.pk }}{% endblock %}
+{% block content %}
+<h1 class="h3"><i class="fas fa-phone me-1" aria-hidden="true"></i> {{ call.get_direction_display }} call
+  <span class="badge text-bg-secondary">{{ call.get_state_display }}</span></h1>
+<p class="text-muted small mb-3"><span class="badge text-bg-warning">Unverified caller</span>
+  Caller ID can be spoofed: a matching number is a hint, never proof of who is calling. Never reset passwords, reveal
+  secrets or change accounts on the strength of a number alone.</p>
+<div class="row">
+  <div class="col-lg-5">
+    <div class="card mb-4"><div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-5">Number</dt><dd class="col-7">{% if remote_display %}{% telephony_phone call.remote_e164 %}{% else %}{{ call.from_raw|default:"—" }}{% endif %}</dd>
+        <dt class="col-5">Customer</dt><dd class="col-7">{% if customer_visible %}{{ call.client_org.name }}{% elif call.client_org_id %}A customer you do not have access to{% else %}—{% endif %}</dd>
+        {% if customer_visible and call.contact %}<dt class="col-5">Contact</dt><dd class="col-7"><a href="{% url 'assets:contact_detail' call.contact.pk %}">{{ call.contact }}</a></dd>{% endif %}
+        <dt class="col-5">Match</dt><dd class="col-7">{{ call.get_match_state_display }}</dd>
+        <dt class="col-5">Technician</dt><dd class="col-7">{% if call.user %}{{ call.user.get_full_name|default:call.user.username }}{% else %}—{% endif %}</dd>
+        <dt class="col-5">Started</dt><dd class="col-7">{{ call.started_at|default:"—" }}</dd>
+        <dt class="col-5">Answered</dt><dd class="col-7">{{ call.answered_at|default:"—" }}</dd>
+        <dt class="col-5">Ended</dt><dd class="col-7">{{ call.ended_at|default:"—" }}</dd>
+        <dt class="col-5">Duration</dt><dd class="col-7">{% if call.duration_s is not None %}{{ call.duration_s }}s{% else %}—{% endif %}</dd>
+        {% if call.outcome %}<dt class="col-5">Provider status</dt><dd class="col-7">{{ call.outcome }}</dd>{% endif %}
+        {% if call.error %}<dt class="col-5">Error</dt><dd class="col-7 text-danger">{{ call.error }}</dd>{% endif %}
+        {% if show_recording %}<dt class="col-5">Recording</dt><dd class="col-7"><a href="{{ call.recording_url }}" rel="noopener noreferrer" target="_blank">Open at the provider</a></dd>{% endif %}
+        {% if ticket_visible %}<dt class="col-5">Ticket</dt><dd class="col-7"><a href="{% url 'psa:ticket_detail' call.ticket.ticket_number %}">{{ call.ticket.ticket_number }}</a></dd>{% endif %}
+      </dl>
+    </div></div>
+
+    {% if candidates or hidden_candidates %}{% if call.match_state != 'confirmed' %}
+    <div class="card mb-4"><div class="card-header"><h2 class="h6 mb-0">Who is calling?</h2></div><div class="card-body small">
+      {% if call.match_state == 'ambiguous' %}<p>Several records have this number. Nothing was picked: choose one if you know who it is.</p>{% endif %}
+      {% for c in candidates %}
+      <form method="post" action="{% url 'telephony:call_confirm' call.pk %}" class="d-flex justify-content-between align-items-center mb-1">{% csrf_token %}
+        <input type="hidden" name="kind" value="{{ c.kind }}"><input type="hidden" name="id" value="{{ c.id }}">
+        <span>{{ c.label }}{% if c.kind == 'contact' %} · {{ c.org.name }}{% else %} (main number){% endif %}</span>
+        <button class="btn btn-outline-primary btn-sm">This is the caller</button></form>
+      {% endfor %}
+      {% if hidden_candidates %}<p class="text-muted mb-0">{{ hidden_candidates }} match(es) at customers you do not have access to.</p>{% endif %}
+    </div></div>
+    {% endif %}{% endif %}
+
+    <form method="post" action="{% url 'telephony:call_notes' call.pk %}" class="card mb-4">{% csrf_token %}
+      <div class="card-body"><label class="form-label" for="notes">Notes</label>
+        <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="4000">{{ call.notes }}</textarea></div>
+      <div class="card-footer"><button class="btn btn-outline-secondary btn-sm">Save notes</button></div>
+    </form>
+  </div>
+
+  <div class="col-lg-7">
+    {% if customer_visible and not call.ticket %}
+    <div class="card mb-4"><div class="card-header"><h2 class="h6 mb-0">Ticket</h2></div><div class="card-body small">
+      <form method="post" action="{% url 'telephony:call_ticket' call.pk %}" class="row g-2 mb-3">{% csrf_token %}
+        <div class="col"><label class="visually-hidden" for="subject">Subject</label>
+          <input class="form-control form-control-sm" id="subject" name="subject" maxlength="300" placeholder="Phone call from {{ remote_display|default:'unknown number' }}"></div>
+        <div class="col-auto"><button class="btn btn-primary btn-sm">Create ticket</button></div>
+      </form>
+      {% if open_tickets %}
+      <p class="mb-1">Or link an open ticket:</p>
+      {% for t in open_tickets %}
+      <form method="post" action="{% url 'telephony:call_link' call.pk %}" class="d-flex justify-content-between align-items-center mb-1">{% csrf_token %}
+        <input type="hidden" name="ticket_number" value="{{ t.ticket_number }}">
+        <span><a href="{% url 'psa:ticket_detail' t.ticket_number %}">{{ t.ticket_number }}</a> {{ t.subject|truncatechars:70 }}</span>
+        <button class="btn btn-outline-secondary btn-sm">Link</button></form>
+      {% endfor %}
+      {% else %}<p class="text-muted mb-0">No open tickets for this customer.</p>{% endif %}
+    </div></div>
+    {% elif not customer_visible and not call.client_org_id %}
+    <div class="card mb-4"><div class="card-body small">
+      <form method="post" action="{% url 'telephony:call_link' call.pk %}" class="row g-2">{% csrf_token %}
+        <div class="col"><label class="form-label" for="ticket_number">Link to a ticket number</label>
+          <input class="form-control form-control-sm" id="ticket_number" name="ticket_number" maxlength="32" placeholder="PSA-2026-000123"></div>
+        <div class="col-auto align-self-end"><button class="btn btn-outline-secondary btn-sm">Link</button></div>
+      </form>
+    </div></div>
+    {% endif %}
+
+    {% if time_entry %}
+    <form method="post" action="{% url 'psa:time_entry_manual' call.ticket.ticket_number %}" class="card mb-4">{% csrf_token %}
+      <div class="card-header"><h2 class="h6 mb-0">Time entry from this call (draft)</h2></div>
+      <div class="card-body small">
+        <p class="text-muted">Nothing is logged until you submit. The entry goes through the normal timesheet approval;
+          calls are never billed automatically.</p>
+        <div class="row g-2">
+          <div class="col-md-3"><label class="form-label" for="minutes">Minutes</label>
+            <input class="form-control form-control-sm" type="number" min="1" max="1440" id="minutes" name="minutes" value="{{ time_entry.minutes }}"></div>
+          <div class="col-md-9"><label class="form-label" for="te-notes">Notes</label>
+            <input class="form-control form-control-sm" id="te-notes" name="notes" maxlength="2000" value="{{ time_entry.notes }}"></div>
+          <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" id="is_billable" name="is_billable" value="1">
+            <label class="form-check-label" for="is_billable">Billable</label></div>
+        </div>
+      </div>
+      <div class="card-footer"><button class="btn btn-outline-primary btn-sm">Log time on {{ call.ticket.ticket_number }}</button></div>
+    </form>
+    {% endif %}
+
+    <div class="card mb-4"><div class="card-header"><h2 class="h6 mb-0">Provider events</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for e in events %}<li class="list-group-item py-1">{{ e.occurred_at|date:"H:i:s" }} · {{ e.status }}{% if e.leg != 'primary' %} ({{ e.leg }} leg){% endif %}</li>
+        {% empty %}<li class="list-group-item text-muted">No provider events yet.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

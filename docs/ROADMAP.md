@@ -20,21 +20,21 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1308 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1329 of 1346 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1011 of 1346 features implemented, tested and without a known gap |
+| **Development completion** | **97.9%** | 1309 complete, 22 substantial, 13 partial, 0 early, 16 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.2%** | 1336 of 1360 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.3%** | 1011 of 1360 features implemented, tested and without a known gap |
 
-1346 current features counted; 148 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1360 current features counted; 137 future and 5 withdrawn features are excluded (1502 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 150 | 100.0% | 98.0% | 86.7% |
-| Ticketing | 116 | 100.0% | 100.0% | 91.4% |
+| Ticketing | 130 | 92.3% | 94.6% | 81.5% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
-| Integrations | 135 | 97.0% | 98.5% | 53.3% |
+| Integrations | 149 | 90.6% | 94.0% | 48.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 199 | 95.7% | 96.0% | 65.3% |
 
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **47.1%** — 56 of 119 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 36 |
+| 🔵 In progress | 37 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 18 |
+| ⬜ Planned | 17 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -147,10 +147,11 @@ Work being implemented now or approved as the next P0 task.
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
 | 3 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | Close the phase once 93.8 is released | — |
-| 4 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
-| 5 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
-| 6 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
-| 7 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
+| 4 | 99 — [Phone system integration and call-to-ticket](#phase-99) | P2 | 🔵 In progress | 99.13 live provider verification, then 99.2 Asterisk bridge and 99.12 role keys | 64, 81, 82 |
+| 5 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
+| 6 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
+| 7 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
+| 8 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 
 <!-- /generated:now -->
 
@@ -360,7 +361,7 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 77 | [Customer command center portal](#phase-77) | P3\* | ⬜ Planned | 72, 73, 74 | 77.1 unified customer dashboard |
-| 99 | [Phone system integration and call-to-ticket](#phase-99) | P2 | ⬜ Planned | 64, 81, 82 | 99.1 adapter framework |
+| 99 | [Phone system integration and call-to-ticket](#phase-99) | P2 | 🔵 In progress | 64, 81, 82 | 99.13 live provider verification, then 99.2 Asterisk bridge and 99.12 role keys |
 | 100 | [Optional simple PBX appliance](#phase-100) | P4 | ⏸️ Deferred | 99 | Go/no-go review after Phase 99 ships |
 
 <details markdown="1">
@@ -493,7 +494,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
-- **G. Customer Portal & Communications:** 77 [Customer command center portal](#phase-77) (P3\*), 99 [Phone system integration and call-to-ticket](#phase-99) (P2), 100 [Optional simple PBX appliance](#phase-100) (P4)
+- **G. Customer Portal & Communications:** 77 [Customer command center portal](#phase-77) (P3\*), 100 [Optional simple PBX appliance](#phase-100) (P4)
 - **H. Reporting, Analytics & Optional AI:** 75 [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) (P3\*), 83 [NOC/SOC wallboards and secure display pairing](#phase-83) (P3\*), 89 [Security posture scorecards and customer service reviews](#phase-89) (P3\*), 90 [AI Operations Analyst](#phase-90) (P3\*), 110 [Service-delivery reporting and one set of definitions](#phase-110) (P3)
 - **I. Deployment, Updates & Reliability:** 59 [Verified installs and upgrades](#phase-59) (—), 96 [First-install setup wizard and interactive onboarding](#phase-96) (P0)
 
@@ -3875,10 +3876,10 @@ all of it works without AI.
 
 <a id="phase-99"></a>
 
-## Phase 99 — Phone system integration and call-to-ticket **(XL · P2 · integrations)** [planned]
-<!-- phase: ws=G area=integrations,ticketing stage=6 view=later deps="64, 81, 82" next="99.1 adapter framework" -->
-**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** G. Customer Portal & Communications · **Area:** Ticketing, Integrations · **Depends on:** 64, 81, 82  
-**Next:** 99.1 adapter framework
+## Phase 99 — Phone system integration and call-to-ticket **(XL · P2 · integrations)** [in progress]
+<!-- phase: ws=G area=integrations,ticketing stage=6 view=now deps="64, 81, 82" next="99.13 live provider verification, then 99.2 Asterisk bridge and 99.12 role keys" -->
+**Status:** 🔵 In progress · **Priority:** P2 · **Workstream:** G. Customer Portal & Communications · **Area:** Ticketing, Integrations · **Depends on:** 64, 81, 82  
+**Next:** 99.13 live provider verification, then 99.2 Asterisk bridge and 99.12 role keys
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -3888,19 +3889,29 @@ never transit Clientst0r. First target: Asterisk 22 LTS and FreePBX 17 through t
 via a small bridge on the PBX host. No platform is listed as supported until its integration is verified. Spec:
 [docs/plans/phases-96-100/99-pbx-integration.md](plans/phases-96-100/99-pbx-integration.md).
 
-- **99.1 Adapter framework and signed event contract** *(planned)* — vendor-neutral call events with HMAC
+**Decision 2026-12-24: owner go.** Build started on `dev/telephony`. Design and audit:
+[docs/TELEPHONY.md](TELEPHONY.md). The first increment uses providers with public, documented webhooks and APIs,
+building only what those documents describe: a provider-neutral `telephony` app (connections with sealed
+credentials, extensions, call records, events, a derived E.164 phone index), the Clientst0r signed event contract
+v1 (HMAC with a mandatory timestamp, for PBX bridges and middleware) and a Twilio Programmable Voice adapter
+(signature-verified status callbacks, click-to-call through the technician's own phone). Everything is off by
+default; providers are mocked in tests and nothing is verified against a live account yet. RingCentral, 3CX and
+Microsoft Teams Phone call records stay planned under 99.11 until their delivery authentication, licensing or
+real-time suitability is confirmed from their documentation.
+
+- **99.1 Adapter framework and signed event contract** *(shipped v3.17.926 — telephony app with adapter registry, signed contract v1 and Twilio adapter; signature, timestamp and replay checks on api_access.webhook_guard; per-connection rate limit; telephony_webhook endpoint group for Phase 81 rules; ranked call states so late events never move a call backwards)* — vendor-neutral call events with HMAC
   signatures, timestamps, replay protection, ordering and retries on the existing webhook guard; network
   rules from Phase 81.
 - **99.2 Asterisk / FreePBX bridge** *(planned)* — a small outbound-only process on the PBX host with an
   on-disk buffer; AMI kept on localhost; continuous integration against a real containerized Asterisk.
-- **99.3 Number normalization and matching** *(planned)* — E.164 normalization; matches to contacts,
+- **99.3 Number normalization and matching** *(partial — E.164 normalization and strong matching to contacts and customers, ambiguous numbers listed and never auto-picked, shipped v3.17.926; leads, PSA contacts and users as sources planned)* — E.164 normalization; matches to contacts,
   customers, leads and users, with ambiguous matches shown as such. A phone number never establishes identity
   or authorization.
-- **99.4 Caller popup** *(planned)* — compact slide-out with caller, customer, open tickets and permitted
+- **99.4 Caller popup** *(partial — polled screen pop for the technician whose extension rings, permission-filtered match, unverified-caller label, confirm caller, create or link a ticket shipped v3.17.926; contract and SLA facts and new lead planned)* — compact slide-out with caller, customer, open tickets and permitted
   contract and SLA facts; quick ticket or new lead.
-- **99.5 Click-to-call** *(planned)* — from customer, contact, ticket and lead records through the PBX, with
+- **99.5 Click-to-call** *(partial — Twilio click-to-call from the technician's own extension on contact and call pages, per-technician rate limit, audit, honest states shipped v3.17.926; ticket and lead pages and the PBX bridge command queue planned)* — from customer, contact, ticket and lead records through the PBX, with
   permission checks, rate limits and an audit trail.
-- **99.6 Call log and timelines** *(planned)* — inbound, outbound and missed calls on ticket, contact,
+- **99.6 Call log and timelines** *(partial — call log and call page; calls on ticket, contact and customer pages; time entry draft from a call through the ticket's manual time entry (technician submits, normal approval, never billed automatically) shipped v3.17.926; lead timeline planned)* — inbound, outbound and missed calls on ticket, contact,
   customer and lead timelines.
 - **99.7 Missed calls, voicemail-to-ticket and callbacks** *(planned)* — voicemail-to-ticket optional and off
   by default; callback due times in business hours.
@@ -3908,10 +3919,20 @@ via a small bridge on the PBX host. No platform is listed as supported until its
   PBX.
 - **99.9 Health alerts** *(planned)* — bridge offline and signature failures through the event layer
   (Phase 82).
-- **99.10 Recording and transcription policy** *(planned)* — off by default; links to PBX-held recordings only,
+- **99.10 Recording and transcription policy** *(partial — off by default, https links to provider-held recordings only, encrypted, after an administrator confirms the consent notice shipped v3.17.926; own permission, audited access and transcription planned)* — off by default; links to PBX-held recordings only,
   behind their own permission; transcription would be **OPTIONAL AI** with consent and retention settings.
-- **99.11 Further adapters** *(planned)* — Yeastar P-Series, 3CX, Wazo Platform, FreeSWITCH / FusionPBX,
-  Grandstream UCM, one at a time, each after licensing checks and a verified integration.
+- **99.11 Further adapters** *(partial — Twilio Programmable Voice adapter shipped v3.17.926 (mocked tests, not live-verified); RingCentral, 3CX, Microsoft Teams Phone call records, Yeastar, Wazo, FreeSWITCH and Grandstream planned)* — Yeastar P-Series, 3CX, Wazo Platform, FreeSWITCH / FusionPBX,
+  Grandstream UCM, RingCentral (once a per-delivery verification scheme is confirmed) and Microsoft Teams Phone
+  call records (post-call logs only, no live popup), one at a time, each after licensing checks and a verified
+  integration.
+- **99.12 Dedicated telephony role keys** *(planned)* — `telephony_view_calls`, `telephony_click_to_call`,
+  `telephony_listen_recordings`, `telephony_manage_connections` in the role registry; the first increment uses
+  `tickets_view`, `tickets_create` / `tickets_edit` and `integrations_configure`.
+- **99.13 Live provider verification** *(planned)* — a recorded run against a real provider account (test
+  numbers, no customer traffic) in the integration validation register before any platform is listed as
+  supported.
+- **99.14 Call-log polling and retention** *(planned)* — provider call-log polling with bounded retries and
+  backoff to back-fill missed webhooks, and a scheduler task pruning call metadata after the retention period.
 
 Dependencies: Phases 81, 82, 64; uses Phase 93 calendars and Phase 97 leads when present. Acceptance: a
 disconnected PBX never affects sign-in or ticketing; call state is stored in the database; every call
@@ -3939,7 +3960,7 @@ Asterisk 22.
 Priority P4, exploratory. An optional, separate PBX appliance built on an existing open-source engine (no new
 SIP or media stack), isolated from the Clientst0r application and database so voice keeps working when
 Clientst0r is offline. **Not to be built until Phase 99 is proven with real users and the go/no-go criteria
-are met.** Spec:
+are met.** The owner go of 2026-12-24 covers the Phase 99 integration; this appliance keeps its own go/no-go. Spec:
 [docs/plans/phases-96-100/100-simple-pbx-appliance.md](plans/phases-96-100/100-simple-pbx-appliance.md).
 
 - **100.1 Research refresh** *(planned)* — Asterisk versus FreeSWITCH, licensing, measured footprint, trunk and

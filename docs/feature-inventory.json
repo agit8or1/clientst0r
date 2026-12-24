@@ -25124,45 +25124,71 @@
    "title": "Prospect intelligence"
   },
   "99.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "telephony/adapters/base.py",
+    "telephony/adapters/signed.py",
+    "telephony/adapters/twilio.py",
+    "telephony/views_webhook.py",
+    "telephony/ingest.py",
+    "telephony/models.py",
+    "api_access/groups.py"
+   ],
+   "implementation_note": "Adapter registry, signed contract v1 (mandatory timestamp + HMAC), Twilio signature check (reproduces the SDK test vector), webhook_guard body cap / claim, per-connection DB rate limit, permanent event de-duplication, ranked state machine, telephony_webhook endpoint group.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Not verified against a live provider account (99.13); mocked tests only.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_webhooks.py::TwilioSignatureVectorTests",
+    "telephony/tests/test_webhooks.py::TwilioWebhookTests",
+    "telephony/tests/test_webhooks.py::SignedContractTests",
+    "telephony/tests/test_webhooks.py::TwilioCallStateTests",
+    "telephony/tests/test_webhooks.py::DisabledByDefaultTests",
+    "telephony/tests/test_settings.py::SettingsViewTests"
+   ],
+   "testing": "automated",
    "title": "Adapter framework and signed event contract"
   },
   "99.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/models.py",
+    "telephony/forms.py",
+    "telephony/ingest.py",
+    "telephony/templates/telephony/settings.html"
+   ],
+   "implementation_note": "Off by default; only https links to provider-held recordings, encrypted at rest, kept only after the administrator confirms the consent notice; no audio stored.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "No dedicated permission or per-access audit for recording links; transcription not built.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_webhooks.py::TwilioCallStateTests",
+    "telephony/tests/test_settings.py::SettingsViewTests"
+   ],
+   "testing": "automated",
    "title": "Recording and transcription policy"
   },
   "99.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/adapters/twilio.py",
+    "docs/TELEPHONY.md"
+   ],
+   "implementation_note": "Twilio Programmable Voice adapter built from public docs; RingCentral, 3CX, Teams call records and the PBX list remain planned with reasons in docs/TELEPHONY.md.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Only one further adapter; Not verified against a live provider account (99.13); mocked tests only.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_webhooks.py::TwilioWebhookTests",
+    "telephony/tests/test_click_to_call.py::TwilioOriginateRequestTests"
+   ],
+   "testing": "automated",
    "title": "Further adapters"
   },
   "99.2": {
@@ -25172,67 +25198,97 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Asterisk / FreePBX bridge"
   },
   "99.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/numbers.py",
+    "telephony/matching.py",
+    "telephony/signals.py",
+    "telephony/management/commands/telephony_rebuild_index.py"
+   ],
+   "implementation_note": "E.164 via phonenumbers; PhoneIndex from Contact.phone and Organization.phone / primary_contact_phone; exact match only; ambiguous candidates kept, never auto-picked; confirmed matches not overwritten.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Leads, PSA contacts and users are not yet matching sources.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_numbers.py::NumberNormalizationTests",
+    "telephony/tests/test_numbers.py::MatchingTests",
+    "telephony/tests/test_numbers.py::PhoneIndexUpkeepTests"
+   ],
+   "testing": "automated",
    "title": "Number normalization and matching"
   },
   "99.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/static/telephony/js/telephony_popup.js",
+    "telephony/views_calls.py",
+    "telephony/templatetags/telephony.py",
+    "telephony/tickets.py",
+    "telephony/templates/telephony/call_detail.html"
+   ],
+   "implementation_note": "Polled screen pop (visible tab only) for the technician whose extension rings; match label filtered by tickets_view reach; unverified-caller label; call page confirms the caller and creates or links a ticket.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Contract / SLA facts and new-lead action not built; no browser run recorded.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_isolation.py::CallIsolationTests",
+    "telephony/tests/test_isolation.py::CallTicketAndBillingTests"
+   ],
+   "testing": "automated",
    "title": "Caller popup"
   },
   "99.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/click_to_call.py",
+    "telephony/adapters/twilio.py",
+    "telephony/templates/telephony/_phone.html"
+   ],
+   "implementation_note": "Twilio originate rings the requester's own extension then dials via <Dial><Number statusCallback>; requested / unconfirmed / failed never shown as connected; connected only on the child leg answering; never retried; per-technician rate limit; audit.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Ticket and lead pages and the PBX bridge command queue not built. Not verified against a live provider account (99.13); mocked tests only.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_click_to_call.py::ClickToCallTests",
+    "telephony/tests/test_click_to_call.py::TwilioOriginateRequestTests"
+   ],
+   "testing": "automated",
    "title": "Click-to-call"
   },
   "99.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/views_calls.py",
+    "telephony/templates/telephony/call_list.html",
+    "telephony/templates/telephony/_call_log.html",
+    "templates/assets/contact_detail.html",
+    "templates/psa/ticket_detail.html",
+    "templates/accounts/organization_detail.html"
+   ],
+   "implementation_note": "Call list and call page; calls on contact, customer overview and ticket pages; time entry draft posts to psa time_entry_manual (technician submits; normal approval; never billed automatically).",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Lead timeline not built.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_isolation.py::CallTicketAndBillingTests",
+    "telephony/tests/test_isolation.py::CallIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Call log and timelines"
   },
   "99.7": {
@@ -25242,9 +25298,8 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Missed calls, voicemail-to-ticket and callbacks"
@@ -25256,9 +25311,8 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Queue and agent status"
@@ -25270,9 +25324,8 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
@@ -30558,6 +30611,45 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Dashboard figures refresh scans all open tickets on MariaDB"
+  },
+  "99.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "99",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dedicated telephony role keys"
+  },
+  "99.13": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "99",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Live provider verification"
+  },
+  "99.14": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "99",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Call-log polling and retention"
   }
  },
  "schema": 1

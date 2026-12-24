@@ -1302,6 +1302,9 @@ SECTIONS = (
                   'office:managed_diagnostics', 'office:onlyoffice_browser_probe')),
         Tab(_('Office Documents (organization)'), 'office:org_policy', 'fa-file-word',
             gate=_office_org_manager, keywords='office editing organization policy'),
+        Tab(_('Phone system'), 'telephony:settings', 'fa-phone', gate=_platform_admin,
+            keywords='telephony pbx voip twilio calls screen pop click to call',
+            also=('telephony:connection_new', 'telephony:connection_edit')),
     )),
     # OPTIONAL AI. The master switch (psa_ai_enabled) is in General → PSA;
     # these pages configure the provider and the ticket models, so they stay

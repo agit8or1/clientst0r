@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Phone system connection{% endblock %}
+{% block content %}
+<h1 class="h3">{% if connection.pk %}Edit {{ connection.name }}{% else %}Add a phone system connection{% endif %}</h1>
+<p class="text-muted small">Credentials are stored encrypted and never shown again. Leave a credential blank to
+  keep the stored value. A new connection starts inactive.</p>
+<form method="post" class="card">{% csrf_token %}
+  <div class="card-body">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+    <div class="mb-3">
+      {% if field.field.widget.input_type == 'checkbox' %}
+      <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% else %}
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% endif %}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card-footer d-flex gap-2">
+    <button class="btn btn-primary">Save</button>
+    <a class="btn btn-outline-secondary" href="{% url 'telephony:settings' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

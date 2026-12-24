@@ -1,0 +1,7 @@
+{% if on %}{% load static %}
+<div id="telephony-popup" class="telephony-popup" aria-live="polite" role="status"
+     data-poll-url="{% url 'telephony:me_active' %}" data-call-url="{% url 'telephony:click_to_call' %}"
+     data-csrf="{{ csrf_token }}" hidden></div>
+<link rel="stylesheet" href="{% static 'telephony/telephony.css' %}">
+<script src="{% static 'telephony/js/telephony_popup.js' %}" defer></script>
+{% endif %}
