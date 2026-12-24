@@ -53,7 +53,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from . import client, identity, pairing, protocol, schema
+from . import client, identity, monitor_kinds, pairing, protocol, schema
 
 logger = logging.getLogger('integrations.rem0te')
 
@@ -128,6 +128,7 @@ def apply_signed_alert_event(connection, signed: dict, via='push', report=None) 
         return 404, 'not for this peer or organization'
     peer_rev = pairing.last_check(connection).get('contract_revision') or 1
     errs, unknown, revision = schema.errors_from_peer('signed-alert-event', signed, peer_rev)
+    errs = _kind_errors(connection, signed, peer_rev, errs)
     if unknown:
         logger.info('Rem0te alert event %s: tolerated fields from revision %s: %s', event['event_id'], peer_rev,
                     ', '.join(unknown))
@@ -274,6 +275,16 @@ def reprocess_skipped(connection, limit=100) -> int:
     return n
 
 
+def _kind_errors(connection, signed, peer_rev, errs):
+    """A monitor kind revision 3 does not carry is understood only when
+    revision 4 is active and Rem0te lists it (monitor_kinds); otherwise the
+    event's errors stand and it is skipped exactly as before."""
+    if not errs:
+        return errs
+    extended = monitor_kinds.errors(connection, signed, peer_rev)
+    return errs if extended is None else extended
+
+
 def _apply(connection, event, timing=None):
     """(outcome, row to link back or None, ticket newly opened)."""
     from psa_ai.models import Rem0teAlertTicket
@@ -309,6 +320,14 @@ def _apply(connection, event, timing=None):
                       delivery_delay_seconds=timing['delay'],
                       coverage_window_id=timing['window'].pk if timing['window'] is not None else None))
     extra = [late_line(row)] if created and row.delivered_late else []
+    extra += monitor_kinds.detail_lines(alert)
+    warranty_row, joined = _warranty_claim(connection, alert, created)
+    if joined is not None:
+        # The same warranty already has its ticket (opened locally or for an
+        # earlier alert): this alert joins it and opens nothing.
+        row.ticket = joined
+        row.save(update_fields=['ticket'])
+        return 'joined the existing warranty ticket', row, created
     if policy is not None:
         # The policy decides: open, join an existing ticket, hold (offline /
         # site outage / after hours), suppress (maintenance) or record only.
@@ -320,12 +339,31 @@ def _apply(connection, event, timing=None):
         if created or (row.ticket_id is None and ticket is not None):
             row.ticket = ticket
             row.save(update_fields=['ticket'])
+        _warranty_bind(warranty_row, row.ticket)
         return ('ticket opened' if created and ticket is not None else
                 'recorded by the alert policy' if created else 'already has a ticket'), row, created
     if created:
         row.ticket = _open_ticket(connection, alert, extra)
         row.save(update_fields=['ticket'])
+        _warranty_bind(warranty_row, row.ticket)
     return ('ticket opened' if created else 'already has a ticket'), row, created
+
+
+def _warranty_claim(connection, alert, created):
+    """WARRANTY_EXPIRING (revision 4, only when accepted): (key row, ticket
+    to join or None). One ticket per asset and expiry, whoever reports it."""
+    if not created or alert.get('kind') != 'WARRANTY_EXPIRING':
+        return None, None
+    from psa_ai.services import warranty_tickets
+    asset = _device_asset(connection, alert.get('rem0te_endpoint_id'))
+    row, existing, _new = warranty_tickets.claim_for_alert(connection.organization_id, asset, alert)
+    return row, existing
+
+
+def _warranty_bind(row, ticket):
+    if row is not None:
+        from psa_ai.services import warranty_tickets
+        warranty_tickets.bind(row, ticket)
 
 
 def patch_summary(alert) -> dict:

@@ -18578,87 +18578,127 @@
    "title": "Tests and coordination"
   },
   "63.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Request side built in integrations/rem0te/routes_r3.py (51.113). Audit 2026-12-20 (competitive gap analysis): the Rem0te contract items this depends on shipped in Rem0te 0.158 (contract revision 3, vendored from 0.194.3, integrations/rem0te/contract/PIN.json); Clientst0r's request side is in integrations/rem0te/routes_r3.py under 51.113 (partial, off until the cross-peer suite covers it), where the remaining work is counted.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rem0te/routes_r3.py",
+    "psa_ai/services/rmm_actions.py"
+   ],
+   "implementation_note": "Audit 2026-12-24: shipped under 51.113 (P2/P3 diagnostic requests and signed events from the ticket panel, behind the revision-3 setting); the earlier \"planned\" annotation was stale. Counted in 51.113.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Counted in 51.113 (setting off by default, no live pairing yet).",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
    "scope_reason": "Counted in 51.113 (revision-3 routes from the ticket panel); no longer blocked on Rem0te.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_51.py::Revision3RouteTests"
+   ],
+   "testing": "automated",
    "title": "Read-only diagnostics from Rem0te"
   },
   "63.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No functional code found; item still planned.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/device_panel.py",
+    "templates/psa/_ticket_rmm_panel.html",
+    "templates/psa/_rmm_fact_age.html",
+    "psa_ai/services/rmm_actions.py"
+   ],
+   "implementation_note": "Computer summary on request (P10) under 51.113; ticket RMM panel \"Device facts\" per device: warranty (asset), disks / memory / CPU and inventory from synced RMM facts, security alerts and matching vulnerabilities, recent alerts; each value with source and as-of time, stale badged, unsupported said as not provided by this RMM.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Blocked on Rem0te contract items not yet shipped.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Not yet checked on a live ticket with a real RMM pairing.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_objective3.py::TicketPanelFactsTests",
+    "psa_ai/tests_rem0te_51.py::Revision3FixReferralAndSummaryTests"
+   ],
+   "testing": "automated",
    "title": "Device health summary in the ticket"
   },
   "63.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Request side built in integrations/rem0te/routes_r3.py (51.113). Audit 2026-12-20 (competitive gap analysis): the Rem0te contract items this depends on shipped in Rem0te 0.158 (contract revision 3, vendored from 0.194.3, integrations/rem0te/contract/PIN.json); Clientst0r's request side is in integrations/rem0te/routes_r3.py under 51.113 (partial, off until the cross-peer suite covers it), where the remaining work is counted.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/routes_r3.py",
+    "psa_ai/services/device_panel.py"
+   ],
+   "implementation_note": "Launch links (P6) under 51.113; listed on the ticket as \"Launch requested, not confirmed\". Session record needs CR-CS4 C session confirmation events (proposed, inactive).",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Session confirmation needs a Rem0te contract item (63.34).",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
    "scope_reason": "Counted in 51.113 (revision-3 routes from the ticket panel); no longer blocked on Rem0te.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_device_panel.py::HealthAndStateTests"
+   ],
+   "testing": "automated",
    "title": "Remote session launch from the ticket"
   },
   "63.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No functional code found; item still planned.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa_ai/services/rmm_outcomes.py",
+    "integrations/rem0te/actions.py",
+    "integrations/rem0te/routes_r3.py",
+    "psa_ai/services/rmm_actions.py",
+    "psa_ai/management/commands/poll_analysis_jobs.py"
+   ],
+   "implementation_note": "P5 fix events (51.113); automatic once-only timeline note per fix/action request at a final status; non-success outcomes never recorded as success; recovery verification from monitoring with one note. Catalog proposals still polled (no signed proposal events in revision 3).",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Blocked on Rem0te contract items not yet shipped.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Signed proposal status events need a Rem0te contract item; not verified on a live pairing.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_objective3.py::CatalogActionTests"
+   ],
+   "testing": "automated",
    "title": "Proposal status events and automatic result notes"
   },
   "63.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Request side built in integrations/rem0te/routes_r3.py (51.113). Audit 2026-12-20 (competitive gap analysis): the Rem0te contract items this depends on shipped in Rem0te 0.158 (contract revision 3, vendored from 0.194.3, integrations/rem0te/contract/PIN.json); Clientst0r's request side is in integrations/rem0te/routes_r3.py under 51.113 (partial, off until the cross-peer suite covers it), where the remaining work is counted.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/routes_r3.py"
+   ],
+   "implementation_note": "Audit 2026-12-24: the handoff note (P7) shipped under 51.113 and is counted there; later ticket status changes have no contract route.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Ticket status to Rem0te has no contract route.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
    "scope_reason": "Counted in 51.113 (revision-3 routes from the ticket panel); no longer blocked on Rem0te.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_51.py::Revision3RouteTests"
+   ],
+   "testing": "automated",
    "title": "Handoff note and ticket status to Rem0te"
   },
   "63.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No functional code found; item still planned.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/monitor_kinds.py",
+    "integrations/rem0te/revision4.py",
+    "integrations/rem0te/catalog.py",
+    "integrations/rem0te/alerts.py",
+    "psa_ai/services/warranty_tickets.py",
+    "psa_ai/management/commands/rmm_warranty_tickets.py",
+    "integrations/rem0te/contract/proposed/cs-r4-monitor-detail.schema.json",
+    "integrations/rem0te/contract/proposed/cs-r4-action-catalog.schema.json"
+   ],
+   "implementation_note": "Handlers for the six monitor kinds and the data-driven catalog actions built and tested behind the proposed revision 4 (CR-CS4), inactive until Rem0te agrees (63.34); local warranty tickets share the dedupe key.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Inactive until revision 4 is agreed (63.34).",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
-   "scope_reason": "Blocked on Rem0te contract items not yet shipped.",
-   "test_evidence": [],
-   "testing": "none",
+   "scope_reason": "Activation conditional on Rem0te agreeing to and shipping CR-CS4 (63.34).",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_objective3.py::MonitorKindTests",
+    "psa_ai/tests_rem0te_objective3.py::CatalogGatingTests"
+   ],
+   "testing": "automated",
    "title": "Patch status on demand and newer alert kinds"
   },
   "63.17": {
@@ -30558,6 +30598,34 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Dashboard figures refresh scans all open tickets on MariaDB"
+  },
+  "63.34": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24: CR-CS4 proposed in INTEGRATION_COORDINATION.md section 18.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs Rem0te to agree and ship revision 4.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "future",
+   "scope_reason": "Conditional on Rem0te agreeing to and shipping CR-CS4.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Activate contract revision 4 with Rem0te (CR-CS4)"
+  },
+  "63.35": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24: manage.py rmm_warranty_tickets runs on demand only.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Owner decision needed.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "future",
+   "scope_reason": "Owner decision needed on automatic warranty tickets.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Schedule local warranty tickets"
   }
  },
  "schema": 1

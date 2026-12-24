@@ -264,7 +264,7 @@ def _verified_event(connection, signed, what):
     return event, None
 
 
-def _record_event(req, event, details) -> tuple[int, str]:
+def _record_event(req, event, details, apply_type=None) -> tuple[int, str]:
     """Record the event once (a repeated event id is a duplicate) and apply it; `details()` gives its message."""
     from psa_ai.models import RMMRequestEvent
     from psa_ai.services import rmm_actions
@@ -274,7 +274,7 @@ def _record_event(req, event, details) -> tuple[int, str]:
                                                  event_type=event['type'])
     except IntegrityError:
         return 200, 'duplicate'
-    applied = rmm_actions.apply_event(req, event['type'], event['sequence'], details())
+    applied = rmm_actions.apply_event(req, apply_type or event['type'], event['sequence'], details())
     if applied:
         RMMRequestEvent.objects.filter(pk=row.pk).update(applied=True)
     return 200, 'applied' if applied else 'recorded'
@@ -433,6 +433,17 @@ def _fix_note(snap) -> str:
     return ''
 
 
+def fix_event_type(etype, snap) -> str:
+    """A fix.succeeded whose verification reports an outcome other than
+    success (failed, refused, not_executed, uncertain) is applied as
+    fix.failed: an unsuccessful or unknown result is never recorded as a
+    success."""
+    ver = snap.get('verification') if isinstance(snap.get('verification'), dict) else None
+    if etype == 'fix.succeeded' and ver and ver.get('outcome') not in (None, 'succeeded', 'already_running'):
+        return 'fix.failed'
+    return etype
+
+
 def _fix_matches(req, view) -> bool:
     body = (req.payload or {}).get('rem0te_body') or {}
     return (not schema.errors('fix-view', view) and view.get('request_id') == body.get('request_id')
@@ -455,7 +466,7 @@ def apply_fix_view(req, view) -> bool:
     etype = FIX_STATUS_EVENT.get(view['status'])
     seq = int(view.get('last_event_sequence') or 0)
     if etype and seq:
-        rmm_actions.apply_event(req, etype, seq, {'message': _fix_note(view)})
+        rmm_actions.apply_event(req, fix_event_type(etype, view), seq, {'message': _fix_note(view)})
     return True
 
 
@@ -486,7 +497,8 @@ def apply_signed_fix_event(connection, signed: dict) -> Tuple[int, str]:
     if req is None or not is_referral(req) or snap.get('request_id') != event['request_id'] \
             or not _fix_matches(req, snap):
         return 404, 'request unknown'
-    return _record_event(req, event, lambda: {'message': _fix_note(snap)})
+    return _record_event(req, event, lambda: {'message': _fix_note(snap)},
+                         apply_type=fix_event_type(event['type'], snap))
 
 
 def refresh_fix(req, force=False) -> str:

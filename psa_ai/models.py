@@ -593,6 +593,21 @@ class RMMRequest(models.Model):
     # request is no longer open is released by the next proposal for the same
     # computer and action (psa_ai.services.rmm_actions._take_proposal_lock).
     open_proposal_lock = models.CharField(max_length=255, null=True, blank=True, unique=True, editable=False)
+    # Objective 3 (63.14): what happened after the RMM reported the outcome.
+    # Recovery is decided from monitoring Clientst0r already holds (the
+    # ticket's Rem0te alerts and the device's synced status), never from the
+    # RMM's word alone; the timeline note is written once per request.
+    RECOVERY_CHOICES = (('', 'Not applicable'), ('pending', 'Waiting for monitoring'),
+                        ('verified', 'Recovery confirmed by monitoring'),
+                        ('not_verified', 'Not confirmed by monitoring'),
+                        ('unknown', 'No monitoring signal — verify by hand'))
+    recovery_state = models.CharField(max_length=12, choices=RECOVERY_CHOICES, blank=True, default='')
+    recovery_note = models.CharField(max_length=500, blank=True, default='')
+    recovery_checked_at = models.DateTimeField(null=True, blank=True)
+    timeline_note = models.ForeignKey('psa.TicketComment', null=True, blank=True, on_delete=models.SET_NULL,
+                                      related_name='+', help_text='The automatic internal note for the outcome.')
+    recovery_note_comment = models.ForeignKey('psa.TicketComment', null=True, blank=True,
+                                              on_delete=models.SET_NULL, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -610,6 +625,24 @@ class RMMRequest(models.Model):
     @property
     def is_terminal(self):
         return self.status in self.TERMINAL
+
+
+class MonitorTicketKey(models.Model):
+    """One ticket per monitored condition, whoever reports it (Objective 3):
+    e.g. `warranty:<asset>:<expiry date>` is held by the first ticket for that
+    warranty — opened locally from the asset's warranty fields or for a
+    Rem0te WARRANTY_EXPIRING alert — and the other source joins it."""
+    key = models.CharField(max_length=200, unique=True)
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    ticket = models.ForeignKey('psa.Ticket', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    source = models.CharField(max_length=20)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'psa_ai_monitor_ticket_keys'
+
+    def __str__(self):
+        return self.key
 
 
 class RMMRequestEvent(models.Model):

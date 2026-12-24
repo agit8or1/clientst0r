@@ -46,6 +46,13 @@ class Command(BaseCommand):
                 self.stdout.write(f'{r} RMM request(s) expired.')
         except Exception:
             logger.exception('expiring RMM requests failed')
+        try:
+            from psa_ai.services import rmm_outcomes
+            v = rmm_outcomes.verify_pending()
+            if v:
+                self.stdout.write(f'{v} RMM action recovery check(s) decided.')
+        except Exception:
+            logger.exception('checking RMM action recovery failed')
         self._refresh_capabilities()
         self._rem0te()
         self._purge_history()

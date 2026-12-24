@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clientst0r:proposed:ticket-rmm-v1:r4:action-catalog",
+  "title": "ticket-rmm-v1 revision 4 (proposed, inactive): catalog action parameters (CR-CS4 A)",
+  "description": "Proposed by Clientst0r, not agreed, not part of any contract_revision. One parameter schema per catalog action (key id@version) under $defs. A proposal's `params` must validate against its action's schema; the peer advertises each action with the SHA-256 of the canonical JSON of the same schema (capabilities.action_catalog[].params_schema_sha256) and Clientst0r offers an action only when that digest equals its own. Scheduling uses the existing action-proposal-request fields starts_in_minutes and window_hours. No field carries a command, script, path or URL.",
+  "$defs": {
+    "windows.service.restart@1": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        }
+      },
+      "required": [
+        "service"
+      ],
+      "additionalProperties": false
+    },
+    "windows.disk.cleanup@1": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": [
+            "temp_files",
+            "update_cache",
+            "recycle_bin"
+          ]
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "windows.reboot.scheduled@1": {
+      "type": "object",
+      "properties": {
+        "notify_user": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "notify_user"
+      ],
+      "additionalProperties": false
+    },
+    "windows.updates.install@1": {
+      "type": "object",
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": [
+            "security",
+            "critical",
+            "approved"
+          ]
+        },
+        "reboot": {
+          "type": "string",
+          "enum": [
+            "never",
+            "if_required"
+          ]
+        }
+      },
+      "required": [
+        "classification",
+        "reboot"
+      ],
+      "additionalProperties": false
+    },
+    "health.diagnostics.collect@1": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "quick",
+            "full"
+          ]
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
