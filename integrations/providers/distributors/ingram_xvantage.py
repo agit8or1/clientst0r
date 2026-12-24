@@ -9,11 +9,14 @@ place_order() when you're ready to issue real POs.
 API docs: https://developer.ingrammicro.com (Xvantage API).
 Auth: OAuth2 client-credentials → bearer token (cached for 50 min).
 
-Endpoints used:
-  POST   /oauth/oauth30/token                    — token
-  GET    /sandbox/resellers/v6/catalog            — product catalog
-  POST   /sandbox/resellers/v6.1/catalog/priceandavailability — price + stock
-  POST   /sandbox/resellers/v1/orders             — order placement
+Endpoints used (73.3: the reseller paths take a /sandbox prefix only when the
+connection's environment is "sandbox"; they used to carry it always):
+  POST   /oauth/oauth30/token                         — token
+  GET    [/sandbox]/resellers/v6/catalog              — product catalog
+  POST   [/sandbox]/resellers/v6.1/catalog/priceandavailability — price + stock
+  POST   [/sandbox]/resellers/v6/orders               — order placement
+  GET    [/sandbox]/resellers/v6/orders/{n}           — order status
+  GET    [/sandbox]/resellers/v6.1/invoices/{n}       — invoice details (73.7 vendor bills)
 
 Webhook signature header: `X-Ingram-Signature: sha256=<hex>` over the
 raw body, HMAC'd with the connection's webhook_secret.
@@ -36,8 +39,8 @@ from ..base import AuthenticationError, ProviderError
 logger = logging.getLogger('integrations.distributors.ingram')
 
 
-# Production endpoints. Sandbox URLs in DistributorConnection.base_url
-# override these — most MSPs run sandbox first.
+# Production host. The sandbox is on the same host under /sandbox, chosen by
+# DistributorConnection.api_environment; base_url still overrides the host.
 DEFAULT_BASE_URL = 'https://api.ingrammicro.com:443'
 TOKEN_TTL_SECONDS = 50 * 60  # tokens are valid 60min, refresh at 50
 
@@ -50,6 +53,18 @@ class IngramXvantageProvider(BaseDistributorProvider):
         super().__init__(connection)
         self._token = None
         self._token_expires_at = 0
+
+    # ---- paths -------------------------------------------------------------
+
+    @property
+    def is_sandbox(self) -> bool:
+        return getattr(self.connection, 'api_environment', 'production') == 'sandbox'
+
+    def _url(self, path: str) -> str:
+        """Full URL of a reseller API path ('/resellers/...') in the
+        connection's configured environment."""
+        prefix = '/sandbox' if self.is_sandbox else ''
+        return f'{self.base_url}{prefix}{path}'
 
     # ---- auth --------------------------------------------------------------
 
@@ -107,7 +122,7 @@ class IngramXvantageProvider(BaseDistributorProvider):
             params['keyword'] = search
         try:
             r = self.session.get(
-                f'{self.base_url}/sandbox/resellers/v6/catalog',
+                self._url('/resellers/v6/catalog'),
                 headers=self._auth_headers(),
                 params=params, timeout=30,
             )
@@ -135,7 +150,7 @@ class IngramXvantageProvider(BaseDistributorProvider):
         }
         try:
             r = self.session.post(
-                f'{self.base_url}/sandbox/resellers/v6.1/catalog/priceandavailability',
+                self._url('/resellers/v6.1/catalog/priceandavailability'),
                 headers={**self._auth_headers(customer_id), 'Content-Type': 'application/json'},
                 data=json.dumps(body), timeout=30,
             )
@@ -187,7 +202,7 @@ class IngramXvantageProvider(BaseDistributorProvider):
         }
         try:
             r = self.session.post(
-                f'{self.base_url}/sandbox/resellers/v1/orders',
+                self._url('/resellers/v6/orders'),
                 headers={**self._auth_headers(customer_id), 'Content-Type': 'application/json'},
                 data=json.dumps(body), timeout=30,
             )
@@ -209,7 +224,7 @@ class IngramXvantageProvider(BaseDistributorProvider):
             return {'error': 'No distributor order number recorded'}
         try:
             r = self.session.get(
-                f'{self.base_url}/sandbox/resellers/v6/orders/{requests.utils.quote(str(order_id), safe="")}',
+                self._url(f'/resellers/v6/orders/{requests.utils.quote(str(order_id), safe="")}'),
                 headers=self._auth_headers(customer_id), timeout=30,
             )
         except requests.RequestException as e:
@@ -229,6 +244,29 @@ class IngramXvantageProvider(BaseDistributorProvider):
                          for s in (ln.get('shipmentDetails') or [])
                          for p in (s.get('carrierDetails') or []) if p.get('trackingNumber')],
         }
+
+    def get_invoice(self, invoice_number: str, *,
+                    customer_id: str | None = None) -> dict[str, Any]:
+        """73.7: one invoice's details, normalised for a vendor bill:
+        {invoice_number, invoice_date, order_number, currency, tax, shipping,
+        lines: [{sku, description, quantity, unit_price}]} or {'error': ...}.
+        Amounts are Decimal strings; nothing is created here."""
+        if not invoice_number:
+            return {'error': 'No invoice number given'}
+        try:
+            r = self.session.get(
+                self._url(f'/resellers/v6.1/invoices/{requests.utils.quote(str(invoice_number), safe="")}'),
+                headers=self._auth_headers(customer_id), timeout=30,
+            )
+        except requests.RequestException as e:
+            return {'error': f'Ingram invoice call failed: {e.__class__.__name__}'}
+        if r.status_code != 200:
+            return {'error': f'HTTP {r.status_code}'}
+        try:
+            data = r.json() or {}
+        except ValueError:
+            return {'error': 'unparseable JSON'}
+        return _normalise_invoice(data, invoice_number)
 
     # ---- webhook -----------------------------------------------------------
 
@@ -254,3 +292,62 @@ class IngramXvantageProvider(BaseDistributorProvider):
             parsed = {}
         event_type = (parsed.get('eventType') or parsed.get('event_type') or '')[:80]
         return {'event_type': event_type, 'signature_valid': valid, 'parsed': parsed}
+
+
+def _dec(value) -> str:
+    from decimal import Decimal, InvalidOperation
+    try:
+        d = Decimal(str(value if value not in (None, '') else '0'))
+    except (InvalidOperation, ValueError):
+        return '0'
+    return str(d) if d.is_finite() else '0'
+
+
+def _invoice_header(data) -> dict[str, Any]:
+    header = data if isinstance(data, dict) else {}
+    for key in ('serviceresponse', 'invoiceDetailsResponse'):
+        inner = header.get(key)
+        if isinstance(inner, dict):
+            header = inner
+    return header
+
+
+def _invoice_line(ln: dict[str, Any]) -> dict[str, str]:
+    return {
+        'sku': str(ln.get('ingramPartNumber') or ln.get('vendorPartNumber') or '')[:80],
+        'description': str(ln.get('productDescription') or ln.get('description') or '')[:300],
+        'quantity': _dec(ln.get('quantity') or ln.get('quantityShipped')),
+        'unit_price': _dec(ln.get('unitPrice')),
+    }
+
+
+def _invoice_shipping(summary: dict[str, Any]) -> str:
+    from decimal import Decimal
+    totals = summary.get('totals') or {}
+    if totals.get('freightAmount'):
+        return _dec(totals['freightAmount'])
+    charges = [m for m in summary.get('miscCharges') or []
+               if any(w in str(m.get('chargeDescription') or '').lower() for w in ('freight', 'ship'))]
+    return _dec(sum((Decimal(_dec(m.get('chargeAmount'))) for m in charges), Decimal(0)))
+
+
+def _normalise_invoice(data: dict[str, Any], invoice_number: str) -> dict[str, Any]:
+    """Ingram's invoice details response -> the vendor-bill shape. Tolerates
+    missing sections (an absent total is 0); the person entering the bill
+    sees and checks every line before it is approved."""
+    header = _invoice_header(data)
+    summary = header.get('summary') or {}
+
+    def text(*keys, default='', size=80):
+        return str(next((header[k] for k in keys if header.get(k)), default))[:size]
+
+    return {
+        'invoice_number': text('invoiceNumber', default=invoice_number),
+        'invoice_date': text('invoiceDate', size=10),
+        'due_date': text('invoiceDueDate', size=10),
+        'order_number': text('orderNumber', 'customerOrderNumber', size=120),
+        'currency': text('currencyCode', default='USD', size=8),
+        'tax': _dec((summary.get('totals') or {}).get('totalTaxAmount')),
+        'shipping': _invoice_shipping(summary),
+        'lines': [_invoice_line(ln) for ln in header.get('lines') or header.get('invoiceLines') or []],
+    }

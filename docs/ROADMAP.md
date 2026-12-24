@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1308 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1329 of 1346 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1011 of 1346 features implemented, tested and without a known gap |
+| **Development completion** | **98.5%** | 1309 complete, 22 substantial, 7 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 1330 of 1349 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.9%** | 1011 of 1349 features implemented, tested and without a known gap |
 
-1346 current features counted; 148 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1349 current features counted; 147 future and 5 withdrawn features are excluded (1501 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 187 | 99.9% | 100.0% | 86.6% |
+| Documentation | 190 | 98.8% | 98.9% | 85.3% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
 | Integrations | 135 | 97.0% | 98.5% | 53.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
@@ -252,7 +252,7 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 33 | [Network Discovery & Auto Documentation](#phase-33) | — | 🟡 Partial | 32, 16 | Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile |
 | 62 | [Pluggable document editors](#phase-62) | — | 🔵 In progress | documents | 62.5 Google Docs connector |
-| 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.2–73.5 ordering, receiving, warranty |
+| 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.3 live distributor verification; 73.8, 73.9 |
 | 95 | [PSA migration importers](#phase-95) | — | 🔵 In progress | 61, 94.3 | 95.2 run the ITFlow importer against a real ITFlow installation |
 | 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
 | 108 | [Discovery scope approval and suggested-device staging](#phase-108) | P3 | ⬜ Planned | 32, 33 | 108.1 approved scan ranges |
@@ -2754,9 +2754,9 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 <a id="phase-73"></a>
 
 ## Phase 73 — Procurement, distributors, licensing and warranty lifecycle **(L · procurement)** [in progress]
-<!-- phase: ws=C view=later deps="4, 13, 68" next="73.2–73.5 ordering, receiving, warranty" -->
+<!-- phase: ws=C view=later deps="4, 13, 68" next="73.3 live distributor verification; 73.8, 73.9" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 4, 13, 68  
-**Next:** 73.2–73.5 ordering, receiving, warranty
+**Next:** 73.3 live distributor verification; 73.8, 73.9
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -2765,7 +2765,7 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
   seat assignments, renewals and utilization alerts; Microsoft 365 and Pax8 sync; per-customer monthly
   license cost feeds the Pricing Advisor (a subscription without a unit cost leaves the cost unknown).
 - **73.2 Distributor ordering** *(shipped v3.17.885 — submit a purchase order to a distributor from the order page (confirmation, one live submission per distributor, audit), order status and tracking refresh by hand and on the scheduled distributor probe; audit 2026-11-30: provider place_order methods existed, unused)* — submit purchase orders to distributors, order status.
-- **73.3 Distributor adapters** *(planned)* — production endpoints, TD SYNNEX catalog, further
+- **73.3 Distributor adapters** *(partial — Ingram Micro calls follow the connection's API environment (Production or Sandbox on the connection screen; the /sandbox paths were hard-coded; existing Ingram connections stay on Sandbox after the upgrade until an administrator switches them), Ingram invoice details read for vendor bills, TD SYNNEX catalog listing reported as not available on the provider screen and in the adapter instead of an empty catalog, shipped v3.17.926; live verification against real distributor accounts and further distributors planned)* — production endpoints, TD SYNNEX catalog, further
   distributors.
 - **73.4 Receiving to inventory and assets** *(shipped v3.17.885 — receiving writes stock movements (stock_in per line into the MSP's inventory item for the SKU), complete asset records (cost, supplier, PO number, purchase date; existing serials completed, not duplicated), a per-line destination, and validated all-or-nothing receipts with errors shown instead of swallowed; audit 2026-11-30: receiving created receipts, back-orders and assets)* — stock movements, complete asset records, no
   swallowed errors.
@@ -2773,7 +2773,9 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 - **73.6 Asset acquisition cost and replacement history** *(shipped v3.17.811)* — purchase cost, supplier
   and PO/invoice number on the asset; "replaced by" link to the newer asset (same customer, no loops) with
   the replacement date, shown in both directions on the asset page.
-- **73.7 Vendor bills** *(planned)*.
+- **73.7 Vendor bills** *(shipped v3.17.926 — vendor bills with lines linked to purchase order lines and receipts, entered by hand or imported from a distributor's invoice data (Ingram); three-way match of price, quantity received and quantity ordered with tolerances in Settings → Billing → Vendor bills; a mismatch blocks approval unless someone allowed to approve invoices gives a reason, audited; an approved bill is pushed once to QuickBooks Online (Bill) or Xero (ACCPAY) through the accounting queue, reconciled by push key before any retry; vendor returns (RMA) against received lines with status, expected and received credit, credit applied to a later bill from the same vendor; received lines billed to the customer once as account charges on Ready for Billing (orders from a quote are billed by the quote's invoice))*.
+- **73.8 Customer credit for goods returned after billing** *(planned)* — when a received line already billed to the customer is returned to the vendor, offer the matching customer credit.
+- **73.9 Vendor credit as a provider credit document** *(planned)* — push applied RMA credit as a QuickBooks Online VendorCredit / Xero supplier credit note instead of a negative bill line, and verify vendor bill pushes against real accounting companies.
 
 **Sizing:** **L** — licensing first, then procurement wiring.
 

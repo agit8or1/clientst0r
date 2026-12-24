@@ -168,6 +168,8 @@ def _accounting_form(request, pk, spec=None):
             item.default_item_id = (post.get('default_item_id') or '').strip()[:120]
         if spec.uses('payment_account_code'):
             item.payment_account_code = (post.get('payment_account_code') or '').strip()[:40]
+        if spec.uses('bill_expense_account_code'):
+            item.bill_expense_account_code = (post.get('bill_expense_account_code') or '').strip()[:40]
         mapping_lines = None
         if spec.uses('item_mappings'):
             mapping_lines, mapping_errors = _parse_item_mappings(post.get('item_mappings') or '')

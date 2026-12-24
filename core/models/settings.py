@@ -490,6 +490,19 @@ class SystemSetting(models.Model):
         default=7,
         help_text='A device or seat count read longer ago than this many days is flagged as stale before billing.',
     )
+    # 73.7: three-way match tolerances for vendor bills (Settings → Billing).
+    # A billed unit price may differ from the purchase order price by the
+    # larger of the percent and the amount; billed quantity may exceed the
+    # received quantity by the percent. 0 = exact match required.
+    vendor_bill_price_tolerance_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text='Vendor bill unit price may differ from the PO price by this percent.')
+    vendor_bill_price_tolerance_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text='Vendor bill unit price may differ from the PO price by this amount.')
+    vendor_bill_qty_tolerance_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text='Billed quantity may exceed the received quantity by this percent.')
     billing_unusual_change_pct = models.PositiveIntegerField(
         default=25,
         help_text='An agreement invoice whose total changed by this percent or more against the previous '

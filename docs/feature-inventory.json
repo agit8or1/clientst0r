@@ -20726,18 +20726,24 @@
   "73.3": {
    "implementation": "partial",
    "implementation_evidence": [
+    "integrations/providers/distributors/ingram_xvantage.py",
     "integrations/providers/distributors/synnex.py",
-    "integrations/providers/distributors/ingram_xvantage.py"
+    "integrations/models/commerce.py",
+    "integrations/migrations/0056_vendor_bills_distributor_environment.py",
+    "integrations/provider_catalog.py",
+    "integrations/views/distributors.py"
    ],
-   "implementation_note": "SYNNEX, Ingram and Pax8 adapters exist; production endpoint verification and further distributors missing.",
+   "implementation_note": "SYNNEX, Ingram and Pax8 adapters exist. 73.3 v3.17.926: DistributorConnection.api_environment (production/sandbox, on the Ingram connection screen); IngramXvantageProvider._url adds /sandbox only in sandbox (was hard-coded for catalog, pricing, orders, order status); order placement moved to /resellers/v6/orders; existing Ingram rows set to sandbox by migration 0056 (what they called before); get_invoice reads invoice details for vendor bills; TD Synnex list_products raises ProviderError and supports_catalog=False, provider screen says catalog listing is not available.",
    "phase": "73",
    "readiness": "not_ready",
-   "readiness_gap": "Production endpoints unverified.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not verified against real Ingram or TD Synnex accounts (mocked sessions); Ingram invoice response shape follows the published API, unverified; no further distributors.",
+   "reviewed": "2026-12-24 v3.17.926",
    "scope": "future",
-   "scope_reason": "Further distributors and production endpoints are aspirational.",
-   "test_evidence": [],
-   "testing": "none",
+   "scope_reason": "Further distributors and live account verification are aspirational.",
+   "test_evidence": [
+    "psa/tests/test_vendor_bills_73.py::IngramEnvironmentTests"
+   ],
+   "testing": "automated",
    "title": "Distributor adapters"
   },
   "73.4": {
@@ -20805,18 +20811,64 @@
    "title": "Asset acquisition cost and replacement history"
   },
   "73.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/migrations/0123_vendor_bills.py",
+    "psa/vendor_bills.py",
+    "psa/vendor_rma.py",
+    "psa/po_customer_billing.py",
+    "psa/views/vendor_bills.py",
+    "integrations/services/accounting_queue.py",
+    "integrations/providers/accounting/quickbooks_online.py",
+    "integrations/providers/accounting/xero.py",
+    "psa/billing/config.py",
+    "templates/psa/vendor_bill_detail.html"
+   ],
+   "implementation_note": "v3.17.926: VendorBill/VendorBillLine linked to PO lines and receipt lines, entered by hand or imported from distributor invoice data (Ingram get_invoice); three-way match (price vs PO with percent/amount tolerance, cumulative billed vs received and ordered with quantity tolerance, lines not on the PO) with tolerances on Settings → Billing; approval needs procurement_approve_pr, a mismatch also billing_approve_invoices and a reason, audited; approved bill queued once (AccountingSyncJob push_vendor_bill, event key per bill and connection) and pushed as a QBO Bill / Xero ACCPAY with push-key reconciliation before retries, failures recorded on the bill and retryable from the accounting queue; VendorRMA/VendorRMALine against receipt lines with status flow and credit, VendorCreditApplication applies received credit to a later draft bill of the same vendor (void releases it); received lines become one psa.Charge each (POReceiptLine.customer_charge one-to-one, customer billing lock), refused for quote-sourced orders, returned units excluded.",
+   "phase": "73",
+   "readiness": "not_ready",
+   "readiness_gap": "Accounting and distributor calls verified with mocked HTTP only, never against a real QuickBooks Online / Xero company or distributor account; applied vendor credit is pushed as a negative bill line (73.9); goods returned after customer billing get no automatic customer credit (73.8).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_vendor_bills_73.py::ThreeWayMatchTests",
+    "psa/tests/test_vendor_bills_73.py::ApprovalTests",
+    "psa/tests/test_vendor_bills_73.py::QBOVendorBillPushTests",
+    "psa/tests/test_vendor_bills_73.py::XeroVendorBillPushTests",
+    "psa/tests/test_vendor_bills_73.py::VendorRMATests",
+    "psa/tests/test_vendor_bills_73.py::CustomerBillingTests",
+    "psa/tests/test_vendor_bills_73.py::VendorBillViewTests",
+    "psa/tests/test_vendor_bills_73.py::DistributorInvoiceImportTests"
+   ],
+   "testing": "automated",
+   "title": "Vendor bills"
+  },
+  "73.8": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "No vendor bill model or views.",
+   "implementation_note": "Planned 2026-12-24: returns after a received line was billed to the customer do not credit the customer.",
    "phase": "73",
    "readiness": "not_ready",
    "readiness_gap": "Not built.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Single unscoped planned line item with no design.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
-   "title": "Vendor bills"
+   "title": "Customer credit for goods returned after billing"
+  },
+  "73.9": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24: applied RMA credit is sent as a negative bill line; no VendorCredit / supplier credit note document.",
+   "phase": "73",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Vendor credit as a provider credit document"
   },
   "74.1": {
    "implementation": "complete",

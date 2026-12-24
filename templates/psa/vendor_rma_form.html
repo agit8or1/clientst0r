@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Return to vendor — {{ po.po_number }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_list' %}">Purchase Orders</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_detail' po.pk %}">{{ po.po_number }}</a></li>
+        <li class="breadcrumb-item active">Return to vendor</li>
+    </ol>
+</nav>
+<h1 class="h3">Return to {{ po.vendor_name }} <small class="text-muted">{{ po.po_number }}</small></h1>
+<form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+        <table class="table table-sm mb-0">
+            <caption class="visually-hidden">Received lines that can be returned</caption>
+            <thead class="table-light"><tr><th scope="col">Received line</th><th scope="col" class="text-end">Can return</th><th scope="col">Return qty</th><th scope="col">Credit per unit</th></tr></thead>
+            <tbody>
+            {% for rl, returnable in rows %}
+                <tr>
+                    <td>#{{ rl.receipt_id }} {{ rl.po_line.description }} <span class="text-muted small">received {{ rl.quantity_received }}</span></td>
+                    <td class="text-end">{{ returnable }}</td>
+                    <td><input type="text" inputmode="decimal" name="return_qty_{{ rl.pk }}" class="form-control form-control-sm" aria-label="Return quantity for {{ rl.po_line.description }}" {% if returnable <= 0 %}disabled{% endif %}></td>
+                    <td><input type="text" inputmode="decimal" name="return_credit_{{ rl.pk }}" class="form-control form-control-sm" value="{{ rl.po_line.unit_price }}" aria-label="Credit per unit for {{ rl.po_line.description }}"></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="text-muted">Nothing has been received on this order.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><label class="form-label" for="vendor_reference">Vendor RMA number</label><input id="vendor_reference" name="vendor_reference" class="form-control" maxlength="80" value="{{ posted.vendor_reference|default:'' }}"></div>
+        <div class="col-md-8"><label class="form-label" for="reason">Reason</label><textarea id="reason" name="reason" rows="2" class="form-control" required>{{ posted.reason|default:'' }}</textarea></div>
+    </div>
+    <button type="submit" class="btn btn-primary">Record return</button>
+    <a href="{% url 'psa:po_detail' po.pk %}" class="btn btn-outline-secondary">Cancel</a>
+</form>
+{% endblock %}

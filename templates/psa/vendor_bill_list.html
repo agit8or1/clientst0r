@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Vendor bills — Service Desk{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_list' %}">Procurement</a></li>
+        <li class="breadcrumb-item active">Vendor bills</li>
+    </ol>
+</nav>
+
+{% page_header title="Vendor bills" icon="fas fa-file-invoice" %}
+    <form method="get" class="d-flex gap-2 flex-wrap">
+        <label class="visually-hidden" for="vb-status">Status</label>
+        <select id="vb-status" name="status" class="form-select form-select-sm">
+            <option value="">Any status</option>
+            {% for k, label in statuses %}<option value="{{ k }}" {% if status_filter == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <label class="visually-hidden" for="vb-match">Match</label>
+        <select id="vb-match" name="match" class="form-select form-select-sm">
+            <option value="">Any match</option>
+            {% for k, label in matches %}<option value="{{ k }}" {% if match_filter == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Filter</button>
+    </form>
+{% endpage_header %}
+
+<p class="text-muted small">Bills are entered from a purchase order (Enter vendor bill). Each is checked against what was ordered and received before it can be approved and sent to the accounting system.</p>
+<div class="card">
+    <table class="table table-sm mb-0">
+        <caption class="visually-hidden">Vendor bills</caption>
+        <thead class="table-light">
+            <tr><th scope="col">Vendor</th><th scope="col">Invoice</th><th scope="col">PO</th><th scope="col">Date</th><th scope="col">Match</th><th scope="col">Status</th><th scope="col">Accounting</th><th scope="col" class="text-end">Total</th></tr>
+        </thead>
+        <tbody>
+        {% for b in bills %}
+            <tr>
+                <td>{{ b.vendor_name }}</td>
+                <td><a href="{% url 'psa:vendor_bill_detail' b.pk %}">{{ b.vendor_invoice_number }}</a></td>
+                <td><a href="{% url 'psa:po_detail' b.po_id %}">{{ b.po.po_number }}</a></td>
+                <td>{{ b.bill_date|date:'Y-m-d' }}</td>
+                <td>{% if b.match_status == 'matched' %}<span class="badge text-bg-success">Matched</span>{% elif b.match_status == 'mismatch' %}<span class="badge text-bg-danger">Mismatch</span>{% else %}<span class="badge text-bg-secondary">{{ b.get_match_status_display }}</span>{% endif %}</td>
+                <td>{{ b.get_status_display }}</td>
+                <td>{% if b.accounting_external_id %}Sent ({{ b.accounting_external_id }}){% elif b.last_push_error %}<span class="text-danger">Needs review</span>{% else %}—{% endif %}</td>
+                <td class="text-end">{{ b.total }} {{ b.currency }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="8" class="text-center text-muted">No vendor bills.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

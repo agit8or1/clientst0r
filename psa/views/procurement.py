@@ -451,6 +451,9 @@ def po_detail(request, pk):
         'can_receive': user_has_perm(request.user, 'procurement_view'),
         # 73.2: distributor submissions and the connections an order can go to.
         'distributor_orders': list(item.distributor_orders.all()),
+        # 73.7: vendor bills and returns of this order.
+        'vendor_bills': list(item.vendor_bills.order_by('-bill_date', '-pk')),
+        'vendor_rmas': list(item.vendor_rmas.order_by('-created_at')),
         'distributor_connections': (list(_distributor_connections(item))
                                     if user_has_perm(request.user, 'procurement_send_po') else []),
     })

@@ -59,7 +59,7 @@
                 <tr>
                     <td>{{ job.pk }}</td>
                     <td>{{ job.get_kind_display }}</td>
-                    <td>{% if job.invoice %}<a href="{% url 'psa:invoice_detail' job.invoice.pk %}">{{ job.invoice.invoice_number }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+                    <td>{% if job.invoice %}<a href="{% url 'psa:invoice_detail' job.invoice.pk %}">{{ job.invoice.invoice_number }}</a>{% elif job.kind == "push_vendor_bill" and job.source_id %}<a href="{% url 'psa:vendor_bill_detail' job.source_id %}">Vendor bill #{{ job.source_id }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
                         {% if job.payment %}<div class="small text-muted">payment {{ job.payment.amount }} on {{ job.payment.paid_on|date:'Y-m-d' }}</div>{% endif %}
                         {% if job.kind == 'webhook_refresh' %}<div class="small text-muted">{{ job.payload.entity }} {{ job.payload.id }}</div>{% endif %}</td>
                     <td>{{ job.connection.name }}</td>
