@@ -699,6 +699,17 @@ def member_role_assign(request, user_id):
 
 # --- portal location scope (77.3) ----------------------------------------------------------------
 
+def _save_location_scope(model, membership, user, picked):
+    """Store `picked` location ids as the member's limit; returns the ids before."""
+    scope = model.objects.filter(membership=membership).first()
+    before = sorted(str(i) for i in scope.locations.values_list('pk', flat=True)) if scope else []
+    scope = scope or model(membership=membership)
+    scope.updated_by = user
+    scope.save()
+    scope.locations.set([int(v) for v in picked])
+    return before
+
+
 @login_required
 @require_POST
 def portal_member_locations(request, membership_id):
@@ -724,12 +735,7 @@ def portal_member_locations(request, membership_id):
         return redirect('accounts:portal_access')
     allowed = {str(p) for p in portal_locations.choices_for(org).values_list('pk', flat=True)}
     picked = sorted({v for v in request.POST.getlist('locations') if v in allowed}, key=int)
-    scope = PortalLocationScope.objects.filter(membership=m).first()
-    before = sorted(str(i) for i in scope.locations.values_list('pk', flat=True)) if scope else []
-    scope = scope or PortalLocationScope(membership=m)
-    scope.updated_by = request.user
-    scope.save()
-    scope.locations.set([int(v) for v in picked])
+    before = _save_location_scope(PortalLocationScope, m, request.user, picked)
     if before != picked:
         role_audit.record('membership.portal_locations_changed', target_type='accounts.Membership', target_id=m.pk,
                           target_repr=f'{m.user.username} at {org.name}', organization=org,
