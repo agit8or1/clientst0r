@@ -48,10 +48,10 @@ def refusal(decision):
     return RevealDenied.from_decision(decision)
 
 
-def refusal_body(decision, password=None, message_key='error'):
+def refusal_body(decision, password=None, message_key='error', user=None):
     """The JSON body for a refused decision (`code` always present)."""
     from .permissions import denial_body
-    return denial_body(refusal(decision), password, message_key=message_key)
+    return denial_body(refusal(decision), password, message_key=message_key, user=user)
 
 
 def listable_org_ids(request, channel, org_ids):

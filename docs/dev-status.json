@@ -200,23 +200,23 @@
   "features": {
     "areas": [
       {
-        "development_pct": 100.0,
-        "features": 150,
+        "development_pct": 99.3,
+        "features": 152,
         "implementation": {
-          "complete": 150,
+          "complete": 151,
           "early": 0,
-          "not_started": 0,
+          "not_started": 1,
           "partial": 0,
           "substantial": 0
         },
         "implemented_untested": 3,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 86.7,
+        "readiness_pct": 85.5,
         "ready": 130,
-        "tested": 147,
+        "tested": 148,
         "tested_share_of_implemented_pct": 98.0,
-        "testing_pct": 98.0
+        "testing_pct": 97.4
       },
       {
         "development_pct": 100.0,
@@ -295,23 +295,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 98.3,
-        "features": 431,
+        "development_pct": 98.0,
+        "features": 432,
         "implementation": {
           "complete": 411,
           "early": 0,
-          "not_started": 2,
+          "not_started": 3,
           "partial": 4,
           "substantial": 14
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.7,
+        "readiness_pct": 65.5,
         "ready": 283,
         "tested": 425,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 98.6
+        "testing_pct": 98.4
       },
       {
         "development_pct": 97.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
-      "features": 1346,
+      "development_pct": 98.5,
+      "features": 1349,
       "implementation": {
-        "complete": 1308,
+        "complete": 1309,
         "early": 0,
-        "not_started": 9,
+        "not_started": 11,
         "partial": 7,
         "substantial": 22
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.1,
+      "readiness_pct": 74.9,
       "ready": 1011,
       "scope": {
-        "current": 1346,
-        "future": 148,
+        "current": 1349,
+        "future": 149,
         "withdrawn": 5
       },
-      "tested": 1329,
+      "tested": 1330,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.7,
-      "total": 1499
+      "testing_pct": 98.6,
+      "total": 1503
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1726,7 +1726,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.914",
+      "last_activity_version": "3.17.926",
       "number": "151",
       "title": "Vault security hardening and host-proof encryption",
       "workstream": "F"

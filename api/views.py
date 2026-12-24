@@ -467,7 +467,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
         """A refused write: the decision's status and stable code."""
         from rest_framework.exceptions import APIException
         from vault.channel_access import refusal_body
-        exc = APIException(detail=refusal_body(decision, password, message_key='detail'))
+        exc = APIException(detail=refusal_body(decision, password, message_key='detail', user=self.request.user))
         exc.status_code = decision.status
         raise exc
 
@@ -485,7 +485,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
             extra_data={'channel': 'api', 'code': denial.code},
         )
         # Stable `code` for clients (117.93); legacy flags kept.
-        return Response(denial_body(denial, password), status=denial.status)
+        return Response(denial_body(denial, password, user=self.request.user), status=denial.status)
 
     def _require_key(self, perm, what):
         if not key_role_allows(self.request, perm):
@@ -649,7 +649,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
             _, decision = self._decide('view_metadata', instance)
             if not decision.allowed:
                 from vault.channel_access import refusal_body
-                return Response(refusal_body(decision, instance), status=decision.status)
+                return Response(refusal_body(decision, instance, user=request.user), status=decision.status)
         org = instance.organization
 
         # The serializer never decrypts (151.5, G-05): secrets are masked

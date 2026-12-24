@@ -47,7 +47,7 @@ from audit.models import AuditLog
 
 from .feature_flags import require_psa_enabled
 from .field_mode import _client_ip, client_id, occurred_at
-from .models import FieldSyncReceipt, TicketComment
+from .models import FieldSyncReceipt, Ticket, TicketComment
 
 ACTION_PENDING = 'comment_pending'
 ACTION_POSTED = 'comment_posted'
@@ -199,6 +199,132 @@ def ticket_offline_comment(request, ticket_number):
 
 
 # ---------------------------------------------------------------------------
+# Photos and files captured offline (field evidence)
+# ---------------------------------------------------------------------------
+
+ACTION_ATTACHED = 'attachment_added'
+NOTE_MAX = 500
+
+
+def _already_attached(request, cid):
+    """The answer to a second delivery of an evidence item, or None."""
+    receipt = FieldSyncReceipt.objects.filter(user=request.user, client_id=cid).first()
+    if receipt is None:
+        return None
+    if receipt.action not in (ACTION_ATTACHED, ACTION_PENDING):
+        return _conflict(409, 'client_id_reused', 'This item id was already used for something else; '
+                                                  'nothing was attached.')
+    return JsonResponse({'ok': True, 'already_synced': True, 'replayed': True, 'outcome': 'attached',
+                         'attachment_id': receipt.object_id, 'message': 'Already synced.'})
+
+
+def _evidence_ticket(request, ticket_number):
+    """(ticket, None) when the user may attach to it now, else (None, refusal):
+    the same scope, customer boundary, write role and tickets_edit checks as
+    the upload form (psa.views.ticket_attach)."""
+    from core.decorators import require_write
+
+    from .views import _require_ticket_perm, _scoped_ticket_for_write
+
+    @require_write
+    def _check(req, ticket_number):
+        ticket = _scoped_ticket_for_write(req, ticket_number)
+        _require_ticket_perm(req, ticket, 'tickets_edit')
+        return ticket
+
+    try:
+        ticket = _check(request, ticket_number=ticket_number)
+    except Http404:
+        return None, _conflict(404, 'no_access', 'This ticket is not available to you any more; nothing was attached.')
+    except PermissionDenied:
+        return None, _conflict(403, 'no_permission',
+                               "You don't have permission to add files to this ticket; nothing was attached.")
+    if not isinstance(ticket, Ticket):  # require_write answered with a redirect (no customer selected)
+        return None, _conflict(403, 'no_permission', 'Select a customer you can work for; nothing was attached.')
+    return ticket, None
+
+
+def _evidence_file(request):
+    """(file, content type, None) or (None, '', refusal)."""
+    from .views.ticket_actions import upload_problem
+    files = request.FILES.getlist('file')
+    if len(files) != 1:
+        return None, '', JsonResponse({'ok': False, 'message': 'Send exactly one file.'}, status=400)
+    f = files[0]
+    content_type, problem = upload_problem(f)
+    if problem:
+        return None, '', _conflict(400, 'invalid_file', f'{(f.name or "file")[:80]}: {problem}')
+    return f, content_type, None
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def ticket_offline_attach(request, ticket_number):
+    """A photo or file captured offline on the ticket page, replayed from the
+    device queue (static/js/ticket_offline_evidence.js, FieldQueue).
+
+    * ``client_id`` (8-64 of [A-Za-z0-9_-]) is the idempotency key: the
+      receipt is claimed before anything is stored, so a second delivery of
+      the same key by the same user answers ``already_synced`` with the first
+      attachment's id and never stores a second copy.
+    * The binding token must verify (core.offline_pages): offline access on
+      for this browser, same user, retention period.
+    * Access as the upload form: technician scope and customer boundary, write
+      role, ``tickets_edit`` for the ticket's customer; file size and type by
+      ``upload_problem`` (psa.attachment_rules / files.upload_rules).
+    * ``occurred_at`` is the capture time (kept as ``captured_at`` when it is
+      within the offline window and not in the future; the upload time is the
+      attachment's ``created_at``); ``note`` (optional, 500 characters).
+    * Audited (create, with ``offline_evidence``, the capture time and the id).
+    """
+    from .visibility import is_msp_staff
+
+    if not is_msp_staff(request.user):
+        return _conflict(403, 'forbidden', 'Offline evidence is available to MSP technicians only.')
+    cid = client_id(request)
+    if not cid:
+        return JsonResponse({'ok': False, 'message': 'A client_id is required.'}, status=400)
+    done = _already_attached(request, cid) or _binding_refusal(request)
+    if done is not None:
+        return done
+    ticket, refusal = _evidence_ticket(request, ticket_number)
+    if refusal is not None:
+        return refusal
+    f, content_type, refusal = _evidence_file(request)
+    if refusal is not None:
+        return refusal
+    receipt = _claim(request, cid)
+    if receipt is None:
+        return _already_attached(request, cid)
+    return _store_evidence(request, ticket, f, content_type, receipt, cid)
+
+
+def _store_evidence(request, ticket, f, content_type, receipt, cid):
+    """Save the claimed evidence item and complete its receipt (or free the claim on failure)."""
+    from .views.ticket_actions import store_ticket_attachment
+
+    captured = occurred_at(request)
+    note = (request.POST.get('note') or '').replace('\x00', '').strip()[:NOTE_MAX]
+    is_internal = (request.POST.get('is_internal') or '').lower() in ('1', 'true', 'on', 'yes')
+    try:
+        with transaction.atomic():
+            attachment = store_ticket_attachment(
+                request, ticket, f, content_type=content_type, is_internal=is_internal, captured_at=captured,
+                client_id=cid, note=note,
+                audit_extra={'event': 'offline_evidence', 'client_id': cid, 'has_note': bool(note),
+                             'captured_at': captured.isoformat() if captured else None})
+            receipt.action, receipt.object_id = ACTION_ATTACHED, attachment.pk
+            receipt.save(update_fields=['action', 'object_id'])
+    except Exception:
+        receipt.delete()  # nothing stored: free the key so the device's retry is not lost
+        raise
+    return JsonResponse({'ok': True, 'outcome': 'attached', 'attachment_id': attachment.pk,
+                         'captured_at': captured.isoformat() if captured else None,
+                         'message': f'{attachment.filename} attached to {ticket.ticket_number}.'}, status=201)
+
+
+# ---------------------------------------------------------------------------
 # The reduced ticket copy kept for offline reading
 # ---------------------------------------------------------------------------
 
@@ -255,4 +381,5 @@ def ticket_offline_copy(request, ticket_number):
 urlpatterns = [
     path('t/<str:ticket_number>/comment/offline/', ticket_offline_comment, name='ticket_offline_comment'),
     path('t/<str:ticket_number>/offline-copy/', ticket_offline_copy, name='ticket_offline_copy'),
+    path('t/<str:ticket_number>/attach/offline/', ticket_offline_attach, name='ticket_offline_attach'),
 ]

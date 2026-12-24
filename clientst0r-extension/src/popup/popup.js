@@ -33,7 +33,9 @@ function openInTab(url) {
   chrome.tabs.create({ url });
 }
 
-// Refusals the user can act on get a clear message instead of "Error".
+// Refusals get the server's specific message (151.16, `refusal` from the
+// service worker) and, where the user acts in the web app, a link to the
+// entry on the configured server. Older servers: the code's fixed text.
 const REFUSAL_MESSAGES = {
   step_up_required: 'This entry needs you to confirm your identity. Reveal it in the Clientst0r web app.',
   approval_required: 'This entry needs an approval before it can be revealed. Request it in the Clientst0r web app.',
@@ -42,10 +44,7 @@ const REFUSAL_MESSAGES = {
   vault_suspended: 'Vault access for this account is suspended pending review.',
 };
 
-// Show a refusal under the entry's row; returns true when it handled `res`.
-function showRefusal(row, res) {
-  const text = res && REFUSAL_MESSAGES[res.code];
-  if (!text) return false;
+function rowNotice(row, text, webUrl, label) {
   let note = row.querySelector('.pw-notice');
   if (!note) {
     note = document.createElement('div');
@@ -54,13 +53,25 @@ function showRefusal(row, res) {
     row.querySelector('.pw-info').appendChild(note);
   }
   note.textContent = text + ' ';
-  if (res.webUrl) {
+  if (webUrl) {
     const link = document.createElement('a');
     link.href = '#';
-    link.textContent = 'Open in web app';
-    link.addEventListener('click', (e) => { e.preventDefault(); openInTab(res.webUrl); });
+    link.textContent = label || 'Open in web app';
+    link.addEventListener('click', (e) => { e.preventDefault(); openInTab(webUrl); });
     note.appendChild(link);
   }
+}
+
+// Show a refusal under the entry's row; returns true when it handled `res`.
+function showRefusal(row, res) {
+  if (!res) return false;
+  if (res.refusal && res.refusal.message) {
+    rowNotice(row, res.refusal.message, res.refusal.webUrl, res.refusal.linkLabel);
+    return true;
+  }
+  const text = REFUSAL_MESSAGES[res.code];
+  if (!text) return false;
+  rowNotice(row, text, res.webUrl);
   return true;
 }
 
@@ -189,6 +200,9 @@ function renderPasswords(list) {
     row.draggable = true;
 
     const isOtp     = pw.password_type === 'otp';
+    // 151.16: a high-security entry is decrypted only in the web app with the
+    // user's vault passphrase; the extension offers a link, never a reveal.
+    const isHigh    = pw.high_security === true;
     const isBreach  = pw.is_breached;
     const isExpired = pw.is_expired;
     const isExpiring = pw.expires_at && !isExpired && (new Date(pw.expires_at) - new Date()) < 30 * 86400000;
@@ -198,6 +212,7 @@ function renderPasswords(list) {
       isExpired ? `<span class="badge badge-expired">Expired</span>` : '',
       isExpiring? `<span class="badge badge-expiring">Expiring</span>` : '',
       isOtp     ? `<span class="badge badge-otp">OTP</span>` : '',
+      isHigh    ? `<span class="badge badge-high" title="Opens only in the Clientst0r web app">High security</span>` : '',
     ].filter(Boolean).join('');
 
     row.innerHTML = `
@@ -209,8 +224,9 @@ function renderPasswords(list) {
       </div>
       <div class="pw-actions">
         ${pw.username ? `<button class="icon-btn" data-action="copy-user">User</button>` : ''}
-        <button class="icon-btn" data-action="copy-pw">Pass</button>
-        ${isOtp ? `<button class="icon-btn" data-action="copy-otp">OTP</button>` : ''}
+        ${isHigh ? `<button class="icon-btn" data-action="open-web">Web app</button>`
+                 : `<button class="icon-btn" data-action="copy-pw">Pass</button>`}
+        ${isOtp && !isHigh ? `<button class="icon-btn" data-action="copy-otp">OTP</button>` : ''}
       </div>
     `;
 
@@ -220,9 +236,18 @@ function renderPasswords(list) {
       userBtn.addEventListener('click', () => copyToClipboard(pw.username, userBtn));
     }
 
+    // High security: open the entry in the web app (same server only).
+    const webBtn = row.querySelector('[data-action="open-web"]');
+    if (webBtn) {
+      webBtn.addEventListener('click', async () => {
+        const res = await msg('highSecurityUrl', { id: pw.id });
+        if (res && res.webUrl) openInTab(res.webUrl);
+      });
+    }
+
     // Copy password
     const pwBtn = row.querySelector('[data-action="copy-pw"]');
-    pwBtn.addEventListener('click', async () => {
+    if (pwBtn) pwBtn.addEventListener('click', async () => {
       pwBtn.disabled = true;
       try {
         const res = await msg('revealPassword', { id: pw.id });

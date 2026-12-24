@@ -6,6 +6,9 @@
  *  - CORS is bypassed (host_permissions covers all URLs)
  */
 
+// Refusal guidance (151.16): Clientst0rRefusal.describeRefusal / webUrlFor.
+importScripts('refusal.js');
+
 // ─── Config helpers ──────────────────────────────────────────────────────────
 
 async function getConfig() {
@@ -47,7 +50,16 @@ async function apiRequest(path, options = {}) {
     // approval_required, ...). Branch on this, never on the message text.
     if (data && typeof data.code === 'string') err.code = data.code;
     if (data && data.step_up_required && !err.code) err.code = 'step_up_required';
-    err.webUrl = webUrlFor(serverUrl, data && data.web_path);
+    // What the user can do (151.16): specific text and a same-server link.
+    // Nothing of a refusal is stored.
+    const refusal = Clientst0rRefusal.describeRefusal(err.code ? { ...data, code: err.code } : null, serverUrl);
+    if (refusal) {
+      refusal.linkLabel = Clientst0rRefusal.linkLabel(refusal);
+      err.refusal = refusal;
+      err.webUrl = refusal.webUrl;
+    } else {
+      err.webUrl = Clientst0rRefusal.webUrlFor(serverUrl, data && data.web_path);
+    }
     throw err;
   }
 
@@ -56,20 +68,12 @@ async function apiRequest(path, options = {}) {
   return response.json();
 }
 
-// Only a same-server path is accepted (no scheme, no `//host`), so a response
-// can never send the user to another site.
-function webUrlFor(serverUrl, webPath) {
-  if (typeof webPath !== 'string' || !/^\/(?!\/)[A-Za-z0-9/_-]*$/.test(webPath)) {
-    return serverUrl || null;
-  }
-  return `${serverUrl}${webPath}`;
-}
-
 // ─── Message router ──────────────────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   handleMessage(message).then(sendResponse).catch((err) => {
-    sendResponse({ error: err.message, code: err.code || null, webUrl: err.webUrl || null });
+    sendResponse({ error: err.message, code: err.code || null, webUrl: err.webUrl || null,
+                   refusal: err.refusal || null });
   });
   return true; // keep channel open for async response
 });
@@ -102,6 +106,12 @@ async function handleMessage(message) {
     case 'revealPassword': {
       const data = await apiRequest(`/api/passwords/${payload.id}/?reveal=true`);
       return { password: data.password };
+    }
+
+    // The web-app page of a high-security entry (list rows with high_security).
+    case 'highSecurityUrl': {
+      const { serverUrl } = await getConfig();
+      return { webUrl: Clientst0rRefusal.highSecurityUrl(serverUrl, payload.id) };
     }
 
     case 'getOtp': {

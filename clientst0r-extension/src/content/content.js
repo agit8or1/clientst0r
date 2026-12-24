@@ -106,11 +106,14 @@
   // message (text only; the link opens the entry on the configured server).
   function showBarNotice(res) {
     if (!barEl) return;
-    const text = res.code === 'step_up_required'
+    // 151.16: the server's specific message (service worker `refusal`);
+    // older servers: fixed text by code.
+    const refusal = res.refusal || null;
+    const text = (refusal && refusal.message) || (res.code === 'step_up_required'
       ? 'This entry needs you to confirm your identity. Reveal it in the Clientst0r web app.'
       : res.code === 'api_scope_write_required'
         ? "This API key may not reveal passwords: its Password vault access is read-only."
-        : 'This entry needs an approval before it can be revealed. Request it in the Clientst0r web app.';
+        : 'This entry needs an approval before it can be revealed. Request it in the Clientst0r web app.');
     const note = document.createElement('div');
     note.setAttribute('role', 'status');
     note.setAttribute('style', 'color:#e3b341;font-size:12px;line-height:1.4;padding:2px 2px 4px;');
@@ -120,7 +123,7 @@
       link.href = res.webUrl;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = 'Open in web app';
+      link.textContent = (refusal && refusal.linkLabel) || 'Open in web app';
       link.setAttribute('style', 'color:#58a6ff;');
       note.appendChild(link);
     }
@@ -135,7 +138,7 @@
   async function fillCredential(cred, pwField, userField) {
     try {
       const res = await chrome.runtime.sendMessage({ action: 'revealPassword', payload: { id: cred.id } });
-      if (res.error && (res.code === 'step_up_required' || res.code === 'approval_required'
+      if (res.error && (res.refusal || res.code === 'step_up_required' || res.code === 'approval_required'
                         || res.code === 'api_scope_write_required')) {
         showBarNotice(res);
         return;

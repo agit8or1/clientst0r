@@ -596,34 +596,56 @@ def ticket_attach(request, ticket_number):
     is_internal = (request.POST.get('is_internal') or '').lower() in ('1', 'true', 'on', 'yes')
     if is_internal and not is_msp_staff(request.user):
         is_internal = False  # customers can't file internal attachments
+    note = (request.POST.get('note') or '').replace('\x00', '').strip()[:500]  # 21.1: optional photo note
     for f in files:
         # Each file is checked on its own, so one bad file in a drag-and-drop
         # batch does not stop the others (the user sees a message per refusal).
         label = (f.name or 'attachment')[:80]
-        if f.size > ATTACHMENT_MAX_BYTES:
-            messages.error(request, f'{label}: file too large (max {ATTACHMENT_MAX_BYTES // (1024 * 1024)} MB).')
-            continue
-        content_type, problem = attachment_problem(f)
+        content_type, problem = upload_problem(f)
         if problem:
-            messages.error(request, f'{label}: {problem}' if len(files) > 1 else problem)
+            labelled = len(files) > 1 or f.size > ATTACHMENT_MAX_BYTES
+            messages.error(request, f'{label}: {problem}' if labelled else problem)
             continue
-        safe_name = (f.name or 'attachment').rsplit('/', 1)[-1].rsplit('\\', 1)[-1].replace('\x00', '')[:255]
-        attachment = TicketAttachment.objects.create(
-            ticket=ticket, uploaded_by=request.user, file=f,
-            filename=safe_name, content_type=content_type, size_bytes=f.size,
-            is_internal=is_internal,
-        )
-        AuditLog.log(
-            user=request.user, action='create', organization=ticket.organization,
-            object_type='psa.TicketAttachment', object_id=attachment.pk,
-            object_repr=safe_name,
-            description=f'Attached {safe_name} ({f.size} bytes) to {ticket.ticket_number}',
-            ip_address=_client_ip(request), path=request.path,
-            extra_data={'is_internal': is_internal, 'mime': content_type, 'size': f.size},
-        )
-        messages.success(request, f'Attached {safe_name}.')
+        attachment = store_ticket_attachment(request, ticket, f, content_type=content_type,
+                                             is_internal=is_internal, note=note)
+        messages.success(request, f'Attached {attachment.filename}.')
         _attach_as_step_evidence(request, ticket, attachment)
     return detail
+
+
+def upload_problem(f):
+    """(content type to store, '') or ('', reason) for one uploaded ticket
+    file: the size limit and the attachment rules (psa.attachment_rules,
+    files.upload_rules). Shared by the upload form and the offline evidence
+    replay (21.1)."""
+    if f.size > ATTACHMENT_MAX_BYTES:
+        return '', f'file too large (max {ATTACHMENT_MAX_BYTES // (1024 * 1024)} MB).'
+    return attachment_problem(f)
+
+
+def safe_attachment_name(f):
+    return (f.name or 'attachment').rsplit('/', 1)[-1].rsplit('\\', 1)[-1].replace('\x00', '')[:255]
+
+
+def store_ticket_attachment(request, ticket, f, *, content_type, is_internal, captured_at=None, client_id='',
+                            note='', audit_extra=None):
+    """Save one checked file on `ticket` and audit it (the caller checked
+    access and ran upload_problem())."""
+    safe_name = safe_attachment_name(f)
+    attachment = TicketAttachment.objects.create(
+        ticket=ticket, uploaded_by=request.user, file=f,
+        filename=safe_name, content_type=content_type, size_bytes=f.size,
+        is_internal=is_internal, captured_at=captured_at, client_id=client_id, note=note,
+    )
+    AuditLog.log(
+        user=request.user, action='create', organization=ticket.organization,
+        object_type='psa.TicketAttachment', object_id=attachment.pk,
+        object_repr=safe_name,
+        description=f'Attached {safe_name} ({f.size} bytes) to {ticket.ticket_number}',
+        ip_address=_client_ip(request), path=request.path,
+        extra_data={'is_internal': is_internal, 'mime': content_type, 'size': f.size, **(audit_extra or {})},
+    )
+    return attachment
 
 
 def _attach_return_url(request, ticket):
