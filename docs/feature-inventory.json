@@ -21265,20 +21265,22 @@
    "title": "Optional AI narrative (OPTIONAL AI)"
   },
   "77.1": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "health_score/portal_views.py",
-    "payments/portal_views.py"
+    "portal/dashboard.py",
+    "templates/portal/home.html"
    ],
-   "implementation_note": "Portal has ticket/approval/billing/health pages but no unified dashboard with sections.",
+   "implementation_note": "Portal home with tickets, approvals, reviews, invoices and assets widgets per role; IT health, licensing, plan and maintenance sections not built.",
    "phase": "77",
    "readiness": "not_ready",
-   "readiness_gap": "No unified dashboard exists",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Sections beyond tickets, approvals, reviews, invoices and assets are planned",
+   "reviewed": "2026-12-24 qbr-portal",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_dashboard_locations.py::DashboardLocationTests"
+   ],
+   "testing": "automated",
    "title": "Unified customer dashboard"
   },
   "77.2": {
@@ -21303,17 +21305,23 @@
    "title": "Customer self-service requests"
   },
   "77.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No tenant/location-level permission model for portal users.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "portal/locations.py",
+    "portal/models.py",
+    "accounts/roles_views.py"
+   ],
+   "implementation_note": "Per-member location limits applied to tickets, ticket approvals and co-managed assets/documents; no tenant-level groups, no invoice or per-location dashboard filter.",
    "phase": "77",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Invoices, assets and documents have no location of their own; tenant-level permissions not built",
+   "reviewed": "2026-12-24 qbr-portal",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_dashboard_locations.py::DashboardLocationTests"
+   ],
+   "testing": "automated",
    "title": "Multi-location views"
   },
   "77.10": {
@@ -23769,20 +23777,24 @@
    "title": "Security posture scorecard"
   },
   "89.2": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "reports/views/executive.py",
-    "executive/views.py"
+    "reports/business_review.py",
+    "reports/business_review_views.py",
+    "reports/models.py"
    ],
-   "implementation_note": "Executive scorecard and client health reports exist; no monthly customer review report.",
+   "implementation_note": "Consolidated business review with frozen published versions, portal sharing and PDF; no scheduling, e-mail, CSV or branding choice.",
    "phase": "89",
    "readiness": "not_ready",
-   "readiness_gap": "Review report not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Scheduling, e-mail, CSV and further sections planned",
+   "reviewed": "2026-12-24 qbr-portal",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "reports/tests_business_review.py::ReviewFlowTests",
+    "reports/tests_business_review.py::BuilderTests"
+   ],
+   "testing": "automated",
    "title": "Customer review reports"
   },
   "9.1": {

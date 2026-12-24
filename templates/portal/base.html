@@ -44,6 +44,7 @@
                 </button>
             </div>
             <nav class="portal-nav" id="portal-nav" aria-label="Portal">
+                <a href="{% url 'portal:home' %}" {% if current == 'home' %}aria-current="page"{% endif %}><i class="fas fa-house" aria-hidden="true"></i> Home</a>
                 {% if request.portal_psa_enabled is not False %}
                 <a href="{% url 'portal:ticket_list' %}" {% if current == 'ticket_list' or current == 'ticket_detail' %}aria-current="page"{% endif %}><i class="fas fa-ticket" aria-hidden="true"></i> My Tickets</a>
                 {% endif %}
@@ -54,6 +55,7 @@
                 <a href="{% url 'portal:kb_list' %}" {% if current == 'kb_list' or current == 'kb_detail' %}aria-current="page"{% endif %}><i class="fas fa-book" aria-hidden="true"></i> Knowledge Base</a>
                 <a href="{% url 'portal:vault_list' %}" {% if current == 'vault_list' or current == 'org_admin_vault' or current == 'org_admin_vault_item' %}aria-current="page"{% endif %}><i class="fas fa-key" aria-hidden="true"></i> Credentials</a>
                 <a href="{% url 'portal:agreement_list' %}" {% if current == 'agreement_list' or current == 'agreement_detail' %}aria-current="page"{% endif %}><i class="fas fa-file-signature" aria-hidden="true"></i> Agreements</a>
+                <a href="{% url 'portal:business_reviews' %}" {% if current == 'business_reviews' %}aria-current="page"{% endif %}><i class="fas fa-chart-line" aria-hidden="true"></i> Reviews</a>
                 {% if request|portal_can_bill %}
                 <a href="{% url 'portal:billing_home' %}" {% if current and current|slice:':8' == 'billing_' %}aria-current="page"{% endif %}><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Billing</a>
                 {% endif %}

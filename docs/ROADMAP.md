@@ -2913,13 +2913,13 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **77.1 Unified customer dashboard** *(planned)* — sections for IT health, backup and recovery, services and
+- **77.1 Unified customer dashboard** *(partial — portal home page shipped v3.17.926: open tickets, approvals waiting on the user, published business reviews, invoices due for billing contacts and assets/warranty for co-managed IT users, each only where the user's role and the customer's settings allow it, no MSP-internal data; the IT health, licensing, plan/allowance, quote and maintenance sections are planned)* — sections for IT health, backup and recovery, services and
   contracts (plan, allowances, renewals), licensing, service desk, financial (invoices, payments, quotes,
   receipts and provider-hosted payment methods), maintenance and communications.
 - **77.2 Customer self-service requests** *(planned)* — new and removed users, licenses, hardware, upgrades,
   services, quote and purchase approvals, contract review, tickets, and invoice download and payment. Anything
   affecting pricing, contracts, security or infrastructure requires MSP approval.
-- **77.3 Multi-location views** *(planned)* — tenant and location-level permissions.
+- **77.3 Multi-location views** *(partial — location limits for portal and co-managed IT users shipped v3.17.926: admins pick one or more of the customer's locations per member on Roles -> Portal access (`portal.PortalLocationScope`); tickets (their site), approvals tied to tickets and co-managed assets (placement at a location) are filtered, and a record with no location is visible only to members with no limit; documents have no location so a limited member gets no customer documents; limited co-managed users cannot add assets or documents. Planned: location filter for invoices and per-location dashboards, a location on assets and documents, tenant-level (customer group) permissions)* — tenant and location-level permissions.
 
 Depends on Phases 72, 73 and 74.
 
@@ -3425,7 +3425,7 @@ Extends the customer health score (Phase 78) and scheduled reports.
   item shows its source, check time, deductions and remediation, and missing data stays missing. Optional
   framework mappings; a score is never presented as a certification. Monitoring coverage uses the
   source-health roll-up (82.9): an unverified or stale source is missing data, never a pass.
-- **89.2 Customer review reports** *(planned)* — monthly service review, executive summary, service desk and
+- **89.2 Customer review reports** *(partial — consolidated business review shipped v3.17.926: per customer and period, assembled from the service desk and SLA, released security reviews, the IT roadmap and budget, asset lifecycle and warranty, backup status and agreement summary (no rates or cost); sections without data say so; staff write the summary and recommendations; publishing freezes an immutable snapshot, a correction is a new version; shared with the customer's portal users; PDF and print. Planned: scheduling and e-mail delivery, CSV, per-customer branding choice, endpoint and patch health, availability and recurring-problem sections)* — monthly service review, executive summary, service desk and
   SLA, security posture and incidents, endpoint, patch and backup health, availability, productivity,
   recurring problems and recommendations; MSP and customer branding, scheduling, email, PDF and CSV,
   history, access control and data-freshness notes.

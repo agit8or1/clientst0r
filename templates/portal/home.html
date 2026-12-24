@@ -1,0 +1,37 @@
+{% extends "portal/base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Home</h1>
+<p class="text-body-secondary small mb-3">{{ organization.name }}{% if limited %} · Your access is limited to some locations; records without a location are not shown.{% endif %}</p>
+{% for a in announcements %}<div class="alert alert-{{ a.severity }} small" role="status"><strong>{{ a.title }}</strong> {{ a.body }}</div>{% endfor %}
+<div class="row g-3">
+  {% if tickets %}
+  <div class="col-md-6"><section class="card h-100" aria-labelledby="w-tickets"><div class="card-body">
+    <h2 class="h6" id="w-tickets">Open tickets: {{ tickets.open_count }}</h2>
+    <ul class="list-unstyled small mb-2">{% for t in tickets.recent %}<li><a href="{% url 'portal:ticket_detail' t.ticket_number %}">{{ t.ticket_number }}</a> {{ t.subject }} <span class="text-body-secondary">({{ t.status.name }})</span></li>{% empty %}<li class="text-body-secondary">No open tickets.</li>{% endfor %}</ul>
+    <a class="small" href="{% url 'portal:ticket_list' %}">All tickets</a></div></section></div>
+  {% endif %}
+  {% if approvals %}
+  <div class="col-md-6"><section class="card h-100" aria-labelledby="w-appr"><div class="card-body">
+    <h2 class="h6" id="w-appr">Approvals waiting on you: {{ approvals.waiting_on_you }}</h2>
+    <ul class="list-unstyled small mb-2">{% for a in approvals.recent %}<li>{{ a.get_object_type_display|default:a.object_type }} requested {{ a.requested_at|date:"Y-m-d" }}</li>{% empty %}<li class="text-body-secondary">Nothing is waiting for your decision.</li>{% endfor %}</ul>
+    <a class="small" href="{% url 'portal:approvals_list' %}">Approvals</a></div></section></div>
+  {% endif %}
+  <div class="col-md-6"><section class="card h-100" aria-labelledby="w-rev"><div class="card-body">
+    <h2 class="h6" id="w-rev">Business reviews</h2>
+    <ul class="list-unstyled small mb-2">{% for r in reviews.recent %}<li><a href="{% url 'portal:business_review' r.pk %}">{{ r.title }}</a> <span class="text-body-secondary">published {{ r.published_at|date:"Y-m-d" }}</span></li>{% empty %}<li class="text-body-secondary">No business review has been published yet.</li>{% endfor %}</ul>
+    <a class="small" href="{% url 'portal:business_reviews' %}">All reviews</a></div></section></div>
+  {% if invoices %}
+  <div class="col-md-6"><section class="card h-100" aria-labelledby="w-inv"><div class="card-body">
+    <h2 class="h6" id="w-inv">Invoices due</h2>
+    {% if invoices.count %}<p class="small mb-1">{{ invoices.count }} open, {{ invoices.outstanding }} {{ invoices.currency }} outstanding{% if invoices.next_due %}; next due {{ invoices.next_due|date:"Y-m-d" }}{% endif %}.</p>{% else %}<p class="small text-body-secondary mb-1">No open invoices.</p>{% endif %}
+    <a class="small" href="{% url 'portal:billing_home' %}">Billing</a></div></section></div>
+  {% endif %}
+  {% if assets %}
+  <div class="col-md-6"><section class="card h-100" aria-labelledby="w-assets"><div class="card-body">
+    <h2 class="h6" id="w-assets">Assets and warranty</h2>
+    {% if assets.total %}<p class="small mb-1">{{ assets.total }} assets; {{ assets.warranty_expired }} out of warranty, {{ assets.warranty_soon }} expiring within {{ assets.days }} days, {{ assets.no_warranty_date }} with no warranty date recorded.</p>{% else %}<p class="small text-body-secondary mb-1">No assets to show.</p>{% endif %}
+    <a class="small" href="{% url 'portal:comanaged_asset_list' %}">Assets</a></div></section></div>
+  {% endif %}
+</div>
+{% endblock %}

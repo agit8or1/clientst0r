@@ -1,0 +1,12 @@
+{% extends "portal/base.html" %}
+{% block title %}Business reviews{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Business reviews</h1>
+<p class="text-body-secondary small mb-3">{{ organization.name }} · Reviews your IT provider has published for you.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Published business reviews</caption>
+  <thead><tr><th scope="col">Review</th><th scope="col">Period</th><th scope="col">Published</th><th scope="col"><span class="visually-hidden">Download</span></th></tr></thead>
+  <tbody>{% for r in reviews %}<tr><th scope="row" class="fw-normal"><a href="{% url 'portal:business_review' r.pk %}">{{ r.title }}</a></th><td>{{ r.period_start|date:"Y-m-d" }} to {{ r.period_end|date:"Y-m-d" }}</td><td>{{ r.published_at|date:"Y-m-d" }}</td><td><a href="{% url 'portal:business_review_pdf' r.pk %}">PDF</a></td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">No business review has been published yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

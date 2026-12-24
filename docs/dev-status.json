@@ -127,7 +127,7 @@
       "total": 15
     },
     {
-      "active": 0,
+      "active": 1,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
+      "active": 20,
       "inactive": 25,
-      "not_started": 17
+      "not_started": 16
     },
     "completed": 56,
     "counts": {
@@ -1250,7 +1250,7 @@
         "psa"
       ],
       "category": "planned",
-      "last_activity_version": "3.17.915",
+      "last_activity_version": "3.17.926",
       "number": "77",
       "title": "Customer command center portal",
       "workstream": "G"
@@ -1378,12 +1378,12 @@
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "reporting"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "89",
       "title": "Security posture scorecards and customer service reviews",
       "workstream": "H"

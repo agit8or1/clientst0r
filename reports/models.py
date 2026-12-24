@@ -2,6 +2,9 @@
 Reports and Analytics Models
 """
 
+import uuid
+
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -710,3 +713,71 @@ class AgreementUsageNotice(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['alert', 'user'], name='reports_agreement_usage_notice_once'),
         ]
+
+
+class BusinessReview(models.Model):
+    """Consolidated customer business review (roadmap 89.2 / 77.1).
+
+    A draft holds the staff narrative and recommendations; `content` is filled
+    only when the review is published, from the existing sources
+    (reports.business_review), and is then immutable: a published row can
+    only change status (superseded / withdrawn). A correction is a new
+    version (same `series`, version + 1) that supersedes the old one when it
+    is published. Portal users of the customer see published rows only.
+    """
+    STATUS_DRAFT, STATUS_PUBLISHED = 'draft', 'published'
+    STATUS_SUPERSEDED, STATUS_WITHDRAWN = 'superseded', 'withdrawn'
+    STATUS_CHOICES = [(STATUS_DRAFT, 'Draft'), (STATUS_PUBLISHED, 'Published'),
+                      (STATUS_SUPERSEDED, 'Superseded by a newer version'), (STATUS_WITHDRAWN, 'Withdrawn')]
+    FROZEN_FIELDS = ('organization_id', 'title', 'period_start', 'period_end', 'summary', 'recommendations',
+                     'sections', 'content', 'series', 'version', 'published_at')
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='business_reviews')
+    series = models.UUIDField(default=uuid.uuid4, db_index=True)
+    version = models.PositiveIntegerField(default=1)
+    title = models.CharField(max_length=200)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    sections = models.JSONField(default=list, blank=True, help_text='Source section keys included.')
+    summary = models.TextField(blank=True, help_text='Staff narrative, plain text. Shown to the customer.')
+    recommendations = models.TextField(blank=True, help_text='Staff recommendations, plain text. Shown to the customer.')
+    content = models.JSONField(default=dict, blank=True, help_text='Frozen at publish; empty for a draft.')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_DRAFT, db_index=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+')
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-period_end', '-version', '-pk']
+        indexes = [models.Index(fields=['organization', 'status'], name='rep_bizrev_org_status')]
+        constraints = [models.UniqueConstraint(fields=['series', 'version'], name='rep_bizrev_series_version')]
+
+    def __str__(self):
+        return f'{self.title} (v{self.version})'
+
+    @property
+    def is_frozen(self):
+        return self.status != self.STATUS_DRAFT
+
+    def save(self, *args, **kwargs):
+        """A review that has left draft keeps its content, narrative and period."""
+        if self.pk:
+            old = type(self).objects.filter(pk=self.pk).first()
+            if old is not None and old.is_frozen:
+                changed = [f for f in self.FROZEN_FIELDS if getattr(old, f) != getattr(self, f)]
+                if changed:
+                    raise ValidationError(f'A published business review cannot be edited ({", ".join(changed)}). '
+                                          'Create a new version instead.')
+                if self.status == self.STATUS_DRAFT:
+                    raise ValidationError('A published business review cannot go back to draft.')
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self.is_frozen:
+            raise ValidationError('A published business review is kept; withdraw it instead.')
+        return super().delete(*args, **kwargs)

@@ -75,7 +75,7 @@ class SignInSurfaceTests(TestCase):
     def test_portal_login_accepts_customer(self):
         r = _post_login(self.client, PORTAL_LOGIN, 'customer@example.com', PASSWORD, 'portal_login')
         self.assertEqual(r.status_code, 302)
-        self.assertEqual(r['Location'], '/portal/')
+        self.assertEqual(r['Location'], '/portal/home/')
         self.assertEqual(int(self.client.session['_auth_user_id']), self.customer.pk)
         self.assertEqual(self.client.session['_auth_surface'], 'portal')
 
@@ -94,7 +94,7 @@ class SignInSurfaceTests(TestCase):
             'portal_login-current_step': 'auth',
             'auth-username': 'customer@example.com', 'auth-password': PASSWORD,
         })
-        self.assertEqual(r['Location'], '/portal/')
+        self.assertEqual(r['Location'], '/portal/home/')
         r2 = self.client.get(PORTAL_LOGIN + '?next=/portal/kb/')
         self.assertEqual(r2.status_code, 302)  # already signed in
         self.assertEqual(r2['Location'], '/portal/kb/')

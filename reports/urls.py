@@ -7,7 +7,7 @@ from core.feature_gates import gate_patterns
 
 from psa_ai import sentiment_views
 
-from . import display_views, views
+from . import business_review_views as brv, display_views, views
 
 app_name = 'reports'
 
@@ -211,6 +211,17 @@ urlpatterns = [
     # Customer sentiment (OPTIONAL AI, 56.10): before the catch-all below.
     path('psa/customer-sentiment/', sentiment_views.report, name='psa_customer_sentiment'),
     path('psa/<str:report_type>/', views.psa_report_run, name='psa_report_run'),
+    # Consolidated customer business review (89.2): per customer, staff only.
+    path('customers/<int:org_id>/business-reviews/', brv.review_list, name='business_review_list'),
+    path('customers/<int:org_id>/business-reviews/new/', brv.review_create, name='business_review_create'),
+    path('customers/<int:org_id>/business-reviews/<int:pk>/', brv.review_detail, name='business_review_detail'),
+    path('customers/<int:org_id>/business-reviews/<int:pk>/publish/', brv.review_publish,
+         name='business_review_publish'),
+    path('customers/<int:org_id>/business-reviews/<int:pk>/withdraw/', brv.review_withdraw,
+         name='business_review_withdraw'),
+    path('customers/<int:org_id>/business-reviews/<int:pk>/new-version/', brv.review_new_version,
+         name='business_review_new_version'),
+    path('customers/<int:org_id>/business-reviews/<int:pk>/pdf/', brv.review_pdf, name='business_review_pdf'),
 ]
 
 # Settings → Features → Reports & Analytics: every route 404s while it is off.
