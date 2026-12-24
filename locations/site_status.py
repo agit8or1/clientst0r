@@ -289,7 +289,7 @@ def _tickets(out, ids, orgs, now):
         if r['urgent'] - r['p1'] > 0:
             s.flag(WARNING, _plural(r['urgent'] - r['p1'], 'high-priority ticket') + ' open')
 
-    incidents = _org_filter(AlertIncident.objects.filter(status='open', ticket__site_id__in=ids), orgs)
+    incidents = _org_filter(AlertIncident.objects.filter(status='open', kind='site', ticket__site_id__in=ids), orgs)
     for r in incidents.values('ticket__site_id', 'member_count', 'opened_at'):
         s = out.get(r['ticket__site_id'])
         if s is None:

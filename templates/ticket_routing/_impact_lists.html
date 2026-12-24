@@ -1,0 +1,11 @@
+{# Affected items from psa.routing.impact (a dict). Staff only. #}
+<ul class="list-unstyled mb-1">
+    <li><strong>Services</strong> ({{ impact.services|length }}):
+        {% for r in impact.services %}<span title="{{ r.path|join:' → ' }}">{{ r.name }}{% if r.criticality %} <span class="badge bg-secondary">{{ r.kind }}</span>{% endif %}</span>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">none recorded</span>{% endfor %}</li>
+    <li><strong>Assets</strong> ({{ impact.assets|length }}):
+        {% for r in impact.assets %}<span title="{{ r.path|join:' → ' }}">{{ r.name }}</span>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">none recorded</span>{% endfor %}</li>
+    <li><strong>Customers</strong>: {% for c in impact.customers %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">none</span>{% endfor %}</li>
+    <li><strong>Contacts</strong> ({{ impact.contact_total }}): {% for c in impact.contacts %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">none recorded</span>{% endfor %}</li>
+    {% if impact.related_tickets %}<li><strong>Open tickets on these assets</strong>: {% for t in impact.related_tickets %}<a href="{% url 'psa:ticket_detail' t.number %}">{{ t.number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</li>{% endif %}
+</ul>
+{% if impact.truncated %}<p class="text-muted mb-0">Cut short at {{ impact.depth }} step(s) or {{ 200 }} items; more is recorded beyond.</p>{% endif %}

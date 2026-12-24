@@ -24170,20 +24170,22 @@
    "title": "On-call rotations and escalation chains"
   },
   "87.3": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
     "psa/routing/alert_policy.py",
+    "psa/routing/impact.py",
     "psa/routing/models.py"
    ],
-   "implementation_note": "Alert policy holds/suppresses during outages and maintenance windows; no grouping or root-cause summaries.",
+   "implementation_note": "Site-outage grouping, maintenance suppression, dependency grouping and probable-cause summaries (88.2); monitoring-source failures (82.10) not routed through the same rules.",
    "phase": "87",
    "readiness": "not_ready",
-   "readiness_gap": "Grouping and root-cause summaries missing",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Monitoring-source failures through the same rules (82.10) missing",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
    "test_evidence": [
-    "psa/routing/tests_alerts.py::OutageHoldMaintenanceTests"
+    "psa/routing/tests_alerts.py::OutageHoldMaintenanceTests",
+    "psa/routing/tests_outage_impact.py::DependencyCorrelationTests"
    ],
    "testing": "automated",
    "title": "Storm protection"
@@ -24208,18 +24210,44 @@
    "title": "Dependency graph"
   },
   "88.2": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/routing/impact.py",
+    "psa/routing/alert_policy.py",
+    "psa/routing/maintenance_preview.py",
+    "psa/routing/alert_views.py",
+    "psa/routing/templatetags/ticket_routing.py"
+   ],
+   "implementation_note": "Impact walk over assets.Relationship (bounded, cycle-safe, customer-scoped) with services, customer, contacts and open tickets on the outage or alert ticket; probable cause with path; optional dependency correlation (one parent ticket, children linked, idempotent); maintenance window dry-run preview; optional status-page customer notice, off by default.",
+   "phase": "88",
+   "readiness": "not_ready",
+   "readiness_gap": "Automated tests only; not yet verified on a live install with real RMM alerts and recorded relationships.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/routing/tests_outage_impact.py::GraphWalkTests",
+    "psa/routing/tests_outage_impact.py::ProbableCauseTests",
+    "psa/routing/tests_outage_impact.py::DependencyCorrelationTests",
+    "psa/routing/tests_outage_impact.py::OutageNoticeTests",
+    "psa/routing/tests_outage_impact.py::MaintenancePreviewTests",
+    "psa/routing/tests_outage_impact.py::OutagePagesTests"
+   ],
+   "testing": "automated",
+   "title": "Impact analysis"
+  },
+  "88.3": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "No impact analysis code.",
+   "implementation_note": "Only alert-policy (RMM and Rem0te) alerts correlate; stored impact not refreshed on relationship edits.",
    "phase": "88",
    "readiness": "not_ready",
    "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
+   "scope_reason": "Phase view later; planned follow-up of 88.2",
    "test_evidence": [],
    "testing": "none",
-   "title": "Impact analysis"
+   "title": "Impact for monitors outside the alert policy"
   },
   "89.1": {
    "implementation": "early",

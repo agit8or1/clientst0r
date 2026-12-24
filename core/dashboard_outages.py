@@ -139,9 +139,11 @@ def build(request, org, scope, now, limit=ROW_LIMIT):
         rows = []
         for i in (qs.select_related('organization').order_by('-opened_at', '-pk')[:limit]):
             name = i.site_name or 'a site'
-            rows.append(_row('incident', f'Site outage at {name}',
-                             f'{i.organization.name} · {i.member_count} devices offline together · no open ticket',
-                             new_ticket(i.organization_id, f'Site outage at {name}'),
+            label = f'Dependency outage at {name}' if i.kind == 'dependency' else f'Site outage at {name}'
+            sub = 'devices alerting along recorded dependencies' if i.kind == 'dependency' else 'devices offline together'
+            rows.append(_row('incident', label,
+                             f'{i.organization.name} · {i.member_count} {sub} · no open ticket',
+                             new_ticket(i.organization_id, label),
                              right=short_age(i.opened_at, now)))
         return qs.count(), rows
 

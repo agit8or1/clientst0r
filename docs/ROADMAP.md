@@ -294,7 +294,7 @@ unchanged. Click a feature for its details.
 | 85 | [Operations Center, alert triage and correlation](#phase-85) | P3\* | ⬜ Planned | 82, 84 | 85.1 Operations Center |
 | 86 | [SOAR Lite: approval-driven security automation](#phase-86) | P3\* | ⬜ Planned | 85, 51.20; Rem0te contract | 86.1 builder on the Phase 91 engine |
 | 87 | [Alert routing, on-call and escalation](#phase-87) | P3\* | ⬜ Planned | 82, 85 | 87.1 notification routing |
-| 88 | [Service dependency and impact mapping](#phase-88) | P3\* | ⬜ Planned | 16, 82 | 88.2 impact analysis |
+| 88 | [Service dependency and impact mapping](#phase-88) | P3\* | 🔵 In progress | 16, 82 | 88.1 provenance of inferred links |
 | 106 | [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 64, 74.9, 82, 92 | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider |
 | 109 | [Microsoft 365 administration](#phase-109) | P3 | 🔵 In progress | 64, 82 | Live verification of 109.1 to 109.3 against an authorized test tenant; 109.5 scheduled refresh and approved baseline |
 
@@ -3388,8 +3388,10 @@ Extends on-call shifts, alert policies and maintenance windows to every alert so
   customer and technician preference, with delivery history, retries and failed-delivery alerts.
 - **87.2 On-call rotations and escalation chains** *(planned)* — rotations, acknowledgement deadlines,
   after-hours policies and escalation steps.
-- **87.3 Storm protection** *(planned)* — grouping, likely-root-cause summaries and suppression during wide
-  outages and maintenance.
+- **87.3 Storm protection** *(partial — grouping along recorded dependencies and likely-root-cause summaries
+  shipped v3.17.926 with 88.2, on top of site-outage grouping and maintenance suppression; acceptance below
+  (monitoring-source failures through the same rules, 82.10) planned)* — grouping, likely-root-cause summaries and
+  suppression during wide outages and maintenance.
   Acceptance: monitoring-source failures route through the same rules; suppression never hides a persistent
   monitoring failure (82.10).
 
@@ -3401,10 +3403,10 @@ Extends on-call shifts, alert policies and maintenance windows to every alert so
 
 <a id="phase-88"></a>
 
-## Phase 88 — Service dependency and impact mapping **(M · assets)** [planned]
-<!-- phase: ws=D stage=6 view=later deps="16, 82" next="88.2 impact analysis" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 16, 82  
-**Next:** 88.2 impact analysis
+## Phase 88 — Service dependency and impact mapping **(M · assets)** [in progress]
+<!-- phase: ws=D stage=6 view=later deps="16, 82" next="88.1 provenance of inferred links" -->
+**Status:** 🔵 In progress · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 16, 82  
+**Next:** 88.1 provenance of inferred links
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -3414,8 +3416,18 @@ Extends asset relationships and the topology view.
 - **88.1 Dependency graph** *(re-scoped 2026-11-20: the relationship graph, services and dependency chains shipped in Phase 16; what remains is impact analysis and provenance on top of them)* — customers, sites, endpoints, servers, VMs, hosts, network, storage,
   applications, services, internet links and backup, from assets, Rem0te inventory and discovery; inferred
   links are marked unverified until confirmed.
-- **88.2 Impact analysis** *(planned)* — affected services and customers for an outage, root-cause
+- **88.2 Impact analysis** *(shipped v3.17.926 — impact walk over recorded asset and service relationships
+  (bounded depth and size, cycle-safe, one customer only) with affected assets, services, customer, contacts and
+  open tickets on the ticket of an outage or a single alert; probable cause with the dependency path when an
+  upstream device alerts with the devices that depend on it; optional dependency correlation in the alert policy:
+  one parent ticket per outage, dependent alerts and earlier tickets linked as children, replays change nothing,
+  children close only on their own recovery; maintenance window preview (dry run) of the devices, assets, alert
+  categories, website monitors, recurring ticket schedules and dependent items; optional customer outage notice on
+  the customer's own status page, off by default)* — affected services and customers for an outage, root-cause
   suggestions, related tickets, one ticket per underlying failure, and maintenance impact previews.
+- **88.3 Impact for monitors outside the alert policy** *(planned)* — website monitor, WAN link and backup
+  failures counted in the same impact and correlation (today only RMM and Rem0te alerts handled by the alert
+  policy correlate), and the stored impact of an open outage refreshed when its relationships change.
 
 **Sizing:** **M**.
 
