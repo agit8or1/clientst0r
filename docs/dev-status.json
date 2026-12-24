@@ -314,23 +314,23 @@
         "testing_pct": 98.6
       },
       {
-        "development_pct": 97.0,
-        "features": 135,
+        "development_pct": 96.3,
+        "features": 136,
         "implementation": {
           "complete": 125,
           "early": 0,
-          "not_started": 1,
+          "not_started": 2,
           "partial": 3,
           "substantial": 6
         },
         "implemented_untested": 1,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 53.3,
+        "readiness_pct": 52.9,
         "ready": 72,
         "tested": 133,
         "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 98.5
+        "testing_pct": 97.8
       },
       {
         "development_pct": 100.0,
@@ -380,12 +380,12 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
-      "features": 1346,
+      "development_pct": 98.6,
+      "features": 1347,
       "implementation": {
         "complete": 1308,
         "early": 0,
-        "not_started": 9,
+        "not_started": 10,
         "partial": 7,
         "substantial": 22
       },
@@ -393,14 +393,14 @@
       "readiness_pct": 75.1,
       "ready": 1011,
       "scope": {
-        "current": 1346,
+        "current": 1347,
         "future": 148,
         "withdrawn": 5
       },
       "tested": 1329,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.7,
-      "total": 1499
+      "total": 1500
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1272,7 +1272,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.921",
+      "last_activity_version": "3.17.926",
       "number": "79",
       "title": "Agit8or Connect: secure application-to-application integration",
       "workstream": "D"

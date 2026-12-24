@@ -163,7 +163,7 @@ def apply_signed_alert_event(connection, signed: dict, via='push', report=None) 
     if report is not None:
         report.update(created=True, new_alert=bool(created), late=late, delay=timing['delay'] if late else None)
     if row is not None:
-        if created and row.ticket_id:
+        if created and row.ticket_id and outcome != LINKED_CONNECT:
             _audit(connection, row)
         link(row)
     return 200, outcome
@@ -274,6 +274,9 @@ def reprocess_skipped(connection, limit=100) -> int:
     return n
 
 
+LINKED_CONNECT = 'linked to the ticket already opened over Agit8or Connect'
+
+
 def _apply(connection, event, timing=None):
     """(outcome, row to link back or None, ticket newly opened)."""
     from psa_ai.models import Rem0teAlertTicket
@@ -308,6 +311,16 @@ def _apply(connection, event, timing=None):
                       occurred_at=timing['occurred'], delivered_late=bool(timing['late']),
                       delivery_delay_seconds=timing['delay'],
                       coverage_window_id=timing['window'].pk if timing['window'] is not None else None))
+    if created:
+        # One Rem0te alert, one ticket across channels: the rem0te-clientst0r/1
+        # profile over Agit8or Connect may have opened it first (its incident_id
+        # is this alert_id; connect/profiles.py).
+        from connect.profiles import connect_ticket_for_alert
+        existing = connect_ticket_for_alert(connection.organization_id, alert['alert_id'])
+        if existing:
+            row.ticket_id = existing
+            row.save(update_fields=['ticket'])
+            return LINKED_CONNECT, row, created
     extra = [late_line(row)] if created and row.delivered_late else []
     if policy is not None:
         # The policy decides: open, join an existing ticket, hold (offline /

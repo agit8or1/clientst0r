@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% comment %}One synchronization conflict. Catalog-validated data only (unknown members were dropped on receipt).{% endcomment %}
+{% block title %}Conflict — {{ conn.remote_display_name|default:app_label }}{% endblock %}
+{% block content %}
+{% include "connect/_sync_nav.html" %}
+<h2 class="h5">{{ c.get_kind_display }} <span class="text-muted h6">{{ c.organization.name }}</span></h2>
+<p class="small text-muted"><code>{{ c.schema|default:c.event_type }}</code> {{ c.subject_id }} · revision {{ c.revision }} · received {{ c.created_at|date:"Y-m-d H:i" }}</p>
+<div class="row g-3" data-sync-compare>
+{% if c.kind == 'field' %}
+<div class="col-md-6"><div class="card h-100"><div class="card-header">In Clientst0r (<code>{{ c.field }}</code>)</div><div class="card-body"><pre class="mb-0 small" data-sync-local>{{ c.local_value|default:"(empty)" }}</pre></div></div></div>
+<div class="col-md-6"><div class="card h-100"><div class="card-header">From {{ app_label }}</div><div class="card-body"><pre class="mb-0 small" data-sync-peer>{{ c.peer_value|default:"(empty)" }}</pre></div></div></div>
+{% else %}
+<div class="col-md-6"><div class="card h-100"><div class="card-header">Applied in Clientst0r</div><div class="card-body"><dl class="row small mb-0" data-sync-local>{% for k, v in local.items %}<dt class="col-5">{{ k }}</dt><dd class="col-7">{{ v }}</dd>{% empty %}<dd class="col-12 text-muted">Nothing applied for this subject.</dd>{% endfor %}</dl></div></div></div>
+<div class="col-md-6"><div class="card h-100"><div class="card-header">Not applied, from {{ app_label }}</div><div class="card-body"><dl class="row small mb-0" data-sync-peer>{% for k, v in c.peer_data.items %}<dt class="col-5">{{ k }}</dt><dd class="col-7">{{ v }}</dd>{% empty %}<dd class="col-12 text-muted">Not kept (recorded before this version).</dd>{% endfor %}</dl></div></div></div>
+{% endif %}
+</div>
+{% if c.is_open %}
+{% if can_manage %}
+<form method="post" class="mt-3" data-sync-resolve>{% csrf_token %}
+<fieldset><legend class="h6">Decision</legend>
+<div class="form-check"><input class="form-check-input" type="radio" name="resolution" id="r-keep" value="keep_local" checked><label class="form-check-label" for="r-keep">Keep the value in Clientst0r</label></div>
+<div class="form-check"><input class="form-check-input" type="radio" name="resolution" id="r-accept" value="accept_peer"{% if conn.state != 'active' %} disabled{% endif %}><label class="form-check-label" for="r-accept">Take the value from {{ app_label }}{% if conn.state != 'active' %} (not possible while the connection is not active){% endif %}</label></div>
+<div class="form-check"><input class="form-check-input" type="radio" name="resolution" id="r-dismiss" value="dismissed"><label class="form-check-label" for="r-dismiss">Dismiss (change nothing)</label></div>
+</fieldset>
+<label for="r-note" class="form-label small mt-2">Note (optional)</label>
+<input id="r-note" class="form-control form-control-sm mb-2" name="note" maxlength="300">
+<button class="btn btn-sm btn-primary">Resolve</button></form>
+{% else %}<p class="small text-muted mt-3">Only administrators who manage connected applications can resolve conflicts.</p>{% endif %}
+{% else %}
+<p class="mt-3" data-sync-resolved>{{ c.get_resolution_display }} by {{ c.resolved_by|default:"—" }} on {{ c.resolved_at|date:"Y-m-d H:i" }}{% if c.resolution_note %}: {{ c.resolution_note }}{% endif %}</p>
+{% endif %}
+{% endblock %}

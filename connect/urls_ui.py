@@ -3,6 +3,7 @@ from django.urls import path
 from . import views_qc as q
 from . import views_ui as v
 from . import views_directory as d
+from . import views_sync as sv
 
 app_name = 'connect'
 
@@ -27,6 +28,11 @@ urlpatterns = [
     path('<uuid:pk>/customers/import/', d.import_view, name='directory_import'),
     path('<uuid:pk>/customers/offer/', d.offer, name='directory_offer'),
     path('<uuid:pk>/customers/settings/', d.settings_view, name='directory_settings'),
+    path('<uuid:pk>/sync/', sv.sync_report, name='sync_report'),
+    path('<uuid:pk>/sync/export.csv', sv.sync_report_csv, name='sync_report_csv'),
+    path('<uuid:pk>/sync/conflicts/', sv.sync_conflicts, name='sync_conflicts'),
+    path('<uuid:pk>/sync/conflicts/<int:cid>/', sv.sync_conflict, name='sync_conflict'),
+    path('<uuid:pk>/sync/subjects/', sv.sync_subjects, name='sync_subjects'),
     path('<uuid:pk>/', v.detail, name='detail'),
     path('<uuid:pk>/diagnostics/', v.diagnostics_page, name='diagnostics'),
     path('<uuid:pk>/diagnostics/<int:run_pk>/export/', v.diagnostics_export, name='diagnostics_export'),

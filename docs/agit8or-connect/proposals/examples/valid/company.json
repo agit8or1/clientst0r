@@ -1,0 +1,27 @@
+{
+  "description": "PROPOSAL fixture: a linked company with business details",
+  "type": "msp.company.snapshot",
+  "data": {
+    "schema": "msp.company/1",
+    "revision": 1,
+    "observed_at": 1767225600,
+    "company_id": "cust-1",
+    "name": "Acme Customer",
+    "status": "active",
+    "code": "ACME",
+    "legal_name": "Acme Customer LLC",
+    "phone": "+1 555 0100",
+    "email": "office@acme.example",
+    "address": {
+      "line1": "1 Example Way",
+      "city": "Springfield",
+      "region": "IL",
+      "postal_code": "62701",
+      "country": "US"
+    },
+    "websites": [
+      "https://acme.example"
+    ],
+    "timezone": "America/Chicago"
+  }
+}

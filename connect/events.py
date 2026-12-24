@@ -268,6 +268,10 @@ def receive(request) -> tuple:
     if not webhooks.is_connection_event(env) and profiles.handles(conn, env['type']):
         # Negotiated MSP status profile: catalog-validated, revision-ordered (connect/profiles.py).
         return profiles.receive(conn, env, eid)
+    from . import msp_contracts
+    if not webhooks.is_connection_event(env) and msp_contracts.handles(conn, env['type']):
+        # Prepared, not advertised (79.75): False on every connection until the contract is offered and negotiated.
+        return msp_contracts.receive(conn, env, eid)
     if webhooks.is_connection_event(env):
         grant = None
     else:
