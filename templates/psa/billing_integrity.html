@@ -6,6 +6,7 @@
 {% ph_subtitle %}What to look at before charges are posted: changed quantities, stale counts, unusual totals, failed syncs and the month's reconciliation{% end_ph_subtitle %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_review' %}#ready-for-billing">Ready for billing</a>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:recurring_billing' %}">Recurring billing</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_usage' %}">Usage counts</a>
 {% endpage_header %}
 
 <p class="small text-muted">Nothing on this page posts, sends or pushes anything: every invoice is still approved and sent by a person. Thresholds (Settings → Billing): counts older than {{ stale_days }} day{{ stale_days|pluralize }} are stale; a change of {{ pct }}% or more in an agreement invoice's total is unusual.</p>
@@ -84,8 +85,8 @@
         </div>
     </div>
     <div class="card-body small pb-0">
-        <p class="mb-2">Agreement periods starting this month. <strong>Expected</strong>: the agreement's fixed recurring lines at today's terms, plus the usage counted on the invoice. <strong>Invoiced</strong>: the invoice before tax. <strong>Accounting</strong>: the total the accounting system reported when the invoice was last read back (including tax).</p>
-        <p class="mb-2"><span data-recon-total="expected">Expected {{ totals.expected }}</span> · <span data-recon-total="invoiced">Invoiced {{ totals.invoiced }}</span> · <span data-recon-total="synced">Accounting {{ totals.synced }}</span> · <strong>{{ totals.problems }}</strong> to look at</p>
+        <p class="mb-2">Agreement periods starting this month. <strong>Expected</strong>: the agreement's fixed recurring lines at today's terms, plus usage counted independently from the customer's synced RMM, MDM, backup or licence inventory (<a href="{% url 'psa:billing_usage' %}">Usage counts</a>). Usage counted by hand, or without a current independent count, cannot be checked and is marked so; for those, expected uses the invoice's own usage. <strong>Invoiced</strong>: the invoice before tax. <strong>Accounting</strong>: the total the accounting system reported when the invoice was last read back (including tax).</p>
+        <p class="mb-2"><span data-recon-total="expected">Expected {{ totals.expected }}</span> · <span data-recon-total="invoiced">Invoiced {{ totals.invoiced }}</span> · <span data-recon-total="synced">Accounting {{ totals.synced }}</span> · <strong>{{ totals.problems }}</strong> to look at{% if totals.underbilled %} · <span class="text-danger" data-recon-total="underbilled">Under-billed {{ totals.underbilled }}</span>{% endif %}{% if totals.overbilled %} · <span class="text-warning-emphasis" data-recon-total="overbilled">Over-billed {{ totals.overbilled }}</span>{% endif %}{% if totals.unverified %} · <span data-recon-total="unverified">{{ totals.unverified }} with usage not checked</span>{% endif %}</p>
     </div>
     <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
@@ -99,7 +100,7 @@
             <td>{% if r.invoice %}<a href="{% url 'psa:invoice_detail' r.invoice.pk %}">{{ r.invoice.invoice_number }}</a> <span class="text-muted small">{{ r.invoice.get_status_display }}</span>{% else %}—{% endif %}</td>
             <td class="text-end">{% if r.invoice %}{{ r.invoiced }}{% else %}—{% endif %}</td>
             <td class="text-end">{% if r.synced is None %}—{% else %}{{ r.synced }}{% endif %}</td>
-            <td><span class="badge text-bg-{% if r.status == 'ok' %}success{% elif r.status == 'not_read_back' %}secondary{% else %}warning{% endif %}">{% for k, v in recon_labels.items %}{% if k == r.status %}{{ v }}{% endif %}{% endfor %}</span>{% if r.note %}<div class="small text-muted">{{ r.note }}</div>{% endif %}</td>
+            <td><span class="badge text-bg-{% if r.status == 'ok' %}success{% elif r.status == 'not_read_back' %}secondary{% elif r.status == 'underbilled' %}danger{% else %}warning{% endif %}">{% for k, v in recon_labels.items %}{% if k == r.status %}{{ v }}{% endif %}{% endfor %}</span>{% if r.note %}<div class="small text-muted">{{ r.note }}</div>{% endif %}{% if not r.usage_verified %}<div class="small text-muted" data-usage-unverified>Usage not checked: {{ r.usage_note }}</div>{% endif %}</td>
         </tr>
         {% empty %}<tr><td colspan="8" class="text-muted small">No agreement periods start this month.</td></tr>{% endfor %}</tbody>
     </table>

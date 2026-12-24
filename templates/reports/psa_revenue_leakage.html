@@ -17,7 +17,8 @@
             <h2 class="mb-0"><i class="fas fa-faucet-drip me-2"></i>Revenue Leakage</h2>
             <small class="text-muted">
                 Money you should have collected but didn't &mdash; stale unbilled time,
-                unused contract block hours, and stuck draft invoices.
+                unused contract block hours, stuck draft invoices, and devices or seats counted from
+                inventory but not billed.
             </small>
         </div>
         {% if can_export_reports %}
@@ -85,6 +86,9 @@
                     </span>
                     <span class="badge bg-info fs-6">
                         <i class="fas fa-file-invoice me-1"></i>Stuck: ${{ data.totals.stuck|floatformat:2 }}
+                    </span>
+                    <span class="badge bg-danger fs-6 ms-1">
+                        <i class="fas fa-gauge me-1" aria-hidden="true"></i>Counted, not billed: ${{ data.totals.usage|floatformat:2 }}
                     </span>
                 </div>
             </div>
@@ -369,5 +373,39 @@
             {% endif %}
         </div>
     </div>
+
+    {# ---------- 92.3 Counted usage not billed ---------- #}
+    <section class="card mb-3" aria-labelledby="h-usage-leak">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0" id="h-usage-leak">
+                <i class="fas fa-gauge text-danger me-2" aria-hidden="true"></i>Counted usage not billed
+                <small class="text-muted ms-2">(reliable inventory counts above what is billed, waiting for review)</small>
+            </h5>
+            <span class="badge bg-danger fs-6">${{ data.totals.usage|floatformat:2 }}</span>
+        </div>
+        <div class="card-body p-0">
+            {% if data.unbilled_usage %}
+            <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light"><tr><th>Customer</th><th>Meter</th><th>Period</th><th class="text-end">Units</th><th class="text-end">Amount</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    {% for r in data.unbilled_usage %}
+                    <tr data-usage-leak>
+                        <td>{{ r.client_name }}</td>
+                        <td>{{ r.meter }} <span class="text-muted small">({{ r.unit }})</span></td>
+                        <td>{{ r.period_start|date:"Y-m-d" }}</td>
+                        <td class="text-end">{{ r.units|floatformat:-2 }}</td>
+                        <td class="text-end">${{ r.amount|floatformat:2 }}</td>
+                        <td class="text-end"><a href="{% url 'psa:billing_usage' %}#requests" class="btn btn-sm btn-outline-primary">Review</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-muted">No counted usage is waiting to be billed.</div>
+            {% endif %}
+        </div>
+    </section>
 </div>
 {% endblock %}

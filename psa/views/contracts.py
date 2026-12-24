@@ -472,6 +472,9 @@ def contract_detail(request, pk):
         'esign': item.esign_status(for_billing=item.status == 'active'),
         # 68.2: plans this contract may reference (MSP staff only).
         'apply_plans': (_plans_for(item.client_org) if _is_msp_staff(request) else []),
+        # 92.2: usage meters are MSP staff's (prices, counting rules).
+        'meter_staff': _is_msp_staff(request),
+        'meters': list(item.meters.all()) if _is_msp_staff(request) else [],
     })
 
 

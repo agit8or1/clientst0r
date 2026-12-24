@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing_integrity_views, billing_queue_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
+from . import billing_integrity_views, billing_queue_views, billing_usage_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 from . import field_views
 from . import attention_views as _attention_views
@@ -150,6 +150,9 @@ urlpatterns = [
     path('contracts/new/', views.contract_form, name='contract_create'),
     path('contracts/<int:pk>/', views.contract_detail, name='contract_detail'),
     path('contracts/<int:pk>/edit/', views.contract_form, name='contract_edit'),
+    path('contracts/<int:pk>/meters/new/', billing_usage_views.contract_meter_form, name='contract_meter_create'),
+    path('contracts/<int:pk>/meters/<int:meter_id>/edit/', billing_usage_views.contract_meter_form,
+         name='contract_meter_edit'),
     path('contracts/<int:pk>/ledger/', ledger_views.contract_ledger, name='contract_ledger'),
     path('contracts/<int:pk>/ledger/adjust/', ledger_views.contract_ledger_adjust, name='contract_ledger_adjust'),
     path('contracts/<int:pk>/ledger/block/', ledger_views.contract_ledger_block, name='contract_ledger_block'),
@@ -222,6 +225,13 @@ urlpatterns = [
     path('billing/recurring/', billing_queue_views.recurring_billing, name='recurring_billing'),
     # Phase 102.12-102.16: the before-posting review, stale counts, sync failures and reconciliation.
     path('billing/integrity/', billing_integrity_views.billing_integrity, name='billing_integrity'),
+    # 92.2-92.4: usage counted independently of the invoice, and reviewed adjustments.
+    path('billing/usage/', billing_usage_views.billing_usage, name='billing_usage'),
+    path('billing/usage/snapshot/<int:pk>/', billing_usage_views.billing_usage_snapshot,
+         name='billing_usage_snapshot'),
+    path('billing/usage/count/<int:meter_id>/', billing_usage_views.billing_usage_count, name='billing_usage_count'),
+    path('billing/usage/requests/<int:pk>/decide/', billing_usage_views.billing_usage_decide,
+         name='billing_usage_decide'),
     path('billing/recurring/action/', billing_queue_views.recurring_billing_action,
          name='recurring_billing_action'),
     path('billing-review/invoices/<int:pk>/decide/', views.billing_review_decide,

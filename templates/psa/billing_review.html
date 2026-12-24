@@ -11,6 +11,7 @@
     </div>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:workflow_charge_approvals' %}"><i class="fas fa-bolt"></i> Workflow charges awaiting approval</a>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_integrity' %}"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Before posting</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_usage' %}"><i class="fas fa-gauge" aria-hidden="true"></i> Usage counts</a>
 {% endpage_header %}
 <p class="text-muted small">
     Hours are qualifying time (billable, in the agreement window, allowed by its role rules),

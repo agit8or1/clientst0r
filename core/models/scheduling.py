@@ -55,6 +55,7 @@ class ScheduledTask(models.Model):
         ('psa_send_outbound', 'PSA Outbound Email Retry Worker'),
         ('psa_auto_replenish_suggestions', 'Stock Minimum Scan'),
         ('psa_apply_late_fees', 'PSA Late Fees'),
+        ('psa_count_usage', 'PSA Usage Counts (checked against inventory)'),
         ('kb_review_reminders', 'KB Review Reminders'),
         ('auto_document_field_visits', 'Field Visit Auto-Documentation (GPS)'),
         ('prune_technician_locations', 'Prune Technician Location History'),
@@ -638,6 +639,13 @@ class ScheduledTask(models.Model):
                            'charges every invoice already past the threshold)',
             'interval_minutes': 1440,
             'enabled': False,
+        },
+        {
+            'task_type': 'psa_count_usage',
+            'description': 'Count usage meters from the synced RMM, MDM, backup and licence inventory; '
+                           'a difference from billing opens an adjustment request for review (never billed automatically)',
+            'interval_minutes': 1440,
+            'enabled': True,
         },
         {
             # Weekly: the command has no per-article de-duplication, so it

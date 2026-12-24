@@ -77,14 +77,17 @@ def _recon_csv(rows, start):
     buf = io.StringIO()
     w = csv_safe.writer(buf)
     w.writerow(['Customer', 'Agreement', 'Period', 'Expected', 'Invoice', 'Invoiced (before tax)',
-                'Invoice total', 'Accounting total', 'Status', 'Note'])
+                'Invoice total', 'Accounting total', 'Status', 'Note', 'Usage checked', 'Usage expected',
+                'Usage invoiced'])
     for r in rows:
         inv = r.invoice
         w.writerow([r.contract.client_org.name if r.contract.client_org_id else '', r.contract.name,
                     r.period.isoformat() if r.period else '', '' if r.expected is None else r.expected,
                     inv.invoice_number if inv else '', r.invoiced if inv else '',
                     inv.total if inv else '', '' if r.synced is None else r.synced,
-                    integrity.RECON_LABELS.get(r.status, r.status), r.note])
+                    integrity.RECON_LABELS.get(r.status, r.status), r.note,
+                    'yes' if r.usage_verified else f'no: {r.usage_note}',
+                    '' if r.usage_expected is None else r.usage_expected, r.usage_invoiced])
     resp = HttpResponse(buf.getvalue(), content_type='text/csv; charset=utf-8')
     resp['Content-Disposition'] = f'attachment; filename="billing-reconciliation-{start:%Y-%m}.csv"'
     resp['Cache-Control'] = 'no-store'

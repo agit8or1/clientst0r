@@ -257,6 +257,40 @@
     </div>
 </div>
 
+{# 92.2-92.4: usage meters and how each is checked #}
+{% if meter_staff %}
+<section class="card mt-3" id="usage-meters" aria-labelledby="h-usage-meters">
+    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0" id="h-usage-meters"><i class="fas fa-gauge me-1" aria-hidden="true"></i>Usage meters</h2>
+        <div class="d-flex gap-2">
+            <a href="{% url 'psa:billing_usage' %}" class="btn btn-sm btn-outline-secondary">Usage counts</a>
+            <a href="{% url 'psa:contract_meter_create' item.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus me-1" aria-hidden="true"></i>Add meter</a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Name</th><th>Checked against</th><th class="text-end">Count to bill</th><th class="text-end">Included</th><th class="text-end">Minimum</th><th class="text-end">Unit price</th><th>Count taken</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+            {% for m in meters %}
+            <tr data-meter-row>
+                <td><strong>{{ m.name }}</strong> <span class="text-muted small">({{ m.get_unit_display }})</span>{% if not m.is_active %} <span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+                <td>{{ m.get_count_basis_display }}</td>
+                <td class="text-end">{{ m.current_quantity|floatformat:-2 }}</td>
+                <td class="text-end">{{ m.included_quantity|floatformat:-2 }}</td>
+                <td class="text-end">{{ m.minimum_quantity|floatformat:-2 }}</td>
+                <td class="text-end">${{ m.unit_price|floatformat:2 }}</td>
+                <td class="small">{% if m.count_as_of %}{{ m.count_as_of|date:"Y-m-d" }} · {{ m.get_count_source_display }}{% else %}<span class="text-danger">Not recorded</span>{% endif %}</td>
+                <td class="text-end"><a href="{% url 'psa:contract_meter_edit' item.pk m.pk %}" class="btn btn-sm btn-outline-secondary" aria-label="Edit meter {{ m.name }}"><i class="fas fa-pen" aria-hidden="true"></i></a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-muted text-center py-3 small">No usage meters. Add one to bill per device, seat or unit.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
 {# SLA matrix preview #}
 {% if item.sla_matrix %}
 <div class="card mt-3">

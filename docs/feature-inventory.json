@@ -712,18 +712,20 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/billing/integrity.py",
+    "psa/billing/usage.py",
     "psa/billing_integrity_views.py",
     "templates/psa/billing_integrity.html"
    ],
-   "implementation_note": "Per agreement period and month: expected (fixed lines at current terms + counted usage), invoiced, accounting total read back; states and CSV.",
+   "implementation_note": "Per agreement period and month: expected (fixed lines at current terms + usage from the independent count, 92.2; usage without one is marked not checked), invoiced, accounting total read back; under-billed / over-billed states and CSV. Audit 2026-12-24: usage had been taken from the invoice itself.",
    "phase": "102",
    "readiness": "not_ready",
    "readiness_gap": "Accounting totals read back from a real QuickBooks Online / Xero company not verified (test double and stored values only).",
-   "reviewed": "2026-12-10 v3.17.890",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests",
     "psa/tests/test_billing_integrity_102.py::ReconciliationTests",
-    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests"
+    "psa/tests/test_usage_counts_92.py::ReconciliationTests"
    ],
    "testing": "automated",
    "title": "Billing reconciliation"
@@ -24045,75 +24047,106 @@
    "title": "Recurring charge generation"
   },
   "92.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "psa/billing/usage.py",
+    "psa/models_usage.py",
+    "psa/billing_usage_views.py",
+    "templates/psa/billing_usage.html",
+    "psa/management/commands/psa_count_usage.py",
+    "psa/migrations/0123_usage_counts.py",
+    "templates/psa/contract_meter_form.html"
    ],
-   "implementation_note": "ContractMeter holds a current quantity; no monthly snapshots or verification state.",
+   "implementation_note": "Meters name a count basis; daily and on-demand counts are stored as UsageSnapshot with sources, freshness, identities, merges, exclusions and conflicts; included units and minimum commitment; meter editor on the agreement page.",
    "phase": "92",
-   "readiness": "not_ready",
-   "readiness_gap": "Snapshots not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests",
+    "psa/tests/test_usage_counts_92.py::TermsTests",
+    "psa/tests/test_usage_counts_92.py::PageTests"
+   ],
+   "testing": "automated",
    "title": "Usage count snapshots"
   },
   "92.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Existing reconciliation is for contract hours, not billed versus observed counts.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/usage.py",
+    "psa/models_usage.py",
+    "psa/billing_usage_views.py",
+    "templates/psa/billing_usage.html",
+    "psa/management/commands/psa_count_usage.py",
+    "psa/migrations/0123_usage_counts.py",
+    "reports/queries.py"
+   ],
+   "implementation_note": "Reliable count vs billed (meter before invoicing, invoice line plus approved corrections after) opens one UsageAdjustmentRequest per meter and period; approval (billing_manage_charges, re-checked, audited) corrects the count or raises a Charge for Ready for Billing; no automatic adjustment. Open under-billing is listed in the Revenue Leakage report (reports.queries._unbilled_usage).",
    "phase": "92",
-   "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests",
+    "psa/tests/test_usage_counts_92.py::BeforeInvoicingTests",
+    "psa/tests/test_usage_counts_92.py::PageTests",
+    "psa/tests/test_usage_counts_92.py::LeakageTests"
+   ],
+   "testing": "automated",
    "title": "Reconciliation"
   },
   "92.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No count sources feeding billing.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "psa/billing/usage.py"
+   ],
+   "implementation_note": "RMM, MDM, backup and licence (M365, Google Workspace, Pax8) sources with cross-source de-duplication; Rem0te signed counts not built (needs the contract).",
    "phase": "92",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Rem0te signed counts need a contract revision; counts from a live RMM / MDM / backup / licence sync not yet verified on a real tenant (synthetic data only).",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests",
+    "psa/tests/test_usage_counts_92.py::LicenceTests"
+   ],
+   "testing": "automated",
    "title": "Count sources"
   },
   "92.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No backup service billing from counts.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/billing/usage.py"
+   ],
+   "implementation_note": "Per protected system through the same review; per GB/TB not built (no provider reports a reliable measurement).",
    "phase": "92",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Storage-based billing not built.",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests"
+   ],
+   "testing": "automated",
    "title": "Backup service billing from verified counts"
   },
   "92.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No MDM counts exist.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/usage.py"
+   ],
+   "implementation_note": "MDM-managed devices as a count basis with the MDM freshness rule (mdm.alerts.connection_freshness).",
    "phase": "92",
-   "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Depends on Phase 106 MDM counts, which do not exist",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests"
+   ],
+   "testing": "automated",
    "title": "Device-management billing from verified MDM counts"
   },
   "93.1": {

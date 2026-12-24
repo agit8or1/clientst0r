@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{% if meter.pk %}Edit{% else %}Add{% endif %} Usage Meter{% endblock %}
+{% block content %}
+{% page_header title="Usage meter" icon="fas fa-gauge" %}
+{% ph_subtitle %}{{ contract.name }} · {{ contract.client_org.name }}{% end_ph_subtitle %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:contract_detail' contract.pk %}#usage-meters">Back to agreement</a>
+{% endpage_header %}
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+<form method="post" class="card">{% csrf_token %}
+<div class="card-body">
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="f-name">Name</label><input id="f-name" name="name" class="form-control" required maxlength="200" value="{{ meter.name }}"></div>
+        <div class="col-md-3"><label class="form-label" for="f-unit">Unit</label><select id="f-unit" name="unit" class="form-select">{% for k, v in unit_choices %}<option value="{{ k }}"{% if meter.unit == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-md-3"><label class="form-label" for="f-price">Unit price</label><input id="f-price" name="unit_price" class="form-control" inputmode="decimal" required value="{{ meter.unit_price }}"></div>
+        <div class="col-md-6"><label class="form-label" for="f-basis">Checked against</label><select id="f-basis" name="count_basis" class="form-select" aria-describedby="h-basis">{% for k, v in basis_choices %}<option value="{{ k }}"{% if meter.count_basis == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+            <div id="h-basis" class="form-text">Anything but "entered by hand" is counted daily from the customer's synced data. A difference never changes the bill by itself: it waits for review under Billing → Usage counts.</div></div>
+        <div class="col-md-3"><label class="form-label" for="f-incl">Included in the agreement fee</label><input id="f-incl" name="included_quantity" class="form-control" inputmode="decimal" value="{{ meter.included_quantity }}"></div>
+        <div class="col-md-3"><label class="form-label" for="f-min">Minimum commitment</label><input id="f-min" name="minimum_quantity" class="form-control" inputmode="decimal" value="{{ meter.minimum_quantity }}"></div>
+        <div class="col-md-6"><label class="form-label" for="f-manual">Count entered by hand</label><input id="f-manual" name="manual_count" class="form-control" inputmode="decimal" placeholder="{{ meter.current_quantity }}" aria-describedby="h-manual">
+            <div id="h-manual" class="form-text">Only for meters entered by hand. Leave empty to keep the current count ({{ meter.current_quantity|default:"0" }}).</div></div>
+        <div class="col-md-6"><label class="form-label" for="f-inactive">Devices not seen for (days) are not counted</label><input id="f-inactive" name="inactive_days" class="form-control" inputmode="numeric" placeholder="30" value="{{ inactive_days }}"></div>
+        <fieldset class="col-md-6"><legend class="form-label fs-6">RMM device types (empty = all)</legend>
+            {% for k, v in device_type_choices %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="device_types" value="{{ k }}" id="dt-{{ k }}"{% if k in selected_types %} checked{% endif %}><label class="form-check-label" for="dt-{{ k }}">{{ v }}</label></div>{% endfor %}</fieldset>
+        <div class="col-md-6"><label class="form-label" for="f-products">Licence products (empty = all)</label><select id="f-products" name="product_ids" class="form-select" multiple size="5">{% for p in products %}<option value="{{ p.pk }}"{% if p.pk in selected_products %} selected{% endif %}>{{ p }}</option>{% empty %}<option disabled>No licence subscriptions for this customer</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label" for="f-exclude">Not billed (one identity per line)</label><textarea id="f-exclude" name="exclude" class="form-control font-monospace" rows="3" aria-describedby="h-exclude">{{ exclude_text }}</textarea>
+            <div id="h-exclude" class="form-text">Identities as shown on a usage count, e.g. <code>asset:12</code>, <code>serial:5cg1234</code> or <code>host:spare-pc</code>.</div></div>
+        <div class="col-12"><label class="form-label" for="f-notes">Notes</label><textarea id="f-notes" name="notes" class="form-control" rows="2">{{ meter.notes }}</textarea></div>
+        <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="is_active" id="f-active"{% if meter.is_active or not meter.pk %} checked{% endif %}><label class="form-check-label" for="f-active">Active (billed on recurring invoices)</label></div>
+    </div>
+</div>
+<div class="card-footer d-flex gap-2"><button class="btn btn-primary">Save</button><a class="btn btn-outline-secondary" href="{% url 'psa:contract_detail' contract.pk %}#usage-meters">Cancel</a></div>
+</form>
+{% endblock %}

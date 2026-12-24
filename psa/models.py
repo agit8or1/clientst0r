@@ -3302,12 +3302,16 @@ class Contract(models.Model):
         from decimal import Decimal as _D
         out = []
         for meter in self.meters.filter(is_active=True):
-            qty = _D(str(meter.current_quantity or 0))
+            counted = _D(str(meter.current_quantity or 0))
+            qty = meter.billable_quantity(counted)
             if qty <= 0:
                 continue
+            terms = ''
+            if qty != counted:
+                terms = f' (counted {counted:g}; {meter.included_quantity:g} included, minimum {meter.minimum_quantity:g})'
             out.append({
                 'description': f'{meter.name} ({meter.get_unit_display()}) — '
-                               f'{qty:g} × ${meter.unit_price}',
+                               f'{qty:g} × ${meter.unit_price}{terms}',
                 'quantity': qty,
                 'unit_price': meter.unit_price,
                 'meter_id': meter.pk,
@@ -3612,13 +3616,40 @@ class ContractMeter(models.Model):
         max_length=20, default='manual',
         choices=[('manual', 'Entered by hand'), ('rmm', 'RMM device sync'), ('mdm', 'MDM device sync'),
                  ('psa', 'PSA sync'), ('directory', 'Directory / user sync'), ('import', 'Import'),
-                 ('api', 'API')],
+                 ('api', 'API'), ('backup', 'Backup system sync'), ('license', 'Licence sync'),
+                 ('inventory', 'Endpoint inventory (RMM, MDM and backup)')],
         help_text='Where the count comes from.')
     count_as_of = models.DateTimeField(
         null=True, blank=True, help_text='When the count was last read from its source (or entered).')
     is_active = models.BooleanField(default=True)
     last_billed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    # 92.2/92.4: what the count is checked against. 'manual' meters are
+    # counted by hand as before; every other basis is counted independently
+    # from the customer's synced inventory (psa.billing.usage) into a
+    # UsageSnapshot. A snapshot never changes the meter: a difference becomes
+    # an adjustment request a person approves (owner decision 2026-12-10).
+    COUNT_BASIS_CHOICES = [
+        ('manual', 'Entered by hand (not checked)'),
+        ('endpoints', 'Managed endpoints (RMM, MDM and backup, each device once)'),
+        ('rmm_devices', 'RMM devices'),
+        ('mdm_devices', 'MDM-managed devices'),
+        ('backup_systems', 'Backup-protected systems'),
+        ('license_consumed', 'Licence seats in use (Microsoft 365, Google Workspace, Pax8)'),
+        ('license_purchased', 'Licence seats purchased (Microsoft 365, Google Workspace, Pax8)'),
+    ]
+    count_basis = models.CharField(max_length=20, choices=COUNT_BASIS_CHOICES, default='manual',
+                                   help_text='Where the count is independently checked from.')
+    count_filter = models.JSONField(
+        default=dict, blank=True,
+        help_text='Narrows the count: {"product_ids": [..]} for licences, {"device_types": [..]} for RMM, '
+                  '{"exclude": ["serial:..", "asset:.."]} for devices the customer is not billed for.')
+    included_quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text='Units included in the agreement fee; only units above this are billed.')
+    minimum_quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text='Minimum commitment: at least this many units are billed.')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -3631,6 +3662,15 @@ class ContractMeter(models.Model):
 
     def __str__(self):
         return f'{self.contract.name} — {self.name} ({self.get_unit_display()})'
+
+    def billable_quantity(self, counted):
+        """Units billed for `counted` units: at least the minimum
+        commitment, less the units included in the agreement fee, never
+        below zero (92.2)."""
+        from decimal import Decimal as _D
+        counted = _D(str(counted or 0))
+        floor = max(counted, _D(str(self.minimum_quantity or 0)))
+        return max(floor - _D(str(self.included_quantity or 0)), _D(0))
 
     def increment(self, amount):
         """Add `amount` units to `current_quantity` atomically."""
@@ -9509,3 +9549,7 @@ class ContractSLACoverage(models.Model):
 
     def __str__(self):
         return f'{self.contract} {self.priority.code}: {self.calendar}'
+
+
+# 92.2-92.4: independently counted usage and the adjustments it proposes.
+from psa.models_usage import UsageAdjustmentRequest, UsageSnapshot  # noqa: F401

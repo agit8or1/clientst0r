@@ -37,7 +37,7 @@
       "total": 11
     },
     {
-      "active": 0,
+      "active": 2,
       "completed": 6,
       "counts": {
         "awaiting_verification": 0,
@@ -46,8 +46,8 @@
         "deferred": 0,
         "in_progress": 7,
         "operational": 0,
-        "partial": 0,
-        "planned": 2
+        "partial": 1,
+        "planned": 1
       },
       "key": "billing",
       "label": "Billing",
@@ -238,21 +238,21 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 100.0,
-        "features": 106,
+        "development_pct": 99.3,
+        "features": 111,
         "implementation": {
-          "complete": 106,
+          "complete": 109,
           "early": 0,
           "not_started": 0,
-          "partial": 0,
-          "substantial": 0
+          "partial": 1,
+          "substantial": 1
         },
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 76.4,
-        "ready": 81,
-        "tested": 106,
+        "readiness_pct": 75.7,
+        "ready": 84,
+        "tested": 111,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
@@ -380,24 +380,24 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
-      "features": 1346,
+      "development_pct": 98.6,
+      "features": 1351,
       "implementation": {
-        "complete": 1308,
+        "complete": 1311,
         "early": 0,
         "not_started": 9,
-        "partial": 7,
-        "substantial": 22
+        "partial": 8,
+        "substantial": 23
       },
       "implemented_untested": 7,
       "readiness_pct": 75.1,
-      "ready": 1011,
+      "ready": 1014,
       "scope": {
-        "current": 1346,
-        "future": 148,
+        "current": 1351,
+        "future": 143,
         "withdrawn": 5
       },
-      "tested": 1329,
+      "tested": 1334,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.7,
       "total": 1499
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
-      "inactive": 25,
-      "not_started": 17
+      "active": 21,
+      "inactive": 24,
+      "not_started": 16
     },
     "completed": 56,
     "counts": {
@@ -433,8 +433,8 @@
       "deferred": 1,
       "in_progress": 36,
       "operational": 0,
-      "partial": 6,
-      "planned": 18
+      "partial": 7,
+      "planned": 17
     },
     "percent_complete": 47.1,
     "total": 119
@@ -1411,12 +1411,12 @@
       "workstream": "A"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "billing"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "partial",
+      "last_activity_version": "3.17.926",
       "number": "92",
       "title": "Verified usage and recurring billing",
       "workstream": "B"
@@ -1522,12 +1522,12 @@
       "workstream": "B"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.890",
+      "last_activity_version": "3.17.926",
       "number": "102",
       "title": "Ready for Billing queue and invoice integrity",
       "workstream": "B"

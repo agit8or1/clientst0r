@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Usage Counts{% endblock %}
+{% block content %}
+{% page_header title="Usage counts" icon="fas fa-gauge" %}
+{% ph_subtitle %}Device and seat counts checked against the customer's synced inventory, and the adjustments a difference proposes{% end_ph_subtitle %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_integrity' %}">Before posting</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_review' %}#ready-for-billing">Ready for billing</a>
+{% endpage_header %}
+
+<p class="small text-muted">Each meter below is counted from the customer's RMM, MDM, backup or licence data, every device once. A count never changes a bill: when a current, reliable count differs from what is (or will be) billed, an adjustment request waits here for a person with the billing permission for the customer. A count from data that is stale, missing or conflicting is recorded and proposes nothing. Before the period is invoiced, approving corrects the meter's count; after, it raises a charge or credit that still goes through Ready for Billing.</p>
+
+<section class="card mb-3" id="requests" aria-labelledby="h-requests">
+    <div class="card-header d-flex justify-content-between"><h2 class="h6 mb-0" id="h-requests">Waiting for review</h2><span class="badge text-bg-{% if open_requests %}warning{% else %}success{% endif %}" data-count="open">{{ open_requests|length }}</span></div>
+    {% if open_requests %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Customer</th><th>Meter</th><th>Period</th><th class="text-end">Counted</th><th class="text-end">Billed</th><th class="text-end">Should bill</th><th class="text-end">Amount</th><th>When applied</th><th>Decision</th></tr></thead>
+        <tbody>{% for r in open_requests %}
+        <tr data-request-row data-direction="{{ r.direction }}">
+            <td>{{ r.client_org.name }}</td>
+            <td><a href="{% url 'psa:contract_detail' r.meter.contract_id %}#usage-meters">{{ r.meter.name }}</a> <span class="small text-muted">({{ r.meter.contract.name }})</span></td>
+            <td>{{ r.period_start|date:"Y-m-d" }}</td>
+            <td class="text-end"><a href="{% url 'psa:billing_usage_snapshot' r.snapshot_id %}">{{ r.counted_quantity|floatformat:-2 }}</a></td>
+            <td class="text-end">{{ r.billed_quantity|floatformat:-2 }}</td>
+            <td class="text-end">{{ r.expected_quantity|floatformat:-2 }}</td>
+            <td class="text-end"><span class="badge text-bg-{% if r.direction == 'under' %}danger{% else %}warning{% endif %}">{{ r.get_direction_display }}</span> {{ r.amount }}</td>
+            <td class="small">{% if r.mode == 'invoiced' %}Charge or credit{% if r.invoice %} (after <a href="{% url 'psa:invoice_detail' r.invoice_id %}">{{ r.invoice.invoice_number }}</a>){% endif %}{% else %}Corrects the count before invoicing{% endif %}</td>
+            <td>{% if manage_all or r.client_org_id in manage_ids %}
+                <form method="post" action="{% url 'psa:billing_usage_decide' r.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}
+                    <label class="visually-hidden" for="note-{{ r.pk }}">Note</label>
+                    <input id="note-{{ r.pk }}" name="note" class="form-control form-control-sm" style="max-width: 12rem" placeholder="Note (optional)" maxlength="500">
+                    <button name="decision" value="approve" class="btn btn-sm btn-primary" data-confirm="Apply this usage adjustment?">Approve</button>
+                    <button name="decision" value="reject" class="btn btn-sm btn-outline-secondary">Reject</button>
+                </form>{% else %}<span class="small text-muted">Needs billing_manage_charges</span>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}<div class="card-body small text-muted">No differences waiting for review.</div>{% endif %}
+</section>
+
+<section class="card mb-3" id="meters" aria-labelledby="h-meters">
+    <div class="card-header d-flex justify-content-between"><h2 class="h6 mb-0" id="h-meters">Meters checked against inventory</h2><span class="badge text-bg-secondary">{{ meters|length }}</span></div>
+    {% if meters %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Customer</th><th>Meter</th><th>Checked against</th><th class="text-end">Billed count</th><th>Latest count</th><th><span class="visually-hidden">Count now</span></th></tr></thead>
+        <tbody>{% for m in meters %}
+        <tr data-meter-row>
+            <td>{{ m.contract.client_org.name }}</td>
+            <td><a href="{% url 'psa:contract_detail' m.contract_id %}#usage-meters">{{ m.name }}</a> <span class="small text-muted">({{ m.contract.name }})</span></td>
+            <td class="small">{{ m.get_count_basis_display }}</td>
+            <td class="text-end">{{ m.current_quantity|floatformat:-2 }}</td>
+            <td class="small">{% with s=m.latest_snapshot %}{% if s %}<a href="{% url 'psa:billing_usage_snapshot' s.pk %}">{% if s.observed_quantity is None %}—{% else %}{{ s.observed_quantity|floatformat:-2 }}{% endif %}</a> <span class="badge text-bg-{% if s.status == 'ok' %}success{% elif s.status == 'unavailable' %}secondary{% else %}warning{% endif %}" data-status="{{ s.status }}">{{ s.get_status_display }}</span> <span class="text-muted">{{ s.taken_at|date:"Y-m-d H:i" }}</span>{% else %}<span class="text-muted">Not counted yet</span>{% endif %}{% endwith %}</td>
+            <td class="text-end">{% if manage_all or m.contract.client_org_id in manage_ids %}<form method="post" action="{% url 'psa:billing_usage_count' m.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Count now</button></form>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}<div class="card-body small text-muted">No meter is checked against inventory yet. On an agreement, add a usage meter and choose what it is checked against.</div>{% endif %}
+</section>
+
+<section class="card mb-3" id="recent" aria-labelledby="h-recent">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-recent">Recent decisions</h2></div>
+    {% if recent %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>When</th><th>Customer</th><th>Meter</th><th>Period</th><th class="text-end">Difference</th><th>Outcome</th><th>By</th><th>Note</th></tr></thead>
+        <tbody>{% for r in recent %}
+        <tr>
+            <td class="small">{{ r.decided_at|default:r.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ r.client_org.name }}</td>
+            <td>{{ r.meter.name }}</td>
+            <td>{{ r.period_start|date:"Y-m-d" }}</td>
+            <td class="text-end">{{ r.delta_quantity|floatformat:-2 }}</td>
+            <td>{{ r.get_state_display }}{% if r.applied_quantity is not None %} · count set to {{ r.applied_quantity|floatformat:-2 }}{% endif %}{% if r.charge_id %} · {% if r.charge.is_credit %}credit{% else %}charge{% endif %} {{ r.charge.amount }}{% endif %}</td>
+            <td class="small">{% if r.decided_by %}{{ r.decided_by.get_full_name|default:r.decided_by.username }}{% else %}—{% endif %}</td>
+            <td class="small">{{ r.decision_note }}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}<div class="card-body small text-muted">No decisions yet.</div>{% endif %}
+</section>
+{% endblock %}

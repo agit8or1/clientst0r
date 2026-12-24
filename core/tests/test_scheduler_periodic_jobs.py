@@ -41,6 +41,7 @@ PERIODIC_COMMANDS = {
     'auto_document_field_visits',
     'psa_advance_subscription_lifecycle',
     'psa_apply_late_fees',
+    'psa_count_usage',
     'prune_technician_locations',
     'check_incident_sla_breaches',
     'recompute_exposure_scores',
