@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1308 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1329 of 1346 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1011 of 1346 features implemented, tested and without a known gap |
+| **Development completion** | **98.6%** | 1309 complete, 22 substantial, 8 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1331 of 1348 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.0%** | 1011 of 1348 features implemented, tested and without a known gap |
 
-1346 current features counted; 148 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1348 current features counted; 148 future and 5 withdrawn features are excluded (1501 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 187 | 99.9% | 100.0% | 86.6% |
+| Documentation | 189 | 99.6% | 100.0% | 85.7% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
 | Integrations | 135 | 97.0% | 98.5% | 53.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
@@ -250,7 +250,7 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
-| 33 | [Network Discovery & Auto Documentation](#phase-33) | — | 🟡 Partial | 32, 16 | Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile |
+| 33 | [Network Discovery & Auto Documentation](#phase-33) | — | 🟡 Partial | 32, 16 | 108.6 map integration-synced neighbour data |
 | 62 | [Pluggable document editors](#phase-62) | — | 🔵 In progress | documents | 62.5 Google Docs connector |
 | 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.2–73.5 ordering, receiving, warranty |
 | 95 | [PSA migration importers](#phase-95) | — | 🔵 In progress | 61, 94.3 | 95.2 run the ITFlow importer against a real ITFlow installation |
@@ -433,7 +433,6 @@ Only blockers that stop current or next work are listed; ordinary prerequisites 
 
 | Phase | Blocker | Depends on | Decision / action needed | State |
 |---|---|---|---|---|
-| 33 — [Network Discovery & Auto Documentation](#phase-33) | Topology and port maps need link-layer data nothing collects | 32, 16 | Owner decision on SNMP/LLDP/CDP collection (previously declined) | 🟡 Partial |
 | 59 — [Verified installs and upgrades](#phase-59) | LTS channel needs a published support policy | updater, root helper | Owner publishes a support policy | 🔵 In progress |
 | 63 — [RMM integration and technician workspace](#phase-63) | 63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2) | 52, 56, 57; Rem0te contract | Rem0te ships the items; two-application tests pass | 🔵 In progress |
 | 65 — [Contract documents and digital signing](#phase-65) | Starter contract wording is sample text | 15, 64 | Legal review of the wording | 🔵 In progress |
@@ -957,10 +956,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 <a id="phase-33"></a>
 
 ## Phase 33 — Network Discovery & Auto Documentation **(L)** [in progress]
-<!-- phase: ws=C state=partial view=later deps="32, 16" next="Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile" blocker="Topology and port maps need link-layer data nothing collects" unblock="Owner decision on SNMP/LLDP/CDP collection (previously declined)" -->
+<!-- phase: ws=C state=partial view=later deps="32, 16" next="108.6 map integration-synced neighbour data" -->
 **Status:** 🟡 Partial · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 32, 16  
-**Next:** Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile  
-**Blocked:** Topology and port maps need link-layer data nothing collects — *unblocks when:* Owner decision on SNMP/LLDP/CDP collection (previously declined)
+**Next:** 108.6 map integration-synced neighbour data
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -4216,11 +4214,19 @@ Reuses Phase 16 relationships, Phase 53 readiness and the vault's permission mod
 - **108.1 Administrator-approved scan ranges** a collector cannot exceed, scheduled runs for approved ranges and
   rate limits *(planned)*.
 - **108.2 Suggested / unverified state** for discovered devices and inferred links, never overwriting approved
-  documentation *(planned)*.
+  documentation *(partial — inferred links and port entries are proposals until approved, shipped v3.17.926; discovered
+  devices from Phase 32 imports are not yet staged this way)*.
 - **108.3 Honour `classify_enabled`** in the collector *(planned)*.
 - **108.4 SNMP, LLDP/CDP, MAC and ARP tables, switch-port association and SNMP-based network monitoring**
-  *(blocked — owner decision pending; an SNMP collector was previously declined)*. Until decided, the topology
-  and port-map pages are labelled as needing pushed data.
+  *(dropped — owner decision 2026-12-24: no native collector; replaced by 108.5 supplied data)*.
+- **108.5 Topology from supplied data**: CSV/JSON upload and an API endpoint (`topology` key scope) stage neighbour
+  and switch-port rows in a review queue; a technician approves with preview; devices match by asset id, serial or
+  MAC and name-only matches are flagged; move history on the asset and topology pages; per-install module switch
+  (Settings → Integrations → Network topology data, off by default); source and as-of time on every record
+  *(shipped v3.17.926 — upload, API, review queue, strong-key matching, move history, module switch; see
+  `docs/NETWORK_TOPOLOGY_DATA.md`)*.
+- **108.6 Map neighbour and port data from integrations** that already sync it *(planned — no current integration
+  syncs neighbour or switch-port tables; it will reuse the same review queue)*.
 
 </details>
 

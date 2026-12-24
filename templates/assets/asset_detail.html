@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% load asset_tags page_header %}
-{% load office_tags m365docs_tags threat_exposure_tags %}
+{% load office_tags m365docs_tags threat_exposure_tags topology_tags %}
 
 {% block title %}{{ asset.name }}{% endblock %}
 
@@ -98,6 +98,7 @@
     <!-- Main Content -->
     <div class="{% if asset_images %}col-lg-8 col-md-7{% else %}col-12{% endif %}">
         {% if art %}{% include "hardware/_artwork_card.html" %}{% endif %}
+        {% asset_topology asset %}
         <div class="card">
             <div class="card-header">
                 <ul class="nav nav-tabs card-header-tabs" role="tablist">

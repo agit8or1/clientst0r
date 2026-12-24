@@ -23,12 +23,20 @@ from locations.models import Location
 
 from .importer import import_payload
 from .models import (
-    DEFAULT_TOKEN_TTL_MINUTES, MAX_DEVICES_PER_UPLOAD, DiscoverySite,
-    NetworkDiscoveryImport, NetworkDiscoveryToken, SwitchPortEntry,
-    normalise_mac, valid_ipv4,
+    DEFAULT_TOKEN_TTL_MINUTES,
+    MAX_DEVICES_PER_UPLOAD,
+    DiscoverySite,
+    NetworkDiscoveryImport,
+    NetworkDiscoveryToken,
+    SwitchPortEntry,
+    TopologyMove,
+    normalise_mac,
+    valid_ipv4,
 )
-from .topology import ingest_links, ingest_switch_ports, topology_graph
 from .script import render_discovery_script
+from .switch import enabled as topology_enabled
+from .switch import ensure_enabled
+from .topology import topology_graph
 
 logger = logging.getLogger(__name__)
 
@@ -601,8 +609,7 @@ def collector_results(request):
     if dry_run:
         link_counts = port_counts = {'created': 0, 'updated': 0, 'skipped': 0}
     else:
-        link_counts = ingest_links(site, payload.get('neighbours') or [])
-        port_counts = ingest_switch_ports(site, payload.get('switch_ports') or [])
+        link_counts, port_counts = _stage_collector_topology(site, payload)
 
     site.last_scan_at = timezone.now()
     site.save(update_fields=['last_scan_at', 'updated_at'])
@@ -629,10 +636,43 @@ def collector_results(request):
     })
 
 
+def _stage_collector_topology(site, payload):
+    """Neighbour and port rows from a site collector are staged for review,
+    never applied; while the module switch is off they are ignored."""
+    from . import topology_feeds as feeds
+    empty = {'created': 0, 'updated': 0, 'skipped': 0}
+    if not topology_enabled():
+        return dict(empty), dict(empty)
+    out = []
+    for kind, key in (('link', 'neighbours'), ('port', 'switch_ports')):
+        rows = payload.get(key) or []
+        if not isinstance(rows, list) or not rows:
+            out.append(dict(empty))
+            continue
+        rows = rows[:feeds.MAX_ROWS[kind]]
+        feed = feeds.stage(
+            organization=site.organization, location=site.location, kind=kind,
+            rows=[_collector_row(feeds, kind, r) for r in rows], source_kind='collector',
+            source_label=site.name, as_of=timezone.now())
+        out.append({'created': feed.accepted_count, 'updated': 0,
+                    'skipped': feed.row_count - feed.accepted_count})
+    return out[0], out[1]
+
+
+def _collector_row(feeds, kind, raw):
+    """Collector rows use the legacy key names; map them to the documented columns."""
+    if not isinstance(raw, dict):
+        return raw
+    legacy = {'link': {'source': 'protocol'},
+              'port': {'mac_address': 'mac', 'port_name': 'port'}}[kind]
+    return {legacy.get(k, k): v for k, v in raw.items() if legacy.get(k, k) in feeds.COLUMNS[kind]}
+
+
 # --- topology views --------------------------------------------------------
 
 @login_required
 def topology(request, org_id, location_id):
+    ensure_enabled()
     organization, location = _scope(request, org_id, location_id)
     graph = topology_graph(organization, location)
     return render(request, 'network_discovery/topology.html', {
@@ -640,6 +680,8 @@ def topology(request, org_id, location_id):
         'location': location,
         'nodes': graph['nodes'],
         'edges': graph['edges'],
+        'moves': TopologyMove.objects.filter(organization=organization, location=location)
+        .select_related('device_asset', 'from_switch', 'to_switch')[:15],
         'graph_json': json.dumps({
             'nodes': graph['nodes'],
             'edges': [
@@ -654,6 +696,7 @@ def topology(request, org_id, location_id):
 @login_required
 def port_map(request, org_id, location_id):
     """Switch port / MAC / IP correlation — "which port is this device on"."""
+    ensure_enabled()
     organization, location = _scope(request, org_id, location_id)
 
     entries = SwitchPortEntry.objects.filter(

@@ -12,6 +12,8 @@
     <div>
         <a href="{% url 'network_discovery:port_map' organization.pk location.pk %}"
            class="btn btn-outline-secondary btn-sm">Port map</a>
+        <a href="{% url 'network_discovery:topology_data' organization.pk location.pk %}"
+           class="btn btn-outline-secondary btn-sm">Supply data</a>
         <a href="{% url 'network_discovery:sites' organization.pk location.pk %}"
            class="btn btn-link btn-sm">Collectors</a>
     </div>
@@ -22,7 +24,7 @@
 <div class="card mb-3">
     <div class="card-body">
         <p class="text-muted small mb-2">
-            Built from LLDP and CDP neighbour data. A <strong>grey dashed</strong> node is a
+            Built from neighbour data that was supplied to Clientst0r and approved (nothing is collected from the network). A <strong>grey dashed</strong> node is a
             device that reported itself as a neighbour but that we do not manage — worth
             seeing rather than hiding. A <strong>dashed edge</strong> has not been reported
             for over a month; it is kept rather than deleted, because a cable that stopped
@@ -36,7 +38,7 @@
     <div class="card-header py-2"><strong>Links</strong></div>
     <table class="table table-sm mb-0 align-middle">
         <thead>
-            <tr><th>Device</th><th>Port</th><th>Neighbour</th><th>Its port</th><th>Via</th><th>Last seen</th></tr>
+            <tr><th>Device</th><th>Port</th><th>Neighbour</th><th>Its port</th><th>Via</th><th>Source, data as of</th></tr>
         </thead>
         <tbody>
         {% for e in edges %}
@@ -47,7 +49,7 @@
                 <td class="small font-monospace">{{ e.remote_port|default:"—" }}</td>
                 <td class="small text-muted">{{ e.source_protocol|upper }}</td>
                 <td class="small text-muted">
-                    {{ e.last_seen_at|date:"j M, H:i" }}
+                    {{ e.feed_source|default:"source unknown" }}, as of {{ e.last_seen_at|date:"j M Y, H:i" }}
                     {% if e.is_stale %}<span class="badge bg-secondary ms-1">stale</span>{% endif %}
                 </td>
             </tr>
@@ -57,10 +59,13 @@
 </div>
 {% else %}
 <div class="alert alert-secondary">
-    No neighbour data has been reported for this location yet, so there is
+    No approved neighbour data for this location yet, so there is
     nothing to draw — a truer picture than an invented one.
+    <a href="{% url 'network_discovery:topology_data' organization.pk location.pk %}">Supply neighbour data</a>.
 </div>
 {% endif %}
+<div class="card mt-3"><div class="card-header py-2"><strong>Recent device moves</strong></div>
+{% include "network_discovery/_moves_table.html" with moves=moves %}</div>
 {% endblock %}
 
 {% block extra_js %}

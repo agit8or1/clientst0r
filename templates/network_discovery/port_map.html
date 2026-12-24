@@ -4,8 +4,12 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0"><i class="fas fa-ethernet"></i> Switch port map</h4>
-    <a href="{% url 'network_discovery:sites' organization.pk location.pk %}"
-       class="btn btn-link btn-sm">Collectors</a>
+    <div>
+        <a href="{% url 'network_discovery:topology_data' organization.pk location.pk %}"
+           class="btn btn-outline-secondary btn-sm">Supply data</a>
+        <a href="{% url 'network_discovery:sites' organization.pk location.pk %}"
+           class="btn btn-link btn-sm">Collectors</a>
+    </div>
 </div>
 <p class="text-muted">
     Which port a device is on, per VLAN. An uplink legitimately carries many MACs —
@@ -29,7 +33,7 @@
     {% if entries %}
     <table class="table table-sm mb-0 align-middle">
         <thead>
-            <tr><th>Switch</th><th>Port</th><th>VLAN</th><th>MAC</th><th>IP</th><th>Device</th><th>Last seen</th></tr>
+            <tr><th>Switch</th><th>Port</th><th>VLAN</th><th>MAC</th><th>IP</th><th>Device</th><th>Source, data as of</th></tr>
         </thead>
         <tbody>
         {% for e in entries %}
@@ -43,7 +47,7 @@
                     {% if e.device_asset %}<a href="/assets/{{ e.device_asset.pk }}/">{{ e.device_asset.name }}</a>
                     {% else %}<span class="text-muted">unknown</span>{% endif %}
                 </td>
-                <td class="small text-muted">{{ e.last_seen_at|date:"j M, H:i" }}</td>
+                <td class="small text-muted">{{ e.source_label|default:"source unknown" }}, as of {{ e.last_seen_at|date:"j M Y, H:i" }}</td>
             </tr>
         {% endfor %}
         </tbody>

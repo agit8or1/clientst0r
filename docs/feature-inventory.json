@@ -1378,17 +1378,23 @@
    "title": "Administrator-approved scan ranges"
   },
   "108.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "network_discovery/topology_review.py",
+    "network_discovery/models.py"
+   ],
+   "implementation_note": "Inferred links and port entries are proposals until approved (TopologyProposal); Phase 32 discovered devices are not staged this way.",
    "phase": "108",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 108 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Discovered devices from imports still apply directly.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "scope_reason": "",
+   "test_evidence": [
+    "network_discovery/tests_topology_ingest.py::UploadValidationTests",
+    "network_discovery/tests_topology_ingest.py::MatchingAndReviewTests"
+   ],
+   "testing": "automated",
    "title": "Suggested / unverified state"
   },
   "108.3": {
@@ -1414,7 +1420,7 @@
    "readiness_gap": "Not implemented.",
    "reviewed": "2026-11-30 code review",
    "scope": "withdrawn",
-   "scope_reason": "Owner previously declined an SNMP collector; blocked pending owner decision.",
+   "scope_reason": "Dropped by owner decision 2026-12-24: no native collector; replaced by 108.5 supplied data.",
    "test_evidence": [],
    "testing": "none",
    "title": "SNMP, LLDP/CDP, MAC and ARP tables, switch-port association and SNMP-based network monitoring"
@@ -11106,16 +11112,17 @@
     "network_discovery/topology.py",
     "deploy/network-collector/collector.py"
    ],
-   "implementation_note": "Server side, topology and port map complete; collector emits only ICMP/ARP, no LLDP/CDP/SNMP data feeds them.",
+   "implementation_note": "Server side, topology and port map complete; topology data now arrives by upload/API through a review queue (108.5); the reference collector emits only ICMP/ARP.",
    "phase": "33",
    "readiness": "not_ready",
-   "readiness_gap": "Link-layer data collection blocked pending owner decision; topology views have no data source.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Topology data depends on supplied exports (108.5) or integrations (108.6).",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
-   "scope_reason": "Phase view later; SNMP/LLDP/CDP collection blocked on owner decision (previously declined).",
+   "scope_reason": "Phase view later; topology data comes from supplied files/API (108.5), no native link-layer collection.",
    "test_evidence": [
     "network_discovery/tests_phase33.py::DiscoverySiteTests",
-    "network_discovery/tests_phase33.py::TopologyIngestTests"
+    "network_discovery/tests_phase33.py::TopologyIngestTests",
+    "network_discovery/tests_topology_ingest.py::MoveHistoryTests"
    ],
    "testing": "automated",
    "title": "ole phase (no separately annotated features): Network Discovery & Auto Documentation"
@@ -30558,6 +30565,47 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Dashboard figures refresh scans all open tickets on MariaDB"
+  },
+  "108.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "network_discovery/topology_feeds.py",
+    "network_discovery/topology_review.py",
+    "network_discovery/api_topology.py",
+    "network_discovery/views_topology.py",
+    "network_discovery/switch.py"
+   ],
+   "implementation_note": "Upload and API stage rows; review queue with preview and bulk approval; strong-key matching; move history; per-install module switch; source and as-of labels.",
+   "phase": "108",
+   "readiness": "not_ready",
+   "readiness_gap": "Exercised with sample files and mocked-free unit tests only; not yet tried with a real switch export. Integration feeds are 108.6.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "scope_reason": "",
+   "test_evidence": [
+    "network_discovery/tests_topology_ingest.py::UploadValidationTests",
+    "network_discovery/tests_topology_ingest.py::MatchingAndReviewTests",
+    "network_discovery/tests_topology_ingest.py::MoveHistoryTests",
+    "network_discovery/tests_topology_ingest.py::ModuleSwitchTests",
+    "network_discovery/tests_topology_ingest.py::IsolationTests",
+    "network_discovery/tests_topology_ingest.py::ApiTests"
+   ],
+   "testing": "automated",
+   "title": "Topology from supplied data"
+  },
+  "108.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No integration currently syncs neighbour or switch-port data; the staging function is ready for one.",
+   "phase": "108",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Needs an integration that already syncs neighbour or port data.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Map neighbour and port data from integrations"
   }
  },
  "schema": 1

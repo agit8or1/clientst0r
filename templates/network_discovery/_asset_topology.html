@@ -1,0 +1,7 @@
+{% if show and entries or show and moves %}
+<div class="card mb-3" data-testid="asset-topology"><div class="card-header py-2"><strong>Switch port and moves</strong></div>
+<div class="card-body small">
+{% for e in entries %}<div>On <strong>{{ e.switch_asset.name }}</strong> port <span class="font-monospace">{{ e.port_name }}</span>{% if e.vlan_id %} (VLAN {{ e.vlan_id }}){% endif %} <span class="text-muted">· {{ e.source_label|default:"source unknown" }}, as of {{ e.last_seen_at|date:"j M Y, H:i" }}</span></div>{% endfor %}
+{% if moves %}<div class="mt-2 fw-semibold">Moves</div>{% include "network_discovery/_moves_table.html" with moves=moves %}{% endif %}
+</div></div>
+{% endif %}

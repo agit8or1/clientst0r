@@ -1247,6 +1247,13 @@
    "check": "_can_admin_lockdown on the lockdown's customer after lookup (vault/views_lockdown.py)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/api/topology/v1/organizations/<int:org_id>/locations/<int:location_id>/<str:endpoint>/",
+   "view": "network_discovery.api_topology.RowsView",
+   "check": "org_id must be in api.scoping.accessible_org_ids and the location is filtered by that organization; key owner needs assets_edit for the customer (network_discovery/api_topology.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "Objective 19 review (code read)"
   }
  ]
 }

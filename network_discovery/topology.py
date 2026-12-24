@@ -56,6 +56,84 @@ def _resolve_asset(organization, *, mac='', name='', ip=''):
     return None
 
 
+def apply_link(organization, location, local, remote, row, *, site=None,
+               as_of=None, source_label='', feed=None):
+    """Write one adjacency; returns `(link, created)`.
+
+    Idempotent: seen again moves the timestamp (never backwards) and fills in
+    the far end once it has become something we know. Shared by the direct
+    ingest and by the approval of a reviewed proposal.
+    """
+    as_of = as_of or timezone.now()
+    remote_name = str(row.get('remote_name') or '').strip()[:255]
+    remote_port = str(row.get('remote_port') or '').strip()[:120]
+    remote_mac = normalise_mac(row.get('remote_mac') or '')
+    link, created = NetworkLink.objects.get_or_create(
+        local_asset=local,
+        local_port=str(row.get('local_port') or '').strip()[:120],
+        remote_name=remote_name,
+        remote_port=remote_port,
+        defaults={
+            'organization': organization,
+            'location': location,
+            'site': site,
+            'remote_asset': remote,
+            'remote_mac': remote_mac,
+            'remote_description': str(row.get('remote_description') or '').strip()[:255],
+            'source': row.get('source') if row.get('source') in ('lldp', 'cdp', 'manual') else 'lldp',
+            'source_label': source_label[:255],
+            'feed': feed,
+            'last_seen_at': as_of,
+        },
+    )
+    if created:
+        return link, True
+    _refresh(link, as_of, source_label, feed, remote_asset=remote, remote_mac=remote_mac)
+    return link, False
+
+
+def _refresh(obj, as_of, source_label, feed, **fill):
+    """Seen again: move the timestamp forward (never back), and fill in
+    attributes that were empty and are known now."""
+    fields = []
+    if as_of > obj.last_seen_at:
+        obj.last_seen_at = as_of
+        obj.source_label = source_label[:255] or obj.source_label
+        obj.feed = feed or obj.feed
+        fields += ['last_seen_at', 'source_label', 'feed']
+    for name, value in fill.items():
+        if value and not getattr(obj, name):
+            setattr(obj, name, value)
+            fields.append(name)
+    if fields:
+        obj.save(update_fields=fields)
+
+
+def apply_port(organization, location, switch, device, row, *, site=None,
+               as_of=None, source_label='', feed=None):
+    """Write one bridge-table entry; returns `(entry, created)`."""
+    as_of = as_of or timezone.now()
+    mac, port = row['mac'], row['port']
+    vlan, ip = row.get('vlan'), row.get('ip') or None
+    entry, created = SwitchPortEntry.objects.get_or_create(
+        switch_asset=switch, port_name=port, vlan_id=vlan, mac_address=mac,
+        defaults={
+            'organization': organization,
+            'location': location,
+            'site': site,
+            'device_asset': device,
+            'ip_address': ip,
+            'source_label': source_label[:255],
+            'feed': feed,
+            'last_seen_at': as_of,
+        },
+    )
+    if created:
+        return entry, True
+    _refresh(entry, as_of, source_label, feed, device_asset=device, ip_address=ip)
+    return entry, False
+
+
 def ingest_links(site, neighbours):
     """Record LLDP/CDP adjacencies. Returns `{created, updated, skipped}`.
 
@@ -91,40 +169,13 @@ def ingest_links(site, neighbours):
         if source not in ('lldp', 'cdp', 'manual'):
             source = 'lldp'
 
-        link, created = NetworkLink.objects.get_or_create(
-            local_asset=local,
-            local_port=str(raw.get('local_port') or '').strip()[:120],
-            remote_name=remote_name,
-            remote_port=remote_port,
-            defaults={
-                'organization': site.organization,
-                'location': site.location,
-                'site': site,
-                'remote_asset': remote,
-                'remote_mac': remote_mac,
-                'remote_description': str(
-                    raw.get('remote_description') or '').strip()[:255],
-                'source': source,
-                'last_seen_at': now,
-            },
-        )
-        if created:
-            counts['created'] += 1
-            continue
-
-        # Seen again. Move the timestamp, and fill in the far end if it has
-        # since become something we know about — a neighbour swept last week is
-        # an asset this week.
-        fields = ['last_seen_at']
-        link.last_seen_at = now
-        if remote is not None and link.remote_asset_id is None:
-            link.remote_asset = remote
-            fields.append('remote_asset')
-        if remote_mac and not link.remote_mac:
-            link.remote_mac = remote_mac
-            fields.append('remote_mac')
-        link.save(update_fields=fields)
-        counts['updated'] += 1
+        _, created = apply_link(
+            site.organization, site.location, local, remote,
+            {'local_port': raw.get('local_port'), 'remote_name': remote_name,
+             'remote_port': remote_port, 'remote_mac': remote_mac,
+             'remote_description': raw.get('remote_description'), 'source': source},
+            site=site, as_of=now)
+        counts['created' if created else 'updated'] += 1
 
     return counts
 
@@ -170,31 +221,11 @@ def ingest_switch_ports(site, entries):
         # the wrong socket, which is worse than sending them nowhere.
         device = _resolve_asset(site.organization, mac=mac, ip=ip or '')
 
-        entry, created = SwitchPortEntry.objects.get_or_create(
-            switch_asset=switch, port_name=port, vlan_id=vlan, mac_address=mac,
-            defaults={
-                'organization': site.organization,
-                'location': site.location,
-                'site': site,
-                'device_asset': device,
-                'ip_address': ip,
-                'last_seen_at': now,
-            },
-        )
-        if created:
-            counts['created'] += 1
-            continue
-
-        fields = ['last_seen_at']
-        entry.last_seen_at = now
-        if device is not None and entry.device_asset_id is None:
-            entry.device_asset = device
-            fields.append('device_asset')
-        if ip and entry.ip_address is None:
-            entry.ip_address = ip
-            fields.append('ip_address')
-        entry.save(update_fields=fields)
-        counts['updated'] += 1
+        _, created = apply_port(
+            site.organization, site.location, switch, device,
+            {'mac': mac, 'port': port, 'vlan': vlan, 'ip': ip},
+            site=site, as_of=now)
+        counts['created' if created else 'updated'] += 1
 
     return counts
 
@@ -253,6 +284,7 @@ def topology_graph(organization, location=None, *, stale_after_days=30):
             'source_protocol': link.source,
             'is_stale': link.last_seen_at < cutoff,
             'last_seen_at': link.last_seen_at,
+            'feed_source': link.source_label,
         })
 
     return {'nodes': list(nodes.values()), 'edges': edges}
