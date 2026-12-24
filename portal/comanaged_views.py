@@ -55,6 +55,16 @@ def _org(request):
     return request.portal_membership.organization
 
 
+def _require_unrestricted(request, what):
+    """77.3: a member limited to some locations cannot add records (a new
+    asset or document has no location, so they would never see it again)."""
+    from .locations import is_restricted
+    if is_restricted(request.portal_membership):
+        cm.audit(request, 'update', description=f'Co-managed IT {what} refused: access is limited to locations',
+                 success=False)
+        raise PermissionDenied('Your access is limited to some locations; ask your provider to add this for you.')
+
+
 def _require_asset_edit(request):
     if not request.comanaged.allow_asset_edit:
         cm.audit(request, 'update', description='Co-managed IT asset change refused: asset editing is off',
@@ -77,7 +87,7 @@ def _page(request, qs):
 
 @cm.comanaged_required
 def asset_list(request):
-    qs = cm.assets_for(_org(request)).order_by('name', 'pk')
+    qs = cm.assets_for(_org(request), request.portal_membership).order_by('name', 'pk')
     query = (request.GET.get('q') or '').strip()[:100]
     if query:
         qs = qs.filter(Q(name__icontains=query) | Q(hostname__icontains=query)
@@ -99,7 +109,7 @@ def _asset_rows(asset):
 
 @cm.comanaged_required
 def asset_detail(request, pk):
-    asset = get_object_or_404(cm.assets_for(_org(request)), pk=pk)
+    asset = get_object_or_404(cm.assets_for(_org(request), request.portal_membership), pk=pk)
     cm.audit(request, 'read', asset, description=f'Co-managed IT viewed asset {asset.name}')
     return render(request, 'portal/comanaged/asset_detail.html', {
         'asset': asset, 'rows': _asset_rows(asset), 'can_edit': request.comanaged.allow_asset_edit,
@@ -124,6 +134,7 @@ def _save_asset(request, form, created):
 @require_http_methods(['GET', 'POST'])
 def asset_create(request):
     _require_asset_edit(request)
+    _require_unrestricted(request, 'asset creation')
     form = CoManagedAssetForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         return _save_asset(request, form, created=True)
@@ -133,7 +144,7 @@ def asset_create(request):
 @cm.comanaged_required
 @require_http_methods(['GET', 'POST'])
 def asset_edit(request, pk):
-    asset = get_object_or_404(cm.assets_for(_org(request)), pk=pk)
+    asset = get_object_or_404(cm.assets_for(_org(request), request.portal_membership), pk=pk)
     _require_asset_edit(request)
     form = CoManagedAssetForm(request.POST or None, instance=asset)
     if request.method == 'POST' and form.is_valid():
@@ -145,7 +156,7 @@ def asset_edit(request, pk):
 
 @cm.comanaged_required
 def doc_list(request):
-    qs = cm.documents_for(_org(request)).order_by('title', 'pk')
+    qs = cm.documents_for(_org(request), request.portal_membership).order_by('title', 'pk')
     query = (request.GET.get('q') or '').strip()[:100]
     if query:
         qs = qs.filter(title__icontains=query)
@@ -158,7 +169,7 @@ def doc_list(request):
 @cm.comanaged_required
 def doc_detail(request, pk):
     from docs.permissions import body_html_for
-    doc = get_object_or_404(cm.documents_for(_org(request)), pk=pk)
+    doc = get_object_or_404(cm.documents_for(_org(request), request.portal_membership), pk=pk)
     cm.audit(request, 'read', doc, description=f'Co-managed IT viewed document {doc.title}')
     return render(request, 'portal/comanaged/doc_detail.html', {
         'doc': doc, 'doc_html': body_html_for(request.user, doc),
@@ -173,6 +184,7 @@ def doc_create(request):
     from docs.models import Document
     from docs.views.common import _unique_slug
     _require_doc_edit(request)
+    _require_unrestricted(request, 'document creation')
     form = CoManagedDocumentForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         org = _org(request)
@@ -190,7 +202,7 @@ def doc_create(request):
 @cm.comanaged_required
 @require_http_methods(['GET', 'POST'])
 def doc_edit(request, pk):
-    doc = get_object_or_404(cm.documents_for(_org(request)), pk=pk)
+    doc = get_object_or_404(cm.documents_for(_org(request), request.portal_membership), pk=pk)
     _require_doc_edit(request)
     if not cm.can_edit_document(request.comanaged, doc):
         cm.audit(request, 'update', doc, description=f'Co-managed IT edit of {doc.title} refused: written by '

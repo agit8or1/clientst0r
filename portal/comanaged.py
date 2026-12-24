@@ -117,9 +117,15 @@ def comanaged_required(view_func):
 
 # --- querysets (customer isolation: always the active membership's organization) ---
 
-def assets_for(organization):
+def assets_for(organization, membership=None):
+    """The organization's assets; with `membership`, only those at the
+    member's locations when they are limited to some (portal.locations)."""
     from assets.models import Asset
-    return Asset.objects.filter(organization=organization)
+    qs = Asset.objects.filter(organization=organization)
+    if membership is not None:
+        from .locations import restrict_assets
+        qs = restrict_assets(qs, membership)
+    return qs
 
 
 def _customer_authored_q():
@@ -130,16 +136,22 @@ def _customer_authored_q():
     return Q(created_by__isnull=False) & ~Q(created_by__in=staff_ids)
 
 
-def documents_for(organization):
+def documents_for(organization, membership=None):
     """The organization's documents a co-managed IT user may read: shared
     with the customer and published, or written by a customer-side user.
-    Never global KB articles, templates, archived or uploaded-file rows."""
+    Never global KB articles, templates, archived or uploaded-file rows. A
+    member limited to some locations gets none (77.3: documents have no
+    location)."""
     from docs.models import Document
     shared = Q(is_client_visible=True, is_published=True, is_draft=False)
-    return (Document.objects.filter(organization=organization, is_global=False, is_template=False,
+    qs = (Document.objects.filter(organization=organization, is_global=False, is_template=False,
                                     is_archived=False)
             .exclude(content_type='file')
             .filter(shared | _customer_authored_q()))
+    if membership is not None:
+        from .locations import restrict_documents
+        qs = restrict_documents(qs, membership)
+    return qs
 
 
 def can_edit_document(access, document) -> bool:

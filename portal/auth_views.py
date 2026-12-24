@@ -98,7 +98,7 @@ class PortalLoginView(_TwoFactorLoginView):
         return portal_surface.safe_portal_next(self.request, url)
 
     def get_success_url(self):
-        return self.get_redirect_url() or reverse('portal:ticket_list')
+        return self.get_redirect_url() or reverse('portal:home')
 
     def done(self, form_list, **kwargs):
         response = super().done(form_list, **kwargs)

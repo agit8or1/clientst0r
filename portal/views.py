@@ -66,7 +66,10 @@ def portal_tickets(request):
     the client, and either the whole organization's or only their own,
     depending on the role (psa.visibility.customer_ticket_q)."""
     from psa.visibility import customer_ticket_q
-    return Ticket.objects.filter(customer_ticket_q(request.user, [request.portal_membership]))
+    from .locations import restrict_tickets
+    qs = Ticket.objects.filter(customer_ticket_q(request.user, [request.portal_membership]))
+    # 77.3: a member limited to some locations sees those locations' tickets only.
+    return restrict_tickets(qs, request.portal_membership)
 
 
 def _portal_memberships(user):
@@ -1360,8 +1363,9 @@ def _visible_approvals_q(request):
     organization's tickets — approvals not tied to a ticket."""
     from psa.visibility import portal_sees_org_tickets
     q = Q(requested_by=request.user) | Q(related_ticket__in=portal_tickets(request).values('pk'))
-    if portal_sees_org_tickets(request.portal_membership):
-        q |= Q(related_ticket__isnull=True)
+    from .locations import is_restricted
+    if portal_sees_org_tickets(request.portal_membership) and not is_restricted(request.portal_membership):
+        q |= Q(related_ticket__isnull=True)  # 77.3: unplaced approvals only for unrestricted members
     return q
 
 

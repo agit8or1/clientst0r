@@ -143,6 +143,8 @@ urlpatterns = [
     path('roles/authorization-review/action/', authz_review_views.authorization_review_action,
          name='authorization_review_action'),
     path('roles/portal-access/', roles_views.portal_access, name='portal_access'),
+    path('roles/portal-access/<int:membership_id>/locations/', roles_views.portal_member_locations,
+         name='portal_member_locations'),
     path('roles/access-groups/', access_group_views.access_group_list, name='access_group_list'),
     path('roles/access-groups/new/', access_group_views.access_group_edit, name='access_group_create'),
     path('roles/access-groups/<int:pk>/', access_group_views.access_group_edit, name='access_group_edit'),

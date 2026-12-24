@@ -18,7 +18,7 @@
 
 <div class="table-responsive">
 <table class="table table-sm table-hover">
-    <thead><tr><th>User</th><th>Role</th><th>Additional roles</th><th>Tickets seen</th><th>Billing</th><th>Contract review</th><th>Signer</th><th>Request approver</th><th></th></tr></thead>
+    <thead><tr><th>User</th><th>Role</th><th>Additional roles</th><th>Tickets seen</th><th>Billing</th><th>Contract review</th><th>Signer</th><th>Request approver</th><th>Locations</th><th></th></tr></thead>
     <tbody>
     {% for row in rows %}
     <tr {% if not row.m.is_active %}class="text-muted"{% endif %}>
@@ -31,10 +31,24 @@
         <td>{% if row.review %}&#10003;{% endif %}</td>
         <td>{% if row.sign %}&#10003;{% endif %}</td>
         <td>{% if row.approve %}&#10003;{% endif %}</td>
+        <td class="small">
+            {% if location_choices %}
+            {% if can_manage and row.m.user != request.user %}
+            <form method="post" action="{% url 'accounts:portal_member_locations' row.m.pk %}">{% csrf_token %}
+                <label class="visually-hidden" for="loc-{{ row.m.pk }}">Locations for {{ row.m.user.username }}</label>
+                <select id="loc-{{ row.m.pk }}" name="locations" multiple size="3" class="form-select form-select-sm">
+                    {% for loc in location_choices %}<option value="{{ loc.pk }}" {% if loc.pk in row.limited_to %}selected{% endif %}>{{ loc.name }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-secondary mt-1" type="submit">Save</button>
+            </form>
+            {% elif row.limited_to %}Limited to {{ row.limited_to|length }} location{{ row.limited_to|length|pluralize }}{% else %}Every location{% endif %}
+            {% else %}<span class="text-muted">No locations</span>{% endif %}
+            <div class="text-muted">{% if row.limited_to %}Limited; records without a location are hidden.{% else %}Every location (select none).{% endif %}</div>
+        </td>
         <td>{% if can_manage and row.m.user != request.user %}<a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:member_role_assign' row.m.user.pk %}">Assign role</a>{% endif %}</td>
     </tr>
     {% empty %}
-    <tr><td colspan="9" class="text-muted text-center">No customer users.</td></tr>
+    <tr><td colspan="10" class="text-muted text-center">No customer users.</td></tr>
     {% endfor %}
     </tbody>
 </table>

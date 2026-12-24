@@ -28,12 +28,20 @@ from threat_exposure import views_reports as _te_reports  # noqa: E402
 from threat_exposure import views_ti_workflows as _te_wf  # noqa: E402  (119.28)
 # Co-managed IT pages (77.10): 404 unless co-managed access is on for the customer.
 from . import comanaged_views as _cm_views  # noqa: E402
+# 89.2: published consolidated business reviews; 77.1: the portal dashboard.
+from reports import business_review_views as _br_views  # noqa: E402
+from . import dashboard as _dashboard  # noqa: E402
 
 urlpatterns = [
     path('files/<int:pk>/open/', _office_views.office_open, name='office_open'),
     path('files/edit/<uuid:session_id>/', _office_views.office_editor, name='office_editor'),
     path('files/edit/<uuid:session_id>/close/', _office_views.office_close, name='office_close'),
     path('', views.ticket_list, name='ticket_list'),
+    path('home/', views.portal_required(_dashboard.home), name='home'),
+    path('business-reviews/', views.portal_required(_br_views.portal_reviews), name='business_reviews'),
+    path('business-reviews/<int:pk>/', views.portal_required(_br_views.portal_review), name='business_review'),
+    path('business-reviews/<int:pk>/pdf/', views.portal_required(_br_views.portal_review_pdf),
+         name='business_review_pdf'),
     path('status/', views.portal_required(_status_view), name='status'),
     # Roadmap 78.6: the customer's own health summary (404 unless switched on).
     path('health/', views.portal_required(_health_view), name='health'),
