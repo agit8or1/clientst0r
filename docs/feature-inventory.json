@@ -24429,18 +24429,30 @@
    "title": "First PSA source"
   },
   "95.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "imports/migration/connectwise.py",
+    "imports/migration/autotask.py",
+    "imports/migration/halo.py",
+    "imports/migration/syncro.py",
+    "imports/migration/canon.py",
+    "imports/migration/transport.py",
+    "imports/rehearsal_views.py",
+    "imports/psa_vendor_fixtures.py"
+   ],
+   "implementation_note": "ConnectWise PSA (REST 3.0, Basic company+public:private key + clientId, page/pageSize/conditions), Autotask (REST V1.0, ApiIntegrationCode/UserName/Secret headers, GET query with search filter, nextPageUrl on its own host only, picklists from entityInformation), HaloPSA (OAuth2 client-credentials token with read: scopes, pageinate paging, /api/* GETs) and Syncro (token header, page/meta.total_pages) stagers on the shared plan/apply/rollback/verification framework: companies, sites, contacts, assets, tickets with notes and time entries, agreements/contracts as draft/expired/cancelled records (never active, no billing frequency). Credentials in the encrypted ImportJob.source_api_key, only non-secret ids in field_mappings. Built from the vendor documentation only. Not built: broader CSV import, attachments, contract/status mapping pages for these sources (defaults only), Autotask zone lookup (zone URL is entered).",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 95 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Further sources"
+   "readiness_gap": "Built from vendor docs, sandbox run pending: synthetic fixtures only; no real or sandbox ConnectWise, Autotask, HaloPSA or Syncro account was available (2026-12-24). Field names that differ in a real account are not yet known.",
+   "reviewed": "2026-12-24 dev/psa-migrate",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_vendors.py::VendorSourceTests",
+    "imports/tests_psa_vendors.py::VendorTransportTests",
+    "imports/tests_psa_vendors.py::VendorViewTests"
+   ],
+   "testing": "automated",
+   "title": "Further sources (ConnectWise PSA, Autotask, HaloPSA, Syncro)"
   },
   "95.4": {
    "implementation": "complete",
@@ -24522,11 +24534,11 @@
   "95.8": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Invoices and payments are listed as not imported and reconciled in the money totals only.",
+   "implementation_note": "Invoices and payments are listed as not imported and reconciled in the money totals only. Blocked on an owner decision (2026-12-24): how imported invoices are kept out of sending, reminders and accounting; not built.",
    "phase": "95",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "reviewed": "2026-12-24 dev/psa-migrate",
    "scope": "future",
    "scope_reason": "Planned follow-up; needs an owner decision on how imported invoices are kept out of sending, reminders and accounting.",
    "test_evidence": [],
@@ -24534,17 +24546,26 @@
    "title": "Invoice and payment history"
   },
   "95.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "One migration per client today.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "imports/migration/run.py",
+    "imports/run_views.py",
+    "imports/models.py",
+    "imports/migrations/0018_psa_sources_and_migration_run.py",
+    "templates/imports/run_detail.html"
+   ],
+   "implementation_note": "MigrationRun + MigrationRunCustomer: list a source's customers (ConnectWise PSA, Autotask, HaloPSA, Syncro, Atera), match to Clientst0r customers only by strong key (earlier import of the same source customer, tax id, website domain naming exactly one customer) or explicit operator mapping (a similar name is only a suggestion), optional creation of new customers, one plan per selected customer, one dry run report, review of every plan, per-customer apply in the one-customer dependency order, resume, rollback and per-customer reconciliation. Superuser-only, POST-only, audited, apply/rollback behind the typed confirmation and verified backup. Not yet: ITFlow bundle and SuperOps customer lists, background orchestration of the whole run in one task (each customer is queued as its own task).",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
-   "scope": "future",
-   "scope_reason": "Planned follow-up after the first real-instance run.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Exercised with synthetic fixtures only; no real multi-customer source run (2026-12-24). SuperOps and ITFlow customer lists not wired.",
+   "reviewed": "2026-12-24 dev/psa-migrate",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_run.py::CustomerMatchingTests",
+    "imports/tests_psa_run.py::RunFlowTests",
+    "imports/tests_psa_run.py::RunViewTests"
+   ],
+   "testing": "automated",
    "title": "Whole-export run"
   },
   "95.10": {
@@ -30558,6 +30579,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Dashboard figures refresh scans all open tickets on MariaDB"
+  },
+  "95.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned follow-ups for the 95.3 / 95.9 work.",
+   "phase": "95",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/psa-migrate",
+   "scope": "future",
+   "scope_reason": "Follow-up items; sandbox runs depend on vendor accounts the project does not have.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "PSA migration follow-ups"
   }
  },
  "schema": 1

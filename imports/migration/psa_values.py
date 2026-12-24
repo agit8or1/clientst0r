@@ -11,7 +11,7 @@ from __future__ import annotations
 from . import itflow
 from .normalize import _s
 
-SYSTEMS = ('atera', 'superops', 'json')
+SYSTEMS = ('atera', 'superops', 'json', 'connectwise', 'autotask', 'halo', 'syncro')
 SUFFIXES = ('ticket_status', 'ticket_priority', 'ticket_type', 'queue')
 LABELS = {
     'ticket_status': 'Ticket status',

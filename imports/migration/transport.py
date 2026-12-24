@@ -164,6 +164,11 @@ class RetryingTransport(RequestsTransport):
     def get_json(self, path, params=None):
         return self._request('GET', path, params=params or {})
 
+    def post_form(self, path, form):
+        """Form-encoded POST for OAuth token requests. The form (it holds a
+        client secret) is never put into an error message."""
+        return self._request('POST', path, data=form)
+
     def post_json(self, path, payload):
         data = self._request('POST', path, json=payload)
         if isinstance(data, dict) and data.get('errors'):

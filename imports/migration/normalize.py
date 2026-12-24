@@ -634,7 +634,10 @@ def _hudu_procedure(raw, overrides):
 
 # Source systems whose converter lives in its own module, imported when first used.
 _LAZY_CANONICAL = {'itflow': ('.itflow', 'itflow_canonical'), 'atera': ('.atera', 'atera_canonical'),
-                   'superops': ('.superops', 'superops_canonical'), 'json': ('.json_source', 'json_canonical')}
+                   'superops': ('.superops', 'superops_canonical'), 'json': ('.json_source', 'json_canonical'),
+                   'connectwise': ('.connectwise', 'connectwise_canonical'),
+                   'autotask': ('.autotask', 'autotask_canonical'), 'halo': ('.halo', 'halo_canonical'),
+                   'syncro': ('.syncro', 'syncro_canonical')}
 
 
 def _canonical_converter(source_system):

@@ -649,6 +649,11 @@ class ITFlowStager(Stager):
         return plan
 
 
+# 95.3: PSA API sources built from the vendors' documentation.
+API_STAGERS = {'connectwise': ('.connectwise', 'ConnectWiseStager'), 'autotask': ('.autotask', 'AutotaskStager'),
+               'halo': ('.halo', 'HaloStager'), 'syncro': ('.syncro', 'SyncroStager')}
+
+
 def stager_for(plan, transport=None):
     if plan.source_system == 'itglue':
         return ITGlueStager(plan, transport)
@@ -665,4 +670,9 @@ def stager_for(plan, transport=None):
     if plan.source_system == 'json':
         from .json_source import JSONStager
         return JSONStager(plan)
-    raise ValueError('rehearsals support IT Glue, Hudu, ITFlow, Atera, SuperOps and JSON files only')
+    if plan.source_system in API_STAGERS:
+        import importlib
+        module, cls = API_STAGERS[plan.source_system]
+        return getattr(importlib.import_module(module, __package__), cls)(plan, transport)
+    raise ValueError('rehearsals support IT Glue, Hudu, ITFlow, Atera, SuperOps, ConnectWise PSA, Autotask, '
+                     'HaloPSA, Syncro and JSON files only')

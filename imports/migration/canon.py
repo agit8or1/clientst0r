@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import datetime
 
-from . import psa_values
+from . import itflow, psa_values
 from .normalize import Canonical, _link, _s, asset_type_for, clean_ip, split_name
 
 
@@ -137,3 +137,66 @@ def time_entry(system, sid, ticket_id, start, end=None, minutes=None, billable=F
     if problem:
         c.unavailable, c.unavailable_kind = problem, 'invalid'
     return c
+
+
+def contract(system, sid, name, kind='', status='', start=None, end=None, notes='', hourly_rate=None,
+             auto_renew=False):
+    """An agreement / contract as a RECORD: always a draft, expired or
+    cancelled contract, never active (activation needs an e-signature and
+    starts billing), with no billing frequency. Dates are ``YYYY-MM-DD``."""
+    name = _s(name) or f'Contract {sid}'
+    start_d, end_d = itflow.parse_date(start), itflow.parse_date(end)
+    lines = [f'Imported from {system} agreement #{sid}.']
+    for label, value in (('Source status', status), ('Source type', kind)):
+        if _s(value):
+            lines.append(f'{label}: {_s(value)}')
+    if _s(notes):
+        lines.append(_s(notes))
+    c = Canonical('contract', name, fields={
+        'name': name[:200], 'contract_type': itflow.contract_type(kind, {}),
+        'status': itflow.contract_status(status, end_d, {}), 'start_date': start_d, 'end_date': end_d,
+        'hourly_rate': str(itflow.money(hourly_rate)), 'overage_rate': '0.00', 'total_hours': '0.00',
+        'auto_renew': bool(auto_renew), 'notice_period_days': None, 'payment_terms_days': None,
+        'notes': '\n'.join(lines)})
+    if not start_d:
+        c.unavailable, c.unavailable_kind = 'the contract has no start date', 'invalid'
+    return c
+
+
+def dig(value, *keys):
+    """``dig(row, 'type', 'name')`` -> text of row['type']['name'], '' when any step is missing."""
+    for key in keys:
+        if not isinstance(value, dict):
+            return ''
+        value = value.get(key)
+    return '' if value is None or isinstance(value, (dict, list)) else _s(value)
+
+
+def hours_to_minutes(hours):
+    """Decimal hours from a source (``0.75``) -> whole minutes; None when unreadable or zero."""
+    try:
+        minutes = int(round(float(hours) * 60))
+    except (TypeError, ValueError):
+        return None
+    return minutes if minutes > 0 else None
+
+
+def domain_of(value):
+    """Host of a website or the domain of an e-mail address, lower case, no 'www.'; '' if there is none."""
+    v = _s(value).lower()
+    if not v:
+        return ''
+    v = v.rsplit('@', 1)[-1] if '@' in v else v.split('://', 1)[-1]
+    host = v.split('/')[0].split('?')[0].split(':')[0].strip('.')
+    host = host[4:] if host.startswith('www.') else host
+    return host if '.' in host else ''
+
+
+def customer_entry(sid, name, website='', tax_id=''):
+    """One source customer for the whole-MSP run: id, name and the strong keys it offers."""
+    keys = {}
+    if domain_of(website):
+        keys['website'] = domain_of(website)
+    if _s(tax_id):
+        keys['tax_id'] = ''.join(ch for ch in _s(tax_id).lower() if ch.isalnum())
+    return {'id': _s(sid), 'name': _s(name), 'keys': keys}

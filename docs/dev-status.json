@@ -276,21 +276,21 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 99.9,
-        "features": 187,
+        "development_pct": 99.6,
+        "features": 189,
         "implementation": {
           "complete": 186,
           "early": 0,
           "not_started": 0,
           "partial": 0,
-          "substantial": 1
+          "substantial": 3
         },
         "implemented_untested": 0,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 86.6,
+        "readiness_pct": 85.7,
         "ready": 162,
-        "tested": 187,
+        "tested": 189,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
-      "features": 1346,
+      "development_pct": 98.6,
+      "features": 1348,
       "implementation": {
         "complete": 1308,
         "early": 0,
         "not_started": 9,
         "partial": 7,
-        "substantial": 22
+        "substantial": 24
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.1,
+      "readiness_pct": 75.0,
       "ready": 1011,
       "scope": {
-        "current": 1346,
-        "future": 148,
+        "current": 1348,
+        "future": 147,
         "withdrawn": 5
       },
-      "tested": 1329,
+      "tested": 1331,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.7,
-      "total": 1499
+      "total": 1500
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1449,7 +1449,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.915",
+      "last_activity_version": "3.17.926",
       "number": "95",
       "title": "PSA migration importers",
       "workstream": "C"

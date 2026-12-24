@@ -28,6 +28,12 @@ class ImportJob(BaseModel):
         ('superops', 'SuperOps (API)'),
         # 95.11: a JSON file in the documented Clientst0r import format.
         ('json', 'JSON file (Clientst0r import format)'),
+        # 95.3: built from the vendor API documentation; not yet run against
+        # a real or sandbox account.
+        ('connectwise', 'ConnectWise PSA (API)'),
+        ('autotask', 'Autotask PSA (API)'),
+        ('halo', 'HaloPSA (API)'),
+        ('syncro', 'Syncro (API)'),
     ]
 
     CSV_TARGET_CHOICES = [
@@ -719,3 +725,76 @@ class PlanChange(models.Model):
     class Meta:
         db_table = 'import_plan_changes'
         ordering = ['id']
+
+
+class MigrationRun(BaseModel):
+    """Whole-MSP migration (95.9): one run over many customers of one source.
+
+    The run owns the shared source settings (the key is encrypted, like an
+    ImportJob's) and a list of source customers, each mapped to a Clientst0r
+    customer. Every selected customer gets its own ImportJob + MigrationPlan,
+    so each guarantee of the one-customer flow (dry run, frozen plan, idempotent
+    and resumable apply, rollback, reconciliation) applies unchanged.
+    """
+    STATUS_CHOICES = [
+        ('draft', 'Draft'), ('discovered', 'Customers listed'), ('staged', 'Dry run built'),
+        ('reviewed', 'Reviewed (frozen)'), ('applying', 'Applying'), ('applied', 'Applied'),
+        ('partially_applied', 'Partially applied'), ('rolled_back', 'Rolled back'),
+    ]
+    name = models.CharField(max_length=200)
+    source_type = models.CharField(max_length=20, choices=ImportJob.SOURCE_CHOICES)
+    source_url = models.URLField(blank=True)
+    source_api_key = EncryptedTextField(blank=True, help_text="Stored encrypted; copied to each customer's job.")
+    source_account = models.CharField(max_length=255)
+    settings = models.JSONField(default=dict, blank=True,
+                                help_text="Non-secret source settings (client id, subdomain, ...).")
+    create_missing_customers = models.BooleanField(
+        default=False, help_text="Create a Clientst0r customer for a selected source customer that has no mapping.")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    discovered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'import_migration_runs'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Migration run {self.pk}: {self.name}"
+
+
+class MigrationRunCustomer(models.Model):
+    """One source customer of a run and where it goes.
+
+    A customer is matched to an existing Clientst0r customer only by a strong
+    key (an earlier import of the same source customer, a tax id, or a website
+    domain that identifies exactly one customer) or by the operator's explicit
+    mapping. A name that merely looks alike is kept in ``suggestion`` for the
+    operator to confirm and is never used by itself.
+    """
+    BASIS_CHOICES = [
+        ('unmatched', 'Needs a mapping'), ('prior_import', 'Imported before'), ('tax_id', 'Same tax ID'),
+        ('website', 'Same website domain'), ('explicit', 'Chosen by the operator'),
+        ('create', 'Create a new customer'),
+    ]
+    run = models.ForeignKey(MigrationRun, on_delete=models.CASCADE, related_name='customers')
+    source_id = models.CharField(max_length=100)
+    source_name = models.CharField(max_length=255, blank=True)
+    source_keys = models.JSONField(default=dict, blank=True)
+    target_organization = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True,
+                                            related_name='+')
+    match_basis = models.CharField(max_length=20, choices=BASIS_CHOICES, default='unmatched')
+    suggestion = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    selected = models.BooleanField(default=False)
+    plan = models.OneToOneField(MigrationPlan, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='run_customer')
+    position = models.PositiveIntegerField(default=0)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        db_table = 'import_migration_run_customers'
+        ordering = ['position', 'id']
+        unique_together = [['run', 'source_id']]
+
+    def __str__(self):
+        return f"{self.source_name or self.source_id} ({self.get_match_basis_display()})"
