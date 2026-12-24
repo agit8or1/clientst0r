@@ -183,6 +183,7 @@ def asset_list(request):
         'has_rmm': has_rmm,
         'rmm_rows': lf.rmm_rows(rows, request.user) if staff_filters and has_rmm else {},
         'in_global_view': in_global_view,
+        'can_bulk_edit': bool(staff_filters and org and rows),
         'health_enabled': health_enabled,
         'asset_age_enabled': sys_settings.asset_age_warnings_enabled,
         'firmware_enabled': sys_settings.firmware_checks_enabled,

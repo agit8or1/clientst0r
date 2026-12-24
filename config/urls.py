@@ -89,6 +89,7 @@ urlpatterns = [
     path('onboarding/', include('onboarding.urls')),
     # Public, account-less contract signing pages (opaque tokens; see contracts/public_views.py).
     path('sign/', include('contracts.public_urls')),
+    path('shared/', include('docs.share_urls')),  # 107.2 document share links (public, token)
     path('integrations/', include('integrations.urls')),
     path('tax/', include('tax.urls')),
     path('audit/', include('audit.urls')),

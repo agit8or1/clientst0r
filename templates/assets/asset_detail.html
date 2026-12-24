@@ -47,6 +47,9 @@
             <i class="fas fa-robot"></i> {% if asset.ai_document %}Regenerate AI Doc{% else %}Generate AI Doc{% endif %}
         </button>
         {% endif %}
+        <a href="{% url 'assets:asset_history' asset.pk %}" class="btn btn-outline-secondary">
+            <i class="fas fa-clock-rotate-left"></i> History
+        </a>
         <a href="{% url 'assets:asset_edit' asset.pk %}" class="btn btn-secondary">
             <i class="fas fa-edit"></i> Edit
         </a>

@@ -9,3 +9,5 @@ class AssetsConfig(AppConfig):
     def ready(self):
         from . import serial_lifecycle
         serial_lifecycle.connect()
+        from . import history
+        history.connect()

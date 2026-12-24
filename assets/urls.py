@@ -13,6 +13,7 @@ from . import views_custom
 from . import workspace_views
 from . import workspace_refresh
 from . import scan_views
+from .views import history_pages
 
 app_name = 'assets'
 
@@ -24,6 +25,10 @@ urlpatterns = [
     path('scan/resolve/', scan_views.asset_scan_resolve, name='asset_scan_resolve'),
     path('quick/pc/', quick_views.quick_pc_add, name='quick_pc_add'),
     path('quick/server/', quick_views.quick_server_add, name='quick_server_add'),
+    # 107.3: field history, compare, bulk edit (literal segments first).
+    path('compare/', history_pages.asset_compare, name='asset_compare'),
+    path('bulk/', history_pages.asset_bulk_edit, name='asset_bulk_edit'),
+    path('<int:pk>/history/', history_pages.asset_history, name='asset_history'),
     path('<int:pk>/', views.asset_detail, name='asset_detail'),
     # 73.5: "Check warranty now" (the one warranty lookup path lives in integrations).
     path('<int:asset_id>/warranty/check/', _warranty_views.warranty_check_asset, name='warranty_check'),

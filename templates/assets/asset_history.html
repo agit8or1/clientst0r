@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}History — {{ asset.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'assets:asset_list' %}">Assets</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'assets:asset_detail' asset.pk %}">{{ asset.name }}</a></li>
+    <li class="breadcrumb-item active">History</li>
+</ol></nav>
+<h2 class="mb-1"><i class="fas fa-clock-rotate-left me-2" aria-hidden="true"></i>Change history</h2>
+<p class="text-muted small">Every field that changed, who changed it and when, whichever way it was saved. Values that look like secrets are never shown.</p>
+
+<div class="row g-3 mb-4">
+    <form method="get" class="col-md-6 card card-body">
+        <label class="form-label" for="h-at">Compare with an earlier moment</label>
+        <div class="input-group">
+            <input class="form-control" id="h-at" type="datetime-local" name="at" value="{{ at_text }}">
+            <button class="btn btn-outline-primary" type="submit">Compare with today</button>
+        </div>
+    </form>
+    <form method="get" action="{% url 'assets:asset_compare' %}" class="col-md-6 card card-body">
+        <input type="hidden" name="a" value="{{ asset.pk }}">
+        <label class="form-label" for="h-b">Compare with another asset of this customer</label>
+        <div class="input-group">
+            <select class="form-select" id="h-b" name="b" required>
+                <option value="">Choose an asset</option>
+                {% for o in others %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-outline-primary" type="submit">Compare</button>
+        </div>
+    </form>
+</div>
+
+{% if rows %}
+<h3 class="h5">On {{ at|date:"Y-m-d H:i" }} compared with today</h3>
+{% if changed_only %}
+<div class="table-responsive"><table class="table table-sm" data-testid="history-at-compare">
+    <thead><tr><th>Field</th><th>Then</th><th>Now</th></tr></thead>
+    <tbody>{% for r in changed_only %}<tr><td><code>{{ r.field }}</code></td><td>{{ r.left|default:"(empty)" }}</td><td>{{ r.right|default:"(empty)" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted">Nothing differs from today.</p>{% endif %}
+{% endif %}
+
+<h3 class="h5">Changes</h3>
+{% if page.object_list %}
+<div class="table-responsive"><table class="table table-sm align-middle" data-testid="history-table">
+    <thead><tr><th>When</th><th>Field</th><th>From</th><th>To</th><th>By</th></tr></thead>
+    <tbody>
+    {% for c in page.object_list %}
+    <tr>
+        <td>{{ c.created_at|date:"Y-m-d H:i" }}</td>
+        <td><code>{{ c.field }}</code></td>
+        <td>{{ c.old_value|default:"(empty)"|truncatechars:120 }}</td>
+        <td>{{ c.new_value|default:"(empty)"|truncatechars:120 }}</td>
+        <td>{% if c.changed_by %}{{ c.changed_by.username }}{% else %}system{% endif %}{% if c.source == 'bulk' %} <span class="badge bg-secondary">bulk</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% if page.has_other_pages %}
+<nav aria-label="History pages"><ul class="pagination pagination-sm">
+    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Newer</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+    {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Older</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% else %}<p class="text-muted">No changes recorded yet. Changes are recorded from the moment this feature was installed.</p>{% endif %}
+{% endblock %}

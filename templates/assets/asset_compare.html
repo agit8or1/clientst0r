@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Compare — {{ left.name }} and {{ right.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'assets:asset_list' %}">Assets</a></li>
+    <li class="breadcrumb-item active">Compare</li>
+</ol></nav>
+<h2 class="mb-1"><i class="fas fa-code-compare me-2" aria-hidden="true"></i>Compare assets</h2>
+<p class="text-muted small">{{ differences }} field{{ differences|pluralize }} differ. Fields that look like secrets are hidden.</p>
+<div class="table-responsive"><table class="table table-sm" data-testid="compare-table">
+    <thead><tr><th>Field</th>
+        <th><a href="{% url 'assets:asset_detail' left.pk %}">{{ left.name }}</a></th>
+        <th><a href="{% url 'assets:asset_detail' right.pk %}">{{ right.name }}</a></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr{% if not r.same %} class="table-warning"{% endif %}>
+        <td><code>{{ r.field }}</code></td><td>{{ r.left|default:"(empty)" }}</td><td>{{ r.right|default:"(empty)" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% endblock %}

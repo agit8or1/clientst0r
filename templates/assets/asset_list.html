@@ -130,11 +130,26 @@
 {% else %}
 <div class="card">
     <div class="card-body">
+        {% if can_bulk_edit %}
+        <form method="post" action="{% url 'assets:asset_bulk_edit' %}" id="bulk-form" class="d-flex align-items-center gap-2 mb-2">
+            {% csrf_token %}<input type="hidden" name="step" value="choose">
+            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Edit selected</button>
+            <span class="small text-muted">Tick assets, then edit them together; you review every change first.</span>
+        </form>
+        <script nonce="{{ csp_nonce }}">
+        (function () {
+            var all = document.getElementById('bulk-all');
+            if (all) { all.addEventListener('change', function () {
+                document.querySelectorAll('.bulk-pick').forEach(function (b) { b.checked = all.checked; }); }); }
+        })();
+        </script>
+        {% endif %}
         <div class="table-responsive">
         <table id="assetTable" class="table table-striped table-hover align-middle">
             <caption class="visually-hidden">Assets, page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</caption>
             <thead>
                 <tr>
+                    {% if can_bulk_edit %}<th scope="col" class="w-auto"><input type="checkbox" class="form-check-input" id="bulk-all" aria-label="Select all assets on this page"></th>{% endif %}
                     <th scope="col">Name</th>
                     {% if customers %}<th scope="col">Customer</th>{% endif %}
                     <th scope="col">Type</th>
@@ -149,6 +164,7 @@
             <tbody>
                 {% for asset in assets %}
                 <tr>
+                    {% if can_bulk_edit %}<td><input type="checkbox" class="form-check-input bulk-pick" name="ids" value="{{ asset.pk }}" form="bulk-form" aria-label="Select {{ asset.name }}"></td>{% endif %}
                     <td>
                         {% with kind=asset.image_kind %}{% if kind == 'stock' %}<span class="asset-thumb asset-stock-img me-2 text-body-secondary u-h-32px u-w-56px align-middle" data-image-kind="stock" aria-hidden="true" data-ui-url-var="--stock" data-ui-url="{{ asset.stock_image_url }}"></span>{% else %}<img src="{{ asset.image_thumb_url }}" alt="" loading="lazy" data-image-kind="{{ kind }}" class="asset-thumb rounded border me-2 {% if kind == 'artwork' %}bg-dark{% endif %} u-h-32px u-w-56px object-fit-contain align-middle">{% endif %}{% endwith %}
                         <a href="{% url 'assets:asset_detail' asset.pk %}">{{ asset.name }}</a>

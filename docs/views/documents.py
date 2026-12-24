@@ -191,7 +191,25 @@ def document_detail(request, slug):
         'pending_proposals': _pending_proposals(request, document),
         'pending_ai_draft': _pending_ai_draft(request, document),
         **_lifecycle_context(request, document),
+        **_attachment_context(request, document),
     })
+
+
+def _attachment_context(request, document):
+    """107.2: the attachments panel (list, upload, remove) and the Share button of a customer document."""
+    from ..permissions import can_edit
+    from ..share import sharing_blocker
+    from .common import _is_staff_request
+    from .sharing import _attachment_perm, attachments_for
+    if document.is_global or not document.organization_id:
+        return {'doc_attachments': [], 'can_attach': False, 'can_remove_attachment': False, 'can_share_doc': False}
+    return {
+        'doc_attachments': list(attachments_for(request, document)),
+        'can_attach': can_edit(request.user, document) and _attachment_perm(request, document, 'files_upload'),
+        'can_remove_attachment': _attachment_perm(request, document, 'files_delete'),
+        'can_share_doc': (_is_staff_request(request) and can_edit(request.user, document)
+                          and not sharing_blocker(document)),
+    }
 
 
 def _pending_ai_draft(request, document):

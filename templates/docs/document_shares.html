@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Share — {{ document.title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'docs:document_list' %}">Documents</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'docs:document_detail' document.slug %}">{{ document.title }}</a></li>
+        <li class="breadcrumb-item active">Share links</li>
+    </ol>
+</nav>
+<h2 class="mb-1"><i class="fas fa-share-nodes me-2" aria-hidden="true"></i>Share links</h2>
+<p class="text-muted small">A link gives read-only access to this document without an account. Internal-only blocks are removed, credential-like text is hidden, and vault entries and attachments are never included. Links stop at their expiry, when revoked, or when their view limit is used.</p>
+
+{% if new_url %}
+<div class="alert alert-success" role="status" data-testid="new-share-url">
+    <strong>Link created.</strong> Copy it now; it is not shown again.
+    <input class="form-control mt-2" type="text" readonly value="{{ new_url }}" aria-label="Share link address">
+</div>
+{% endif %}
+
+{% if blocker %}
+<div class="alert alert-secondary">{{ blocker }}</div>
+{% else %}
+<form method="post" class="card card-body mb-4 row g-2">
+    {% csrf_token %}
+    <div class="col-md-4"><label class="form-label" for="sh-label">Label (staff only)</label>
+        <input class="form-control" id="sh-label" name="label" maxlength="120" placeholder="Who is it for?"></div>
+    <div class="col-md-2"><label class="form-label" for="sh-hours">Expires after</label>
+        <select class="form-select" id="sh-hours" name="hours">
+            {% for hours, text in expiry_choices %}<option value="{{ hours }}"{% if hours == default_hours %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select></div>
+    <div class="col-md-3"><label class="form-label" for="sh-version">Content</label>
+        <select class="form-select" id="sh-version" name="version">
+            <option value="">Current document</option>
+            {% for v in versions %}<option value="{{ v.version_number }}">Version {{ v.version_number }} only</option>{% endfor %}
+        </select></div>
+    <div class="col-md-3"><label class="form-label" for="sh-views">Maximum views (optional)</label>
+        <input class="form-control" id="sh-views" name="max_views" inputmode="numeric" pattern="[0-9]*"></div>
+    <div class="col-md-6"><label class="form-label" for="sh-pw">Password (optional, at least {{ min_password }} characters)</label>
+        <input class="form-control" id="sh-pw" type="password" name="password" autocomplete="new-password"></div>
+    <div class="col-12"><button type="submit" class="btn btn-primary"><i class="fas fa-link me-1" aria-hidden="true"></i>Create link</button></div>
+</form>
+{% endif %}
+
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <thead><tr><th>Link</th><th>Shows</th><th>Status</th><th>Views</th><th>Expires</th><th>Created</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for l in links %}
+    {% with st=l.status %}
+    <tr>
+        <td><code>{{ l.token_prefix }}…</code>{% if l.label %} {{ l.label }}{% endif %}{% if l.has_password %} <i class="fas fa-key" title="Password protected" aria-label="Password protected"></i>{% endif %}</td>
+        <td>{% if l.version %}Version {{ l.version.version_number }}{% else %}Current document{% endif %}</td>
+        <td>{% if st == 'active' %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">{{ st|capfirst }}</span>{% endif %}</td>
+        <td>{{ l.view_count }}{% if l.max_views %} / {{ l.max_views }}{% endif %}{% if l.last_viewed_at %}<span class="d-block small text-muted">last {{ l.last_viewed_at|date:"Y-m-d H:i" }}</span>{% endif %}</td>
+        <td>{{ l.expires_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ l.created_at|date:"Y-m-d" }}{% if l.created_by %} · {{ l.created_by.username }}{% endif %}</td>
+        <td class="text-end">
+            {% if st == 'active' %}
+            <form method="post" action="{% url 'docs:document_share_revoke' document.pk l.pk %}" class="d-inline" data-confirm="Revoke this link? It stops working immediately.">
+                {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% endwith %}
+    {% empty %}
+    <tr><td colspan="7" class="text-muted">No links yet.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

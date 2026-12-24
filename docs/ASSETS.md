@@ -287,3 +287,15 @@ recognised manufacturer: daily through the *Warranty Expiry Check* task when war
 for the customer). A failed lookup leaves the asset's dates unchanged and shows the error on the connection.
 Credentials that were entered on the old System Settings fields were moved into platform connections when
 upgrading.
+
+## History, compare and bulk edit
+
+**History.** Every change to an asset, from any source (the edit form, bulk edit, the API, imports, sync), is kept as
+one row per changed field: old value, new value, who and when. *History* on the asset page lists them, compares today
+with an earlier date, or compares the asset with another asset of the same customer. Custom fields are recorded one by
+one; fields whose name looks like a secret show as hidden. Tag changes are not recorded yet.
+
+**Bulk edit.** Staff tick assets in the list (one customer at a time, up to 200) and choose *Edit selected*: pick the
+fields to change (type, manufacturer, model, OS, firmware, reorder flag, warranty expiry, purchased from, status,
+location), review every change, then apply. Assets you may not edit are skipped; each asset is saved and audited on its
+own, and the changes appear in its history marked as a bulk edit.

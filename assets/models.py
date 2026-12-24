@@ -2141,3 +2141,34 @@ class SerialEvent(BaseModel):
 
     def __str__(self):
         return f'{self.serial_number}: {self.get_event_type_display()}'
+
+
+class AssetChange(models.Model):
+    """One field of one asset that changed (107.3): who, when, from what to what.
+
+    Written by assets.history from the Asset save signal, so every writer (web forms, bulk edit, API, imports,
+    sync) is covered. A custom field is recorded as `custom_fields.<key>`. Values that look like secrets are
+    stored as `[hidden]`. The asset's name is kept, so the history still reads after the asset is deleted.
+    """
+    SOURCE_CHOICES = (('web', 'Web'), ('bulk', 'Bulk edit'), ('system', 'System / API / sync'))
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='asset_changes')
+    asset = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, related_name='changes')
+    asset_name = models.CharField(max_length=255, blank=True)
+    field = models.CharField(max_length=120)
+    old_value = models.TextField(blank=True)
+    new_value = models.TextField(blank=True)
+    changed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='system')
+    batch = models.UUIDField(null=True, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrganizationManager()
+
+    class Meta:
+        db_table = 'asset_changes'
+        ordering = ['-created_at', '-id']  # noqa: RUF012
+        indexes = [models.Index(fields=['asset', 'created_at'])]  # noqa: RUF012
+
+    def __str__(self):
+        return f'{self.asset_name}: {self.field}'

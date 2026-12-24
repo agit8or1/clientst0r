@@ -865,6 +865,15 @@
    "owner": "payments",
    "mechanism": "sign-in checked inside the view; anonymous requests change nothing",
    "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "docs.share_views.view"
+   },
+   "reason": "Read-only page of a document share link.",
+   "owner": "docs",
+   "mechanism": "unguessable 256-bit link token (only its hash is stored), expiry, revocation, view limit, optional password with lockout, rate limited per address and per link",
+   "reviewed": "2026-12-24"
   }
  ]
 }
