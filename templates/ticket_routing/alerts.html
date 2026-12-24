@@ -29,6 +29,12 @@
         <div class="form-check"><input class="form-check-input" type="checkbox" name="include_rmm_sync" id="rmmsync" {% if settings.include_rmm_sync %}checked{% endif %}><label class="form-check-label" for="rmmsync">Also synced RMM alerts</label></div>
         <div class="form-check"><input class="form-check-input" type="checkbox" name="post_recovery_notes" id="recnotes" {% if settings.post_recovery_notes %}checked{% endif %}><label class="form-check-label" for="recnotes">Staff note on recovery</label></div>
     </div>
+    <div class="col-md-3 d-flex flex-column justify-content-end">
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="dependency_correlation" id="depcorr" {% if settings.dependency_correlation %}checked{% endif %}><label class="form-check-label" for="depcorr">Group alerts along recorded dependencies</label></div>
+        <div class="form-text">A device that depends on a device already down joins that outage's ticket; the upstream device is shown as the probable cause.</div>
+    </div>
+    <div class="col-md-3"><label class="form-label" for="depdepth">Dependency steps followed</label><input id="depdepth" type="number" min="1" max="10" name="dependency_depth" value="{{ settings.dependency_depth }}" class="form-control form-control-sm"><div class="form-text">Impact and correlation, 1–10</div></div>
+    <div class="col-md-6"><label class="form-label" for="outnotice">Customer outage notice</label><select id="outnotice" name="outage_customer_notice" class="form-select form-select-sm">{% for k, v in notice_choices %}<option value="{{ k }}" {% if settings.outage_customer_notice == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><div class="form-text">Only through the customer's own status page; nothing is e-mailed. Off by default.</div></div>
     <div class="col-12"><button class="btn btn-sm btn-primary">Save</button></div>
 </div></form>
 

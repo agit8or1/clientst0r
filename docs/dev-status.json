@@ -109,17 +109,17 @@
       "total": 23
     },
     {
-      "active": 4,
+      "active": 6,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 1,
         "deferred": 1,
-        "in_progress": 7,
+        "in_progress": 8,
         "operational": 0,
         "partial": 1,
-        "planned": 5
+        "planned": 4
       },
       "key": "integrations",
       "label": "Integrations",
@@ -314,10 +314,10 @@
         "testing_pct": 98.6
       },
       {
-        "development_pct": 97.0,
-        "features": 135,
+        "development_pct": 97.1,
+        "features": 136,
         "implementation": {
-          "complete": 125,
+          "complete": 126,
           "early": 0,
           "not_started": 1,
           "partial": 3,
@@ -326,9 +326,9 @@
         "implemented_untested": 1,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 53.3,
+        "readiness_pct": 52.9,
         "ready": 72,
-        "tested": 133,
+        "tested": 134,
         "tested_share_of_implemented_pct": 99.2,
         "testing_pct": 98.5
       },
@@ -381,9 +381,9 @@
     },
     "overall": {
       "development_pct": 98.7,
-      "features": 1346,
+      "features": 1347,
       "implementation": {
-        "complete": 1308,
+        "complete": 1309,
         "early": 0,
         "not_started": 9,
         "partial": 7,
@@ -393,14 +393,14 @@
       "readiness_pct": 75.1,
       "ready": 1011,
       "scope": {
-        "current": 1346,
+        "current": 1347,
         "future": 148,
         "withdrawn": 5
       },
-      "tested": 1329,
+      "tested": 1330,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.7,
-      "total": 1499
+      "total": 1500
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
+      "active": 21,
       "inactive": 25,
-      "not_started": 17
+      "not_started": 15
     },
     "completed": 56,
     "counts": {
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 36,
+      "in_progress": 37,
       "operational": 0,
       "partial": 6,
-      "planned": 18
+      "planned": 17
     },
     "percent_complete": 47.1,
     "total": 119
@@ -1356,23 +1356,23 @@
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "87",
       "title": "Alert routing, on-call and escalation",
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.926",
       "number": "88",
       "title": "Service dependency and impact mapping",
       "workstream": "D"

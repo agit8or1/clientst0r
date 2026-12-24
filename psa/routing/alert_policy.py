@@ -47,8 +47,9 @@ from django.utils.dateparse import parse_datetime
 from .models import (
     AFTER_HOURS_HOLD, AFTER_HOURS_ON_CALL, ALERT_ATTACH, ALERT_IGNORE, ALERT_MODE_POLICY, ASSIGN_ON_CALL,
     ASSIGN_TECHNICIAN, DISP_ATTACHED, DISP_CREATED, DISP_HELD, DISP_IGNORED, DISP_OUTAGE, DISP_SUPPRESSED,
-    DISP_UNMATCHED, MAINT_DROP, RECOVERY_CLOSE_IF_SOLE, AlertIncident, AlertMaintenanceWindow,
-    AlertPolicyRule, AlertPolicySettings, AlertTicketLink,
+    DISP_UNMATCHED, INCIDENT_DEPENDENCY, INCIDENT_SITE, MAINT_DROP, OUTAGE_NOTICE_OFF, OUTAGE_NOTICE_PUBLISH,
+    RECOVERY_CLOSE_IF_SOLE, AlertIncident, AlertMaintenanceWindow, AlertPolicyRule, AlertPolicySettings,
+    AlertTicketLink,
 )
 
 logger = logging.getLogger('psa.routing.alerts')
@@ -579,6 +580,10 @@ def _place(link, f: AlertFacts, now, s, releasing=False):
                               'opening another ticket.')
         return None
 
+    # 88.2: an alert along the recorded dependency graph of an outage.
+    if _dependency_correlate(link, f, rule, s, now, why_rule):
+        return None
+
     if f.category == 'offline':
         if f.site_key and s.site_outage_threshold:
             inc = (AlertIncident.objects.filter(organization=f.organization, site_key=f.site_key, status='open')
@@ -674,9 +679,225 @@ def _open_incident(link, f: AlertFacts, rule, s, now, why_rule, peers=(), source
     listed = ', '.join(names[:50]) + (f' and {len(names) - 50} more' if len(names) > 50 else '')
     if names:
         note(ticket, f'Computers in this outage so far: {listed}.')
+    _site_impact(inc, f.asset, peers, s, now)
+    customer_notice(inc, s)
     disp = DISP_CREATED if source_key else DISP_OUTAGE
     return _set(link, disp, f'{why_rule}: site outage, opened {ticket.ticket_number}.', ticket=ticket,
                 incident=inc, hold_reason='', hold_until=None)
+
+
+# ---------------------------------------------------------------------------
+# Dependency correlation (88.2)
+# ---------------------------------------------------------------------------
+
+DEP_LINK_LIMIT = 200
+
+
+def _alerting_links(org_id, asset_ids, *, exclude_pk, availability=False):
+    """Open alerts of this customer on these assets (device linked to the
+    asset), newest first."""
+    from .impact import AVAILABILITY_CATEGORIES
+    if not asset_ids:
+        return AlertTicketLink.objects.none()
+    qs = (AlertTicketLink.objects.filter(organization_id=org_id, device__linked_asset_id__in=sorted(asset_ids),
+                                         device__linked_asset__organization_id=org_id)
+          .exclude(state='resolved').exclude(pk=exclude_pk))
+    if availability:
+        qs = qs.filter(category__in=AVAILABILITY_CATEGORIES)
+    return qs.select_related('device', 'ticket').order_by('-created_at')
+
+
+def _dependency_correlate(link, f: AlertFacts, rule, s, now, why_rule) -> bool:
+    """Join or open a dependency outage for this alert. True when handled.
+    Only with `dependency_correlation` on and an asset for the device.
+
+    Upstream first: when something this asset depends on is already down (an
+    open dependency outage rooted there, or an open availability alert with a
+    ticket), this alert is a symptom and joins that ticket. Otherwise, when
+    this is an availability alert and devices that depend on it already
+    alert, it is the probable cause: one parent ticket, their tickets become
+    children. Never across customers (the walk and every query are scoped)."""
+    from . import impact as imp
+    if not s.dependency_correlation or f.asset is None:
+        return False
+    up = imp.walk(f.organization.pk, [('asset', f.asset.pk)], depth=s.dependency_depth, reverse=True)
+    upstream = {n[1]: up.depth[n] for n in up.reached() if n[0] == 'asset'}
+    if upstream and _join_upstream(link, f, s, now, why_rule, up, upstream):
+        return True
+    if f.category not in imp.AVAILABILITY_CATEGORIES:
+        return False
+    children = _dependent_children(link, f, s)
+    if not children:
+        return False
+    _open_dependency_incident(link, f, rule, s, now, why_rule, children)
+    return True
+
+
+def _dependent_children(link, f, s):
+    """Open alerts on devices that depend on this one, not yet in an outage."""
+    from . import impact as imp
+    down = imp.walk(f.organization.pk, [('asset', f.asset.pk)], depth=s.dependency_depth)
+    downstream = {n[1] for n in down.reached() if n[0] == 'asset'}
+    return [p for p in _alerting_links(f.organization.pk, downstream, exclude_pk=link.pk)[:DEP_LINK_LIMIT]
+            if p.incident_id is None and _joinable_child(p)]
+
+
+def _joinable_child(p) -> bool:
+    if p.disposition == DISP_CREATED and p.ticket_id and not p.ticket.status.is_terminal:
+        return True
+    return p.disposition == DISP_HELD and p.hold_reason == 'offline'
+
+
+def _path_text(names):
+    return ' → '.join(n for n in names if n)
+
+
+def _join_upstream(link, f, s, now, why_rule, up, upstream) -> bool:
+    org_id = f.organization.pk
+    incs = list(AlertIncident.objects.select_for_update().filter(
+        organization_id=org_id, kind=INCIDENT_DEPENDENCY, status='open', ticket__isnull=False,
+        root_asset_id__in=sorted(upstream)))
+    if incs:
+        inc = min(incs, key=lambda i: (upstream[i.root_asset_id], i.pk))
+        path = _path_text(reversed(_asset_path_names(up, inc.root_asset_id)))
+        _join_incident(link, inc, f'{why_rule}: depends on {inc.root_asset.name}, already down ({path}).')
+        _refresh_incident(inc, s, now)
+        return True
+    for p in _alerting_links(org_id, set(upstream), exclude_pk=link.pk, availability=True)[:DEP_LINK_LIMIT]:
+        if p.ticket_id and p.disposition in (DISP_CREATED, DISP_ATTACHED) and not p.ticket.status.is_terminal \
+                and p.incident_id is None:
+            root_id = p.device.linked_asset_id
+            path = _path_text(reversed(_asset_path_names(up, root_id)))
+            inc = _wrap_upstream(p, root_id, now)
+            _join_incident(link, inc, f'{why_rule}: depends on {inc.root_asset.name}, already down ({path}).')
+            inc.refresh_from_db()
+            _refresh_incident(inc, s, now)
+            customer_notice(inc, s)
+            return True
+    return False
+
+
+def _asset_path_names(w, asset_id):
+    from .impact import _names
+    path = w.path(('asset', asset_id))
+    names = _names(set(path))
+    return [names.get(n, {}).get('name', '') for n in path]
+
+
+def _wrap_upstream(p, root_id, now):
+    """An upstream alert that already has its own ticket becomes the root of
+    a dependency outage; its ticket is the parent."""
+    inc = AlertIncident.objects.create(
+        organization_id=p.organization_id, kind=INCIDENT_DEPENDENCY, site_key=f'dep:{root_id}'[:300],
+        site_name=(p.device_name or '')[:255], root_asset_id=root_id, ticket=p.ticket, member_count=1,
+        opened_at=now)
+    p.incident = inc
+    p.reason = (p.reason + ' Root of a dependency outage: devices that depend on it alert too.')[:4000]
+    p.save(update_fields=['incident', 'reason', 'updated_at'])
+    return inc
+
+
+def _open_dependency_incident(link, f, rule, s, now, why_rule, children):
+    names = sorted({c.device_name or c.external_id for c in children})
+    subject = (f'[Alert] Dependency outage: {f.device_name or f.asset.name} — {len(children)} dependent '
+               f'device(s) alerting')[:300]
+    desc = _describe(f, ['', (f'{f.device_name or f.asset.name} is down and devices that depend on it '
+                              '(recorded relationships) are alerting too. It is the probable cause.'),
+                         "One ticket for the outage: the dependent devices' alerts are recorded here."])
+    ticket, assign_why = _create_ticket(f, link, rule, s, now, subject=subject, description=desc,
+                                        category=f.category)
+    inc = AlertIncident.objects.create(
+        organization=f.organization, kind=INCIDENT_DEPENDENCY, site_key=f'dep:{f.asset.pk}'[:300],
+        site_name=(f.device_name or f.asset.name)[:255], root_asset=f.asset, ticket=ticket,
+        member_count=len(children) + 1, opened_at=now)
+    for c in children:
+        _attach_child(c, inc, ticket)
+    note(ticket, f'Dependent devices alerting: {", ".join(names[:50])}'
+                 + (f' and {len(names) - 50} more' if len(names) > 50 else '') + '.')
+    _set(link, DISP_CREATED, f'{why_rule}: probable cause of a dependency outage, opened {ticket.ticket_number}. '
+                             f'{assign_why}'.strip(), ticket=ticket, incident=inc, hold_reason='', hold_until=None)
+    _refresh_incident(inc, s, now)
+    customer_notice(inc, s)
+
+
+def _attach_child(c, inc, ticket):
+    from psa.models import Ticket
+    c.incident = inc
+    if c.disposition == DISP_CREATED and c.ticket_id:
+        # Opened before the cause was known: kept, as a child of the outage ticket.
+        Ticket.objects.filter(pk=c.ticket_id, parent_ticket__isnull=True).exclude(pk=ticket.pk) \
+            .update(parent_ticket=ticket)
+        c.reason = (c.reason + f' Linked as a child of dependency outage {ticket.ticket_number}.')[:4000]
+    else:
+        c.disposition, c.ticket, c.hold_reason, c.hold_until = DISP_OUTAGE, ticket, '', None
+        c.reason = (c.reason + f' Part of dependency outage {ticket.ticket_number}.')[:4000]
+        _ticket_opened_later(c)
+    c.save()
+
+
+def _refresh_incident(inc, s, now):
+    """Store the outage's impact and probable cause (shown on its ticket)."""
+    from . import impact as imp
+    roots = [('asset', inc.root_asset_id)] if inc.root_asset_id else []
+    roots += [('asset', a) for a in AlertTicketLink.objects.filter(
+        incident=inc, device__linked_asset__organization_id=inc.organization_id)
+        .values_list('device__linked_asset_id', flat=True)[:DEP_LINK_LIMIT] if a]
+    if not roots:
+        return
+    inc.impact = imp.impact(inc.organization_id, roots if inc.kind == INCIDENT_SITE else roots[:1],
+                            depth=s.dependency_depth)
+    inc.impact_at = now
+    # Alerting assets inside this outage: its roots and what they affect.
+    members = {pk for _t, pk in roots} | {r['id'] for r in inc.impact.get('assets', [])}
+    alerting = {a: c for a, c in imp.open_alerting_assets(inc.organization_id).items() if a in members}
+    inc.probable_cause = imp.probable_causes(inc.organization_id, alerting, depth=s.dependency_depth)
+    inc.probable_cause.pop('effects', None)
+    inc.save(update_fields=['impact', 'impact_at', 'probable_cause'])
+
+
+def _site_impact(inc, asset, peers, s, now):
+    """Impact of a site outage, from the linked assets of its computers."""
+    assets = [asset] + [p.device.linked_asset for p in peers if p.device_id]
+    if any(a is not None and a.organization_id == inc.organization_id for a in assets):
+        _refresh_incident(inc, s, now)
+
+
+# ---------------------------------------------------------------------------
+# Customer notice (off by default)
+# ---------------------------------------------------------------------------
+
+NOTICE_TITLE = 'Service disruption'
+NOTICE_BODY = ('Our monitoring detected a disruption affecting some of your systems. We are investigating and '
+               'will post updates here.')
+NOTICE_RECOVERED = ('Monitoring shows the affected systems are responding again. We are confirming everything '
+                    'works before closing this incident.')
+
+
+def customer_notice(inc, s):
+    """Post the outage on the customer's own status page — the existing
+    customer-facing outage path — when the policy says so. Off by default;
+    a draft is unpublished until staff publish it. Never e-mails anyone;
+    never more than one notice per outage."""
+    if s.outage_customer_notice == OUTAGE_NOTICE_OFF or inc.status_incident_id or inc.ticket_id is None:
+        return None
+    from statuspage.models import IncidentUpdate, StatusPage, StatusPageIncident
+    page = StatusPage.objects.filter(organization_id=inc.organization_id, is_enabled=True).order_by('pk').first()
+    if page is None:
+        return None
+    published = s.outage_customer_notice == OUTAGE_NOTICE_PUBLISH
+    notice = StatusPageIncident.objects.create(page=page, ticket=inc.ticket, title=NOTICE_TITLE,
+                                               started_at=inc.opened_at, is_published=published)
+    IncidentUpdate.objects.create(incident=notice, stage='investigating', body=NOTICE_BODY)
+    AlertIncident.objects.filter(pk=inc.pk).update(status_incident=notice)
+    inc.status_incident = notice
+    from audit.models import AuditLog
+    AuditLog.log(user=None, action='create', organization=inc.organization, object_type='statuspage.incident',
+                 object_id=notice.pk, object_repr=NOTICE_TITLE,
+                 description=f'Outage notice {"published" if published else "drafted"} on status page '
+                             f'"{page.title}" for {inc} (alert policy).',
+                 extra_data={'event': 'outage_customer_notice', 'incident_id': inc.pk,
+                             'published': published})
+    return notice
 
 
 def _ticket_opened_later(link):
@@ -834,9 +1055,13 @@ def _maybe_close_incident(inc, now):
     if AlertTicketLink.objects.filter(incident=inc).exclude(state='resolved').exists():
         return
     AlertIncident.objects.filter(pk=inc.pk, status='open').update(status='resolved', resolved_at=now)
+    what = 'site outage' if inc.kind == INCIDENT_SITE else 'dependency outage'
     if inc.ticket_id and not inc.ticket.status.is_terminal:
-        note(inc.ticket, f'Monitoring reports every computer in this site outage is back '
+        note(inc.ticket, f'Monitoring reports every computer in this {what} is back '
                          f'({inc.members.count()} alert(s)). The ticket stays open for a person to close.')
+    if inc.status_incident_id:
+        from statuspage.models import IncidentUpdate
+        IncidentUpdate.objects.create(incident_id=inc.status_incident_id, stage='monitoring', body=NOTICE_RECOVERED)
 
 
 # ---------------------------------------------------------------------------

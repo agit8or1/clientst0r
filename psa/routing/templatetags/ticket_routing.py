@@ -23,10 +23,24 @@ def routing_ticket_panel(context, ticket):
                                      'previous_queue', 'new_queue', 'decided_by')[:20])
     from ..alert_policy import links_for_ticket
     alert_links = links_for_ticket(ticket)
+    outage = _outage(ticket) if alert_links else None
     return {'show': bool(decisions or alert_links), 'decisions': decisions, 'ticket': ticket,
-            'alert_links': alert_links[:10],
+            'alert_links': alert_links[:10], 'outage': outage,
             'can_override': can_override(user), 'csrf_token': context.get('csrf_token'),
             'next': request.get_full_path() if request else ''}
+
+
+def _outage(ticket):
+    """88.2: impact and probable cause of this ticket's outage. Never
+    breaks the ticket page."""
+    import logging
+
+    from ..impact import ticket_impact
+    try:
+        return ticket_impact(ticket)
+    except Exception:  # a panel, not the page
+        logging.getLogger('psa.routing.alerts').exception('outage impact for ticket %s failed', ticket.pk)
+        return None
 
 
 @register.inclusion_tag('ticket_routing/_settings_card.html', takes_context=True)
