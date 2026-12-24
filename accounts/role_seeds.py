@@ -164,6 +164,7 @@ _ORG_ADMIN = _on(
     'integrations_view_synced_psa', 'view_backup_status', 'manage_backup_integrations', 'manage_licensing', 'manage_customer_onboarding',
     'compliance_evidence',  # accounts 0079 (117.43)
     *THREAT_ALL,  # accounts 0080 (Phase 118)
+    'approve_backup_restore',  # accounts 0087 (74.11)
 )
 
 _SERVICE_MANAGER = _on(
@@ -306,10 +307,10 @@ def _definitions() -> List[RoleDef]:
         RoleDef('org_owner', 'Owner', 'internal',
                 'Organization owner: full business administration, users and administrators, billing, '
                 'security policy and ownership transfer. Not a platform superuser.',
-                _OWNER, version=13, adopt=('Owner',), spec_name='Organization Owner'),
+                _OWNER, version=14, adopt=('Owner',), spec_name='Organization Owner'),
         RoleDef('org_admin', 'Organization Administrator', 'internal',
                 'Manages users, roles, configuration and authorized integrations. No ownership transfer or '
-                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=9),
+                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=10),
         RoleDef('service_manager', 'Manager', 'internal',
                 'Service operations: queues, assignment, escalation, change / problem / release and service '
                 'reports for authorized clients. No billing administration, secrets or security settings.',

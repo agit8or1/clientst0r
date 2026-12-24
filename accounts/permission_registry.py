@@ -272,6 +272,9 @@ PERMISSIONS: List[Permission] = [
     _p('manage_backup_integrations', 'backup', 'settings', X, False,
        'Create / edit / delete backup connections (provider credentials, ingest secrets) and alert policies; '
        'record restore tests and acknowledge backup alerts', staff_only=True),
+    _p('approve_backup_restore', 'backup', 'approve', X, False,
+       'Approve or deny restore requests (never the requester; password confirmation). Clientst0r records the '
+       'decision; the restore is carried out in the backup product', staff_only=True),
 
     # --- integrations -----------------------------------------------------------
     _p('integrations_view', 'integrations', 'view', S, False, 'View integrations'),
@@ -681,7 +684,8 @@ MODULE_COVERAGE = {
     'pricing': 'pricing_* (MSP staff); cost fields need pricing_view_internal_cost_rates (pricing.permissions)',
     'crm': 'crm_* (MSP staff only section)',
     'security_alerts': 'security_alerts_* (MSP staff only section)',
-    'backup_monitoring': 'view_backup_status / manage_backup_integrations per customer (MSP staff only section)',
+    'backup_monitoring': 'view_backup_status / manage_backup_integrations / approve_backup_restore per customer '
+                         '(MSP staff only section)',
     'compliance': 'compliance_evidence per customer (+ client scope for MSP staff, Owner / Admin membership for customer users)',
     'field_ops': 'MSP staff + tickets_*',
     'statuspage': 'membership admin role',

@@ -1160,6 +1160,8 @@ class RoleTemplate(BaseModel):
     manage_backup_integrations = models.BooleanField(default=False,
         help_text='Create / edit / delete backup connections and alert policies; record restore tests; '
                   'acknowledge backup alerts.')
+    approve_backup_restore = models.BooleanField(default=False,
+        help_text='Approve or deny restore requests for the customer (a second person; confirms the password).')
 
     # --- PSA Tickets (v3.17.477) ---
     # Until v3.17.477 ticket actions in the PSA / mobile surfaces were

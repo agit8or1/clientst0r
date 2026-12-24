@@ -162,8 +162,16 @@ def alert_decide(request, pk):
 @login_required
 @require_perm_any_org(VIEW)
 def restore_test_list(request):
-    tests = RestoreTest.objects.filter(organization__in=allowed_orgs(request.user)) \
-        .select_related('organization', 'system', 'verified_by')[:300]
+    tests = list(RestoreTest.objects.filter(organization__in=allowed_orgs(request.user))
+                 .select_related('organization', 'system', 'verified_by')[:300])
+    from files.models import Attachment
+    files = {}
+    for att in Attachment.objects.filter(entity_type=RestoreTest.EVIDENCE_ENTITY,
+                                         entity_id__in=[t.pk for t in tests]).only(
+            'pk', 'entity_id', 'organization_id', 'original_filename'):
+        files.setdefault((att.organization_id, att.entity_id), []).append(att)
+    for t in tests:
+        t.evidence_list = files.get((t.organization_id, t.pk), [])
     return render(request, 'backup_monitoring/restore_test_list.html', _ctx(request, tests=tests))
 
 
@@ -172,23 +180,61 @@ def restore_test_list(request):
 def restore_test_form(request):
     orgs = allowed_orgs(request.user, MANAGE)
     systems = ProtectedSystem.objects.filter(customer__in=orgs).select_related('customer')
+    from .models import RestoreRequest
+    wanted = request.GET.get('request') or request.POST.get('restore_request') or ''
+    linked = RestoreRequest.objects.filter(organization__in=orgs, pk=int(wanted)).first() if wanted.isdigit() else None
     if request.method == 'POST':
-        form = RestoreTestForm(request.POST, orgs=orgs, systems=systems)
+        form = RestoreTestForm(request.POST, request.FILES, orgs=orgs, systems=systems)
         if form.is_valid():
-            obj = form.save(commit=False)
-            obj.verified_by = request.user
-            if not obj.verified_by_name:
-                obj.verified_by_name = request.user.get_full_name() or request.user.get_username()
-            obj.save()
+            _save_restore_test(request, form, linked)
             messages.success(request, 'Restore test recorded.')
             return redirect('backup_monitoring:restore_test_list')
     else:
-        initial = {}
-        current = getattr(request, 'current_organization', None)
-        if current is not None and orgs.filter(pk=current.pk).exists():
-            initial['organization'] = current
-        form = RestoreTestForm(orgs=orgs, systems=systems, initial=initial)
-    return render(request, 'backup_monitoring/restore_test_form.html', _ctx(request, form=form))
+        form = RestoreTestForm(orgs=orgs, systems=systems, initial=_restore_test_initial(request, orgs, systems,
+                                                                                          linked))
+    return render(request, 'backup_monitoring/restore_test_form.html', _ctx(request, form=form, linked=linked))
+
+
+def _restore_test_initial(request, orgs, systems, linked):
+    initial = {}
+    current = getattr(request, 'current_organization', None)
+    if linked is not None:
+        initial.update(organization=linked.organization, system=linked.system_id)
+    elif current is not None and orgs.filter(pk=current.pk).exists():
+        initial['organization'] = current
+    wanted_system = request.GET.get('system') or ''
+    system = systems.filter(pk=int(wanted_system)).first() if wanted_system.isdigit() else None
+    if system is not None:
+        initial.update(organization=system.customer, system=system.pk)
+    return initial
+
+
+def _save_restore_test(request, form, linked):
+    """The test (by this person), its evidence file and the audit record."""
+    from django.db import transaction
+
+    from .views_recovery import store_evidence
+    with transaction.atomic():
+        obj = form.save(commit=False)
+        obj.verified_by = request.user
+        if not obj.verified_by_name:
+            obj.verified_by_name = request.user.get_full_name() or request.user.get_username()
+        if linked is not None and linked.organization_id == obj.organization_id:
+            obj.restore_request = linked
+        obj.save()
+        if form.cleaned_data.get('evidence'):
+            store_evidence(request.user, obj, form.cleaned_data['evidence'])
+        _audit_restore_test(request.user, obj)
+    return obj
+
+
+def _audit_restore_test(user, test):
+    from audit.models import AuditLog
+    AuditLog.log(user=user, action='create', organization=test.organization,
+                 object_type='backup_monitoring.RestoreTest', object_id=test.pk, object_repr=str(test)[:200],
+                 description=f'Restore test recorded for {test.label}: {test.get_result_display()}',
+                 extra_data={'event': 'backup_restore_test_recorded', 'result': test.result,
+                             'restore_request': test.restore_request_id})
 
 
 # --------------------------------------------------------------------------
@@ -393,6 +439,7 @@ def system_edit(request, pk):
         # Mapping a system moves its jobs and their alerts to that customer.
         obj.jobs.update(organization=obj.customer)
         obj.alerts.update(organization=obj.customer)
+        obj.recovery_points.update(organization=obj.customer)
         messages.success(request, 'Saved.')
         return redirect('backup_monitoring:customer_detail', org_id=obj.customer_id)
     return render(request, 'backup_monitoring/system_form.html', _ctx(request, form=form, instance=system))
@@ -566,6 +613,8 @@ def connection_groups(request, pk):
         systems.update(customer=customer)
         BackupJob.objects.filter(system_id__in=ids).update(organization=customer)
         BackupAlert.objects.filter(system_id__in=ids).update(organization=customer)
+        from .models import RecoveryPoint
+        RecoveryPoint.objects.filter(system_id__in=ids).update(organization=customer)
         messages.success(request, f'{group} mapped to {customer.name}; {len(ids)} system(s) assigned.')
         return redirect('backup_monitoring:connection_groups', pk=conn.pk)
     mapped = {m.group_name: m for m in BackupGroupMapping.objects.filter(connection=conn).select_related('customer')}

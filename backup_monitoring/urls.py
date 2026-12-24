@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_recovery
 
 app_name = 'backup_monitoring'
 
@@ -28,6 +28,16 @@ urlpatterns = [
     path('coverage/asset/<int:asset_id>/', views.asset_coverage, name='asset_coverage'),
     path('connections/<int:pk>/accounts/', views.connection_groups, name='connection_groups'),
     path('customer/<int:org_id>/report/', views.customer_report, name='customer_report'),
+    # 74.11: recovery points, restore requests, restore test evidence.
+    path('systems/<int:pk>/', views_recovery.system_detail, name='system_detail'),
+    path('restore-requests/', views_recovery.restore_request_list, name='restore_request_list'),
+    path('restore-requests/new/', views_recovery.restore_request_create, name='restore_request_create'),
+    path('restore-requests/<int:pk>/', views_recovery.restore_request_detail, name='restore_request_detail'),
+    path('restore-requests/<int:pk>/decide/', views_recovery.restore_request_decide, name='restore_request_decide'),
+    path('restore-requests/<int:pk>/progress/', views_recovery.restore_request_advance,
+         name='restore_request_advance'),
+    path('restore-tests/<int:pk>/evidence/<int:attachment_id>/', views_recovery.restore_test_evidence,
+         name='restore_test_evidence'),
 ]
 
 # Settings → Modules: every route 404s while the module is off

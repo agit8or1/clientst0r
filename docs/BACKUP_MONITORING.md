@@ -54,6 +54,11 @@ Server-level items (repositories of an MSP-wide connection) stay MSP-side. Unmap
 |---|---|
 | `view_backup_status` | See dashboards, jobs, runs, repositories, alerts, restore tests, and the Device Workspace backup panel |
 | `manage_backup_integrations` | Create / edit / delete connections (credentials, signing secrets), alert policies, protected systems; record restore tests; acknowledge, resolve and ticket alerts |
+| `approve_backup_restore` | Approve or deny restore requests for the customer (never your own request; asks for your password and authenticator code) |
+
+Raising a restore request needs `view_backup_status`; recording its progress needs `manage_backup_integrations`.
+`approve_backup_restore` is on for the built-in Owner and Organization Administrator roles (left as seeded) and off on
+every other role; grant it explicitly where needed.
 
 Both are staff-only. Owners and Organization Administrators get both; Service Managers, Level 1-3 technicians and Auditors get view. Existing built-in roles you have customized are left as they are.
 
@@ -158,6 +163,56 @@ Each customer page has **Protection report** (on screen, PDF or CSV): every devi
 RPO, replication, integrity check, restore verification and data age, plus the restore-test history. The compliance
 evidence pack includes the same coverage figures (`backup_coverage.csv` in the download).
 
+## Recovery points and retention
+
+Each protected system has a page (**Recovery** on the overview, or the system name on the customer page) listing the
+recovery points its provider reports, read-only, with the time each was taken, size, integrity check and whether it is
+pinned against pruning, and an **as of** time (when the provider last listed them).
+
+| Provider | Source of recovery points |
+|---|---|
+| Proxmox Backup Server | Every snapshot of every readable datastore. A datastore that cannot be read keeps its old points (never treated as pruned). |
+| Veeam Backup & Replication | `GET /api/v1/restorePoints`, tied to jobs through `GET /api/v1/backups`. Job level: points appear on the job, not on a protected system. |
+| Comet Backup | The snapshot named by each successful backup job in the job history. The admin API lists vault snapshots only through a live device, which Clientst0r never uses, so pruning is not visible; these points are labelled as taken from job history. |
+| restic, Borg, Kopia | Not reported (shown as "Not reported", never as "no points"). |
+
+Retention compliance compares the points with the customer's policy (**Alert policy**: minimum number of points and
+how many days back the oldest point must reach). Without a policy nothing is judged. While the connection is stale the
+points are shown as **Stale data** and are not assessed.
+
+## Restore requests
+
+A technician (**Request restore** on a system page, or Restore requests → Request restore), or a customer portal user
+where the customer's policy allows it, asks for a system to be restored from a recovery point (or the newest good one),
+with the scope, target and details. The request opens a ticket and a PSA approval. A second person holding
+`approve_backup_restore` for that customer approves or denies it on the request page after confirming their password;
+the PSA Approvals page sends them there. A technician with `manage_backup_integrations` then records progress
+(in progress, completed or failed, with notes). Every step is in the audit log and noted on the ticket.
+
+**Clientst0r never starts a restore in the backup product**: no step of a request calls a provider. The restore is
+done in the backup product's own console. A completed request is not a verified restore; record a restore test for that
+(**Record as restore test** on the request).
+
+## Restore tests and reminders
+
+A restore test is recorded by a person with evidence: notes, an evidence file (stored privately as an attachment,
+downloadable only by staff who see backup status for that customer), or both. Only a **passed** restore test counts as a
+verified restore; successful backups, recovery points and completed restore requests never do. A failed or missing test
+is shown as such.
+
+With **Remind when a protected system is due a restore test** in the policy (off by default), every protected system
+with a backup job that was never restore-tested, or whose latest test is older than the policy's restore test age, gets
+a *Restore test due* alert (and a ticket when automatic tickets are on), evaluated by the scheduled poll.
+
+## Customer portal
+
+Two policy switches, both off by default:
+
+- **Recovery report**: the portal's Backups page shows the customer's protected and unprotected systems, last
+  successful backup, last verified restore, recovery points summary and open restore requests. Customer-scoped; no
+  provider configuration (addresses, accounts, console links) is shown; stale data is labelled.
+- **Restore requests**: portal users who may file tickets can request a restore, approved by MSP staff as above.
+
 ## Alerts
 
 Evaluated after each poll and each accepted report. Thresholds are per customer (Alert policy on the customer page), with built-in defaults of:
@@ -175,6 +230,7 @@ Evaluated after each poll and each accepted report. Thresholds are per customer 
 | Replication failed / lagging | always / 24 hours without a successful copy |
 | Device not protected | on; only for assets confirmed as not protected (never for unknown ones) |
 | Restore test failed | on; the latest restore test of a system failed |
+| Restore test due | off; reminder when a system was never restore-tested or its latest test is too old |
 
 Backup alerts are written to the event layer (Events) like every other source. A ticket opened for an alert about a
 backup job is resolved automatically only when a later backup succeeds (and nobody has worked on the ticket and the
@@ -204,4 +260,6 @@ The poller is `manage.py poll_backup_monitoring [--connection ID] [--no-alerts]`
 
 ## Planned
 
-Acronis, Cove, Datto and Synology adapters; Comet replication status and webhooks; actions (74.11); importing restore-test records from other tools; routing backup alerts through the shared alert policy engine; customer portal visibility.
+Acronis, Cove, Datto and Synology adapters; Comet replication status and webhooks; starting a backup and an opt-in,
+approved restore action in a provider that supports one (74.13); Comet vault snapshot listing; importing restore-test
+records from other tools; routing backup alerts through the shared alert policy engine.

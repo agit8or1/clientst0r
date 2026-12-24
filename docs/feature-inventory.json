@@ -20859,17 +20859,35 @@
    "title": "Backup alerts on the event layer"
   },
   "74.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No provider actions or restore requests.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "backup_monitoring/models.py",
+    "backup_monitoring/recovery.py",
+    "backup_monitoring/restore_requests.py",
+    "backup_monitoring/views_recovery.py",
+    "backup_monitoring/recording.py",
+    "backup_monitoring/providers/pbs.py",
+    "backup_monitoring/providers/veeam.py",
+    "backup_monitoring/providers/comet.py",
+    "backup_monitoring/alerts.py",
+    "accounts/migrations/0087_roletemplate_approve_backup_restore.py"
+   ],
+   "implementation_note": "v3.17.926: recovery points mirrored read-only from PBS (snapshots), Veeam (restorePoints via backups -> jobs) and Comet (SnapshotID from job history, labelled; pruning not visible) with as-of time, stale labelling and retention compliance against per-customer policy fields; restore requests (staff, or portal where enabled) with ticket + PSAApproval, approval on the request page by a second person holding approve_backup_restore with password step-up, progress recorded by a person, audited, no provider call on any step; restore test evidence files (files.Attachment) and restore-test-due reminder alerts (off by default). Not built: starting a backup and provider-side restore actions (74.13).",
    "phase": "74",
    "readiness": "not_ready",
-   "readiness_gap": "Not built.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Explicitly after 74.7-74.10 which are not started.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Provider-side actions (start backup, hand an approved restore to the product) not built (74.13); provider recovery point listings verified against mocked responses only, not real servers.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "backup_monitoring/tests_recovery.py::ProviderRecoveryPointTests",
+    "backup_monitoring/tests_recovery.py::RecordingTests",
+    "backup_monitoring/tests_recovery.py::RetentionTests",
+    "backup_monitoring/tests_recovery.py::VerifiedRestoreInvariantTests",
+    "backup_monitoring/tests_recovery.py::RestoreReminderTests",
+    "backup_monitoring/tests_recovery.py::RestoreRequestFlowTests",
+    "backup_monitoring/tests_recovery.py::RestoreEvidenceTests"
+   ],
+   "testing": "automated",
    "title": "Permissioned backup actions"
   },
   "74.12": {
@@ -20891,6 +20909,20 @@
    ],
    "testing": "automated",
    "title": "Backup reports"
+  },
+  "74.13": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24: opt-in, approved provider-side actions (start a backup, hand an approved restore to the product) and Comet vault snapshot listing. 74.11 restore requests never call a provider.",
+   "phase": "74",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "future",
+   "scope_reason": "Optional, per provider whose API documents such actions; default off.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Opt-in provider restore and backup actions"
   },
   "74.2": {
    "implementation": "complete",
@@ -21339,6 +21371,27 @@
    ],
    "testing": "automated",
    "title": "Co-managed IT access"
+  },
+  "77.8": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "backup_monitoring/portal_views.py",
+    "backup_monitoring/recovery.py",
+    "templates/backup_monitoring/portal_recovery.html",
+    "backup_monitoring/templatetags/backup_portal.py",
+    "portal/urls.py"
+   ],
+   "implementation_note": "v3.17.926: portal Backups page (recovery report): protected and unprotected systems, last successful backup, last verified restore (passed restore tests only), recovery points summary, open restore requests; customer-scoped, no provider configuration, stale data labelled; off by default per customer (BackupAlertPolicy.portal_recovery_report). Portal restore requests behind their own switch and portal_tickets_create.",
+   "phase": "77",
+   "readiness": "not_ready",
+   "readiness_gap": "Backup-related tickets are not listed on the page.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "backup_monitoring/tests_recovery.py::PortalRecoveryTests"
+   ],
+   "testing": "automated",
+   "title": "Backup status for customers"
   },
   "78.1": {
    "implementation": "complete",

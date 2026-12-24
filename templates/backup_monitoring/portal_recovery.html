@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% block title %}Backups{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<h1 class="mb-0"><i class="fas fa-clock-rotate-left me-2" aria-hidden="true"></i>Backups and recovery</h1>
+{% if may_request %}<a class="btn btn-primary" href="{% url 'portal:backup_restore_request' %}">Request a restore</a>{% endif %}
+</div>
+{% if report.any_stale %}<div class="alert alert-warning" role="status">Some backup information below is out of date (marked "Stale data"). It is shown as last reported and is not counted as protected.</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Protected systems (current backup)</div><div class="fs-3">{{ report.protected }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Systems needing attention or not confirmed</div><div class="fs-3">{{ report.attention }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Last verified restore</div><div class="fs-5">{% if report.last_verified_restore %}{{ report.last_verified_restore.tested_on }}{% else %}None recorded{% endif %}</div><div class="small text-muted">A completed backup is not a verified restore.</div></div></div></div>
+</div>
+<div class="card mb-3"><div class="table-responsive"><table class="table mb-0 small">
+  <caption class="visually-hidden">Backed-up systems</caption>
+  <thead><tr><th scope="col">System</th><th scope="col">Protection</th><th scope="col">Last successful backup (UTC)</th><th scope="col">Recovery points</th><th scope="col">Last verified restore</th><th scope="col">Data as of</th></tr></thead>
+  <tbody>{% for r in report.rows %}
+  <tr><td>{{ r.name }}</td>
+    <td><span class="badge bg-{{ r.coverage_badge }}">{{ r.coverage }}</span>{% if r.stale %} <span class="badge bg-warning text-dark">Stale data</span>{% endif %}</td>
+    <td>{% if r.last_success %}{{ r.last_success|date:"Y-m-d H:i" }}{% else %}None on record{% endif %}</td>
+    <td>{% if r.points.state == 'not_reported' %}<span class="text-muted">Not reported</span>{% else %}{{ r.points.count }}{% if r.points.newest %}, newest {{ r.points.newest.point_at|date:"Y-m-d H:i" }}{% endif %}{% if r.points.oldest %}, oldest {{ r.points.oldest.point_at|date:"Y-m-d" }}{% endif %}<div><span class="badge bg-{{ r.points.badge }}">{{ r.points.label }}</span></div>{% endif %}</td>
+    <td>{% if r.last_verified %}{{ r.last_verified.tested_on }}{% elif r.latest_test %}<span class="badge bg-danger">{{ r.latest_test.get_result_display }} {{ r.latest_test.tested_on }}</span>{% else %}<span class="badge bg-secondary">Never tested</span>{% endif %}</td>
+    <td>{{ r.data_age|default:"&mdash;" }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No backed-up systems are reported for {{ organization.name }}.</td></tr>{% endfor %}
+  {% for a in report.unprotected_assets %}<tr><td>{{ a.name }}</td><td><span class="badge bg-{{ a.badge }}">{{ a.label }}</span></td><td colspan="4" class="text-muted">No backup reported for this device.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+<h2 class="h5">Open restore requests</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table mb-0 small"><thead><tr><th scope="col">Requested</th><th scope="col">System</th><th scope="col">Recovery point</th><th scope="col">Status</th></tr></thead><tbody>
+{% for q in report.open_requests %}<tr><td>{{ q.created_at|date:"Y-m-d H:i" }}</td><td>{{ q.system_name }}</td><td>{% if q.point_at %}{{ q.point_at|date:"Y-m-d H:i" }}{% else %}Newest{% endif %}</td><td>{{ q.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No open restore requests.</td></tr>{% endfor %}</tbody></table></div></div>
+<p class="small text-muted">"Unknown" means there is no confirmed, current information, not that the system is unprotected. Generated {{ report.generated_at|date:"Y-m-d H:i" }} UTC.</p>
+{% endblock %}

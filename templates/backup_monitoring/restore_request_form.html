@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Request restore{% endblock %}
+{% block content %}
+<h2>Request a restore</h2>
+<p class="text-muted small u-maxw-640px">The request opens a ticket and waits for approval by a second person who holds "Approve backup restores" for the customer. The restore itself is done in the backup product; Clientst0r never starts it.</p>
+<form method="get" class="card card-body u-maxw-640px mb-2 small" aria-label="Choose the system first">
+<label class="form-label" for="pick-system">To pick a specific recovery point, choose the system first</label>
+<div class="d-flex gap-2"><select id="pick-system" name="system" class="form-select form-select-sm">{% for s in systems %}<option value="{{ s.pk }}" {% if s.pk == chosen %}selected{% endif %}>{{ s.asset.name|default:s.name }}</option>{% endfor %}</select>
+<button class="btn btn-sm btn-outline-secondary">Show recovery points</button></div></form>
+<form method="post" class="card card-body u-maxw-640px">{% csrf_token %}{{ form.as_p }}
+<div><button class="btn btn-primary">Send for approval</button> <a class="btn btn-link" href="{% url 'backup_monitoring:restore_request_list' %}">Cancel</a></div></form>
+{% endblock %}

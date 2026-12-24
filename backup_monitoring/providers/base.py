@@ -5,7 +5,7 @@ to the database (polling.py does). Push-style providers have no server API:
 their data arrives through the signed ingest endpoint, so the list_* methods
 return nothing and only test_connection reports on the last accepted report.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import List, Optional
 
@@ -81,6 +81,28 @@ class ReplicationInfo:
     message: str = ''
 
 
+@dataclass
+class RecoveryPointInfo:
+    external_id: str
+    point_at: datetime
+    job_external_id: str = ''
+    system_external_id: str = ''
+    label: str = ''
+    kind: str = ''
+    size_bytes: int | None = None
+    verification_state: str = ''           # ok / failed / '' (not reported)
+    protected: bool = False
+
+
+@dataclass
+class RecoveryPointList:
+    points: list[RecoveryPointInfo] = field(default_factory=list)
+    # True when this is the provider's full current inventory (pruned points
+    # are gone from it); False when it is partial or taken from job history.
+    complete: bool = False
+    source: str = 'inventory'              # inventory / job_history
+
+
 class BaseBackupProvider:
     kind = ''
     label = ''
@@ -104,6 +126,11 @@ class BaseBackupProvider:
     def list_replications(self) -> List[ReplicationInfo]:
         """Replication copies; providers without them return nothing."""
         return []
+
+    def list_recovery_points(self) -> RecoveryPointList | None:
+        """Restore points / snapshots, read-only. None = this provider does
+        not expose them (nothing is concluded); an empty list = none exist."""
+        return None
 
     def server_info(self) -> dict:
         """Version, readable data and licensing counts for the connection

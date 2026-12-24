@@ -268,6 +268,9 @@ def _files_attachment(user, att):
         # details at the customer; the module switch is part of it).
         from threat_exposure import access as threat_access
         return threat_access.has_perm(user, att.organization_id, 'threat_view_details')
+    if att.entity_type == 'restore_test':
+        # 74.11 restore test evidence: MSP staff who see backup status at the customer.
+        return is_msp_staff(user) and _has_perm_for_org(user, att.organization_id, 'view_backup_status')
     if att.entity_type == 'location':
         # 116.13 site photos: the site sheet's rule (MSP staff, assets_view).
         return is_msp_staff(user) and _has_perm_for_org(user, att.organization_id, 'assets_view')

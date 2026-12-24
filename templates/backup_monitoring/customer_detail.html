@@ -37,7 +37,7 @@
   <thead class="table-light"><tr><th>Job</th><th>System</th><th>Source</th><th>State</th><th>Last success</th><th>Data</th><th>Schedule</th><th>Retention</th></tr></thead>
   <tbody>{% for r in s.rows %}
    <tr><td><a href="{% url 'backup_monitoring:job_detail' r.job.pk %}">{{ r.job.name }}</a></td>
-     <td>{% if r.job.system %}{{ r.job.system.name }}{% if can_manage_here %} <a href="{% url 'backup_monitoring:system_edit' r.job.system.pk %}" title="Map to customer / asset"><i class="fas fa-link"></i></a>{% endif %}{% else %}&mdash;{% endif %}</td>
+     <td>{% if r.job.system %}<a href="{% url 'backup_monitoring:system_detail' r.job.system.pk %}">{{ r.job.system.name }}</a>{% if can_manage_here %} <a href="{% url 'backup_monitoring:system_edit' r.job.system.pk %}" title="Map to customer / asset"><i class="fas fa-link"></i></a>{% endif %}{% else %}&mdash;{% endif %}</td>
      <td>{{ r.job.connection.get_provider_display }}</td>
      <td><span class="badge bg-{{ r.badge }}" data-state="{{ r.state }}">{{ r.label }}</span></td>
      <td>{{ r.last_success_age }}</td><td class="text-muted">{{ r.data_age }}</td>
