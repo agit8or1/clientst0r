@@ -26533,13 +26533,22 @@
     "vault/hostproof_keys.py",
     "templates/vault/hostproof/personal.html",
     "vault/migrations/0041_hp_kits_pins_rotation_shares_personal.py",
-    "scripts/ux/hostproof_browser_run.py"
+    "scripts/ux/hostproof_browser_run.py",
+    "vault/refusal.py",
+    "vault/permissions.py",
+    "vault/extension_views.py",
+    "api/serializers.py",
+    "api_mobile/views_vault.py",
+    "clientst0r-extension/src/background/refusal.js",
+    "clientst0r-extension/src/popup/popup.js",
+    "clientst0r-extension/src/content/content.js",
+    "docs/browser-extension-api.md"
    ],
-   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.907: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused). v3.17.914: My Vault items in high-security mode (owner-only, AAD scope u<user id>, create encrypted or protect an existing note with fetch-back verification; vault 0037) and user key-pair rotation (151.19); real-browser run of the pages (20/20).",
+   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.907: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused). v3.17.914: My Vault items in high-security mode (owner-only, AAD scope u<user id>, create encrypted or protect an existing note with fetch-back verification; vault 0037) and user key-pair rotation (151.19); real-browser run of the pages (20/20). v3.17.926: refusal guidance for the extension and mobile channels — every refused reveal / one-time code on the REST API, extension token API and mobile API carries a versioned `refusal` object (vault/refusal.py: user_action, high_security, fixed message, same-server web_path, the caller's own pending approval id, unmet requirement names) next to the unchanged code; decide() unchanged; REST list high_security flag; extension sync marks high-security entries online-only without ciphertext; the browser extension shows the specific message, a High security badge and a same-server Web app link (Node tests of refusal.js). The native mobile app's use of it is 151.25.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Extension and mobile high-security clients are not built (those channels are refused for high-security entries); MySQL / MariaDB not run locally (CI only).",
-   "reviewed": "2026-12-20 dev/fin-hostproof",
+   "readiness_gap": "The browser extension's refusal display is covered by Node tests of its logic only (the documented manual extension check has not been run); the native mobile app's handling is 151.25; MySQL / MariaDB not run locally (CI only).",
+   "reviewed": "2026-12-24 dev/vault-offline",
    "scope": "current",
    "test_evidence": [
     "vault/tests_hostproof.py::EnrolTests",
@@ -26554,7 +26563,12 @@
     "vault/tests_hostproof_approval.py::RefusalTests",
     "vault/tests_hostproof_concurrency.py::MultiWorkerHostProofTests",
     "vault/tests_hostproof_keys.py::PersonalItemTests",
-    "vault/tests_hostproof_keys.py::RotationTests"
+    "vault/tests_hostproof_keys.py::RotationTests",
+    "vault/tests_refusal_guidance.py::GuidanceUnitTests",
+    "vault/tests_refusal_guidance.py::HighSecurityRefusalTests",
+    "vault/tests_refusal_guidance.py::ApprovalRefusalTests",
+    "vault/tests_refusal_guidance.py::StepUpAndOtherRefusalTests",
+    "vault/tests_refusal_guidance.py::CrossCustomerIsolationTests"
    ],
    "testing": "automated",
    "title": "Host-proof vault core",
@@ -26811,12 +26825,13 @@
     "docs/vault_security/LOCKDOWN.md",
     "SECURITY.md",
     "docs/vault_security/RECOVERY.md",
-    "templates/core/help/content/vault.html"
+    "templates/core/help/content/vault.html",
+    "docs/browser-extension-api.md"
    ],
-   "implementation_note": "partial v3.17.905 — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19. v3.17.914: documented the score, password health, profiles, validation run, device step-up and monitors, web recovery, FIDO metadata and attestation formats, purge runbook; SECURITY.md tested/not-tested statements; Help page.",
+   "implementation_note": "partial v3.17.905 — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19. v3.17.914: documented the score, password health, profiles, validation run, device step-up and monitors, web recovery, FIDO metadata and attestation formats, purge runbook; SECURITY.md tested/not-tested statements; Help page. v3.17.926: extension API refusal codes (client_side_protected, checked_out, approval_already_used) and the refusal guidance contract in docs/browser-extension-api.md.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Docs for 151.16-151.19, test results (151.23), extension API updates and the Clientst0r Docs registration with an annotated figure remain.",
+   "readiness_gap": "Docs for 151.16-151.19, test results (151.23) and the Clientst0r Docs registration with an annotated figure remain.",
    "reviewed": "2026-12-20 v3.17.914",
    "scope": "current",
    "test_evidence": [],
@@ -31302,6 +31317,74 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Assessment template editor"
+  },
+  "21.18": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "21",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Offline step photos on the visit sheet",
+   "implementation_note": "planned — the 115.9 visit sheet photo form still needs a connection."
+  },
+  "151.25": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "151",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started (native mobile app, separate local build).",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Mobile app refusal guidance",
+   "implementation_note": "planned — the server contract (refusal object on /api/mobile/v1/vault/<id>/reveal/) shipped with 151.16 v3.17.926; the mobile app source (/home/administrator/mobile) is gitignored and not changed here."
+  },
+  "21.17": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "21",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "future",
+   "scope_reason": "Optional: the native mobile app is a local build outside this repository; the web app/PWA covers offline photos (21.16).",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Offline photo queue in the native mobile app"
+  },
+  "21.16": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/offline_sync.py",
+    "psa/views/ticket_actions.py",
+    "psa/models.py",
+    "psa/migrations/0123_ticketattachment_offline_evidence.py",
+    "psa/templatetags/field_mode.py",
+    "static/js/ticket_offline_evidence.js",
+    "static/js/field_mode.js",
+    "static/js/ticket_offline_reply.js",
+    "templates/psa/ticket_detail.html",
+    "templates/psa/ticket_offline_copy.html"
+   ],
+   "implementation_note": "v3.17.926: photos and files picked on the ticket page or the offline field copy are kept in the Field Mode IndexedDB queue (multipart items with client_id, captured time, note, internal flag; device-side size/type checks from the server limits; queue bounded to 20 files / 200 MB; Queued state with Discard; backoff retries 15 s doubling to 10 min) and replayed to POST /psa/t/<ticket>/attach/offline/: receipt claimed first (idempotent replay), offline binding verified, scope / customer / write role / tickets_edit as the upload form, upload rules, captured_at stored apart from created_at, note, audit row; queued files purged on sign-out, account switch and retention like other queued items.",
+   "phase": "21",
+   "readiness": "not_ready",
+   "readiness_gap": "Not checked in a browser or on a phone (IndexedDB blob storage, camera capture, real network loss); only server tests and Node tests of the device rules.",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_offline_evidence.py::OfflineEvidenceReplayTests",
+    "psa/tests/test_offline_evidence.py::OfflineEvidenceValidationTests",
+    "psa/tests/test_offline_evidence.py::OfflineEvidenceAccessTests",
+    "psa/tests/test_offline_evidence.py::OfflineEvidencePageTests"
+   ],
+   "testing": "automated",
+   "title": "Offline photos and files (field evidence)"
   }
  },
  "schema": 1

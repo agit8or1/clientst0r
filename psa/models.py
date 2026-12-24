@@ -799,7 +799,16 @@ class TicketAttachment(models.Model):
     size_bytes = models.PositiveBigIntegerField(default=0)
     is_internal = models.BooleanField(default=False)
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)  # when the server received it (uploaded at)
+    # 21.1 offline field evidence (psa/offline_sync.py ticket_offline_attach):
+    # when the photo or file was captured on the device (within the offline
+    # window, else null), the device's idempotency key (a replay of the same
+    # key by the same user never creates a second attachment: the
+    # FieldSyncReceipt (user, client_id) unique row is claimed first) and an optional
+    # note typed with it.
+    captured_at = models.DateTimeField(null=True, blank=True)
+    client_id = models.CharField(max_length=64, blank=True, default='')
+    note = models.CharField(max_length=500, blank=True, default='')
 
     class Meta:
         db_table = 'psa_ticket_attachments'

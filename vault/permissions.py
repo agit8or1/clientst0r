@@ -126,15 +126,21 @@ def web_path_for(password):
     return reverse(name, args=[password.pk])
 
 
-def denial_body(denial, password=None, message_key='error'):
+def denial_body(denial, password=None, message_key='error', user=None):
     """The JSON body every channel returns for a refused reveal.
 
     Always carries `code`; the legacy boolean flags stay for older clients.
     A step-up refusal also names the entry's page in the web app
     (`web_path`, relative to the server URL) so a bearer client can send the
-    user there.
+    user there. Since 151.16 it also carries `refusal` (vault.refusal): what
+    the user can do next, for the extension and the mobile app. `user` (the
+    caller) only lets it name the caller's own pending approval request.
     """
-    body = {message_key: denial.detail, 'code': denial.code}
+    from .refusal import guidance
+    decision = getattr(denial, 'decision', None)
+    body = {message_key: denial.detail, 'code': denial.code,
+            'refusal': guidance(denial.code, password, user,
+                                getattr(decision, 'requirements', ()) if decision is not None else ())}
     if denial.requires_approval:
         body['requires_approval'] = True
     if denial.step_up_required:

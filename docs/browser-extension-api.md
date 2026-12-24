@@ -357,12 +357,73 @@ carries a stable `code`. Clients branch on `code`, never on the message text.
 | `reason_required` / `ticket_required` | The entry's policy needs a reason or a ticket. | — |
 | `channel_not_allowed` | The entry's policy forbids this channel. | — |
 | `api_scope_write_required` | REST only (151.5): the API key's Password vault access is read-only; revealing needs `write`. The key keeps working for everything else. | — |
+| `client_side_protected` | A high-security entry (151.16): encrypted in the browser, the server cannot read it. It opens only in the web app, unlocked with the user's vault passphrase. No bearer client can ever reveal it. | `refusal.high_security: true`, `refusal.web_path` |
+| `checked_out` | Another user has the entry checked out (151.12). HTTP 409. | — |
+| `approval_already_used` | The single-use approval was spent by a concurrent request. | — |
 
 Codes are only ever added, never renamed.
 
-The message is in `error` (mobile: `detail`). The browser extension shows a
-plain message and an "Open in web app" link for `step_up_required` and
-`approval_required`; it only opens `web_path` on the configured server.
+The message is in `error` (mobile: `detail`). Since 151.16 every refusal also
+carries a `refusal` object (below); the browser extension shows its message
+and, where the user acts in the web app, a link; it only opens `web_path` on
+the configured server.
+
+#### Refusal guidance (151.16)
+
+What the user can do about a refusal, for clients that cannot satisfy it
+themselves (browser extension, mobile app, scripts). Present on every refused
+reveal / one-time code of the REST API (`/api/passwords/<id>/?reveal=true`,
+`/reveal/`, `/otp/`), the extension token API (`/vault/api/extension/<id>/reveal/`,
+`/totp/`) and the mobile API (`/api/mobile/v1/vault/<id>/reveal/`, secret
+changes), next to the unchanged `code` and legacy fields. It never changes the
+decision: the server refused before the guidance is written, and no retry,
+link or approval turns a `client_side_protected` refusal into a reveal on a
+bearer channel.
+
+```json
+{
+  "error": "This entry is client-side protected (high-security mode): ...",
+  "code": "client_side_protected",
+  "refusal": {
+    "version": 1,
+    "code": "client_side_protected",
+    "user_action": "open_in_web",
+    "high_security": true,
+    "message": "This is a high-security entry. It can only be opened in the Clientst0r web app, where it is unlocked with your vault passphrase.",
+    "web_path": "/vault/hp/entry/42/"
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `version` | Contract version (1). Fields are only added; `version` changes only if a field's meaning changes. |
+| `code` | The same stable code as the top-level `code`. |
+| `user_action` | `open_in_web` (high-security entry, policy forbids this app, reason or ticket needed), `step_up` (confirm identity / security key in the web app), `sign_in_with_mfa` (sign in to the app again with the second factor), `request_approval`, `approval_pending` (the caller's own request is waiting), `wait` (checked out by someone else), `retry_later` (policy or audit unavailable), `contact_administrator` (lockdown, suspension, read-only key, other refusals). Unknown values: treat as `contact_administrator`. |
+| `high_security` | `true` for a client-side protected entry: never cache anything of it and never offer a reveal. |
+| `message` | Fixed plain text for the user (no entry name, no policy values). |
+| `web_path` | Optional. Relative path on the same server: the entry's page (high-security entries: `/vault/hp/entry/<id>/`), the approval request page, or the request list for `approval_pending`. Only for `open_in_web`, `step_up`, `request_approval` and `approval_pending`. Clients must accept only a path that starts with a single `/` and join it to the configured server URL. |
+| `approval_request_id` | Optional. With `approval_pending`: the id of the caller's own pending request for this entry; never another user's. |
+| `requirements` | Optional. Unmet factors by name only: `fresh_auth`, `mfa`, `hardware_key`, `approval`, `reason`, `ticket`. |
+
+What the guidance never contains: a secret, a username, URL, note or title of
+the entry, a classification or policy value, another user's request, or
+anything about an entry the caller cannot list (those answer `404` with no
+`code` and no `refusal`).
+
+The REST list (`/api/passwords/`) marks high-security entries with
+`high_security: true`, and the extension sync (`/vault/api/extension/sync/`)
+sends them `online_only: true`, `high_security: true` and without ciphertext,
+so a client drops any cached copy. The browser extension shows a "High
+security" badge and a "Web app" button for them instead of a reveal.
+
+Manual check of the extension (not automated; Node tests cover
+`src/background/refusal.js` in `vault/tests_js/extension_refusal.test.js`):
+load the unpacked extension, configure a test server, protect an entry in
+high-security mode, then in the popup confirm the badge and the "Web app"
+button open `/vault/hp/entry/<id>/` on the configured server; on a login page
+of that entry's site, choose it in the autofill bar and confirm the message and
+link replace the list and nothing is filled.
 * `404` — password not visible to caller in current org.
 * `500` — decrypt failure (logged).
 

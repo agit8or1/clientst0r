@@ -55,7 +55,7 @@
   document.addEventListener('fieldqueue:change', function () {
     if (!panel || !window.FieldQueue) return;
     window.FieldQueue.list().then(function (items) {
-      panel.hidden = !items.some(function (it) { return it.ticket === ticket; });
+      panel.hidden = !items.some(function (it) { return it.ticket === ticket && it.kind !== 'evidence'; });
     });
   });
   if (window.FieldQueue && window.FieldQueue.render) window.FieldQueue.render();

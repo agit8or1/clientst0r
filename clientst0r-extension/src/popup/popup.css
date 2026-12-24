@@ -173,6 +173,7 @@ html, body {
 .badge-expired { background: #3d1a02; color: #ffa657; }
 .badge-expiring { background: #2d2a00; color: var(--yellow); }
 .badge-otp { background: #0d2d4a; color: #79c0ff; }
+.badge-high { background: #3d2a00; color: #f0c674; }
 .pw-actions { display: flex; gap: 3px; flex-shrink: 0; }
 .pw-notice {
   margin-top: 4px;

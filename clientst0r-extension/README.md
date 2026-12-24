@@ -55,6 +55,7 @@ Both lists support drag-and-drop ordering. Your preferred order is stored locall
 - Revealed passwords are held in memory only for the fill/copy operation — never persisted to disk
 - The content script never has access to the API key; all secrets flow through the background service worker
 - HTTPS is enforced for non-localhost server URLs
+- High-security (client-side protected) entries open only in the Clientst0r web app: the extension shows a "High security" badge and a "Web app" button, never caches anything of them, and shows the server's refusal guidance (`refusal` object, see `docs/browser-extension-api.md`) with a link that only opens a path on the configured server
 
 ## Architecture
 
