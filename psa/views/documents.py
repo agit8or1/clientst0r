@@ -66,6 +66,18 @@ def invoice_pdf(request, pk):
     return resp
 
 
+def _quote_email_blocked(request, quote) -> bool:
+    """103.5 / 103.6: no e-mail (with its sign link) before the internal
+    approval a low margin or a revision of a signed quote needs, and none
+    for a replaced or expired revision. Adds the message; True = stop."""
+    from .quotes import _send_approval_missing
+    if quote.status in ('superseded', 'expired'):
+        messages.error(request, f'Quote {quote.quote_number} is {quote.get_status_display().lower()}; '
+                                'e-mail its latest revision instead.')
+        return True
+    return quote.status in ('draft', 'sent') and _send_approval_missing(request, quote)
+
+
 @login_required
 @require_write
 @require_psa_enabled
@@ -84,6 +96,8 @@ def quote_email(request, pk):
     if not recipient or '@' not in recipient:
         messages.error(request, 'Provide a valid recipient email.')
         return redirect('psa:quote_list')
+    if _quote_email_blocked(request, quote):
+        return redirect('psa:quote_detail', pk=quote.pk)
     if quote.status == 'draft':
         from customer360.standards import blocking_findings, blocking_message
         _blocking = blocking_findings('quote', quote)

@@ -463,6 +463,19 @@ class SystemSetting(models.Model):
         help_text='Auto-create a PSAApproval chain when a Quote\'s total '
                   '>= this dollar amount. 0 = disabled.',
     )
+    # Roadmap 103.6: a quote with a line or a selected total below this
+    # margin needs internal approval before it is sent. 0 = off.
+    quote_min_margin_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text='Minimum quote margin in percent; below it sending needs approval. 0 = off.')
+    # Roadmap 103.5: days before a sent quote expires that the customer is reminded. 0 = off.
+    quote_expiry_reminder_days = models.PositiveIntegerField(
+        default=3, help_text='Days before a sent quote expires that one reminder is e-mailed. 0 = off.')
+    # Roadmap 104.2: the liability account deposit lines post to (accounting
+    # push, per-line account code). Blank = the connection default.
+    deposit_liability_account_code = models.CharField(
+        max_length=40, blank=True, default='',
+        help_text='Accounting account code for customer deposits (a liability until applied).')
     # E-signature rule (psa.contract_terms): contracts that are not
     # month-to-month, and every quote, need the customer's e-signature before
     # activation / conversion / billing. Month-to-month is exempt by default.

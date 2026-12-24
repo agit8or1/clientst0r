@@ -66,6 +66,17 @@ SPECS = (
     Spec('quote_approval_threshold_total', 'Quote approval threshold',
          'A quote whose total reaches this amount is routed for internal approval. 0 turns it off.',
          'money', 'Invoice approval', False, Decimal('9999999999.99'), '$'),
+    Spec('quote_min_margin_pct', 'Minimum quote margin',
+         'A quote with any line, or the chosen total, below this margin (from the cost snapshot of its lines) '
+         'needs internal approval before it is sent or signed. Margin is never shown to customers. 0 turns it '
+         'off.', 'percent', 'Quotes', False, Decimal(100), '%'),
+    Spec('quote_expiry_reminder_days', 'Quote expiry reminder',
+         'Days before a sent quote expires that the customer is e-mailed one reminder with a sign link. '
+         '0 turns reminders off.', 'int', 'Quotes', False, 365, 'days'),
+    Spec('deposit_liability_account_code', 'Deposit liability account',
+         'Accounting account code that deposit invoice lines and applied-deposit credit lines carry when pushed '
+         'to accounting, so a deposit is recorded as a liability until it is applied. Blank uses the connection '
+         'default account (the deposit then posts as ordinary income there).', 'text', 'Deposits', False, 40),
     Spec('contracts_esign_exempt_month_to_month', 'Month-to-month contracts without e-signature',
          'Contracts whose term is not month-to-month, and every quote, must be accepted by the customer\'s '
          'e-signature before they are activated, converted or billed. On: month-to-month contracts are '

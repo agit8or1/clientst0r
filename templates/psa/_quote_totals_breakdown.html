@@ -1,0 +1,16 @@
+{# 103.2: one-time and recurring totals of the chosen lines. Customer prices only (shown on the portal too). #}
+<div class="card mb-3">
+    <div class="card-header"><strong>Totals</strong></div>
+    <table class="table table-sm mb-0" aria-label="One-time and recurring totals">
+        <tbody>
+            <tr><th scope="row">One-time charges</th><td class="text-end">{{ t.one_time }}</td></tr>
+            {% for r in t.recurring %}
+            <tr><th scope="row">Recurring — {{ r.label|lower }}</th><td class="text-end">{{ r.amount }}</td></tr>
+            {% endfor %}
+            <tr><th scope="row">Subtotal before tax</th><td class="text-end">{{ t.subtotal }}</td></tr>
+            <tr><th scope="row">Tax</th><td class="text-end">{{ t.tax }}</td></tr>
+            <tr class="table-active"><th scope="row">Total due under this quote</th><td class="text-end"><strong>{{ t.total }}</strong></td></tr>
+        </tbody>
+    </table>
+    {% if t.has_recurring %}<div class="card-body py-2 small text-muted">Recurring amounts are charged every period from the start of the agreement; the first period is included in the total above.</div>{% endif %}
+</div>

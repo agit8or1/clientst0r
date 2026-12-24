@@ -2006,55 +2006,75 @@ class Project(models.Model):
             lock_customer(client)
             return self._generate_invoice_locked(client, created_by=created_by, invoice_date=invoice_date)
 
-    def _generate_invoice_locked(self, client, *, created_by=None, invoice_date=None):
+    def _fixed_fee_lines(self, change_lines):
+        """(lines, milestones, error) for a fixed-fee project."""
         from decimal import Decimal
+        from psa.billing import deposits as _deposits
+        if not self.fixed_fee_amount:
+            return None, [], 'This project has no fixed fee amount set.'
+        lines = list(change_lines)
+        if not self.already_fixed_fee_invoiced():
+            # 104.2: scheduled installments already billed part of the fee.
+            fee = Decimal(str(self.fixed_fee_amount))
+            remaining = fee - _deposits.billed_installments(self)
+            if remaining > 0:
+                note = ' (remaining after scheduled installments)' if remaining != fee else ''
+                lines.insert(0, {
+                    'description': f'{self.name} — fixed fee{note}',
+                    'quantity': Decimal(1),
+                    'unit_price': remaining,
+                    'source': 'manual',
+                    'source_id': f'fixed_fee:{self.pk}',
+                })
+        if not lines:
+            return None, [], 'The fixed fee for this project has already been invoiced.'
+        return lines, [], ''
 
-        if self.billing_type == self.BILLING_FIXED_FEE:
-            if not self.fixed_fee_amount:
-                return None, 'This project has no fixed fee amount set.'
-            if self.already_fixed_fee_invoiced():
-                return None, 'The fixed fee for this project has already been invoiced.'
-            lines = [{
-                'description': f'{self.name} — fixed fee',
-                'quantity': Decimal('1'),
-                'unit_price': Decimal(str(self.fixed_fee_amount)),
-                'source': 'manual',
-                'source_id': f'fixed_fee:{self.pk}',
-            }]
-            milestones = []
+    def _milestone_lines(self, change_lines):
+        from decimal import Decimal
+        milestones = self.billable_milestones()
+        if not milestones and not change_lines:
+            return None, [], 'No completed, priced milestones are waiting to be billed.'
+        lines = [{
+            'description': f'{self.name} — {m.title}',
+            'quantity': Decimal(1),
+            'unit_price': Decimal(str(m.billing_amount)),
+            'source': 'manual',
+            'source_id': f'milestone:{m.pk}',
+        } for m in milestones] + change_lines
+        return lines, milestones, ''
 
-        elif self.billing_type == self.BILLING_MILESTONE:
-            milestones = self.billable_milestones()
-            if not milestones:
-                return None, 'No completed, priced milestones are waiting to be billed.'
-            lines = [{
-                'description': f'{self.name} — {m.title}',
-                'quantity': Decimal('1'),
-                'unit_price': Decimal(str(m.billing_amount)),
-                'source': 'manual',
-                'source_id': f'milestone:{m.pk}',
-            } for m in milestones]
+    def _time_lines(self, change_lines):
+        from decimal import Decimal
+        entries = self.uninvoiced_time_entries()
+        if not entries and not change_lines:
+            return None, [], 'No unbilled billable time on this project.'
+        rate = self.billing_rate()
+        if rate is None and entries:
+            return None, [], (
+                "No hourly rate on this client's active contract, so this "
+                'time cannot be priced. Set a contract rate first.')
+        lines = [{
+            'description': (
+                f'{e.started_at:%Y-%m-%d} — {e.ticket.ticket_number}: '
+                f'{(e.notes or e.ticket.subject)[:200]}'),
+            'quantity': (Decimal(e.duration_minutes) / Decimal(60)
+                         ).quantize(Decimal('0.01')),
+            'unit_price': Decimal(str(rate)),
+            'source': 'time',
+            'source_id': str(e.pk),
+        } for e in entries] + change_lines
+        return lines, [], ''
 
-        else:
-            entries = self.uninvoiced_time_entries()
-            if not entries:
-                return None, 'No unbilled billable time on this project.'
-            rate = self.billing_rate()
-            if rate is None:
-                return None, (
-                    "No hourly rate on this client's active contract, so this "
-                    'time cannot be priced. Set a contract rate first.')
-            lines = [{
-                'description': (
-                    f'{e.started_at:%Y-%m-%d} — {e.ticket.ticket_number}: '
-                    f'{(e.notes or e.ticket.subject)[:200]}'),
-                'quantity': (Decimal(e.duration_minutes) / Decimal(60)
-                             ).quantize(Decimal('0.01')),
-                'unit_price': Decimal(str(rate)),
-                'source': 'time',
-                'source_id': str(e.pk),
-            } for e in entries]
-            milestones = []
+    def _generate_invoice_locked(self, client, *, created_by=None, invoice_date=None):
+        # 104.3: approved change orders not billed yet go on the next project invoice.
+        from psa.billing import deposits as _deposits
+        change_lines = _deposits.change_order_lines(self)
+        build = {self.BILLING_FIXED_FEE: self._fixed_fee_lines,
+                 self.BILLING_MILESTONE: self._milestone_lines}.get(self.billing_type, self._time_lines)
+        lines, milestones, error = build(change_lines)
+        if error:
+            return None, error
 
         invoice = Invoice.objects.create(
             organization=self.organization,
@@ -2069,6 +2089,13 @@ class Project(models.Model):
                 invoice=invoice, sort_order=position, **line)
         invoice.recompute_totals()
         invoice.save()
+        from psa.billing.billed import assert_billed_once
+        assert_billed_once(invoice)
+        # 104.2: the fixed-fee invoice is the final one: paid deposits are
+        # applied to it as credit lines (each at most once).
+        if self.billing_type == self.BILLING_FIXED_FEE and any(
+                ln.get('source_id') == f'fixed_fee:{self.pk}' for ln in lines):
+            _deposits.apply_project_deposits(self, invoice, created_by)
 
         # Stamp the milestones only after the invoice exists, so a failure
         # above cannot mark work billed that was never put on a bill.
@@ -4088,6 +4115,10 @@ class SignedQuoteLocked(ValueError):
     """An edit would change the content of a quote the customer signed."""
 
 
+class QuoteSendBlocked(ValueError):
+    """The quote needs an internal approval before it can be sent (103.5 / 103.6)."""
+
+
 class Quote(models.Model):
     """
     Sales quote / estimate. Goes through draft → sent → accepted/rejected,
@@ -4102,6 +4133,8 @@ class Quote(models.Model):
         ('accepted', 'Accepted'),
         ('rejected', 'Rejected'),
         ('expired', 'Expired'),
+        # 103.5: replaced by a later revision before it was accepted.
+        ('superseded', 'Superseded by a revision'),
     ]
 
     quote_number = models.CharField(max_length=32, unique=True, db_index=True, blank=True)
@@ -4162,6 +4195,32 @@ class Quote(models.Model):
     last_viewed_at = models.DateTimeField(null=True, blank=True, editable=False)
     view_count = models.PositiveIntegerField(default=0, editable=False)
 
+    # 103.5: revisions. A revision is a new quote linked to the one it
+    # replaces; the replaced one is frozen (frozen_content_hash) and, unless it
+    # was accepted, marked superseded.
+    revision = models.PositiveIntegerField(default=1)
+    previous_revision = models.OneToOneField(
+        'self', on_delete=models.PROTECT, null=True, blank=True, related_name='next_revision')
+    superseded_at = models.DateTimeField(null=True, blank=True)
+    frozen_content_hash = models.CharField(max_length=64, blank=True, default='', editable=False)
+    # 103.3: the template version this quote was created from.
+    template_version = models.ForeignKey('psa.QuoteTemplateVersion', on_delete=models.SET_NULL,
+                                         null=True, blank=True, related_name='quotes')
+    # 103.4: who recorded the customer's choice of packages and options.
+    selection_recorded_at = models.DateTimeField(null=True, blank=True)
+    selection_recorded_by = models.CharField(max_length=255, blank=True, default='')
+    # 103.5 / 103.6: the internal approval a send needs (low margin, a revision
+    # of a signed quote), bound to what was approved (psa.quote_options.fingerprint).
+    send_approval = models.ForeignKey('psa.PSAApproval', on_delete=models.SET_NULL, null=True, blank=True,
+                                      related_name='+')
+    send_approval_fingerprint = models.CharField(max_length=64, blank=True, default='')
+    # 103.5: multi-party signing through a contract document (contracts app):
+    # sequential client signers and the MSP countersignature.
+    signing_document = models.ForeignKey('contracts.ContractDocument', on_delete=models.SET_NULL,
+                                         null=True, blank=True, related_name='quotes')
+    signing_content_hash = models.CharField(max_length=64, blank=True, default='')
+    expiry_reminder_sent_at = models.DateTimeField(null=True, blank=True)
+
     created_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='created_psa_quotes',
@@ -4191,13 +4250,27 @@ class Quote(models.Model):
                                            | {'customer_token', 'customer_token_hash'})
         if self.pk:
             self._refuse_signed_content_change()
-            # Every quote is accepted by the customer's e-signature
-            # (portal sign page); staff cannot move one to accepted without it.
-            # A quote created already accepted (an import of history) is left
-            # alone; mark_accepted / convert_to_project refuse it too.
-            if self.status == 'accepted' and not type(self).objects.filter(pk=self.pk, status='accepted').exists():
-                self.require_esign('accepted')
+            self._check_status_move()
         super().save(*args, **kwargs)
+
+    def _moves_to(self, status) -> bool:
+        return self.status == status and not type(self).objects.filter(pk=self.pk, status=status).exists()
+
+    def _check_status_move(self):
+        # Every quote is accepted by the customer's e-signature
+        # (portal sign page); staff cannot move one to accepted without it.
+        # A quote created already accepted (an import of history) is left
+        # alone; mark_accepted / convert_to_project refuse it too.
+        if self._moves_to('accepted'):
+            self.require_esign('accepted')
+        # 103.5 / 103.6: a quote that needs internal approval (margin below
+        # the minimum, a revision of a signed quote) is not sent until the
+        # approval of exactly this content is recorded.
+        if self._moves_to('sent'):
+            from .quote_options import send_refusal
+            why = send_refusal(self)
+            if why:
+                raise QuoteSendBlocked(why)
 
     # --- e-signature acceptance ---------------------------------------------
 
@@ -4205,6 +4278,8 @@ class Quote(models.Model):
         """{satisfied, signature, message}: accepted only by a customer
         e-signature (QuoteSignature, made on the portal sign page) that is
         bound to the current content (or predates binding)."""
+        if self.signing_document_id:
+            return self._document_esign_status()
         sig = QuoteSignature.objects.filter(quote_id=self.pk).first() if self.pk else None
         if sig is None:
             return {'satisfied': False, 'signature': None,
@@ -4214,6 +4289,20 @@ class Quote(models.Model):
             return {'satisfied': False, 'signature': sig,
                     'message': 'The quote changed after it was signed; a new signature is required.'}
         return {'satisfied': True, 'signature': sig, 'message': ''}
+
+    def _document_esign_status(self) -> dict:
+        """103.5: a quote signed through a contract document (sequential
+        signers and the countersignature, contracts app) is accepted once every
+        party signed it and the quote still has the content that was sent."""
+        doc = self.signing_document
+        if doc.status != 'signed':
+            return {'satisfied': False, 'signature': None,
+                    'message': f'Waiting for every signer and the countersignature on agreement {doc.reference} '
+                               f'({doc.get_status_display()}).'}
+        if self.signing_content_hash != self.content_hash():
+            return {'satisfied': False, 'signature': None,
+                    'message': 'The quote changed after it was sent for signing; a new signature is required.'}
+        return {'satisfied': True, 'signature': None, 'message': ''}
 
     def require_esign(self, action='accepted'):
         st = self.esign_status()
@@ -4256,6 +4345,10 @@ class Quote(models.Model):
                        'is_taxable': bool(li.is_taxable), 'line_total': money(li.line_total)}
                       for li in lines],
         }
+        # 103.4: packages, optional lines and the customer's choice are part
+        # of what is signed. Added only on quotes that have options, so the
+        # hash of every other quote is unchanged.
+        self._add_option_snapshot(snap, lines)
         # Added only when set, so quotes signed before these existed keep
         # their content hash.
         terms = self.normalized_contract_terms()
@@ -4265,6 +4358,12 @@ class Quote(models.Model):
             # The id only: renaming the plan later must not void a signature.
             snap['service_plan'] = {'id': self.service_plan_id}
         return snap
+
+    @staticmethod
+    def _add_option_snapshot(snap, lines):
+        if any(li.group_name or li.is_optional for li in lines):
+            for row, li in zip(snap['lines'], lines):
+                row.update(li.option_snapshot())
 
     CONTRACT_TERM_MONEY = ('included_hours', 'hourly_rate', 'overage_rate')
     CONTRACT_TERM_TEXT = ('inclusions', 'exclusions')
@@ -4309,6 +4408,14 @@ class Quote(models.Model):
         or signed before binding)."""
         if not self.pk:
             return ''
+        if self.signing_document_id and self.signing_content_hash:
+            # 103.5: once any party signed the contract document, the quote is
+            # bound to the content that was sent for signing.
+            from contracts.models import ContractDocument
+            status = (ContractDocument.objects.filter(pk=self.signing_document_id)
+                      .values_list('status', flat=True).first())
+            if status in (ContractDocument.PARTIALLY_SIGNED, ContractDocument.SIGNED):
+                return self.signing_content_hash
         return (QuoteSignature.objects.filter(quote_id=self.pk).values_list('content_hash', flat=True)
                 .first() or '')
 
@@ -4322,6 +4429,9 @@ class Quote(models.Model):
             raise SignedQuoteLocked(
                 f'Quote {self.quote_number} was signed; its content cannot change. '
                 f'Create a new quote instead.')
+        if self.frozen_content_hash and self.content_hash() != self.frozen_content_hash:
+            raise SignedQuoteLocked(
+                f'Quote {self.quote_number} was replaced by a revision; its content cannot change.')
 
     CUSTOMER_TOKEN_PURPOSE = 'psa.quote.sign'
 
@@ -4357,7 +4467,9 @@ class Quote(models.Model):
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
         sub = Decimal('0')
         taxable_sub = Decimal('0')
-        for li in self.line_items.all():
+        # 103.4: only the selected lines count (lines not chosen from a
+        # package, optional lines not opted into).
+        for li in self.line_items.filter(is_selected=True):
             lt = li.line_total
             sub += lt
             if li.is_taxable:
@@ -4448,9 +4560,10 @@ class Quote(models.Model):
             return list(existing_open.order_by('stage_index'))
 
         if stages is None:
+            from core.money import money
             crosses = (default_threshold_total is not None
                        and self.total is not None
-                       and float(self.total) >= float(default_threshold_total))
+                       and money(self.total) >= money(default_threshold_total))
             stages = [{'request_comment': f'Manager approval for {self.quote_number}'}]
             if crosses:
                 stages.append({
@@ -4489,7 +4602,7 @@ class Quote(models.Model):
             status='planning',
             owner=user,
         )
-        for li in self.line_items.all().order_by('sort_order', 'pk'):
+        for li in self.line_items.filter(is_selected=True).order_by('sort_order', 'pk'):
             ProjectTask.objects.create(
                 project=project,
                 title=li.description[:300],
@@ -4501,6 +4614,8 @@ class Quote(models.Model):
         self.converted_project = project
         if save:
             self.save(update_fields=['converted_project'])
+        # 104.2: deposits and installments agreed on the quote follow it to the project.
+        BillingScheduleItem.objects.filter(quote=self, project__isnull=True).update(project=project)
         return project
 
 
@@ -4527,14 +4642,35 @@ class QuoteLineItem(models.Model):
         help_text='How the price was resolved, e.g. pricing:price_book.')
     price_resolved_at = models.DateTimeField(null=True, blank=True)
 
+    # 103.4: packages and options. Lines sharing `group_name` form a group:
+    # package = the customer picks exactly one (Good / Better / Best),
+    # exclusive = at most one, bundle = all or none together. An ungrouped
+    # optional line is opted into. `requires`: this line needs that one.
+    # `is_selected` is the current choice (defaults until the customer
+    # chooses); only selected lines count in totals and flow to contracts,
+    # invoices, purchase orders and projects (psa.quote_options).
+    GROUP_KINDS = (('', 'None'), ('package', 'Package: choose one'), ('exclusive', 'Choose at most one'),
+                   ('bundle', 'Bundle: all or none'))
+    group_name = models.CharField(max_length=80, blank=True, default='')
+    group_kind = models.CharField(max_length=10, choices=GROUP_KINDS, blank=True, default='')
+    is_optional = models.BooleanField(default=False)
+    is_selected = models.BooleanField(default=True)
+    requires = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='required_by')
+
     class Meta:
         db_table = 'psa_quote_line_items'
         ordering = ['sort_order', 'pk']
 
     def _refuse_if_signed(self):
-        if self.quote_id and QuoteSignature.objects.filter(quote_id=self.quote_id).exclude(
-                content_hash='').exists():
+        if not self.quote_id:
+            return
+        if QuoteSignature.objects.filter(quote_id=self.quote_id).exclude(content_hash='').exists():
             raise SignedQuoteLocked('This quote was signed; its lines cannot change. Create a new quote instead.')
+        q = Quote.objects.filter(pk=self.quote_id).only(
+            'pk', 'frozen_content_hash', 'signing_document', 'signing_content_hash').first()
+        if q is not None and (q.frozen_content_hash or (q.signing_document_id and q.signed_content_hash())):
+            raise SignedQuoteLocked('This quote was signed or replaced by a revision; its lines cannot change.')
 
     def save(self, *args, **kwargs):
         self._refuse_if_signed()
@@ -4549,6 +4685,22 @@ class QuoteLineItem(models.Model):
         # Half-up to the cent, shared with the other line (core.money, 153.30).
         from core.money import line_total
         return line_total(self.quantity, self.unit_price)
+
+    def option_snapshot(self) -> dict:
+        """103.4: the option fields that are part of the signed content."""
+        req = self.requires
+        return {'group': self.group_name, 'group_kind': self.group_kind, 'optional': bool(self.is_optional),
+                'selected': bool(self.is_selected), 'requires': req.sort_order if req is not None else None}
+
+    @property
+    def option_label(self) -> str:
+        if self.group_kind == 'package':
+            return f'Package option: {self.group_name}'
+        if self.group_kind == 'exclusive':
+            return f'Choose at most one: {self.group_name}'
+        if self.group_kind == 'bundle':
+            return f'Bundle: {self.group_name}' + (' (optional)' if self.is_optional else '')
+        return 'Optional' if self.is_optional else ''
 
     def __str__(self):
         return f'{self.description} ({self.quantity} × {self.unit_price})'
@@ -6255,6 +6407,12 @@ class InvoiceLineItem(models.Model):
         ('fee', 'Billing-rule fee'),
         # Phase 102.1: an account charge (psa.Charge) bundled into an invoice.
         ('charge', 'Account charge'),
+        # 104.2 / 104.3: a deposit or scheduled installment billed, a deposit
+        # applied to a later invoice (negative), an approved change order.
+        ('deposit', 'Deposit'),
+        ('installment', 'Scheduled installment'),
+        ('deposit_applied', 'Deposit applied'),
+        ('change_order', 'Change order'),
     ]
 
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='line_items')
@@ -9948,3 +10106,12 @@ class ContractSLACoverage(models.Model):
 
 # 92.2-92.4: independently counted usage and the adjustments it proposes.
 from psa.models_usage import UsageAdjustmentRequest, UsageSnapshot  # noqa: F401
+# Roadmap 103 / 104: quote templates, payment schedules, deposits and change
+# orders live in their own module; importing it here registers the models.
+from .models_quote_cash import (  # noqa: F401
+    BillingScheduleItem,
+    ChangeOrder,
+    DepositApplication,
+    QuoteTemplate,
+    QuoteTemplateVersion,
+)

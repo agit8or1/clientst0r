@@ -1,0 +1,9 @@
+<div class="card-body row g-2 small">
+    <div class="col-md-2"><label class="form-label" for="sch-kind">Kind</label><select id="sch-kind" name="kind" class="form-select form-select-sm"><option value="deposit">Deposit</option><option value="installment">Installment</option></select></div>
+    <div class="col-md-3"><label class="form-label" for="sch-label">Label</label><input id="sch-label" name="label" class="form-control form-control-sm" maxlength="200" required></div>
+    <div class="col-md-2"><label class="form-label" for="sch-amount">Amount</label><input id="sch-amount" name="amount" type="number" step="0.01" min="0" class="form-control form-control-sm"></div>
+    <div class="col-md-1"><label class="form-label" for="sch-pct">or %</label><input id="sch-pct" name="percent" type="number" step="0.01" min="0" max="100" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label" for="sch-due">Due date</label><input id="sch-due" name="due_date" type="date" class="form-control form-control-sm"></div>
+    {% if milestones %}<div class="col-md-2"><label class="form-label" for="sch-ms">Milestone</label><select id="sch-ms" name="milestone" class="form-select form-select-sm"><option value="">—</option>{% for m in milestones %}<option value="{{ m.pk }}">{{ m.title }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="col-12"><button class="btn btn-sm btn-outline-primary">Add to schedule</button> <span class="text-muted">A percentage is taken of the agreed price before tax.</span></div>
+</div>

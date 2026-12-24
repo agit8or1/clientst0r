@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Billing — {{ project.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'psa:project_list' %}">Projects</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'psa:project_detail' project.pk %}">{{ project.name }}</a></li>
+    <li class="breadcrumb-item active">Billing</li>
+</ol></nav>
+<h2>Billing: {{ project.name }}</h2>
+
+<div class="card mb-3">
+    <div class="card-header"><strong>Balance</strong></div>
+    <table class="table table-sm mb-0" aria-label="Project balance">
+        <tbody>
+            <tr><th scope="row">Agreed price ({{ project.get_billing_type_display }})</th><td class="text-end">{{ balance.base|default:'—' }}</td></tr>
+            <tr><th scope="row">Approved change orders</th><td class="text-end">{{ balance.change_orders }}</td></tr>
+            <tr><th scope="row">Contract value</th><td class="text-end">{{ balance.contract_value|default:'—' }}</td></tr>
+            <tr><th scope="row">Billed to date (deposits, installments, project invoices, less refunds)</th><td class="text-end">{{ balance.billed }}</td></tr>
+            <tr><th scope="row">Deposits received</th><td class="text-end">{{ balance.deposits_received }}</td></tr>
+            <tr class="table-active"><th scope="row">Remaining balance before tax</th><td class="text-end"><strong>{{ balance.remaining_before_tax|default:'—' }}</strong></td></tr>
+        </tbody>
+    </table>
+    <div class="card-body py-2 small text-muted">The fixed-fee invoice (Generate invoice on the project) bills what remains of the fee and the approved change orders, and applies paid deposits as credit lines.</div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><strong>Deposit and payment schedule</strong></div>
+    {% include "psa/_billing_schedule_table.html" with items=balance.items %}
+    <form method="post" action="{% url 'psa:schedule_add' 'project' project.pk %}">{% csrf_token %}
+        {% include "psa/_billing_schedule_form.html" %}
+    </form>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><strong>Change orders</strong></div>
+    <div class="table-responsive">
+    <table class="table table-sm mb-0" aria-label="Change orders">
+        <thead><tr><th>Number</th><th>Title</th><th class="text-end">Amount</th><th>Effective</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for co in change_orders %}
+        <tr>
+            <td>{{ co.number }}{% if co.previous %}<br><small class="text-muted">revises {{ co.previous.number }}</small>{% endif %}</td>
+            <td>{{ co.title }}{% if co.dispute_reason %}<br><small class="text-danger">Disputed: {{ co.dispute_reason }}</small>{% endif %}</td>
+            <td class="text-end">{{ co.amount }}</td>
+            <td>{{ co.effective_date }}</td>
+            <td>{{ co.get_status_display }}{% if co.decided_at %}<br><small class="text-muted">{{ co.decision_via }} {{ co.decided_at|date:'Y-m-d' }}</small>{% endif %}</td>
+            <td class="d-flex flex-wrap gap-1">
+                {% if co.status == 'draft' %}<form method="post" action="{% url 'psa:change_order_action' co.pk 'submit' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Send to customer</button></form>{% endif %}
+                {% if co.status == 'pending' %}
+                <form method="post" action="{% url 'psa:change_order_action' co.pk 'record' %}" class="d-flex gap-1">{% csrf_token %}
+                    <label class="visually-hidden" for="rec-{{ co.pk }}">Decision</label><select id="rec-{{ co.pk }}" name="decision" class="form-select form-select-sm"><option value="approve">Approved</option><option value="decline">Declined</option></select>
+                    <label class="visually-hidden" for="note-{{ co.pk }}">How given</label><input id="note-{{ co.pk }}" name="note" class="form-control form-control-sm" placeholder="How the customer decided" required>
+                    <button class="btn btn-sm btn-outline-secondary">Record</button>
+                </form>{% endif %}
+                {% if co.status in 'draft,pending,declined,disputed' %}
+                <form method="post" action="{% url 'psa:change_order_action' co.pk 'revise' %}" class="d-flex gap-1">{% csrf_token %}
+                    <label class="visually-hidden" for="ramt-{{ co.pk }}">New amount</label><input id="ramt-{{ co.pk }}" name="amount" type="number" step="0.01" class="form-control form-control-sm" placeholder="New amount">
+                    <button class="btn btn-sm btn-outline-secondary">Revise</button>
+                </form>{% endif %}
+                {% if co.status == 'disputed' %}
+                <form method="post" action="{% url 'psa:change_order_action' co.pk 'resolve' %}" class="d-flex gap-1">{% csrf_token %}
+                    <label class="visually-hidden" for="out-{{ co.pk }}">Outcome</label><select id="out-{{ co.pk }}" name="outcome" class="form-select form-select-sm"><option value="reinstate">Reinstate</option><option value="withdraw">Withdraw</option></select>
+                    <label class="visually-hidden" for="rnote-{{ co.pk }}">Resolution</label><input id="rnote-{{ co.pk }}" name="note" class="form-control form-control-sm" placeholder="Resolution" required>
+                    <button class="btn btn-sm btn-outline-secondary">Resolve</button>
+                </form>{% endif %}
+                {% if co.status in 'draft,pending,declined' %}<form method="post" action="{% url 'psa:change_order_action' co.pk 'withdraw' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Withdraw</button></form>{% endif %}
+            </td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="text-muted text-center">No change orders.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <form method="post" action="{% url 'psa:change_order_create' 'project' project.pk %}">{% csrf_token %}
+        <div class="card-body row g-2 small">
+            <div class="col-md-4"><label class="form-label" for="co-title">What changes</label><input id="co-title" name="title" class="form-control form-control-sm" required maxlength="200"></div>
+            <div class="col-md-2"><label class="form-label" for="co-amount">Amount (negative reduces)</label><input id="co-amount" name="amount" type="number" step="0.01" class="form-control form-control-sm" required></div>
+            <div class="col-md-2"><label class="form-label" for="co-date">Effective date</label><input id="co-date" name="effective_date" type="date" class="form-control form-control-sm" required></div>
+            <div class="col-md-4"><label class="form-label" for="co-desc">Details</label><input id="co-desc" name="description" class="form-control form-control-sm"></div>
+            <div class="col-12"><button class="btn btn-sm btn-outline-primary">Draft change order</button></div>
+        </div>
+    </form>
+</div>
+{% endblock %}

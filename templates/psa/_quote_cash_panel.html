@@ -1,0 +1,122 @@
+{# Staff only (psa.quote_cash_views.quote_detail_context): approval gate, margin, options, revisions, templates, multi-party signing, payment schedule. #}
+<div class="card mb-3" id="quote-sales-panel">
+    <div class="card-header"><strong>Approval, margin and revisions</strong> <small class="text-muted">internal — never shown to the customer</small></div>
+    <div class="card-body small">
+        {% if q_send_state.state != 'not_needed' %}
+        <p class="mb-2">
+            <i class="fas fa-user-check me-1" aria-hidden="true"></i>
+            Sending needs internal approval: {{ q_send_state.reasons|join:"; " }}.
+            {% if q_send_state.state == 'approved' %}<span class="badge bg-success">approved</span>
+            {% elif q_send_state.state == 'pending' %}<span class="badge bg-info text-dark">pending</span>
+            {% elif q_send_state.state == 'denied' %}<span class="badge bg-danger">denied</span>
+            {% else %}<span class="badge bg-warning text-dark">not requested</span>{% endif %}
+        </p>
+        {% if q_send_state.state == 'missing' or q_send_state.state == 'denied' %}
+        <form method="post" action="{% url 'psa:quote_request_send_approval' item.pk %}" class="mb-2">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-warning">Request approval of this version</button>
+        </form>
+        {% endif %}
+        {% endif %}
+        {% if q_margin %}
+        <p class="mb-2">Margin on the chosen lines: <strong>{{ q_margin.margin }}</strong>
+            ({{ q_margin.pct|default:'—' }}%) on revenue {{ q_margin.revenue }}, cost {{ q_margin.cost }}.
+            {% if q_margin.minimum %}Minimum {{ q_margin.minimum }}%.{% endif %}
+            {% if q_margin.unknown_lines %}{{ q_margin.unknown_lines|length }} chosen line(s) have no cost recorded.{% endif %}
+        </p>
+        {% endif %}
+        {% if q_revisions|length > 1 %}
+        <p class="mb-2">Revisions:
+            {% for r in q_revisions %}{% if r.pk == item.pk %}<strong>{{ r.quote_number }}</strong>{% else %}<a href="{% url 'psa:quote_detail' r.pk %}">{{ r.quote_number }}</a>{% endif %} ({{ r.get_status_display }}){% if not forloop.last %} → {% endif %}{% endfor %}
+        </p>
+        {% endif %}
+        {% if item.frozen_content_hash %}<p class="mb-2 text-muted">This version is frozen: it was replaced by a revision and cannot change.</p>{% endif %}
+        <div class="d-flex flex-wrap gap-2">
+            {% if item.status in 'sent,accepted,rejected,expired' and not item.next_revision %}
+            <form method="post" action="{% url 'psa:quote_revise' item.pk %}">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" data-confirm="Create a new revision? This version is kept unchanged.">Create revision</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'psa:quote_save_template' item.pk %}" class="d-flex gap-1">{% csrf_token %}
+                <label class="visually-hidden" for="tpl-name">Template name</label>
+                <input id="tpl-name" type="text" name="name" class="form-control form-control-sm" placeholder="Template name" maxlength="200">
+                <button class="btn btn-sm btn-outline-secondary">Save as template</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if item.status == 'draft' and not item.frozen_content_hash %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Packages and options</strong></div>
+    <form method="post" action="{% url 'psa:quote_options' item.pk %}">{% csrf_token %}
+        <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>Line</th><th>Group kind</th><th>Group name</th><th>Optional</th><th>Needs line</th></tr></thead>
+            <tbody>
+            {% for li in q_option_rows %}
+            <tr>
+                <td>{{ li.description }}</td>
+                <td><label class="visually-hidden" for="kind-{{ li.pk }}">Group kind</label><select id="kind-{{ li.pk }}" name="kind_{{ li.pk }}" class="form-select form-select-sm">{% for k, label in q_group_kinds %}<option value="{{ k }}"{% if li.group_kind == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+                <td><label class="visually-hidden" for="group-{{ li.pk }}">Group name</label><input id="group-{{ li.pk }}" type="text" name="group_{{ li.pk }}" value="{{ li.group_name }}" class="form-control form-control-sm" maxlength="80"></td>
+                <td><input type="checkbox" class="form-check-input" name="optional_{{ li.pk }}" aria-label="Optional"{% if li.is_optional %} checked{% endif %}></td>
+                <td><label class="visually-hidden" for="req-{{ li.pk }}">Needs line</label><select id="req-{{ li.pk }}" name="requires_{{ li.pk }}" class="form-select form-select-sm"><option value="">—</option>{% for o in q_option_rows %}{% if o.pk != li.pk %}<option value="{{ o.pk }}"{% if li.requires_id == o.pk %} selected{% endif %}>{{ o.description|truncatechars:40 }}</option>{% endif %}{% endfor %}</select></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <div class="card-footer small"><button class="btn btn-sm btn-outline-primary">Save options</button>
+            <span class="text-muted ms-2">Package: the customer picks one. Choose at most one. Bundle: all or none (optional when any line is ticked optional).</span></div>
+    </form>
+</div>
+{% endif %}
+
+{% if q_has_options and item.status in 'draft,sent' and not item.is_signature_locked %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Record the customer's choice</strong></div>
+    <form method="post" action="{% url 'psa:quote_selection' item.pk %}">{% csrf_token %}
+        <div class="card-body small">
+            {% for li in q_option_rows %}
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="line" value="{{ li.pk }}" id="sel-{{ li.pk }}"{% if li.is_selected %} checked{% endif %}><label class="form-check-label" for="sel-{{ li.pk }}">{{ li.description }}{% if li.option_label %} <span class="text-muted">({{ li.option_label }})</span>{% endif %}</label></div>
+            {% endfor %}
+            <label class="form-label mt-2" for="sel-note">How the customer gave this choice</label>
+            <input id="sel-note" type="text" name="note" class="form-control form-control-sm" required maxlength="200">
+        </div>
+        <div class="card-footer"><button class="btn btn-sm btn-outline-primary">Record choice</button></div>
+    </form>
+</div>
+{% endif %}
+
+{% if item.status in 'draft,sent' and not item.signing_document and not item.is_signature_locked %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Several signers and a countersignature</strong></div>
+    <form method="post" action="{% url 'psa:quote_signing_document' item.pk %}">{% csrf_token %}
+        <div class="card-body small">
+            <p class="text-muted">Creates a contract document from the chosen lines; each customer signer signs in order, then you countersign. The quote is accepted when every party has signed.</p>
+            {% for n in "12" %}
+            <div class="row g-1 mb-1">
+                <div class="col"><label class="visually-hidden" for="sn-{{ n }}">Signer {{ n }} name</label><input id="sn-{{ n }}" class="form-control form-control-sm" name="signer_name" placeholder="Signer {{ n }} name"></div>
+                <div class="col"><label class="visually-hidden" for="se-{{ n }}">Signer {{ n }} e-mail</label><input id="se-{{ n }}" type="email" class="form-control form-control-sm" name="signer_email" placeholder="Signer {{ n }} e-mail"></div>
+                <div class="col"><label class="visually-hidden" for="st-{{ n }}">Signer {{ n }} title</label><input id="st-{{ n }}" class="form-control form-control-sm" name="signer_title" placeholder="Title"></div>
+            </div>
+            {% endfor %}
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="countersign" id="countersign" checked><label class="form-check-label" for="countersign">I countersign for us</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="order" value="sequential" id="ord-seq" checked><label class="form-check-label" for="ord-seq">One after another</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="order" value="parallel" id="ord-par"><label class="form-check-label" for="ord-par">All at once</label></div>
+        </div>
+        <div class="card-footer"><button class="btn btn-sm btn-outline-primary">Prepare signing document</button></div>
+    </form>
+</div>
+{% elif item.signing_document %}
+<div class="card mb-3"><div class="card-body small">Signed through contract document <a href="{% url 'contracts:detail' item.signing_document.pk %}">{{ item.signing_document.reference }}</a> ({{ item.signing_document.get_status_display }}).</div></div>
+{% endif %}
+
+{% if q_can_schedule %}
+<div class="card mb-3" id="quote-schedule">
+    <div class="card-header"><strong>Deposit and payment schedule</strong></div>
+    {% include "psa/_billing_schedule_table.html" with items=q_schedule draft_invoices=None %}
+    <form method="post" action="{% url 'psa:schedule_add' 'quote' item.pk %}">{% csrf_token %}
+        {% include "psa/_billing_schedule_form.html" with milestones=None %}
+    </form>
+</div>
+{% endif %}

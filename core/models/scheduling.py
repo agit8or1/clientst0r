@@ -183,6 +183,8 @@ class ScheduledTask(models.Model):
         # 59.19: stored push and vault incident notifications; queued Snyk scans.
         ('delivery_outbox', 'Push and Vault Notification Outbox Delivery'),
         ('snyk_scan_queue', 'Queued Snyk Scans (started from the browser)'),
+        # 103.5: quote expiry, expiry reminders, acceptance after multi-party signing.
+        ('psa_quote_lifecycle', 'Quote Expiry, Reminders and Signed-Document Acceptance'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -631,6 +633,13 @@ class ScheduledTask(models.Model):
             'task_type': 'psa_send_outbound',
             'description': 'Retry Microsoft Graph outbound emails left queued by a transient failure',
             'interval_minutes': 5,
+            'enabled': True,
+        },
+        {
+            'task_type': 'psa_quote_lifecycle',
+            'description': 'Expire sent quotes past their date, queue expiry reminder e-mails and accept '
+                           'quotes signed by every party',
+            'interval_minutes': 60,
             'enabled': True,
         },
         {

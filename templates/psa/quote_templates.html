@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Quote templates{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'psa:quote_list' %}">Quotes</a></li>
+    <li class="breadcrumb-item active">Templates</li>
+</ol></nav>
+<h2>Quote templates</h2>
+<p class="text-muted small">Save a quote as a template from its page. Each save is a new version; versions never change. A new quote re-prices price-book lines for the chosen customer.</p>
+<div class="card">
+    <table class="table table-sm mb-0" aria-label="Quote templates">
+        <thead><tr><th>Template</th><th>Scope</th><th>Versions</th><th>New quote</th></tr></thead>
+        <tbody>
+        {% for t in templates %}
+        <tr>
+            <td>{{ t.name }}</td>
+            <td>{% if t.organization %}{{ t.organization.name }}{% else %}All customers{% endif %}</td>
+            <td>{% for v in t.versions.all %}v{{ v.version_number }}{% if v.note %} ({{ v.note }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td>{% with v=t.latest_version %}{% if v %}
+                <form method="post" class="d-flex gap-1">{% csrf_token %}
+                    <input type="hidden" name="version" value="{{ v.pk }}">
+                    <label class="visually-hidden" for="tc-{{ t.pk }}">Customer</label>
+                    <select id="tc-{{ t.pk }}" name="client_org" class="form-select form-select-sm">{% for c in client_orgs %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select>
+                    <button class="btn btn-sm btn-outline-primary">Create from v{{ v.version_number }}</button>
+                </form>{% endif %}{% endwith %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="text-muted text-center">No templates yet.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

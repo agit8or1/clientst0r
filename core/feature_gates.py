@@ -105,6 +105,7 @@ TASK_SWITCHES = {
     'rmm_warranty_tickets': 'psa_enabled',
     'psa_apply_late_fees': 'psa_enabled',
     'psa_count_usage': 'psa_enabled',
+    'psa_quote_lifecycle': 'psa_enabled',
     'psa_sla_workflow_tick': 'psa_enabled',
     'psa_escalate_idle_approvals': 'psa_enabled',
     'psa_generate_workflow_suggestions': 'psa_enabled',

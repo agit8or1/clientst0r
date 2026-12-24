@@ -38,6 +38,7 @@ COMMAND_TASKS = {
     'psa_auto_replenish_suggestions': ('psa_auto_replenish_suggestions', []),
     'psa_apply_late_fees': ('psa_apply_late_fees', []),
     'psa_count_usage': ('psa_count_usage', []),
+    'psa_quote_lifecycle': ('psa_quote_lifecycle', []),
     'kb_review_reminders': ('kb_review_reminders', []),
     'auto_document_field_visits': ('auto_document_field_visits', []),
     'prune_technician_locations': ('prune_technician_locations', []),

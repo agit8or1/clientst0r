@@ -1151,7 +1151,8 @@ def quote_to_po(request, pk):
 
     # Copy line items — QuoteLineItem has description / quantity /
     # unit_price / sort_order (no sku / distributor on quote lines).
-    for i, ql in enumerate(quote.line_items.all()):
+    # 103.4: only the lines the customer chose are ordered.
+    for i, ql in enumerate(quote.line_items.filter(is_selected=True).order_by('sort_order', 'pk')):
         PurchaseOrderLineItem.objects.create(
             po=po,
             description=ql.description or '',

@@ -34,7 +34,7 @@
         <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th class="text-end">Line total</th></tr></thead>
         <tbody>
             {% for li in line_items %}
-            <tr><td>{{ li.description }}</td><td>{{ li.quantity }}</td><td>{{ li.unit_price }}</td><td class="text-end">{{ li.line_total }}</td></tr>
+            <tr{% if not li.is_selected %} class="text-muted"{% endif %}><td>{{ li.description }}{% if li.option_label %}<br><small class="text-muted">{{ li.option_label }}{% if not li.is_selected %} — not chosen{% endif %}</small>{% endif %}</td><td>{{ li.quantity }}</td><td>{{ li.unit_price }}</td><td class="text-end">{% if li.is_selected %}{{ li.line_total }}{% else %}—{% endif %}</td></tr>
             {% empty %}<tr><td colspan="4" class="text-center text-muted">No line items.</td></tr>{% endfor %}
         </tbody>
         <tfoot>
@@ -44,7 +44,35 @@
         </tfoot>
     </table>
 </div>
+{% include "psa/_quote_totals_breakdown.html" with t=totals %}
 {% include "psa/_quote_terms_summary.html" with q=quote %}
+
+{% if has_options and can_choose %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Choose your options</strong></div>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="select">
+        <div class="card-body">
+            {% for li in option_rows %}
+            <div class="form-check">
+                {% if li.group_kind == 'package' %}
+                <input class="form-check-input" type="radio" name="line" value="{{ li.pk }}" id="opt-{{ li.pk }}" data-group="{{ li.group_name }}"{% if li.is_selected %} checked{% endif %}>
+                {% elif not li.group_name and not li.is_optional %}
+                <input class="form-check-input" type="checkbox" name="line" value="{{ li.pk }}" id="opt-{{ li.pk }}" checked disabled>
+                <input type="hidden" name="line" value="{{ li.pk }}">
+                {% else %}
+                <input class="form-check-input" type="checkbox" name="line" value="{{ li.pk }}" id="opt-{{ li.pk }}"{% if li.is_selected %} checked{% endif %}>
+                {% endif %}
+                <label class="form-check-label" for="opt-{{ li.pk }}">{{ li.description }} — {{ li.line_total }}{% if li.option_label %} <small class="text-muted">({{ li.option_label }}{% if li.requires %}; needs “{{ li.requires.description }}”{% endif %})</small>{% endif %}</label>
+            </div>
+            {% endfor %}
+            <p class="small text-muted mt-2 mb-0">Saving your choice updates the totals above; you then sign exactly that choice.</p>
+        </div>
+        <div class="card-footer"><button type="submit" class="btn btn-outline-primary">Save my choice</button></div>
+    </form>
+</div>
+{% endif %}
 
 <div class="card">
     <div class="card-header"><strong>Sign &amp; accept</strong></div>
@@ -85,6 +113,20 @@
         <div class="card-footer">
             <button type="submit" class="btn btn-success" id="sign-submit"><i class="fas fa-signature"></i> Accept &amp; Sign</button>
         </div>
+    </form>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header"><strong>Decline this quote</strong></div>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="decline">
+        <div class="card-body row g-2">
+            <div class="col-md-6"><label class="form-label" for="decline-name">Your name</label><input type="text" id="decline-name" name="name" class="form-control" maxlength="200"></div>
+            <div class="col-md-6"><label class="form-label" for="decline-email">Email</label><input type="email" id="decline-email" name="email" class="form-control" maxlength="254"></div>
+            <div class="col-12"><label class="form-label" for="decline-reason">Why are you declining?</label><textarea id="decline-reason" name="reason" class="form-control" rows="2" required maxlength="4000"></textarea></div>
+        </div>
+        <div class="card-footer"><button type="submit" class="btn btn-outline-danger">Decline</button></div>
     </form>
 </div>
 

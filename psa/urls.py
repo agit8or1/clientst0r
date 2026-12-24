@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing_integrity_views, billing_queue_views, billing_usage_views, dispatch_views, workflow_charge_views, workflow_pending_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
+from . import billing_integrity_views, billing_queue_views, billing_usage_views, quote_cash_views, dispatch_views, workflow_charge_views, workflow_pending_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 from . import field_views
 from .views import vendor_bills as _vb
@@ -177,6 +177,24 @@ urlpatterns = [
     path('quotes/<int:pk>/edit/', views.quote_form, name='quote_edit'),
     path('quotes/<int:pk>/accept/', views.quote_accept, name='quote_accept'),
     path('quotes/<int:pk>/to-po/', views.quote_to_po, name='quote_to_po'),
+    # Roadmap 103.2-103.7: options, approval gate, revisions, templates, signing, quote to cash.
+    path('quotes/<int:pk>/options/', quote_cash_views.quote_options, name='quote_options'),
+    path('quotes/<int:pk>/selection/', quote_cash_views.quote_selection, name='quote_selection'),
+    path('quotes/<int:pk>/send-approval/', quote_cash_views.quote_request_send_approval,
+         name='quote_request_send_approval'),
+    path('quotes/<int:pk>/revise/', quote_cash_views.quote_revise, name='quote_revise'),
+    path('quotes/<int:pk>/save-template/', quote_cash_views.quote_save_template, name='quote_save_template'),
+    path('quotes/<int:pk>/signing-document/', quote_cash_views.quote_signing_document,
+         name='quote_signing_document'),
+    path('quotes/templates/', quote_cash_views.quote_templates, name='quote_templates'),
+    path('quotes/to-cash/', quote_cash_views.quote_to_cash, name='quote_to_cash'),
+    # Roadmap 104.2 / 104.3: payment schedules, deposits and change orders.
+    path('billing/schedule/<str:kind>/<int:pk>/add/', quote_cash_views.schedule_add, name='schedule_add'),
+    path('billing/schedule/item/<int:pk>/<str:action>/', quote_cash_views.schedule_action, name='schedule_action'),
+    path('projects/<int:pk>/billing/', quote_cash_views.project_billing, name='project_billing'),
+    path('change-orders/new/<str:kind>/<int:pk>/', quote_cash_views.change_order_create,
+         name='change_order_create'),
+    path('change-orders/<int:pk>/<str:action>/', quote_cash_views.change_order_action, name='change_order_action'),
     # Phase 20 v4 (v3.17.270): quote approval routing.
     path('quotes/<int:pk>/send-for-approval/', views.quote_send_for_approval,
          name='quote_send_for_approval'),
@@ -418,11 +436,13 @@ gate_patterns(urlpatterns, 'projects_enabled', only={
     'project_template_list', 'project_template_create', 'project_template_detail',
     'project_apply_template', 'project_task_update', 'project_task_delete',
     'project_generate_invoice', 'project_timeline', 'project_task_reschedule',
-    'project_task_dependency', 'project_task_to_ticket',
+    'project_task_dependency', 'project_task_to_ticket', 'project_billing',
 })
 gate_patterns(urlpatterns, 'quotes_enabled', only={
     'quote_list', 'quote_create', 'quote_detail', 'quote_invoice', 'quote_contract', 'quote_edit', 'quote_accept', 'quote_to_po',
     'quote_send_for_approval', 'quote_pdf', 'quote_email', 'quote_signature_evidence',
+    'quote_options', 'quote_selection', 'quote_request_send_approval', 'quote_revise', 'quote_save_template',
+    'quote_signing_document', 'quote_templates', 'quote_to_cash',
 })
 gate_patterns(urlpatterns, 'change_management_enabled', only={
     'change_request_list', 'change_request_detail', 'change_request_form', 'change_request_submit',
