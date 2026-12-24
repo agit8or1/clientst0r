@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% block title %}Change orders{% endblock %}
+{% block content %}
+<h1 class="mb-3">Change orders</h1>
+<p class="text-muted">Priced changes to your projects and agreements. Approve or decline waiting ones under <a href="{% url 'portal:approvals_list' %}">Approvals</a>; dispute one here if something is wrong.</p>
+<div class="card">
+<div class="table-responsive">
+<table class="table mb-0" aria-label="Change orders">
+    <thead><tr><th>Number</th><th>For</th><th>Change</th><th class="text-end">Amount</th><th>Effective</th><th>Status</th><th>Dispute</th></tr></thead>
+    <tbody>
+    {% for co in change_orders %}
+    <tr>
+        <td>{{ co.number }}</td>
+        <td>{% if co.project %}{{ co.project.name }}{% else %}{{ co.contract.name }}{% endif %}</td>
+        <td>{{ co.title }}{% if co.description %}<br><small class="text-muted">{{ co.description|linebreaksbr }}</small>{% endif %}</td>
+        <td class="text-end">{{ co.amount }}</td>
+        <td>{{ co.effective_date }}</td>
+        <td>{{ co.get_status_display }}{% if co.dispute_reason %}<br><small>{{ co.dispute_reason }}</small>{% endif %}</td>
+        <td>{% if co.status == 'pending' or co.status == 'approved' %}
+            <form method="post" class="d-flex gap-1">{% csrf_token %}
+                <input type="hidden" name="change_order" value="{{ co.pk }}">
+                <label class="visually-hidden" for="d-{{ co.pk }}">What is wrong</label>
+                <input id="d-{{ co.pk }}" name="reason" class="form-control form-control-sm" required maxlength="2000" placeholder="What is wrong?">
+                <button class="btn btn-sm btn-outline-danger">Dispute</button>
+            </form>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-muted">No change orders.</td></tr>{% endfor %}
+    </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

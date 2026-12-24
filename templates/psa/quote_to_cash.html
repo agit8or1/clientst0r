@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Quote to cash{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'psa:quote_list' %}">Quotes</a></li>
+    <li class="breadcrumb-item active">Quote to cash</li>
+</ol></nav>
+<h2>Quote to cash</h2>
+<p class="text-muted small">Each quote from draft to paid: approval, signature, contracts, purchase orders, invoices and payments. Sales figures here are what was quoted and billed, not recognized revenue.</p>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm mb-0" aria-label="Quote to cash">
+    <thead><tr><th>Customer</th><th>Quote</th><th class="text-end">Total</th><th>Stage</th><th>Contracts</th><th>Purchase orders</th><th>Invoices</th><th class="text-end">Billed</th><th class="text-end">Paid</th><th>Blocker / next step</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+        <td>{{ r.quote.client_org.name }}</td>
+        <td><a href="{% url 'psa:quote_detail' r.quote.pk %}">{{ r.quote.quote_number }}</a><br><small class="text-muted">{{ r.quote.title|truncatechars:40 }}</small></td>
+        <td class="text-end">{{ r.quote.total }}</td>
+        <td>{{ r.stage }}</td>
+        <td>{% for c in r.contracts %}<a href="{% url 'psa:contract_detail' c.pk %}">{{ c.name|truncatechars:24 }}</a> ({{ c.get_status_display }}){% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+        <td>{% for po in r.pos %}<a href="{% url 'psa:po_detail' po.pk %}">{{ po.po_number }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+        <td>{% for inv in r.invoices %}<a href="{% url 'psa:invoice_detail' inv.pk %}">{{ inv.invoice_number }}</a> ({{ inv.get_status_display }}){% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+        <td class="text-end">{{ r.billed }}</td>
+        <td class="text-end">{{ r.paid }}</td>
+        <td class="small">{{ r.blocker }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="10" class="text-muted text-center">No quotes for the customers you can see.</td></tr>{% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}

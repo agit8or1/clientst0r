@@ -1,0 +1,41 @@
+{# 104.2: a quote's or project's payment schedule (staff). #}
+<div class="table-responsive">
+<table class="table table-sm mb-0" aria-label="Payment schedule">
+    <thead><tr><th>#</th><th>Kind</th><th>Label</th><th class="text-end">Amount</th><th>Due</th><th>Status</th><th>Invoice</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for s in items %}
+    <tr>
+        <td>{{ s.sequence }}</td>
+        <td>{{ s.get_kind_display }}{% if s.is_deposit %} <small class="text-muted">(liability until applied)</small>{% endif %}</td>
+        <td>{{ s.label }}{% if s.percent %} <small class="text-muted">{{ s.percent }}% of {{ s.base_amount }}</small>{% endif %}</td>
+        <td class="text-end">{{ s.amount }}</td>
+        <td>{{ s.due_date|default:'' }}{% if s.milestone %} {{ s.milestone.title }}{% endif %}</td>
+        <td>{{ s.status|capfirst }}</td>
+        <td>{% if s.invoice %}<a href="{% url 'psa:invoice_detail' s.invoice.pk %}">{{ s.invoice.invoice_number }}</a>{% endif %}{% if s.refund_memo %} · refund <a href="{% url 'psa:invoice_detail' s.refund_memo.pk %}">{{ s.refund_memo.invoice_number }}</a>{% endif %}</td>
+        <td class="d-flex flex-wrap gap-1">
+            {% if s.status == 'planned' %}
+            <form method="post" action="{% url 'psa:schedule_action' s.pk 'invoice' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Create invoice</button></form>
+            <form method="post" action="{% url 'psa:schedule_action' s.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Cancel</button></form>
+            {% endif %}
+            {% if s.is_deposit and s.status == 'paid' or s.is_deposit and s.status == 'partially_paid' %}
+            {% if draft_invoices %}
+            <form method="post" action="{% url 'psa:schedule_action' s.pk 'apply' %}" class="d-flex gap-1">{% csrf_token %}
+                <label class="visually-hidden" for="apply-{{ s.pk }}">Draft invoice</label>
+                <select id="apply-{{ s.pk }}" name="invoice" class="form-select form-select-sm">{% for inv in draft_invoices %}{% if inv.pk != s.invoice_id %}<option value="{{ inv.pk }}">{{ inv.invoice_number }} ({{ inv.subtotal }})</option>{% endif %}{% endfor %}</select>
+                <button class="btn btn-sm btn-outline-success">Apply</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'psa:schedule_action' s.pk 'refund' %}" class="d-flex gap-1">{% csrf_token %}
+                <label class="visually-hidden" for="refund-{{ s.pk }}">Refund reason</label>
+                <input id="refund-{{ s.pk }}" name="reason" class="form-control form-control-sm" placeholder="Reason" maxlength="300">
+                <button class="btn btn-sm btn-outline-danger" data-confirm="Refund this deposit by credit memo?">Refund</button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="text-muted text-center">No deposit or installments.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>

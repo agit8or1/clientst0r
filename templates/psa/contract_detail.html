@@ -129,6 +129,26 @@
     </div>
 </div>
 
+{# 104.3: change orders on this agreement (approved ones become a one-time account charge). #}
+{% with cos=item.change_orders.all %}
+<div class="card mt-3" id="agreement-change-orders">
+    <div class="card-header py-2"><strong><i class="fas fa-file-signature me-1" aria-hidden="true"></i>Change orders</strong></div>
+    <ul class="list-group list-group-flush small">
+        {% for co in cos %}<li class="list-group-item d-flex flex-wrap gap-2 align-items-center">{{ co.number }} — {{ co.title }} ({{ co.amount }}, effective {{ co.effective_date }}): {{ co.get_status_display }}
+            {% if co.status == 'draft' %}<form method="post" action="{% url 'psa:change_order_action' co.pk 'submit' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Send to customer</button></form>{% endif %}
+            {% if co.status in 'draft,pending,declined' %}<form method="post" action="{% url 'psa:change_order_action' co.pk 'withdraw' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Withdraw</button></form>{% endif %}
+            {% if not co.amendment_document %}<form method="post" action="{% url 'psa:change_order_action' co.pk 'amendment' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Draft amendment document</button></form>{% else %}<a href="{% url 'contracts:detail' co.amendment_document.pk %}">{{ co.amendment_document.reference }}</a>{% endif %}
+        </li>{% empty %}<li class="list-group-item text-muted">No change orders.</li>{% endfor %}
+    </ul>
+    <form method="post" action="{% url 'psa:change_order_create' 'contract' item.pk %}" class="card-body row g-2 small">{% csrf_token %}
+        <div class="col-md-4"><label class="form-label" for="aco-title">What changes</label><input id="aco-title" name="title" class="form-control form-control-sm" required maxlength="200"></div>
+        <div class="col-md-2"><label class="form-label" for="aco-amount">Amount</label><input id="aco-amount" name="amount" type="number" step="0.01" class="form-control form-control-sm" required></div>
+        <div class="col-md-2"><label class="form-label" for="aco-date">Effective</label><input id="aco-date" name="effective_date" type="date" class="form-control form-control-sm" required></div>
+        <div class="col-md-4 d-flex align-items-end"><button class="btn btn-sm btn-outline-primary">Draft change order</button></div>
+    </form>
+</div>
+{% endwith %}
+
 {# Profitability snapshot — only sent to MSP staff holding view_profitability. #}
 {% if snapshot %}
 <div class="card mt-3" data-profitability-snapshot>

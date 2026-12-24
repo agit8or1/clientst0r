@@ -37,9 +37,11 @@ def existing_invoice(quote):
 
 
 def line_rows(quote):
-    """[{line, recurring, total}] for the conversion review, in quote order."""
+    """[{line, recurring, total}] for the conversion review, in quote order:
+    the lines the customer chose only (103.4)."""
     rows = []
-    for li in quote.line_items.select_related('price_book_item').order_by('sort_order', 'pk'):
+    for li in (quote.line_items.filter(is_selected=True).select_related('price_book_item')
+               .order_by('sort_order', 'pk')):
         rows.append({'line': li, 'recurring': is_recurring_line(li), 'total': li.line_total})
     return rows
 

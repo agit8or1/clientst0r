@@ -179,7 +179,8 @@
                 {% endif %}
                 <hr>
                 {% if quote_contract %}
-                <p class="small mb-0">Billing contract <a href="{% url 'psa:contract_detail' quote_contract.pk %}">{{ quote_contract.name }}</a> was created from this quote ({{ quote_contract.get_status_display }}).</p>
+                {% for c in quote_contracts %}<p class="small mb-1">Billing contract <a href="{% url 'psa:contract_detail' c.pk %}">{{ c.name }}</a> ({{ c.get_billing_frequency_display }}, {{ c.get_status_display }}) was created from this quote.</p>{% endfor %}
+                <a class="small" href="{% url 'psa:quote_contract' item.pk %}">Recurring lines of another frequency…</a>
                 {% else %}
                 <p class="small">Bill the recurring lines through a billing contract.</p>
                 <a class="btn btn-sm btn-outline-primary" href="{% url 'psa:quote_contract' item.pk %}"><i class="fas fa-file-contract" aria-hidden="true"></i> Create billing contract…</a>
@@ -192,14 +193,15 @@
         <div class="card mb-3">
             <div class="card-header"><strong>Line items</strong></div>
             <table class="table table-sm mb-0">
-                <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th class="text-end">Line total</th></tr></thead>
+                <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th class="text-end">Line total</th>{% if q_margin %}<th class="text-end" title="Internal: never shown to the customer">Margin</th>{% endif %}</tr></thead>
                 <tbody>
-                    {% for li in line_items %}
-                    <tr>
-                        <td>{{ li.description }}</td>
+                    {% for li in q_option_rows %}
+                    <tr{% if not li.is_selected %} class="text-muted"{% endif %}>
+                        <td>{{ li.description }}{% if li.option_label %}<br><small class="text-muted">{{ li.option_label }}{% if li.is_selected %} — chosen{% else %} — not chosen{% endif %}{% if li.requires %}; needs “{{ li.requires.description }}”{% endif %}</small>{% endif %}</td>
                         <td>{{ li.quantity }}</td>
                         <td>{{ li.unit_price }}</td>
                         <td class="text-end">{{ li.line_total }}</td>
+                        {% if q_margin %}<td class="text-end small">{% if li.margin_info %}{{ li.margin_info.margin }} ({{ li.margin_info.pct|default:'—' }}%){% if li.below_minimum %} <span class="badge bg-warning text-dark">below minimum</span>{% endif %}{% else %}<span class="text-muted">no cost</span>{% endif %}</td>{% endif %}
                     </tr>
                     {% empty %}
                     <tr><td colspan="4" class="text-center text-muted">No line items.</td></tr>
@@ -212,6 +214,8 @@
                 </tfoot>
             </table>
         </div>
+        {% include "psa/_quote_totals_breakdown.html" with t=q_totals %}
+        {% if q_is_staff %}{% include "psa/_quote_cash_panel.html" %}{% endif %}
         {% include "psa/_quote_terms_summary.html" with q=item %}
         {% include "customer360/_standards_warnings.html" %}
         {% if item.description %}

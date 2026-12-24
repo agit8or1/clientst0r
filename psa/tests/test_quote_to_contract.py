@@ -69,13 +69,18 @@ class QuoteToContractTests(TestCase):
         self.assertFalse(bc.esign_status()['satisfied'])
 
     def test_idempotent(self):
+        # 103.2 (2026-12-24): one contract per quote and billing frequency.
         first, _ = qc.create_contract(self.q, self.owner, [self.seats.pk])
-        again, created = qc.create_contract(self.q, self.owner, [self.domain.pk])
+        again, created = qc.create_contract(self.q, self.owner, [self.seats.pk, self.backup.pk])
         self.assertEqual((again, created), (first, False))
-        Contract.objects.filter(pk=first.pk).update(status='cancelled')
-        third, created = qc.create_contract(self.q, self.owner, [self.domain.pk])
+        yearly, created = qc.create_contract(self.q, self.owner, [self.domain.pk])
         self.assertTrue(created)
-        self.assertEqual(third.billing_frequency, 'yearly')
+        self.assertEqual(yearly.billing_frequency, 'yearly')
+        self.assertEqual(qc.create_contract(self.q, self.owner, [self.domain.pk]), (yearly, False))
+        Contract.objects.filter(pk=first.pk).update(status='cancelled')
+        third, created = qc.create_contract(self.q, self.owner, [self.seats.pk])
+        self.assertTrue(created)
+        self.assertEqual(third.billing_frequency, 'monthly')
 
     def test_refusals(self):
         cases = {
@@ -110,6 +115,14 @@ class QuoteToContractTests(TestCase):
         self.assertRedirects(r, f'/psa/contracts/{bc.pk}/', fetch_redirect_response=False)
         self.assertEqual((bc.name, bc.effective_recurring_amount), ('Acme managed', D('525.50')))
         self.assertContains(c.get(f'/psa/quotes/{self.q.pk}/'), 'Acme managed')
+        # 103.2: the yearly line can still get its own contract; the monthly
+        # lines are no longer offered.
+        page = c.get(f'/psa/quotes/{self.q.pk}/contract/')
+        self.assertContains(page, f'value="{self.domain.pk}"')
+        self.assertNotContains(page, f'value="{self.seats.pk}"')
+        c.post(f'/psa/quotes/{self.q.pk}/contract/', {'line': [self.domain.pk], 'start_date': '2027-02-01',
+                                                      'term_type': 'month_to_month'})
+        self.assertEqual(Contract.objects.filter(source_quote=self.q).count(), 2)
         self.assertRedirects(c.get(f'/psa/quotes/{self.q.pk}/contract/'), f'/psa/contracts/{bc.pk}/',
                              fetch_redirect_response=False)
 

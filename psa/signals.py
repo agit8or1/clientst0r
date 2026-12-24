@@ -463,10 +463,11 @@ def _auto_route_quote_for_approval(sender, instance, created, **kwargs):
         ss = SystemSetting.get_settings()
     except Exception:
         return
-    threshold = float(ss.quote_approval_threshold_total or 0)
+    from core.money import money
+    threshold = money(ss.quote_approval_threshold_total or 0)
     if threshold <= 0:
         return  # disabled
-    if not instance.total or float(instance.total) < threshold:
+    if not instance.total or money(instance.total) < threshold:
         return  # below threshold — no auto-route
     # Skip if any open chain already exists for this quote
     open_qs = PSAApproval.objects.filter(

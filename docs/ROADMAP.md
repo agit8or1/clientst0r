@@ -20,18 +20,18 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 1308 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1329 of 1346 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1011 of 1346 features implemented, tested and without a known gap |
+| **Development completion** | **98.5%** | 1312 complete, 22 substantial, 11 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1337 of 1354 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **75.0%** | 1015 of 1354 features implemented, tested and without a known gap |
 
-1346 current features counted; 148 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1354 current features counted; 143 future and 5 withdrawn features are excluded (1502 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 150 | 100.0% | 98.0% | 86.7% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
-| Billing | 106 | 100.0% | 100.0% | 76.4% |
-| CRM | 17 | 100.0% | 100.0% | 58.8% |
+| Billing | 108 | 100.0% | 100.0% | 76.9% |
+| CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 187 | 99.9% | 100.0% | 86.6% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
 | Integrations | 135 | 97.0% | 98.5% | 53.3% |
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **47.1%** — 56 of 119 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 36 |
+| 🔵 In progress | 38 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 18 |
+| ⬜ Planned | 16 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -230,7 +230,7 @@ unchanged. Click a feature for its details.
 | 72 | [Payment processing and sales tax](#phase-72) | — | 🔵 In progress | 71 | Provider verification; payment posting to accounting |
 | 92 | [Verified usage and recurring billing](#phase-92) | — | ⬜ Planned | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
 | 102 | [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 15, 36, 75, 92, 101 | — |
-| 104 | [Customer approvals, deposits, change orders and portal billing](#phase-104) | P1 | ⬜ Planned | 72, 101, 103 | 104.1 out-of-scope approval |
+| 104 | [Customer approvals, deposits, change orders and portal billing](#phase-104) | P1 | 🔵 In progress | 72, 101, 103 | 104.1 out-of-scope approval |
 
 <details markdown="1">
 <summary>6 completed phases</summary>
@@ -311,7 +311,7 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 97 | [Prospect IT assessment and CRM enhancements](#phase-97) | P1 | ⬜ Planned | 5, 64, 75.3 | 97.1 assessment templates |
 | 98 | [Service estimator and forecast accuracy](#phase-98) | P1 | ⬜ Planned | 97, 68–70, 75, 76, 92 | 98.1 estimation models |
-| 103 | [Quote builder, options and price-book selection](#phase-103) | P1 | ⬜ Planned | 65, 68, 70 | 103.1 price book in the editors |
+| 103 | [Quote builder, options and price-book selection](#phase-103) | P1 | 🔵 In progress | 65, 68, 70 | 103.1 price book in the editors; 103.4 quantity limits; 103.6 discount thresholds |
 | 105 | [Market pricing research and AI proposals](#phase-105) | P3 | ⬜ Planned | 76, 97, 98, 103, 56 | 105.1 research provider |
 
 <details markdown="1">
@@ -4040,10 +4040,10 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
 
 <a id="phase-103"></a>
 
-## Phase 103 — Quote builder, options and price-book selection **(L · P1 · sales)** [planned]
-<!-- phase: ws=E stage=4 view=later deps="65, 68, 70" next="103.1 price book in the editors" -->
-**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Area:** CRM · **Depends on:** 65, 68, 70  
-**Next:** 103.1 price book in the editors
+## Phase 103 — Quote builder, options and price-book selection **(L · P1 · sales)** [in progress]
+<!-- phase: ws=E stage=4 view=later deps="65, 68, 70" next="103.1 price book in the editors; 103.4 quantity limits; 103.6 discount thresholds" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Area:** CRM · **Depends on:** 65, 68, 70  
+**Next:** 103.1 price book in the editors; 103.4 quantity limits; 103.6 discount thresholds
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -4053,20 +4053,32 @@ Priority P1 (§G). Extends the existing quotes and the Phase 65 signing; no seco
 - **103.1 Price book in the editors** *(planned)* — catalog search on quote and invoice lines with price
   snapshots (completes 68.3) and staff screens for the price book outside Django admin (completes 68.1);
   customer-specific, bundle, volume and effective-dated prices; stale distributor price warnings.
-- **103.2 Recurring and one-time totals** *(planned)* — monthly recurring, one-time subtotal and contract value
-  shown separately, tax separately; payment terms, contract length, effective and expiry dates, assumptions and
-  exclusions.
-- **103.3 Quote templates** *(planned)* — editable, versioned templates fed by service plans and the price book.
-- **103.4 Packages and optional items** *(planned)* — Good / Better / Best options in one proposal, optional,
+- **103.2 Recurring and one-time totals** *(partial — one-time and per-frequency recurring totals of the chosen
+  lines, tax and total on the quote page, PDF and sign page, one billing contract per frequency (psa.quote_options.totals,
+  quote_contracting.create_contracts_by_frequency) shipped v3.17.926; contract value over the term planned)* — monthly
+  recurring, one-time subtotal and contract value shown separately, tax separately; payment terms, contract length,
+  effective and expiry dates, assumptions and exclusions.
+- **103.3 Quote templates** *(shipped v3.17.926 — QuoteTemplate with immutable versions saved from a quote, new quotes re-priced from the price book for the customer, service plan carried; psa.quote_revisions)* — editable, versioned templates fed by service plans and the price book.
+- **103.4 Packages and optional items** *(partial — packages (choose one), choose-at-most-one, bundles, optional lines
+  and dependencies; the customer chooses on the sign page or staff record the choice; the choice is part of the
+  signed content and only chosen lines reach contracts, invoices, purchase orders and projects shipped v3.17.926;
+  per-line quantity limits the customer can change planned)* — Good / Better / Best options in one proposal, optional,
   mutually exclusive and bundled items with quantity limits and dependencies; the customer chooses, the chosen
   configuration becomes a fixed, approved revision before signing, and the signature evidence covers it; only the
   chosen option is ever activated.
-- **103.5 Revisions and signing** *(planned)* — quote versions with immutable accepted revisions; multiple and
+- **103.5 Revisions and signing** *(shipped v3.17.926 — revision chain with frozen earlier revisions, renewed
+  internal approval and signature for a revision of a signed quote, multi-party sequential signing with
+  countersignature through a contract document, decline with reason on the sign page, hourly expiry and reminder
+  job psa_quote_lifecycle through the delivery outbox)* — quote versions with immutable accepted revisions; multiple and
   sequential signers, MSP countersignature, decline with reason, reminders, expiry job, reusing the Phase 65
   contract-document signing that already supports these.
-- **103.6 Margin guardrails** *(planned)* — revenue, direct cost and expected margin against the target before
+- **103.6 Margin guardrails** *(partial — staff-only line and total margin from the cost snapshot, Settings →
+  Billing minimum quote margin, sending and signing blocked until an approval bound to the content and costs is
+  recorded shipped v3.17.926; large-discount approval thresholds planned)* — revenue, direct cost and expected margin against the target before
   sending; approval thresholds for low margin and large discounts, enforced server-side; never shown to customers.
-- **103.7 Quote-to-cash dashboard** *(planned)* — drafts, approvals, sent, awaiting signature, accepted, awaiting
+- **103.7 Quote-to-cash dashboard** *(partial — Quotes → Quote to cash: each quote with stage, approval blocker,
+  contracts, purchase orders, invoices, billed and paid, per customer in reach shipped v3.17.926; onboarding and
+  unbilled-work stages planned)* — drafts, approvals, sent, awaiting signature, accepted, awaiting
   activation, onboarding, unbilled work, draft and overdue invoices, with blockers and next actions; sales
   analytics kept apart from contracted and recognized revenue.
 
@@ -4076,9 +4088,9 @@ Priority P1 (§G). Extends the existing quotes and the Phase 65 signing; no seco
 
 <a id="phase-104"></a>
 
-## Phase 104 — Customer approvals, deposits, change orders and portal billing **(L · P1 · billing)** [planned]
+## Phase 104 — Customer approvals, deposits, change orders and portal billing **(L · P1 · billing)** [in progress]
 <!-- phase: ws=B stage=4 view=later deps="72, 101, 103" next="104.1 out-of-scope approval" -->
-**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 72, 101, 103  
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 72, 101, 103  
 **Next:** 104.1 out-of-scope approval
 
 <details markdown="1">
@@ -4089,13 +4101,26 @@ Priority P1 (§B, §G, §J).
 - **104.1 Out-of-scope approval from a ticket** *(planned)* — itemized estimate through a secure link; approve,
   decline or ask; approver, time, exact revision and decision recorded; work and invoices link to it; changes past
   the contract threshold need a new approval.
-- **104.2 Deposits and payment schedules** *(planned)* — percentage or fixed deposits, milestones, deposit
+- **104.2 Deposits and payment schedules** *(shipped v3.17.926 — fixed or percentage deposits and installments
+  (due date or milestone) on a quote or project, deposit invoices posted to the deposit liability account, a paid
+  deposit applied once to a later invoice (unique application under the billing lock), refund of an unapplied
+  deposit by credit memo, project balance before tax; psa.billing.deposits)* — percentage or fixed deposits, milestones, deposit
   invoices, balance due, application to the final invoice, refunds and credits; deposits not counted as earned
   revenue early.
-- **104.3 Change orders** *(planned)* — through the quote and signing path; the original agreement is kept, the
+- **104.3 Change orders** *(shipped v3.17.926 — ChangeOrder on a project or agreement with revisions, effective
+  date, customer approval in the portal or recorded by staff, dispute and resolution, project change orders billed
+  once on the project invoice, agreement change orders as one account charge, optional contract amendment
+  document; psa.billing.change_orders)* — through the quote and signing path; the original agreement is kept, the
   difference, effective date and authorization recorded, with version history.
 - **104.4 Portal billing additions** *(planned)* — agreements, block balances and usage history, service
   summaries, disputes and explanation requests; never costs, margins or internal notes.
+- **104.5 Deposit liability in accounting pushes** *(planned)* — deposit invoice lines carry the deposit liability
+  account and a liability provenance (104.2); verify each accounting provider maps that account and the later
+  credit line, so a deposit is not booked as earned revenue in the ledger it is pushed to.
+- **104.6 Recurring change orders on agreements** *(planned)* — an approved agreement change order is billed as one
+  account charge today (104.3); a change that alters the recurring amount from its effective date is not built.
+- **104.7 Named approvers for change orders** *(planned)* — portal approval and dispute of change orders follow the
+  customer approval permission; limiting them to named approvers per customer is not built.
 
 </details>
 

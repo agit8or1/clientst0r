@@ -965,87 +965,124 @@
    "title": "Price book in the editors"
   },
   "103.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_options.py",
+    "psa/quote_contracting.py",
+    "templates/psa/_quote_totals_breakdown.html"
+   ],
+   "implementation_note": "Per-frequency recurring and one-time totals of the chosen lines on quote page, PDF and sign page; one contract per frequency. Contract value over the term not shown.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Contract value over the term is not shown yet.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteTotalsAndFrequencyTests",
+    "psa/tests/test_quote_options_103.py::QuoteOptionsSelectionTests"
+   ],
+   "testing": "automated",
    "title": "Recurring and one-time totals"
   },
   "103.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models_quote_cash.py",
+    "psa/quote_revisions.py",
+    "psa/quote_cash_views.py"
+   ],
+   "implementation_note": "QuoteTemplate with immutable QuoteTemplateVersion; save a quote as a new version; create a quote re-priced from the price book.",
    "phase": "103",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteTemplateTests"
+   ],
+   "testing": "automated",
    "title": "Quote templates"
   },
   "103.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_options.py",
+    "psa/models.py",
+    "portal/views.py",
+    "psa/quote_cash_views.py"
+   ],
+   "implementation_note": "Packages, choose-at-most-one, bundles, optional lines, dependencies; customer choice on the sign page or recorded by staff; only chosen lines flow to contract, invoice, PO and project. Customer-editable quantity limits not built.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Per-line quantity limits are not built.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteOptionsSelectionTests",
+    "psa/tests/test_quote_options_103.py::CustomerSurfacesHideCostTests"
+   ],
+   "testing": "automated",
    "title": "Packages and optional items"
   },
   "103.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/quote_revisions.py",
+    "psa/quote_lifecycle.py",
+    "psa/management/commands/psa_quote_lifecycle.py",
+    "portal/views.py"
+   ],
+   "implementation_note": "Revision chain with frozen revisions, renewed approval and signature after signing, multi-party signing via contracts.ContractDocument, decline with reason, expiry and reminder job via delivery outbox.",
    "phase": "103",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::RevisionTests",
+    "psa/tests/test_quote_options_103.py::MultiPartySigningTests",
+    "psa/tests/test_quote_options_103.py::QuoteLifecycleJobTests",
+    "psa/tests/test_quote_options_103.py::CustomerSurfacesHideCostTests"
+   ],
+   "testing": "automated",
    "title": "Revisions and signing"
   },
   "103.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_options.py",
+    "psa/billing/config.py",
+    "psa/views/quotes.py"
+   ],
+   "implementation_note": "Staff-only line and total margin, minimum margin setting, send and sign blocked until an approval bound to content and costs. Discount-size thresholds not built.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Large-discount approval thresholds are not built.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::MarginGuardrailTests",
+    "psa/tests/test_quote_options_103.py::CustomerSurfacesHideCostTests"
+   ],
+   "testing": "automated",
    "title": "Margin guardrails"
   },
   "103.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_cash_views.py",
+    "templates/psa/quote_to_cash.html"
+   ],
+   "implementation_note": "Quote to cash page: stage, approval blocker, contracts, POs, invoices, billed and paid per quote, scoped to the customers in reach. Onboarding and unbilled-work stages not shown.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Onboarding and unbilled-work stages are not shown.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteToCashPageTests"
+   ],
+   "testing": "automated",
    "title": "Quote-to-cash dashboard"
   },
   "104.1": {
@@ -1063,31 +1100,45 @@
    "title": "Out-of-scope approval from a ticket"
   },
   "104.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/deposits.py",
+    "psa/models_quote_cash.py",
+    "psa/models.py",
+    "psa/quote_cash_views.py"
+   ],
+   "implementation_note": "Fixed or percentage deposits and installments, deposit invoices as liability lines, single application under the billing lock with a unique record, refund by credit memo, project balance before tax.",
    "phase": "104",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 104 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_deposits_change_orders_104.py::DepositAcceptanceTests",
+    "psa/tests/test_deposits_change_orders_104.py::DepositNeverTwiceTests",
+    "psa/tests/test_deposits_change_orders_104.py::PortalAndIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Deposits and payment schedules"
   },
   "104.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/change_orders.py",
+    "psa/models_quote_cash.py",
+    "portal/views.py"
+   ],
+   "implementation_note": "Change orders on projects and agreements with revisions, portal or recorded customer approval, dispute and resolution, billed once.",
    "phase": "104",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 104 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_deposits_change_orders_104.py::ChangeOrderTests",
+    "psa/tests/test_deposits_change_orders_104.py::PortalAndIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Change orders"
   },
   "104.4": {
@@ -1103,6 +1154,48 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Portal billing additions"
+  },
+  "104.5": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Gap found while building 104.2 / 104.3; not built.",
+   "phase": "104",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of 104.2 / 104.3, not in the current release.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Deposit liability in accounting pushes"
+  },
+  "104.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Gap found while building 104.2 / 104.3; not built.",
+   "phase": "104",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of 104.2 / 104.3, not in the current release.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Recurring change orders on agreements"
+  },
+  "104.7": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Gap found while building 104.2 / 104.3; not built.",
+   "phase": "104",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of 104.2 / 104.3, not in the current release.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Named approvers for change orders"
   },
   "105.1": {
    "implementation": "not_started",
