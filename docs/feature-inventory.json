@@ -8393,6 +8393,82 @@
    "testing": "automated",
    "title": "AI-assisted workflow suggestions (**OPTIONAL AI**)"
   },
+  "14.10": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/workflow_pending.py",
+    "psa/workflow_pending_views.py",
+    "templates/psa/_workflow_pending_timeline.html"
+   ],
+   "implementation_note": "require_approval step holds the rest of the branch until a person with psa_manage_workflow_rules at the customer approves (row lock, audited); multi-stage chains with several approvers not built.",
+   "phase": "14",
+   "readiness": "not_ready",
+   "readiness_gap": "Single approver step only; multi-stage approval chains not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::ApprovalAndPendingViewTests"
+   ],
+   "testing": "automated",
+   "title": "Approval chains (extends Phase 6.1 CAB pattern)"
+  },
+  "14.11": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_engine.py",
+    "psa/workflow_graph.py",
+    "psa/workflow_timers.py"
+   ],
+   "implementation_note": "Trigger -> conditions -> then/otherwise actions engine with event and time-based triggers.",
+   "phase": "14",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_builder.py::WorkflowGraphTests",
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests"
+   ],
+   "testing": "automated",
+   "title": "Trigger / action workflows"
+  },
+  "14.12": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_timers.py",
+    "psa/workflow_timing.py",
+    "psa/workflow_pending.py"
+   ],
+   "implementation_note": "no_response trigger (party, business hours on the SLA calendar, once per waiting period) and delay steps cancelled by a party reply.",
+   "phase": "14",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests",
+    "psa/tests/test_workflow_timers.py::DelayAcceptanceTests"
+   ],
+   "testing": "automated",
+   "title": "Escalation logic (auto-escalate after N hours unanswered)"
+  },
+  "14.13": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_timers.py"
+   ],
+   "implementation_note": "scheduled trigger: one run per period across workers (conditional update of timer_last_slot), bounded ticket count.",
+   "phase": "14",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests"
+   ],
+   "testing": "automated",
+   "title": "Scheduled automations"
+  },
   "15.1": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -23973,18 +24049,22 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/workflow_runs.py",
-    "psa/models.py"
+    "psa/models.py",
+    "psa/workflow_versions.py",
+    "psa/migrations/0124_workflow_rule_versions_backfill.py",
+    "templates/psa/workflow_rule_versions.html"
    ],
-   "implementation_note": "WorkflowRuleRun records with retention 30 days and 500 per rule, scoped view.",
+   "implementation_note": "WorkflowRuleRun records with retention 30 days and 500 per rule, scoped view. 91.2 v3.17.926: WorkflowRuleVersion on every create/change (post_save, bookkeeping saves skipped), runs and pending steps reference their version, versions page with changes, rule edits/deletes audited.",
    "phase": "91",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-24 v3.17.926",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_run_log.py::WorkflowRunRecordingTests",
     "psa/tests/test_workflow_run_log.py::WorkflowRunRetentionTests",
-    "psa/tests/test_workflow_run_log.py::WorkflowRunPageTests"
+    "psa/tests/test_workflow_run_log.py::WorkflowRunPageTests",
+    "psa/tests/test_workflow_timers.py::RuleVersionTests"
    ],
    "testing": "automated",
    "title": "Execution log"
@@ -24029,6 +24109,100 @@
    ],
    "testing": "automated",
    "title": "Permission checks for high-impact actions"
+  },
+  "91.6": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_pending.py",
+    "psa/workflow_timers.py",
+    "psa/workflow_timing.py",
+    "psa/models.py",
+    "psa/migrations/0123_workflow_timers.py",
+    "psa/workflow_pending_views.py",
+    "templates/psa/_workflow_pending_timeline.html",
+    "psa/management/commands/psa_sla_workflow_tick.py"
+   ],
+   "implementation_note": "WorkflowPendingAction for delay / wait_until / require_approval steps, run by psa_sla_workflow_tick under a lease with per-step progress commits and unique (firing, step); triggers no_response, scheduled, vendor_follow_up_due (Ticket.vendor_follow_up_at); cancel/resume/approve/reject from the rule page, audited; builder, graph and dry run know the steps.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "Rule form timer fields, builder steps and the waiting-steps timeline not yet checked in a browser; tests cover server behaviour and page rendering. Steps run up to one 5-minute tick late.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::DelayAcceptanceTests",
+    "psa/tests/test_workflow_timers.py::RestartAndConcurrencyTests",
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests",
+    "psa/tests/test_workflow_timers.py::ApprovalAndPendingViewTests",
+    "psa/tests/test_workflow_timers.py::BuilderAndDryRunTests"
+   ],
+   "testing": "automated",
+   "title": "Time-based triggers and delayed actions"
+  },
+  "91.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_pending.py",
+    "psa/workflow_engine.py",
+    "psa/workflow_runs.py"
+   ],
+   "implementation_note": "Transient step failures (TransientActionError, OSError incl. SMTP) keep the rest as a retry row with outbox backoff, at most PSA_WORKFLOW_RETRY_ATTEMPTS (3); each attempt a WorkflowRuleRun with its attempt number; then failed; definite errors not retried. No PSA push step exists in the engine.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "An e-mail step can be sent twice if a worker dies between the mail server accepting it and the progress commit (91.11).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::RetryTests"
+   ],
+   "testing": "automated",
+   "title": "Retries for transient failures"
+  },
+  "91.8": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/workflow_engine.py",
+    "psa/workflow_timers.py",
+    "psa/workflow_pending_views.py",
+    "templates/psa/workflow_rule_overrides.html"
+   ],
+   "implementation_note": "WorkflowRuleOverride (rule, customer): switch off or change a no_response rule's wait/party for that customer; applied in rules_for(), timers and before waiting steps run; edit needs psa_manage_workflow_rules at that customer; audited.",
+   "phase": "91",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::OverrideIsolationTests"
+   ],
+   "testing": "automated",
+   "title": "Per-customer overrides"
+  },
+  "91.10": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "wait_until conditions, only_if and cancel_if_reply_from are raw JSON only.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Visual builder controls for wait conditions"
+  },
+  "91.11": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "notify_user sends inline; not handed to the delivery outbox.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Exactly-once workflow e-mail"
   },
   "92.1": {
    "implementation": "early",

@@ -113,6 +113,8 @@ def _get(ticket, key: str):
             return False
     if key == 'subject':
         return ticket.subject or ''
+    if key == 'waiting_on_vendor':
+        return bool(getattr(ticket, 'waiting_on_vendor', False))
     if key == 'sla_pct_elapsed':
         # Phase 14 v3 (v3.17.286): SLA-driven automation.
         # Returns 0..100+ percent of resolution SLA window elapsed.
@@ -126,6 +128,9 @@ def _sla_pct_elapsed(ticket) -> float:
     time on the ticket's SLA calendar (93.2, psa.sla.pct_elapsed)."""
     from .sla import pct_elapsed
     return pct_elapsed(ticket)
+
+
+SPECIAL_CONDITION_KEYS = ('any', 'all', 'subject_contains', 'sla_pct_at_least', 'awaiting_reply_from')
 
 
 def matches(ticket, condition: Dict[str, Any]) -> bool:
@@ -157,9 +162,16 @@ def matches(ticket, condition: Dict[str, Any]) -> bool:
         if _sla_pct_elapsed(ticket) < threshold:
             return False
 
+    # Roadmap 91.6: true while the ticket awaits a public reply from that
+    # party (psa.workflow_timing.awaiting).
+    if 'awaiting_reply_from' in condition:
+        from .workflow_timing import awaiting
+        if not awaiting(ticket, str(condition['awaiting_reply_from'] or '')):
+            return False
+
     # Generic field comparisons
     for key, val in condition.items():
-        if key in ('any', 'all', 'subject_contains', 'sla_pct_at_least'):
+        if key in SPECIAL_CONDITION_KEYS:
             continue
         if key.endswith('__in'):
             base = key[:-4]
@@ -199,6 +211,21 @@ class BudgetExceeded(ValueError):
 class ActionHeld(ActionSkipped):
     """An action that was recorded but waits for a person (a charge above the
     rule's automatic limit, roadmap 91.4). Not an error on the rule."""
+
+
+class TransientActionError(RuntimeError):
+    """A failure worth another attempt (a mail server that did not answer).
+    The rest of the branch is retried with backoff (roadmap 91.7)."""
+
+
+# What counts as transient: the class above and operating-system level errors
+# (connection refused or reset, timeouts, SMTP errors). Anything else is a
+# definite failure and is not retried.
+TRANSIENT_ERRORS = (TransientActionError, OSError)
+
+# Steps that stop the branch and keep the rest for later (roadmap 91.6):
+# psa.workflow_pending stores them.
+PAUSE_TYPES = ('delay', 'wait_until', 'require_approval')
 
 
 class LoopRefused(ValueError):
@@ -253,6 +280,56 @@ def _create_charge_row(Charge, ticket, client, description, amount, action, is_c
         recurrence='once',
         notes=f'Auto-created by workflow rule for ticket {ticket.ticket_number}',
     )
+
+
+def notify_recipient(ticket, action) -> User:
+    """The staff user a notify_user step writes to ("@assignee" = the
+    ticket's technician). Raises ActionSkipped when there is nobody allowed."""
+    name = (action.get('username') or '').strip()
+    if name == '@assignee':
+        user = ticket.assigned_to if ticket.assigned_to_id else None
+    else:
+        user = _resolve_user(name)
+    if user is None or not user.is_active:
+        raise ActionSkipped(f'notify_user: no active user {name!r}')
+    from .routing.engine import assignment_problem
+    from .visibility import is_msp_staff
+    problem = None if is_msp_staff(user) else 'not MSP staff'
+    problem = problem or assignment_problem(user, ticket)
+    if problem:
+        raise ActionSkipped(f'notify_user: {user.username} was not notified ({problem})')
+    if not user.email:
+        raise ActionSkipped(f'notify_user: {user.username} has no e-mail address')
+    return user
+
+
+def _notify_user(ticket, action):
+    """E-mail a technician about the ticket (roadmap 91.6). A mail server
+    failure is transient: the step is retried with backoff (91.7)."""
+    from django.conf import settings as _s
+    from django.core.mail import send_mail
+
+    from .notifications import _ticket_url
+    user = notify_recipient(ticket, action)
+    subject = ' '.join(str(action.get('subject') or 'Workflow notification').split())[:150]
+    message = str(action.get('message') or '').strip()[:2000]
+    body = (f'{message}\n\n' if message else '') + (
+        f'Ticket {ticket.ticket_number}: {ticket.subject}\nOpen it: {_ticket_url(ticket)}\n')
+    try:
+        send_mail(subject=f'[{ticket.ticket_number}] {subject}', message=body,
+                  from_email=getattr(_s, 'DEFAULT_FROM_EMAIL', None) or 'noreply@localhost',
+                  recipient_list=[user.email], fail_silently=False)
+    except OSError as exc:  # SMTP errors, refused or reset connections, timeouts
+        raise TransientActionError(f'notify_user: mail to {user.username} not sent ({type(exc).__name__})') from exc
+
+
+def _set_vendor_follow_up(ticket, action):
+    """Mark the ticket as waiting on the vendor and set when to chase them."""
+    from .workflow_timing import add, parse_duration
+    duration = parse_duration(action.get('in') or action)
+    ticket.waiting_on_vendor = True
+    ticket.vendor_follow_up_at = add(ticket, timezone.now(), duration)
+    ticket.save(update_fields=['waiting_on_vendor', 'vendor_follow_up_at', 'updated_at'])
 
 
 # ---- Pool assignment pickers (read-only; shared with the dry run) -----------
@@ -375,6 +452,9 @@ def run_action(ticket, action: Dict[str, Any]) -> None:
         raise
     except ActionSkipped as exc:
         workflow_runs.action_done(entry, 'refused', exc)
+        raise
+    except TRANSIENT_ERRORS as exc:
+        workflow_runs.action_done(entry, 'retry', exc)
         raise
     except Exception as exc:
         workflow_runs.action_done(entry, 'error', exc)
@@ -519,6 +599,17 @@ def _run_action(ticket, action: Dict[str, Any]) -> None:
         logger.info('workflow rule %s charged ticket %s (%s %s)', rule_pk, ticket.pk,
                     amount, action.get('currency') or 'USD')
 
+    elif atype == 'notify_user':
+        _notify_user(ticket, action)
+
+    elif atype == 'set_vendor_follow_up':
+        _set_vendor_follow_up(ticket, action)
+
+    elif atype in PAUSE_TYPES:
+        # Only reached inside "Run another rule": a wait belongs to the rule
+        # whose own branch it is in (psa.workflow_pending).
+        raise ActionSkipped(f'{atype}: wait steps run only in a rule\'s own branch, not when chained')
+
     elif atype == 'fire_rule':
         # Phase 14 v4 (v3.17.285): multi-step orchestration. Chain
         # to another WorkflowRule by name within the same org.
@@ -554,113 +645,201 @@ def _run_action(ticket, action: Dict[str, Any]) -> None:
 
 # ---- Rule runner ----------------------------------------------------------
 
+class RunContext:
+    """One firing of a rule as it moves through its branch: the key its
+    delayed and retried continuations share (roadmap 91.6 / 91.7), the
+    version that started it, and (for a continuation) the pending row and a
+    callback that commits progress with each step."""
+
+    def __init__(self, rule, trigger, branch_name, *, run_key=None, version_id=None, pending=None,
+                 attempt=0, on_done=None):
+        import uuid
+        self.rule = rule
+        self.trigger = trigger
+        self.branch_name = branch_name
+        self.run_key = run_key or uuid.uuid4().hex
+        self.version_id = version_id
+        self.pending = pending
+        self.attempt = attempt
+        self.on_done = on_done
+        self.outcome = None   # 'waiting' / 'retrying' / 'error' when the branch stopped early
+        self.message = ''
+        self.retry_error = None  # set when a retry row's own step failed again
+
+
+def _run_step(ticket, action, ctx, position):
+    """One action; with ctx.on_done the action and its progress mark commit
+    together, so a worker that dies between steps never repeats one."""
+    if ctx.on_done is None:
+        run_action(ticket, action)
+        return
+    from django.db import transaction
+    refused = None
+    with transaction.atomic():
+        try:
+            run_action(ticket, action)
+        except ActionSkipped as exc:  # held or refused: still done, keep its rows
+            refused = exc
+        ctx.on_done(position)
+    if refused is not None:
+        raise refused
+
+
+def run_branch(rule, ticket, actions, ctx, *, base_index=0, start=0):
+    """Run ``actions[start:]`` (their absolute step numbers start at
+    ``base_index``) with the rule on the chain. A wait step stores the rest
+    and stops; a transient failure stores the rest for a retry and stops.
+    Returns the refusal messages (ActionSkipped)."""
+    from . import workflow_pending
+    chain = _chain()
+    chain.append(rule.pk)
+    skipped = []
+    try:
+        for position in range(start, len(actions)):
+            action = actions[position]
+            index = base_index + position
+            if isinstance(action, dict) and action.get('type') in PAUSE_TYPES:
+                workflow_pending.pause(ticket, action, actions[position + 1:], index, ctx)
+                break
+            try:
+                _run_step(ticket, action, ctx, position)
+            except ActionHeld:
+                pass
+            except ActionSkipped as exc:
+                skipped.append(str(exc))
+            except TRANSIENT_ERRORS as exc:
+                workflow_pending.retry_later(ticket, actions[position:], index, ctx, exc)
+                break
+    finally:
+        chain.pop()
+    return skipped
+
+
+def _pick_branch(rule, ticket):
+    """(actions, 'then'|'else') for the ticket, or (None, '') when nothing runs."""
+    if matches(ticket, rule.conditions or {}):
+        return rule.actions or [], 'then'
+    if rule.else_actions:
+        # Phase 14 v2 (v3.17.285): conditional routing — when the main
+        # condition fails AND else_actions are configured, run them instead.
+        # This still counts as a "fire" so the cooldown / fire_count tracks
+        # both branches.
+        return rule.else_actions, 'else'
+    return None, ''
+
+
+def _over_limit(rule, ticket, trigger) -> bool:
+    """Roadmap 91.9: firing limits across events. Over a limit the rule is
+    not run; the cut-off is recorded and shown."""
+    from . import workflow_runs
+    problem, per_ticket = limit_problem(rule, ticket)
+    if not problem:
+        return False
+    workflow_runs.record_cutoff(rule, ticket, trigger, problem, per_ticket=per_ticket)
+    logger.warning('workflow rule %s on ticket %s: %s', rule.pk, ticket.pk, problem)
+    rule.last_error = problem[:1000]
+    rule.save(update_fields=['last_error'])
+    return True
+
+
+def _claim_once(rule, ticket) -> bool:
+    """Claimed before the actions run (153.85, RUN-07): written after them, an
+    action that raised left the marker unwritten, so the actions before it
+    (note, assignment, watcher) ran again at every tick. A failure is recorded,
+    not retried. The unique (rule, ticket) pair also stops two runs firing it
+    at once."""
+    from django.db import IntegrityError, transaction
+
+    from .models import WorkflowRuleFiring
+    try:
+        with transaction.atomic():
+            WorkflowRuleFiring.objects.create(rule=rule, ticket=ticket)
+    except IntegrityError:
+        return False
+    return True
+
+
+def _already_fired_once(rule, ticket) -> bool:
+    # Phase 14 v3 (v3.17.286): once-per-(rule,ticket) guard for SLA tick
+    # rules so cron-driven fires don't spam.
+    from .models import WorkflowRuleFiring
+    return bool(getattr(rule, 'fire_once_per_ticket', False) and ticket.pk
+                and WorkflowRuleFiring.objects.filter(rule=rule, ticket=ticket).exists())
+
+
+def start_event():
+    """A new top-level event (no rule running on this thread): a fresh
+    action budget."""
+    if not _chain():
+        _chain_state.actions = 0
+
+
+def fire_one(rule, ticket, trigger) -> bool:
+    """Run one rule on one ticket (conditions, limits, once-per-ticket guard,
+    run log). True when its branch ran. Errors are kept on the rule."""
+    from . import workflow_runs, workflow_versions
+    chain = _chain()
+    if rule.pk in chain:
+        # The rule's own action saved the ticket, which fires the trigger
+        # again: running it now would re-enter it (SR-01).
+        workflow_runs.note_reentry(rule.pk)
+        return False
+    run = None
+    try:
+        if _already_fired_once(rule, ticket):
+            return False
+        branch, branch_name = _pick_branch(rule, ticket)
+        if branch is None or _over_limit(rule, ticket, trigger):
+            return False
+        if getattr(rule, 'fire_once_per_ticket', False) and ticket.pk and not _claim_once(rule, ticket):
+            return False
+        ctx = RunContext(rule, trigger, branch_name, version_id=workflow_versions.current_id(rule))
+        run = workflow_runs.begin(rule, ticket, trigger, branch, chain, branch_name, ctx=ctx)
+        skipped = run_branch(rule, ticket, branch, ctx)
+        rule.last_fired_at = timezone.now()
+        rule.fire_count = (rule.fire_count or 0) + 1
+        rule.last_error = '; '.join(skipped)[:1000]
+        rule.save(update_fields=['last_fired_at', 'fire_count', 'last_error'])
+        workflow_runs.finish(run)
+        return True
+    except Exception as exc:
+        workflow_runs.finish(run, error=exc)
+        logger.exception('workflow rule %s failed', rule.pk)
+        rule.last_error = str(exc)[:1000]
+        rule.save(update_fields=['last_error'])
+        return False
+
+
+def rules_for(ticket, trigger):
+    """Active rules on `trigger` for the ticket's customer: MSP-wide ones and
+    the customer's own, minus MSP-wide rules that customer switched off
+    (roadmap 91.8; another customer's override never applies)."""
+    from django.db.models import Exists, OuterRef, Q
+
+    from .models import WorkflowRule, WorkflowRuleOverride
+    off = WorkflowRuleOverride.objects.filter(rule=OuterRef('pk'), organization_id=ticket.organization_id,
+                                              is_disabled=True)
+    return (WorkflowRule.objects.filter(
+        Q(organization__isnull=True) | Q(organization_id=ticket.organization_id),
+        trigger=trigger, is_active=True)
+        .exclude(Exists(off))
+        .order_by('sort_order', 'pk'))
+
+
 def fire(trigger: str, ticket, *, prior_status=None) -> int:
     """
     Run all active rules in the ticket's organization that match `trigger`
     AND whose conditions evaluate true. Returns the number of rules fired.
     Errors per rule are captured to WorkflowRule.last_error.
     """
-    from django.db.models import Q
-    from .models import WorkflowRule
-
     if ticket is None or not ticket.organization_id:
         return 0
     if in_dry_run():
         return 0
-
     chain = _chain()
-    if not chain:
-        # A new top-level event: a fresh action budget.
-        _chain_state.actions = 0
-    elif len(chain) >= MAX_CHAIN_DEPTH:
+    start_event()
+    if chain and len(chain) >= MAX_CHAIN_DEPTH:
         logger.warning('workflow: %s for ticket %s not run, %d rules already running',
                        trigger, ticket.pk, len(chain))
         return 0
-
-    # Match MSP-wide rules (organization IS NULL) AND rules scoped to this
-    # ticket's client organization.
-    rules = WorkflowRule.objects.filter(
-        Q(organization__isnull=True) | Q(organization_id=ticket.organization_id),
-        trigger=trigger,
-        is_active=True,
-    ).order_by('sort_order', 'pk')
-
-    from .models import WorkflowRuleFiring
-    from . import workflow_runs
-
-    fired = 0
-    for rule in rules:
-        if rule.pk in chain:
-            # The rule's own action saved the ticket, which fires the
-            # trigger again: running it now would re-enter it (SR-01).
-            workflow_runs.note_reentry(rule.pk)
-            continue
-        run = None
-        try:
-            # Phase 14 v3 (v3.17.286): once-per-(rule,ticket) guard for
-            # SLA tick rules so cron-driven fires don't spam.
-            if (getattr(rule, 'fire_once_per_ticket', False)
-                    and ticket.pk
-                    and WorkflowRuleFiring.objects.filter(
-                        rule=rule, ticket=ticket).exists()):
-                continue
-
-            branch_name = 'then'
-            if matches(ticket, rule.conditions or {}):
-                branch = rule.actions or []
-            elif rule.else_actions:
-                # Phase 14 v2 (v3.17.285): conditional routing — when
-                # the main condition fails AND else_actions are
-                # configured, run them instead. This still counts as
-                # a "fire" so the cooldown / fire_count tracks both
-                # branches.
-                branch = rule.else_actions
-                branch_name = 'else'
-            else:
-                continue
-            # Roadmap 91.9: firing limits across events. Over a limit the
-            # rule is not run; the cut-off is recorded and shown.
-            problem, per_ticket = limit_problem(rule, ticket)
-            if problem:
-                workflow_runs.record_cutoff(rule, ticket, trigger, problem, per_ticket=per_ticket)
-                logger.warning('workflow rule %s on ticket %s: %s', rule.pk, ticket.pk, problem)
-                rule.last_error = problem[:1000]
-                rule.save(update_fields=['last_error'])
-                continue
-            if getattr(rule, 'fire_once_per_ticket', False) and ticket.pk:
-                # Claimed before the actions run (153.85, RUN-07): written after
-                # them, an action that raised left the marker unwritten, so the
-                # actions before it (note, assignment, watcher) ran again at
-                # every tick. A failure is recorded below, not retried. The unique
-                # (rule, ticket) pair also stops two runs firing it at once.
-                from django.db import IntegrityError, transaction
-                try:
-                    with transaction.atomic():
-                        WorkflowRuleFiring.objects.create(rule=rule, ticket=ticket)
-                except IntegrityError:
-                    continue
-            run = workflow_runs.begin(rule, ticket, trigger, branch, chain, branch_name)
-            chain.append(rule.pk)
-            skipped = []
-            try:
-                for action in branch:
-                    try:
-                        run_action(ticket, action)
-                    except ActionHeld:
-                        pass
-                    except ActionSkipped as exc:
-                        skipped.append(str(exc))
-            finally:
-                chain.pop()
-            rule.last_fired_at = timezone.now()
-            rule.fire_count = (rule.fire_count or 0) + 1
-            rule.last_error = '; '.join(skipped)[:1000]
-            rule.save(update_fields=['last_fired_at', 'fire_count', 'last_error'])
-            fired += 1
-            workflow_runs.finish(run)
-        except Exception as exc:
-            workflow_runs.finish(run, error=exc)
-            logger.exception('workflow rule %s failed', rule.pk)
-            rule.last_error = str(exc)[:1000]
-            rule.save(update_fields=['last_error'])
-    return fired
+    return sum(1 for rule in rules_for(ticket, trigger) if fire_one(rule, ticket, trigger))

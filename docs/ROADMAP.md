@@ -28,7 +28,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 150 | 100.0% | 98.0% | 86.7% |
+| PSA | 159 | 98.4% | 96.9% | 84.3% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 111 | 99.3% | 100.0% | 75.7% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -168,7 +168,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | — | 15, 36, 75, 92, 101 |
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants | 52, 56, 57; Rem0te contract |
-| 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
+| 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline | 14 |
 | 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
 | 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.29 needs an owner-approved public harness release | Rem0te contract |
@@ -191,9 +191,9 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | — | 🔵 In progress | — | On-device check of the mobile write flows (8.17) and app tests |
-| 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Time-based triggers, delays and escalation logic (91.6) |
+| 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Multi-stage approval chains on the approval step |
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | device acceptance of the offline pages, queued replies and field tools on a phone |
-| 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
+| 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | — | Close the phase once 93.8 is released |
 | 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.16 phone-layout acceptance by field technicians |
 
@@ -733,9 +733,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-14"></a>
 
 ## Phase 14 — Visual Workflow Automation Engine **(L)** [in progress]
-<!-- phase: ws=A area=psa state=partial next="Time-based triggers, delays and escalation logic (91.6)" -->
+<!-- phase: ws=A area=psa state=partial next="Multi-stage approval chains on the approval step" -->
 **Status:** 🟡 Partial · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
-**Next:** Time-based triggers, delays and escalation logic (91.6)
+**Next:** Multi-stage approval chains on the approval step
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -749,10 +749,10 @@ Planned capabilities:
 - Conditional workflow routing (branching based on ticket fields) *(shipped v3.17.285 — `WorkflowRule.else_actions` JSONField runs when `conditions` evaluate false; engine picks branch and counts both as fires)* <!-- f:14.2 -->
 - SLA-driven automation *(shipped v3.17.286 — `sla_threshold_crossed` trigger + `sla_pct_at_least` condition + `WorkflowRule.fire_once_per_ticket` guard via `WorkflowRuleFiring` join table; `psa_sla_workflow_tick` cron evaluates open tickets every 5 min)* <!-- f:14.3 -->
 - Ticket orchestration (multi-step automated sequences) *(shipped v3.17.285 — new `fire_rule` action type chains by name within the same org / MSP-wide scope; sub-rule's else_actions also honored)* <!-- f:14.4 -->
-- Approval chains (extends Phase 6.1 CAB pattern)
-- Trigger / action workflows
-- Escalation logic (auto-escalate after N hours unanswered)
-- Scheduled automations
+- Approval chains (extends Phase 6.1 CAB pattern) *(partial — a "Wait for approval" step (require_approval) holds the rest of a rule's branch until someone with psa_manage_workflow_rules at the ticket's customer approves it (reject cancels), shipped v3.17.926; multi-stage chains with several approvers planned)* <!-- f:14.10 -->
+- Trigger / action workflows *(shipped v3.17.926 — the workflow rule engine (trigger → conditions → then/otherwise actions) gains time-based triggers, wait steps, an e-mail step and a vendor follow-up step; see 91.6)* <!-- f:14.11 -->
+- Escalation logic (auto-escalate after N hours unanswered) *(shipped v3.17.926 — "No reply within a time" trigger (party customer, vendor, technician or anyone; business hours on the ticket's SLA calendar) and "Wait 2 business hours" steps cancelled when the vendor replies)* <!-- f:14.12 -->
+- Scheduled automations *(shipped v3.17.926 — "On a schedule" trigger runs a rule on open tickets every 5 minutes to 31 days, one run per period across workers)* <!-- f:14.13 -->
 - State-based workflows *(shipped — already covered by `status_changed` trigger + `status` condition; v3.17.289 confirmation)* <!-- f:14.5 -->
 - Dynamic technician assignment (round-robin, skill-match, load-balanced) *(shipped v3.17.287 — 3 new action types: `assign_round_robin` (oldest-assigned wins), `assign_skill_match` (Django Group lookup, load-tiebreak), `assign_load_balanced` (lowest open-ticket count); all skip inactive users)* <!-- f:14.6 -->
 - Workflow templates *(shipped v3.17.288 — `WorkflowRuleTemplate` model + `instantiate(organization, name_override)` clone method; UI at `/psa/rules/templates/` with per-template "Use Template" button)* <!-- f:14.7 -->
@@ -3470,9 +3470,9 @@ Extends the AI gateway (Phase 56), gated by `psa_ai_enabled` and the per-custome
 <a id="phase-91"></a>
 
 ## Phase 91 — Workflow automation safety **(M · P1 · PSA)** [in progress]
-<!-- phase: ws=A area=psa stage=1 view=next order=5 deps=14 next="91.6–91.9; approval or cap on charge amounts (91.4)" -->
+<!-- phase: ws=A area=psa stage=1 view=next order=5 deps=14 next="91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 14  
-**Next:** 91.6–91.9; approval or cap on charge amounts (91.4)
+**Next:** 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -3484,7 +3484,7 @@ Automation that can be inspected, tested before it runs and cannot run away. Ext
 
 - **91.1 Loop and storm protection** *(shipped v3.17.885 — per-rule (default 300) and per-ticket (default 20) hourly firing limits (91.9), overridable per rule, with cut-offs recorded and coalesced on the run log and shown on the flow page; loop prevention within one event and the 50-action budget shipped v3.17.732)* — a rule never re-fires inside its own chain; per-rule and
   per-ticket rate limits with a cut-off that is recorded and shown.
-- **91.2 Execution log** *(shipped v3.17.739 — runs and per-action results on the rule's flow page, scoped to the viewer's customers; kept 30 days, at most 500 per rule)* — every firing recorded with trigger, rule version, each action and its
+- **91.2 Execution log** *(shipped v3.17.739 — runs and per-action results on the rule's flow page, scoped to the viewer's customers; kept 30 days, at most 500 per rule; rule version history shipped v3.17.926 — WorkflowRuleVersion stored on every create and change (any save path), runs and waiting steps point at their version, versions page with what changed, rule form edits and deletes audited)* — every firing recorded with trigger, rule version, each action and its
   result, actor and duration, visible on the rule page.
 - **91.3 Dry run** *(shipped v3.17.741 — conditions with the ticket's values and each planned action, through read-only planners; no writes, messages or calls; audited)* — evaluate rules against a chosen ticket with no side effects.
 - **91.4 Permission checks for high-impact actions** *(shipped v3.17.885 — charges above a rule's automatic limit (all charges when blank, the default) wait on the Charges awaiting approval page for someone with billing_manage_charges; setting the limit needs billing_manage_charges; dry run shows "would hold"; charge once per rule and ticket shipped v3.17.732, assignment customer checks v3.17.727)* — charges behind approval or a cap with
@@ -3492,11 +3492,15 @@ Automation that can be inspected, tested before it runs and cannot run away. Ext
 
 **Added 2026-11-20 (planned, P1):**
 
-- **91.6 Time-based triggers and delayed actions** — "no reply in N hours", scheduled rules and wait steps, run
+- **91.6 Time-based triggers and delayed actions** *(shipped v3.17.926 — triggers "No reply within a time" (customer, vendor, technician or anyone, counted from the last public reply in business hours on the ticket's SLA calendar, once per waiting period), "On a schedule" (every 5 minutes to 31 days, period claimed with a conditional update) and "Vendor follow-up due" (new Ticket.vendor_follow_up_at, set on the ticket or by a "Set vendor follow-up" step); steps "Wait" (duration such as "2 business hours", cancelled if a named party replies or its condition no longer holds), "Wait until" (condition with timeout) and "Wait for approval"; the rest of the branch is stored as a WorkflowPendingAction run by the SLA workflow tick under a lease, re-checked (rule on, same customer, not switched off for it, ticket open) before running, unique per firing and step, progress committed with each step; waiting steps listed on the rule page with cancel / resume / approve / reject (audited); builder, flow and dry run know the new steps)* — "no reply in N hours", scheduled rules and wait steps, run
   by the scheduler.
-- **91.7 Retries for transient failures** — mail and PSA pushes retried with backoff; the execution log (91.2)
+- **91.7 Retries for transient failures** *(shipped v3.17.926 — a step failing with a transient error (the new "E-mail a technician" step's mail server errors, any connection or time-out error) keeps the rest of the branch for another attempt after 1, 5, 15 ... minutes, at most PSA_WORKFLOW_RETRY_ATTEMPTS (3) in all, then shown as failed; each attempt is a run-log row with its number; other errors are not retried. The engine has no PSA push step, so there is nothing else to retry)* — mail and PSA pushes retried with backoff; the execution log (91.2)
   records each attempt.
-- **91.8 Per-customer overrides** — switch off or adjust an MSP-wide rule for one customer.
+- **91.8 Per-customer overrides** *(shipped v3.17.926 — WorkflowRuleOverride: switch an MSP-wide rule off for one customer, or change a "No reply" rule's wait and party there; applied in the engine's rule query, the timers and before every waiting step runs; page per rule, permission at that customer, audited; tests prove another customer is unaffected)* — switch off or adjust an MSP-wide rule for one customer.
+- **91.10 Visual builder controls for wait conditions** *(planned)* — "Wait until" conditions, `only_if` and
+  `cancel_if_reply_from` are edited in the raw JSON today; the builder shows only the duration of a wait.
+- **91.11 Exactly-once workflow e-mail** *(planned)* — an e-mail step is sent before its progress commits, so a
+  worker that dies in that instant sends it again on the retry; hand the message to the delivery outbox instead.
 - **91.9 Limits across events** — per-rule and per-ticket firing limits over time, with a visible cut-off.
 
 **Sizing:** **M**.

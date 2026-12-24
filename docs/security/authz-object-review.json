@@ -668,11 +668,25 @@
    "reviewed_by": "117.49 review (code read)"
   },
   {
+   "route": "/psa/rules/<int:pk>/versions/",
+   "view": "psa.workflow_pending_views.workflow_rule_versions",
+   "check": "_manager_or_404 (MSP staff + psa_manage_workflow_rules) then the rule from workflow_access.visible_rules (client scope plus MSP-wide), else 404 (psa/workflow_pending_views.py _visible_rule)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "91.2 wf-timers implementation agent (code read; tests RuleVersionTests)"
+  },
+  {
    "route": "/psa/rules/charge-approvals/<int:pk>/decide/",
    "view": "psa.workflow_charge_views.workflow_charge_decide",
    "check": "_staff_or_404 then billing.queue.can(user, item.ticket.organization, billing_manage_charges) via has_perm_for_org, else 404 (psa/workflow_charge_views.py:64-86)",
    "reviewed": "2026-12-15",
    "reviewed_by": "117.49 review (code read)"
+  },
+  {
+   "route": "/psa/rules/pending/<int:pk>/",
+   "view": "psa.workflow_pending_views.workflow_pending_action",
+   "check": "_manager_or_404, then the step from WorkflowPendingAction filtered to workflow_access.visible_org_ids (organization_id__in), then workflow_access.can_edit_org(user, row.organization_id), else 404 (psa/workflow_pending_views.py workflow_pending_action)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "91.6 wf-timers implementation agent (code read; tests ApprovalAndPendingViewTests)"
   },
   {
    "route": "/psa/secure-reply/<str:token>/",

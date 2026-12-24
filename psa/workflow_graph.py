@@ -30,18 +30,29 @@ ACTION_LABELS = {
     'assign_load_balanced': 'Assign least-loaded',
     'create_charge': 'Add a charge',
     'fire_rule': 'Run another rule',
+    # Roadmap 91.6: wait steps (the rest of the branch is scheduled), an
+    # approval gate, e-mail to a technician, vendor follow-up time.
+    'delay': 'Wait (delay)',
+    'wait_until': 'Wait until a condition holds',
+    'require_approval': 'Wait for approval',
+    'notify_user': 'E-mail a technician',
+    'set_vendor_follow_up': 'Set vendor follow-up',
 }
+PAUSE_TYPES = ('delay', 'wait_until', 'require_approval')
 # action type -> keys that must be present and non-empty
 REQUIRED_KEYS = {
     'set_priority': ('code',), 'set_queue': ('name',), 'assign_to': ('username',),
     'add_watcher': ('username',), 'add_internal_note': ('body',), 'add_tag': ('tag',),
     'assign_skill_match': ('skill_group',), 'fire_rule': ('name',), 'create_charge': ('amount',),
+    'delay': ('duration',), 'wait_until': ('condition',), 'notify_user': ('username',),
+    'set_vendor_follow_up': ('in',),
 }
 CONDITION_LABELS = {
     'priority': 'Priority', 'queue': 'Queue', 'status': 'Status', 'ticket_type': 'Ticket type',
     'is_unassigned': 'Is unassigned', 'is_paused': 'SLA paused', 'subject': 'Subject',
     'subject_contains': 'Subject contains', 'sla_pct_at_least': 'SLA elapsed at least (%)',
     'sla_pct_elapsed': 'SLA elapsed (%)',
+    'awaiting_reply_from': 'Awaiting a reply from', 'waiting_on_vendor': 'Waiting on vendor',
 }
 MAX_DEPTH = 8  # same cap the engine enforces on fire_rule chains
 
@@ -65,7 +76,7 @@ def describe_condition(cond) -> List[str]:
             val = ', '.join(str(v) for v in (val or []))
         elif key.endswith('__not'):
             op, base = 'is not', key[:-5]
-        elif key in ('subject_contains', 'sla_pct_at_least'):
+        elif key in ('subject_contains', 'sla_pct_at_least', 'awaiting_reply_from'):
             op = ''
         label = CONDITION_LABELS.get(base, base)
         if isinstance(val, bool):
@@ -124,6 +135,8 @@ def _branch(rule, actions, path, depth, overrides, scope_org_id):
                 if isinstance(action, dict) else '', 'problem': '', 'sub': None}
         if not isinstance(action, dict) or step['type'] not in ACTION_LABELS:
             step['problem'] = 'unknown action type'
+        elif step['type'] in PAUSE_TYPES and depth > 0:
+            step['problem'] = 'wait steps are skipped when this rule is run by another rule'
         elif step['type'] == 'fire_rule':
             target, conditional = resolve_target(action.get('name'), scope_org_id, overrides=overrides)
             if target is None:
@@ -188,9 +201,13 @@ def validate(name, conditions, actions, else_actions, *, rule=None, organization
                 errors.append(f'{label} step {n}: unknown action type '
                               f'"{a.get("type") if isinstance(a, dict) else a}".')
                 continue
-            missing = [k for k in REQUIRED_KEYS.get(a['type'], ()) if a.get(k) in (None, '')]
+            missing = [k for k in REQUIRED_KEYS.get(a['type'], ()) if a.get(k) in (None, '', {})]
             if missing:
                 errors.append(f'{label} step {n} ({ACTION_LABELS[a["type"]]}) needs {", ".join(missing)}.')
+                continue
+            problem = step_setting_problem(a)
+            if problem:
+                errors.append(f'{label} step {n} ({ACTION_LABELS[a["type"]]}): {problem}.')
     if errors:
         return errors
     stand_in = WorkflowRule(pk=rule.pk if rule else None, name=name, conditions=conditions,
@@ -200,6 +217,46 @@ def validate(name, conditions, actions, else_actions, *, rule=None, organization
     for p in problems(build_flow(stand_in, overrides=overrides)):
         errors.append(p)
     return errors
+
+
+def _duration_problem(value):
+    from .workflow_timing import parse_duration
+    try:
+        parse_duration(value)
+    except ValueError as exc:
+        return str(exc)
+    return ''
+
+
+def _delay_problem(action):
+    from .workflow_timing import PARTIES
+    party = action.get('cancel_if_reply_from')
+    if party and party not in PARTIES:
+        return 'cancel_if_reply_from must be tech, customer, vendor or any'
+    if action.get('only_if') and not isinstance(action['only_if'], dict):
+        return 'only_if must be a condition object'
+    return _duration_problem(action.get('duration'))
+
+
+def _wait_problem(action):
+    if not isinstance(action.get('condition'), dict):
+        return 'condition must be a condition object'
+    if action.get('on_timeout') not in (None, '', 'cancel', 'continue'):
+        return 'on_timeout must be cancel or continue'
+    return _duration_problem(action['timeout']) if action.get('timeout') else ''
+
+
+_SETTING_CHECKS = {
+    'delay': _delay_problem,
+    'wait_until': _wait_problem,
+    'set_vendor_follow_up': lambda action: _duration_problem(action.get('in')),
+}
+
+
+def step_setting_problem(action) -> str:
+    """Roadmap 91.6: settings of the timing steps that cannot work."""
+    check = _SETTING_CHECKS.get(action.get('type'))
+    return check(action) if check else ''
 
 
 def rule_choices(exclude_pk=None) -> Iterable[str]:

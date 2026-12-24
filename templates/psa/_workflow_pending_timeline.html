@@ -1,0 +1,53 @@
+{# Roadmap 91.6 / 91.7: steps of this rule waiting for a time, a condition, an approval or another attempt. #}
+<div class="card mb-3" id="rule-pending">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="fas fa-hourglass-half me-1" aria-hidden="true"></i>Waiting and scheduled steps</strong>
+        <small class="text-muted">Checked every 5 minutes; checked again (rule on, customer, ticket open, conditions) before each runs</small>
+    </div>
+    {% if pending %}
+    <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Ticket</th><th>Step</th><th>State</th><th>Due</th><th>Then runs</th><th>Attempts</th><th>Version</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for p in pending %}
+        <tr>
+            <td><a href="{% url 'psa:ticket_detail' p.ticket.ticket_number %}">{{ p.ticket.ticket_number }}</a></td>
+            <td><span class="badge text-bg-light">{{ p.get_kind_display }}</span> <small class="text-muted">step {{ p.step_index|add:1 }}</small>
+                {% if p.step.duration %}<br><small>{{ p.step.duration }}{% if p.step.cancel_if_reply_from %}, unless {{ p.step.cancel_if_reply_from }} replies{% endif %}</small>{% endif %}
+                {% if p.step.reason %}<br><small>{{ p.step.reason }}</small>{% endif %}</td>
+            <td>
+                {% if p.state == 'pending' %}<span class="badge text-bg-info">{{ p.get_state_display }}</span>
+                {% elif p.state == 'awaiting_approval' %}<span class="badge text-bg-warning">{{ p.get_state_display }}</span>
+                {% elif p.state == 'running' %}<span class="badge text-bg-primary">{{ p.get_state_display }}</span>
+                {% elif p.state == 'done' %}<span class="badge text-bg-success">{{ p.get_state_display }}</span>
+                {% elif p.state == 'failed' %}<span class="badge text-bg-danger">{{ p.get_state_display }}</span>
+                {% else %}<span class="badge text-bg-secondary">{{ p.get_state_display }}</span>{% endif %}
+                {% if p.last_error %}<br><small class="text-muted">{{ p.last_error|truncatechars:160 }}</small>{% endif %}
+                {% if p.decided_by %}<br><small class="text-muted">by {{ p.decided_by.get_username }} {{ p.decided_at|date:"M j, H:i" }}</small>{% endif %}
+            </td>
+            <td class="text-nowrap"><small title="{{ p.due_at|date:'Y-m-d H:i:s' }}">{{ p.due_at|date:"M j, H:i" }}</small>{% if p.deadline_at %}<br><small class="text-muted">until {{ p.deadline_at|date:"M j, H:i" }}</small>{% endif %}</td>
+            <td><small>{% for a in p.actions %}{% if forloop.counter0 < p.progress %}<s>{{ a.type }}</s>{% else %}{{ a.type }}{% endif %}{% if not forloop.last %} → {% endif %}{% empty %}(nothing){% endfor %}</small></td>
+            <td><small>{% if p.kind == 'retry' %}{{ p.attempts }} of {{ p.max_attempts }}{% else %}-{% endif %}</small>
+                {% if p.attempt_log %}<details><summary class="small">log</summary><ul class="small mb-0 ps-3">{% for a in p.attempt_log %}<li>#{{ a.attempt }} {{ a.at|slice:":16" }}: {{ a.error }}</li>{% endfor %}</ul></details>{% endif %}</td>
+            <td>{% if p.rule_version %}v{{ p.rule_version.number }}{% endif %}</td>
+            <td class="text-nowrap">
+            {% if p.pk in pending_editable %}
+                {% if p.state == 'awaiting_approval' %}
+                <form method="post" action="{% url 'psa:workflow_pending_action' p.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn btn-sm btn-success" type="submit">Approve</button></form>
+                <form method="post" action="{% url 'psa:workflow_pending_action' p.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="reject"><button class="btn btn-sm btn-outline-danger" type="submit">Reject</button></form>
+                {% elif p.state == 'pending' %}
+                <form method="post" action="{% url 'psa:workflow_pending_action' p.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Cancel step {{ p.step_index|add:1 }} on {{ p.ticket.ticket_number }}">Cancel</button></form>
+                {% elif p.state == 'cancelled' or p.state == 'failed' %}
+                <form method="post" action="{% url 'psa:workflow_pending_action' p.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="resume"><button class="btn btn-sm btn-outline-primary" type="submit" aria-label="Resume step {{ p.step_index|add:1 }} on {{ p.ticket.ticket_number }}">Resume</button></form>
+                {% endif %}
+            {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="card-body text-muted small">Nothing waiting. A "Wait", "Wait until", "Wait for approval" step, or a failed e-mail that will be retried, shows here.</div>
+    {% endif %}
+</div>

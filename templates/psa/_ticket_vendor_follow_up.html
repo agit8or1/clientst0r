@@ -1,0 +1,25 @@
+<div class="card mt-3" id="vendor-follow-up">
+    <div class="card-header"><strong><i class="fas fa-truck me-1" aria-hidden="true"></i>Vendor follow-up</strong>
+        {% if ticket.waiting_on_vendor %}<span class="badge text-bg-warning ms-1">Waiting on vendor</span>{% endif %}</div>
+    <form method="post" action="{% url 'psa:ticket_vendor_follow_up' ticket.ticket_number %}" class="card-body row g-2 align-items-end">
+        {% csrf_token %}
+        <div class="col-12 form-check ms-2">
+            <input type="checkbox" class="form-check-input" id="vf-waiting" name="waiting_on_vendor" {% if ticket.waiting_on_vendor %}checked{% endif %}>
+            <label class="form-check-label" for="vf-waiting">Waiting on the vendor</label>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1" for="vf-contact">Vendor contact (e-mail)</label>
+            <input type="text" class="form-control form-control-sm" id="vf-contact" name="vendor_contact" maxlength="200" value="{{ ticket.vendor_contact }}" aria-describedby="vf-contact-help">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1" for="vf-number">Vendor ticket</label>
+            <input type="text" class="form-control form-control-sm" id="vf-number" name="vendor_ticket_number" maxlength="100" value="{{ ticket.vendor_ticket_number }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1" for="vf-at">Follow up at</label>
+            <input type="datetime-local" class="form-control form-control-sm" id="vf-at" name="vendor_follow_up_at" value="{{ ticket.vendor_follow_up_at|date:'Y-m-d\TH:i' }}">
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary">Save</button></div>
+        <small class="text-muted col-12" id="vf-contact-help">Replies from the vendor contact's address or domain count as vendor replies in workflow rules.</small>
+    </form>
+</div>

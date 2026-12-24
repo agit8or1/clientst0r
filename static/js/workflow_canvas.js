@@ -17,7 +17,13 @@
         set_priority: 'Set priority', set_queue: 'Set queue', assign_to: 'Assign to user',
         add_watcher: 'Add watcher', add_internal_note: 'Add internal note', add_tag: 'Add tag',
         assign_round_robin: 'Assign round-robin', assign_skill_match: 'Assign by skill group',
-        assign_load_balanced: 'Assign least-loaded', fire_rule: 'Run another rule'
+        assign_load_balanced: 'Assign least-loaded', fire_rule: 'Run another rule',
+        delay: 'Wait (delay)', require_approval: 'Wait for approval', notify_user: 'E-mail a technician',
+        set_vendor_follow_up: 'Set vendor follow-up'
+    };
+    var VALUE_HINTS = {
+        add_tag: 'tag name', delay: 'e.g. 2 business hours', require_approval: 'why (shown to the approver)',
+        notify_user: 'username or @assignee', set_vendor_follow_up: 'e.g. 1 business hour'
     };
     var COND_LABELS = {
         priority: 'Priority', queue: 'Queue', status: 'Status', subject_contains: 'Subject contains',
@@ -164,7 +170,7 @@
                     c.setAttribute('list', 'wf-groups');
                     c.placeholder = type === 'assign_skill_match' ? 'skill group (required)' : 'group (blank = all staff)';
                 } else {
-                    c.placeholder = type === 'add_tag' ? 'tag name' : 'username';
+                    c.placeholder = VALUE_HINTS[type] || 'username';
                 }
                 c.value = value || '';
             }

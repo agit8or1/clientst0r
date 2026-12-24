@@ -463,6 +463,9 @@ class Ticket(models.Model):
     waiting_on_vendor = models.BooleanField(default=False)
     vendor_ticket_number = models.CharField(max_length=100, blank=True)
     vendor_contact = models.CharField(max_length=200, blank=True)
+    # Roadmap 91.6: when to chase the vendor next. Workflow rules on the
+    # "Vendor follow-up due" trigger run once for each value once it passes.
+    vendor_follow_up_at = models.DateTimeField(null=True, blank=True)
 
     # Phase 10.1: cache of the most recent inbound email Message-ID, used by
     # outbound replies (Phase 10.4) to set the In-Reply-To header so the
@@ -5174,7 +5177,13 @@ class WorkflowRule(models.Model):
         # SLA percentage crosses a threshold. Use with the
         # `sla_pct_at_least` condition.
         ('sla_threshold_crossed', 'SLA threshold crossed'),
+        # Roadmap 91.6: time-based triggers, evaluated by the same tick
+        # (psa.workflow_timers). Their settings live in ``timer_config``.
+        ('no_response', 'No reply within a time'),
+        ('scheduled', 'On a schedule'),
+        ('vendor_follow_up_due', 'Vendor follow-up due'),
     ]
+    TIMER_TRIGGERS = ('no_response', 'scheduled', 'vendor_follow_up_due')
 
     organization = models.ForeignKey(
         'core.Organization', on_delete=models.CASCADE,
@@ -5230,6 +5239,14 @@ class WorkflowRule(models.Model):
         max_digits=12, decimal_places=2, null=True, blank=True,
         help_text='Charges up to this amount are created automatically; larger ones (and every '
                   'charge when blank) wait for billing approval.')
+
+    # Roadmap 91.6: settings of a time-based trigger. no_response:
+    # {"after": "4 business hours", "party": "customer|vendor|tech|any"};
+    # scheduled: {"every": "1 day"}. Other triggers ignore it.
+    timer_config = models.JSONField(default=dict, blank=True)
+    # The last schedule slot a "scheduled" rule ran in (claimed with a
+    # conditional UPDATE, so two ticks never run one slot twice).
+    timer_last_slot = models.BigIntegerField(null=True, blank=True, editable=False)
 
     created_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -5449,6 +5466,12 @@ class WorkflowRuleRun(models.Model):
         ('loop_guard', 'Stopped by the loop guard'),
         ('budget', 'Stopped by the action budget'),
         ('rate_limited', 'Cut off by the firing limit'),
+        # Roadmap 91.6 / 91.7: the run stopped at a wait step (the rest is a
+        # WorkflowPendingAction), a step was cancelled at run time, or a
+        # transient failure was scheduled for another attempt.
+        ('waiting', 'Waiting (rest scheduled)'),
+        ('cancelled', 'Cancelled'),
+        ('retrying', 'Failed, retry scheduled'),
     ]
     ACTOR_CHOICES = [('user', 'User'), ('system', 'System'), ('scheduler', 'Scheduler')]
 
@@ -5477,6 +5500,15 @@ class WorkflowRuleRun(models.Model):
     # Roadmap 91.9: further firings cut off by the same limit soon after this
     # one, counted here instead of one row each (a storm cannot flood the log).
     suppressed_count = models.PositiveIntegerField(default=0)
+    # Roadmap 91.2 / 91.6 / 91.7: the rule version that ran, the firing this
+    # run belongs to (shared by its delayed and retried continuations), the
+    # pending step it continued, and which attempt it was.
+    rule_version = models.ForeignKey('WorkflowRuleVersion', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='runs')
+    run_key = models.CharField(max_length=32, blank=True, db_index=True)
+    pending_action = models.ForeignKey('WorkflowPendingAction', on_delete=models.SET_NULL, null=True,
+                                       blank=True, related_name='runs')
+    attempt = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         db_table = 'psa_workflow_rule_runs'
@@ -5528,6 +5560,127 @@ class WorkflowCharge(models.Model):
 
     def __str__(self):
         return f'rule {self.rule_id} -> ticket {self.ticket_id}'
+
+
+class WorkflowRuleVersion(models.Model):
+    """Immutable snapshot of a workflow rule's definition (roadmap 91.2): one
+    per create and per change (psa.workflow_versions). Runs and pending steps
+    point at the version that made them."""
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='versions')
+    number = models.PositiveIntegerField()
+    fingerprint = models.CharField(max_length=16, blank=True)
+    definition = models.JSONField(default=dict, blank=True)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'psa_workflow_rule_versions'
+        ordering = ['rule', '-number']
+        constraints = [models.UniqueConstraint(fields=['rule', 'number'], name='psa_wf_rule_version_once')]
+
+    def __str__(self):
+        return f'{self.definition.get("name") or self.rule_id} v{self.number}'
+
+
+class WorkflowRuleOverride(models.Model):
+    """One customer's adjustment of an MSP-wide rule (roadmap 91.8): switch it
+    off for that customer, or change its timer settings there. Never affects
+    any other customer."""
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='overrides')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    is_disabled = models.BooleanField(default=False)
+    timer_config = models.JSONField(default=dict, blank=True,
+                                    help_text='Replaces these keys of the rule\'s timer settings for this customer.')
+    note = models.CharField(max_length=300, blank=True)
+    updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_workflow_rule_overrides'
+        constraints = [models.UniqueConstraint(fields=['rule', 'organization'],
+                                               name='psa_wf_override_once')]
+
+    def __str__(self):
+        return f'rule {self.rule_id} at org {self.organization_id}'
+
+
+class WorkflowPendingAction(models.Model):
+    """The rest of a workflow rule's branch, waiting (roadmap 91.6 / 91.7):
+    after a delay, until a condition holds, for an approval, or for another
+    attempt after a transient failure. Run by psa.workflow_pending from the
+    SLA workflow tick; claimed with a lease so a restart or two workers never
+    run one twice. ``actions`` are the steps still to run; ``progress`` counts
+    those already done (committed with each step)."""
+    KIND_DELAY, KIND_WAIT, KIND_APPROVAL, KIND_RETRY = 'delay', 'wait_until', 'approval', 'retry'
+    KIND_CHOICES = [(KIND_DELAY, 'Delay'), (KIND_WAIT, 'Wait until'), (KIND_APPROVAL, 'Approval'),
+                    (KIND_RETRY, 'Retry')]
+    STATE_PENDING, STATE_RUNNING, STATE_APPROVAL = 'pending', 'running', 'awaiting_approval'
+    STATE_DONE, STATE_CANCELLED, STATE_FAILED = 'done', 'cancelled', 'failed'
+    STATE_CHOICES = [(STATE_PENDING, 'Waiting'), (STATE_RUNNING, 'Running'),
+                     (STATE_APPROVAL, 'Awaiting approval'), (STATE_DONE, 'Done'),
+                     (STATE_CANCELLED, 'Cancelled'), (STATE_FAILED, 'Failed')]
+    OPEN_STATES = (STATE_PENDING, STATE_RUNNING, STATE_APPROVAL)
+
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='pending_actions')
+    rule_version = models.ForeignKey('WorkflowRuleVersion', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+')
+    ticket = models.ForeignKey('Ticket', on_delete=models.CASCADE, related_name='workflow_pending_actions')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES)
+    trigger = models.CharField(max_length=30, blank=True)
+    branch = models.CharField(max_length=8, default='then')
+    run_key = models.CharField(max_length=32)
+    step_index = models.PositiveIntegerField()
+    resume_index = models.PositiveIntegerField(default=0)
+    step = models.JSONField(default=dict, blank=True)
+    actions = models.JSONField(default=list, blank=True)
+    progress = models.PositiveIntegerField(default=0)
+    state = models.CharField(max_length=20, choices=STATE_CHOICES, default=STATE_PENDING)
+    due_at = models.DateTimeField()
+    deadline_at = models.DateTimeField(null=True, blank=True)
+    wait_started_at = models.DateTimeField(default=timezone.now)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=1)
+    attempt_log = models.JSONField(default=list, blank=True)
+    lease_until = models.DateTimeField(null=True, blank=True)
+    lease_owner = models.CharField(max_length=32, blank=True)
+    last_error = models.TextField(blank=True)
+    decided_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'psa_workflow_pending_actions'
+        ordering = ['due_at', 'pk']
+        constraints = [models.UniqueConstraint(fields=['run_key', 'step_index'], name='psa_wf_pending_step_once')]
+        indexes = [
+            models.Index(fields=['state', 'due_at'], name='psa_wfpend_state_due'),
+            models.Index(fields=['rule', 'state'], name='psa_wfpend_rule_state'),
+            models.Index(fields=['ticket', 'state'], name='psa_wfpend_ticket_state'),
+        ]
+
+    def __str__(self):
+        return f'{self.kind} of rule {self.rule_id} on ticket {self.ticket_id} ({self.state})'
+
+
+class WorkflowTimerMark(models.Model):
+    """A time-based trigger already ran for this rule, ticket and occasion
+    (roadmap 91.6): the waiting period of a "no reply" rule, or one vendor
+    follow-up time. Unique, so two ticks never fire one occasion twice."""
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='timer_marks')
+    ticket = models.ForeignKey('Ticket', on_delete=models.CASCADE, related_name='+')
+    key = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'psa_workflow_timer_marks'
+        constraints = [models.UniqueConstraint(fields=['rule', 'ticket', 'key'], name='psa_wf_timer_mark_once')]
 
 
 # ---------------------------------------------------------------------------

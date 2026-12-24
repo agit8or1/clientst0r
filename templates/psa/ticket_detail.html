@@ -990,6 +990,9 @@
         {# AI and automation history (staff only, never in the portal) #}
         {% if is_msp_staff %}{% ai_history_panel ticket %}{% endif %}
 
+        {# Vendor follow-up (roadmap 91.6): workflow rules on "Vendor follow-up due" run when it passes. Staff only. #}
+        {% if is_msp_staff %}{% include "psa/_ticket_vendor_follow_up.html" %}{% endif %}
+
         {# Workflows applied to this ticket — full inline stage checklist #}
         <link rel="stylesheet" href="{% static 'css/pages/psa__ticket_detail.css' %}">
         <div class="card mt-3">
