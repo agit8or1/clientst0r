@@ -422,15 +422,20 @@ def _canonical(source_type, raw, secrets, overrides):
         c.unavailable_kind = 'not_supported'
         return c
     if source_type == 'invoice':
-        number = f"{_s(raw.get('invoice_prefix'))}{_s(raw.get('invoice_number'))}" or f'#{sid}'
-        paid = sum((money(p.get('payment_amount')) for p in raw.get('_payments') or []), Decimal('0.00'))
-        c = Canonical('invoice', f'Invoice {number}', fields={
-            '_amount': str(money(raw.get('invoice_amount'))), '_paid': str(paid),
-            '_currency': _s(raw.get('invoice_currency_code')) or 'USD',
-            '_status': _s(raw.get('invoice_status')), '_date': parse_date(raw.get('invoice_date')),
-        })
-        c.unavailable = ('invoice history stays in the source: imported invoices could be sent, reminded or '
-                         'pushed to accounting again. The amounts are in the reconciliation totals.')
-        c.unavailable_kind = 'not_supported'
-        return c
+        return _invoice(sid, raw)
     raise ValueError(f'unknown ITFlow record type {source_type}')
+
+
+def _invoice(sid, raw):
+    """95.8: imported read-only history (psa.billing.imported)."""
+    from . import canon
+    pays = [{'date': p.get('payment_date'), 'amount': p.get('payment_amount'), 'method': p.get('payment_method'),
+             'reference': p.get('payment_reference')} for p in raw.get('_payments') or []]
+    lines = [{'description': ' - '.join(filter(None, [_s(i.get('item_name')), _s(i.get('item_description'))])),
+              'quantity': i.get('item_quantity'), 'unit_price': i.get('item_price'), 'total': i.get('item_total')}
+             for i in raw.get('_items') or []]
+    return canon.invoice('itflow', 'ITFlow', sid,
+                         number=f"{_s(raw.get('invoice_prefix'))}{_s(raw.get('invoice_number'))}",
+                         date=raw.get('invoice_date'), due=raw.get('invoice_due'), total=raw.get('invoice_amount'),
+                         currency=raw.get('invoice_currency_code'), status=raw.get('invoice_status'),
+                         lines=lines, payments=pays)

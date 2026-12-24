@@ -1,0 +1,27 @@
+{% comment %}Roadmap 95.8: imported invoice history, read-only. Never sent, reminded,
+pushed to accounting or counted in revenue, balances or aging. Context: imported = {rows, count}.{% endcomment %}
+{% if imported and imported.count %}
+<section class="card mb-3" aria-labelledby="importedHistoryHeading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="importedHistoryHeading"><i class="fas fa-box-archive" aria-hidden="true"></i> Imported history</h2>
+        <span class="small text-muted">{{ imported.count }} invoice{{ imported.count|pluralize }} brought over from another system. Read-only: not sent, reminded, pushed to accounting or counted in revenue, balances or aging.</span>
+    </div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th scope="col">Source number</th><th scope="col">Source</th><th scope="col">Customer</th><th scope="col">Date</th><th scope="col">Source status</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">Paid (source)</th></tr></thead>
+        <tbody>
+        {% for inv in imported.rows %}
+            <tr>
+                <td><a href="{% url 'psa:invoice_detail' inv.pk %}">{{ inv.import_source_number|default:inv.invoice_number }}</a> <span class="badge text-bg-secondary">Imported history</span></td>
+                <td>{{ inv.import_source }}</td>
+                <td>{{ inv.client_org.name }}</td>
+                <td>{{ inv.invoice_date }}</td>
+                <td>{{ inv.import_source_status|default:"—" }}</td>
+                <td class="text-end">{{ inv.total }} {{ inv.currency }}</td>
+                <td class="text-end">{{ inv.amount_paid }} {{ inv.currency }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% if imported.count > imported.rows|length %}<div class="card-footer small text-muted">Showing the newest {{ imported.rows|length }} of {{ imported.count }}.</div>{% endif %}
+</section>
+{% endif %}

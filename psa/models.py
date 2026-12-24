@@ -5494,6 +5494,31 @@ class WorkflowCharge(models.Model):
 # Billing — invoices + payments (Workstream 5 expansion)
 # ---------------------------------------------------------------------------
 
+class InvoiceQuerySet(models.QuerySet):
+    def live(self):
+        """Invoices created in Clientst0r (roadmap 95.8)."""
+        return self.filter(origin='native')
+
+    def imported_history(self):
+        return self.filter(origin='imported')
+
+
+class InvoiceManager(models.Manager.from_queryset(InvoiceQuerySet)):
+    """Default manager: only invoices created in Clientst0r. Imported history
+    (roadmap 95.8, psa.billing.imported) is invisible to every send,
+    reminder, accounting, report and dashboard query that uses it."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(origin='native')
+
+
+class ImportedInvoiceManager(models.Manager.from_queryset(InvoiceQuerySet)):
+    """Only imported history invoices (roadmap 95.8), read-only."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(origin='imported')
+
+
 class Invoice(models.Model):
     """
     Customer invoice. Generated from a quote, a ticket's billable time +
@@ -5514,13 +5539,37 @@ class Invoice(models.Model):
         'core.Organization', on_delete=models.CASCADE,
         related_name='psa_invoices',
     )
+
+    # Roadmap 95.8 (owner decision 2026-12-24): invoices imported from another
+    # PSA are read-only history (psa.billing.imported). The default manager
+    # hides them; Invoice.history lists them; guards refuse every write.
+    ORIGIN_CHOICES = (('native', 'Created in Clientst0r'), ('imported', 'Imported history'))
+    origin = models.CharField(max_length=10, choices=ORIGIN_CHOICES, default='native', editable=False)
+    import_source = models.CharField(max_length=40, blank=True, default='', editable=False,
+                                     help_text='Imported history: the source system (e.g. connectwise).')
+    import_source_id = models.CharField(max_length=120, blank=True, default='', editable=False,
+                                        help_text="Imported history: the invoice's id in the source system.")
+    import_source_number = models.CharField(max_length=80, blank=True, default='', editable=False,
+                                            help_text="Imported history: the source's invoice number.")
+    import_source_status = models.CharField(max_length=80, blank=True, default='', editable=False,
+                                            help_text='Imported history: the status the source reported.')
+    import_detail = models.JSONField(default=dict, blank=True, editable=False,
+                                     help_text='Imported history: lines and payments as the source reported them.')
+    imported_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # "<customer>:<source system>:<source id>"; NULL on every native invoice.
+    # A plain unique index on a nullable column (works on MariaDB too), so a
+    # replayed import can never create the same invoice twice.
+    import_key = models.CharField(max_length=190, null=True, blank=True, unique=True, editable=False)
     client_org = models.ForeignKey(
         'core.Organization', on_delete=models.CASCADE,
         related_name='psa_client_invoices',
     )
     title = models.CharField(max_length=300)
     description = models.TextField(blank=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    # STATUS_CHOICES are the statuses a Clientst0r invoice moves through (the
+    # forms offer exactly these); 'imported' is only ever set by the importer.
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES + [('imported', 'Imported history')],
+                              default='draft')
 
     invoice_date = models.DateField()
     due_date = models.DateField(null=True, blank=True)
@@ -5687,8 +5736,13 @@ class Invoice(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = InvoiceManager()
+    history = ImportedInvoiceManager()
+    all_objects = models.Manager.from_queryset(InvoiceQuerySet)()
+
     class Meta:
         db_table = 'psa_invoices'
+        base_manager_name = 'all_objects'
         ordering = ['-invoice_date', '-created_at']
         indexes = [
             models.Index(fields=['organization', 'status', '-invoice_date']),
@@ -5717,6 +5771,14 @@ class Invoice(models.Model):
                 condition=models.Q(billing_period_start__isnull=False,
                                    is_credit_memo=False),
                 name='uniq_invoice_per_contract_period'),
+            # Roadmap 95.8: imported history is never sent, pushed or a credit
+            # memo, and only imported history has the 'imported' status.
+            models.CheckConstraint(
+                condition=(models.Q(origin='native') & ~models.Q(status='imported'))
+                | models.Q(origin='imported', status='imported', accounting_external_id='',
+                           pushed_to_accounting_at__isnull=True, sent_at__isnull=True,
+                           is_credit_memo=False, import_key__isnull=False),
+                name='psa_invoice_imported_is_history'),
         ]
 
     def __str__(self):
@@ -5762,7 +5824,27 @@ class Invoice(models.Model):
             return f'{self.source_contract_id}:{self.billing_period_start.isoformat()}'
         return None
 
+    @property
+    def is_imported(self):
+        return self.origin == 'imported'
+
+    def _refuse_imported(self, action):
+        from psa.billing.imported import refuse_if_imported, writes_allowed
+        if not writes_allowed():
+            refuse_if_imported(self, action)
+
+    def delete(self, *args, **kwargs):
+        self._refuse_imported('deleted')
+        return super().delete(*args, **kwargs)
+
     def save(self, *args, **kwargs):
+        if self.origin == 'imported':
+            # Imported history is written only by the importer (bulk insert)
+            # and never through save(): refuse edits, voids and payments.
+            from psa.billing.imported import ImportedInvoiceError
+            raise ImportedInvoiceError(
+                f'Invoice {self.import_source_number or self.invoice_number} is imported history: '
+                f'it cannot be edited, sent, voided or paid in Clientst0r.')
         if self.status != 'draft' and not self.presentation:
             # Leaving draft freezes the layout the invoice would render with.
             from psa.billing.presentation import resolve_layout
@@ -5842,6 +5924,7 @@ class Invoice(models.Model):
 
     def approve(self, *, user):
         """v3.17.228: clear the approval gate. Sets approved_by + approved_at."""
+        self._refuse_imported('approved')
         self.requires_approval = False
         self.approved_by = user
         self.approved_at = timezone.now()
@@ -5861,6 +5944,7 @@ class Invoice(models.Model):
         return f'{prefix}{n + 1:05d}'
 
     def recompute_totals(self):
+        self._refuse_imported('recalculated')
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
         sub = Decimal('0')
         taxable_sub = Decimal('0')
@@ -5950,6 +6034,8 @@ class Invoice(models.Model):
             so credit memos sort separately from regular invoices.
         """
         from decimal import Decimal as _D, InvalidOperation, ROUND_HALF_UP
+        from psa.billing.imported import refuse_if_imported
+        refuse_if_imported(self, 'credited')
         if self.is_credit_memo:
             raise ValueError('Cannot issue a credit memo against another credit memo.')
         if amount is not None:
@@ -6155,6 +6241,16 @@ class InvoiceLineItem(models.Model):
     def __str__(self):
         return f'{self.description} ({self.quantity} × {self.unit_price})'
 
+    def save(self, *args, **kwargs):
+        # Roadmap 95.8: imported history has no editable lines.
+        from psa.billing.imported import refuse_if_imported
+        inv = self._state.fields_cache.get('invoice')  # no extra query when the invoice is loaded
+        if inv is None:
+            inv = Invoice.all_objects.filter(pk=self.invoice_id).only(
+                'origin', 'import_source', 'import_source_number', 'invoice_number').first()
+        refuse_if_imported(inv, 'given lines')
+        super().save(*args, **kwargs)
+
 
 class Payment(models.Model):
     """A payment received against an Invoice."""
@@ -6225,6 +6321,9 @@ class Payment(models.Model):
         return f'{self.amount} on {self.paid_on} ({self.get_method_display()})'
 
     def save(self, *args, **kwargs):
+        # Roadmap 95.8: imported history is never paid in Clientst0r.
+        from psa.billing.imported import refuse_if_imported
+        refuse_if_imported(self.invoice, 'paid')
         super().save(*args, **kwargs)
         # Refresh the parent invoice's amount_paid + status
         try:
@@ -6387,6 +6486,8 @@ class InvoiceViewLink(models.Model):
         """(link, raw token). The raw token is not stored."""
         import secrets as _secrets
         from datetime import timedelta as _td
+        from psa.billing.imported import refuse_if_imported
+        refuse_if_imported(invoice, 'sent')
         raw = _secrets.token_urlsafe(32)
         now = timezone.now()
         link = cls.objects.create(invoice=invoice, email=email[:254], token_hash=cls.hash_token(raw),

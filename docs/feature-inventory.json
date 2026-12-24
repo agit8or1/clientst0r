@@ -24532,17 +24532,32 @@
    "title": "Export bundle upload"
   },
   "95.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Invoices and payments are listed as not imported and reconciled in the money totals only. Blocked on an owner decision (2026-12-24): how imported invoices are kept out of sending, reminders and accounting; not built.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/imported.py",
+    "psa/models.py",
+    "psa/migrations/0123_invoice_imported_history.py",
+    "imports/migration/targets.py",
+    "imports/migration/canon.py",
+    "psa/views/invoices.py",
+    "templates/psa/_imported_invoices.html",
+    "templates/psa/imported_invoice_detail.html"
+   ],
+   "implementation_note": "Owner decision 2026-12-24: imported invoices are read-only history on psa.Invoice (origin='imported', status='imported', import_source / import_source_id / import_source_number / import_source_status / import_detail / imported_at, unique import_key, IMP- reference that never touches INV-/CN- numbering). Invoice.objects (default manager, so every send, reminder, late-fee, accounting, revenue, AR, aging, report and dashboard query and every reverse relation) returns native invoices only; Invoice.history lists imported ones; Invoice.all_objects both. DB check constraint (imported => no accounting id, push or send time, not a credit memo; only imported may have the status) plus guards raising ImportedInvoiceError on save, delete, recompute_totals, approve, create_credit_memo, line items, payments, view links, email_invoice, accounting enqueue and push_invoice_safely. Lines and payments kept in import_detail, never as InvoiceLineItem/Payment rows. Imported quietly (bulk insert) by the ITFlow, ConnectWise PSA, Autotask, HaloPSA and Syncro sources inside the plan/apply/replay/rollback framework; shown as 'Imported history' in separate sections of the invoice list and customer account and on a read-only detail page; reconciliation totals and verification label them. Not built: Atera, SuperOps and generic JSON invoice history, portal view for customer users (95.12).",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "The ConnectWise PSA, Autotask, HaloPSA and Syncro invoice endpoints are built from vendor documentation and tested with synthetic fixtures only; no real or sandbox run (2026-12-24, tracked by 95.12). ITFlow invoices are tested against the schema-faithful fixture export only (95.2).",
    "reviewed": "2026-12-24 dev/psa-migrate",
-   "scope": "future",
-   "scope_reason": "Planned follow-up; needs an owner decision on how imported invoices are kept out of sending, reminders and accounting.",
-   "test_evidence": [],
-   "testing": "none",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_imported_invoice_history.py::ImportedInvoiceGuardTests",
+    "psa/tests/test_imported_invoice_history.py::ImportedInvoiceSideEffectTests",
+    "psa/tests/test_imported_invoice_history.py::ImportedInvoiceViewTests",
+    "imports/tests_psa_vendors.py::VendorInvoiceHistoryTests",
+    "imports/tests_psa_migration.py::ApplyTests",
+    "imports/tests_psa_migration.py::ReconciliationTests"
+   ],
+   "testing": "automated",
    "title": "Invoice and payment history"
   },
   "95.9": {

@@ -289,6 +289,99 @@ class VendorSourceTests(VendorBase):
                 self.assertNotIn(SECRET, str(item.proposed))
 
 
+class VendorInvoiceHistoryTests(VendorBase):
+    """95.8 (owner decision 2026-12-24): invoices from every 95.3 source arrive as
+    read-only history - never sent, reminded, pushed to accounting or counted."""
+
+    PAID = (('1301', '312.50', '312.50'), ('1302', '1250.00', '0.00'))
+
+    def each(self):
+        for system in SOURCES:
+            with self.subTest(system=system):
+                yield system
+
+    def apply(self, system, org, routes=None):
+        plan, _ = self.stage(system, routes=routes, plan=self.make_plan(system, org=org))
+        freeze(plan, self.user)
+        return plan, apply_plan(plan, self.user)
+
+    def test_invoices_arrive_as_quiet_read_only_history(self):
+        from decimal import Decimal
+
+        from integrations.models import AccountingSyncJob
+        for system in self.each():
+            org = Organization.objects.create(name=f'History {system}', slug=f'history-{system}')
+            jobs = AccountingSyncJob.objects.count()
+            with mock.patch('psa.workflow_engine.fire') as fire, \
+                    mock.patch('requests.Session.request', side_effect=AssertionError('network used')), \
+                    mock.patch('django.core.mail.EmailMessage.send', side_effect=AssertionError('mail sent')):
+                plan, counts = self.apply(system, org)
+            self.assertEqual(counts['failed'], 0, counts)
+            fire.assert_not_called()
+            self.assertEqual(AccountingSyncJob.objects.count(), jobs)
+            self.assertFalse(Invoice.objects.filter(client_org=org).exists())  # billing never sees them
+            history = {i.import_source_id: i for i in Invoice.history.filter(client_org=org)}
+            self.assertEqual(set(history), {'1301', '1302'})                 # foreign 1399 never staged
+            for sid, total, paid in self.PAID:
+                inv = history[sid]
+                self.assertEqual((inv.status, inv.origin, inv.import_source), ('imported', 'imported', system))
+                self.assertEqual((inv.total, inv.amount_paid), (Decimal(total), Decimal(paid)), sid)
+                self.assertTrue(inv.invoice_number.startswith('IMP-'))
+                self.assertTrue(inv.import_source_number.endswith(sid[-1]), inv.import_source_number)
+                self.assertIsNone(inv.sent_at)
+                self.assertEqual(inv.accounting_external_id, '')
+            self.assertEqual(verify(plan)['not_imported'], [])
+
+    def test_replay_creates_no_duplicates_and_a_source_change_updates_quietly(self):
+        from decimal import Decimal
+        for system in self.each():
+            org = Organization.objects.create(name=f'Replay {system}', slug=f'replay-{system}')
+            self.apply(system, org)
+            again, counts = self.apply(system, org)
+            self.assertEqual(set(again.items.filter(target_kind='invoice').values_list('category', flat=True)),
+                             {'unchanged'})
+            self.assertEqual(Invoice.history.filter(client_org=org).count(), 2)
+        routes = syncro_routes()
+        listed = routes['/invoices']
+
+        def paid_now(params):
+            data = listed(params)
+            for row in data['invoices']:
+                if row['id'] == 1302:
+                    row.update(is_paid=True, balance_due='0.0')
+            return data
+        routes['/invoices'] = paid_now
+        org = Organization.objects.get(slug='replay-syncro')
+        changed, counts = self.apply('syncro', org, routes=routes)
+        item = self.item(changed, 'invoice', '1302')
+        self.assertEqual(item.category, 'update')
+        self.assertEqual(counts['failed'], 0, counts)
+        inv = Invoice.history.get(client_org=org, import_source_id='1302')
+        self.assertEqual((inv.amount_paid, inv.import_source_status, inv.status), (Decimal('1250.00'), 'Paid', 'imported'))
+        self.assertEqual(Invoice.history.filter(client_org=org).count(), 2)
+
+    def test_rollback_removes_the_history_and_isolation_holds(self):
+        for system in self.each():
+            org = Organization.objects.create(name=f'Undo {system}', slug=f'undo-{system}')
+            plan, _ = self.apply(system, org)
+            self.assertEqual(Invoice.history.filter(client_org=org).count(), 2)
+            self.assertFalse(Invoice.history.filter(client_org=self.other).exists())
+            report = rollback_plan(plan, self.user)
+            self.assertTrue(report['complete'], report['kept'])
+            self.assertFalse(Invoice.all_objects.filter(client_org=org).exists())
+
+    def test_imported_history_cannot_be_edited_after_the_import(self):
+        from psa.billing.imported import ImportedInvoiceError
+        org = Organization.objects.create(name='Locked', slug='locked-history')
+        self.apply('connectwise', org)
+        inv = Invoice.history.get(client_org=org, import_source_id='1302')
+        inv.status = 'void'
+        with self.assertRaises(ImportedInvoiceError):
+            inv.save()
+        with self.assertRaises(ImportedInvoiceError):
+            inv.create_credit_memo(reason='x')
+
+
 class VendorTransportTests(VendorBase):
 
     def test_documented_auth_headers_and_read_only_calls(self):

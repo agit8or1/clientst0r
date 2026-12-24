@@ -200,3 +200,66 @@ def customer_entry(sid, name, website='', tax_id=''):
     if _s(tax_id):
         keys['tax_id'] = ''.join(ch for ch in _s(tax_id).lower() if ch.isalnum())
     return {'id': _s(sid), 'name': _s(name), 'keys': keys}
+
+
+MAX_INVOICE_ROWS = 500
+
+
+def _invoice_lines(lines):
+    out = []
+    for line in list(lines or [])[:MAX_INVOICE_ROWS]:
+        qty, price = itflow.money(line.get('quantity') or 1), itflow.money(line.get('unit_price'))
+        total = line.get('total')
+        out.append({'description': _s(line.get('description'))[:300], 'quantity': str(qty),
+                    'unit_price': str(price),
+                    'total': str(itflow.money(total if _s(total) else qty * price))})
+    return out
+
+
+def _invoice_payments(payments):
+    return [{'date': itflow.parse_date(p.get('date')), 'amount': str(itflow.money(p.get('amount'))),
+             'method': _s(p.get('method'))[:40], 'reference': _s(p.get('reference'))[:120]}
+            for p in list(payments or [])[:MAX_INVOICE_ROWS]]
+
+
+def invoice(system, label, sid, *, number='', date=None, due=None, total=None, subtotal=None, tax=None,
+            paid=None, currency='', status='', lines=(), payments=()):
+    """95.8: a past invoice as read-only history (psa.billing.imported).
+
+    ``paid`` is used only when the source lists no payments. Lines and
+    payments are kept on the invoice as the source reported them; nothing in
+    Clientst0r turns them into billable lines or payments."""
+    number = _s(number) or f'#{sid}'
+    pays = _invoice_payments(payments)
+    paid_total = (sum((itflow.money(p['amount']) for p in pays), itflow.money(0)) if pays
+                  else itflow.money(paid))
+    total_d, tax_d = itflow.money(total), itflow.money(tax)
+    sub = itflow.money(subtotal) if _s(subtotal) else total_d - tax_d
+    c = Canonical('invoice', f'Invoice {number}', fields={
+        'title': f'Imported from {label}: invoice {number}'[:300],
+        'invoice_date': itflow.parse_date(date), 'due_date': itflow.parse_date(due),
+        'subtotal': str(sub), 'tax_amount': str(tax_d), 'total': str(total_d), 'amount_paid': str(paid_total),
+        'currency': (_s(currency) or 'USD')[:8].upper(), 'import_source': system,
+        'import_source_id': _s(sid)[:120], 'import_source_number': number[:80],
+        'import_source_status': _s(status)[:80],
+        'import_detail': {'lines': _invoice_lines(lines), 'payments': pays},
+        '_amount': str(total_d), '_paid': str(paid_total)})
+    if not c.fields['invoice_date']:
+        c.unavailable, c.unavailable_kind = 'the invoice has no date', 'invalid'
+    return c
+
+
+def first(row, *keys):
+    """The first of ``keys`` with a value in ``row`` (sources name a field differently across versions)."""
+    for key in keys:
+        value = row.get(key) if isinstance(row, dict) else None
+        if value not in (None, '') and not isinstance(value, (dict, list)):
+            return value
+    return None
+
+
+def paid_from_balance(total, balance):
+    """Amount paid when a source reports only the open balance; None when it reports neither."""
+    if _s(balance) == '':
+        return None
+    return itflow.money(total) - itflow.money(balance)

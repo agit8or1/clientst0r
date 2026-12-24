@@ -38,7 +38,7 @@ from imports.migration.undo import rollback_plan
 from imports.migration.verification import verify
 from imports.models import ImportJob, MigrationPlan, SourceMapping
 from locations.models import Location
-from psa.models import (BillingQueueDecision, Contract, Ticket, TicketAttachment, TicketComment,
+from psa.models import (BillingQueueDecision, Contract, Invoice, Ticket, TicketAttachment, TicketComment,
                         TicketTimeEntry)
 from vault.models import Password
 
@@ -113,6 +113,7 @@ class PSAMigrationBase(TestCase):
             'time': TicketTimeEntry.objects.filter(ticket__organization=org).count(),
             'ticket_attachment': TicketAttachment.objects.filter(ticket__organization=org).count(),
             'decision': BillingQueueDecision.objects.filter(client_org=org).count(),
+            'invoice': Invoice.history.filter(client_org=org).count(),  # 95.8 imported history
         }
 
 
@@ -151,7 +152,7 @@ class DryRunTests(PSAMigrationBase):
         self.assertEqual(rows['ticket_attachment']['create'], 2)
         self.assertEqual(rows['ticket_attachment']['unavailable'], 1)  # missing from uploads
         self.assertEqual(rows['contact']['unavailable'], 1)            # archived
-        self.assertEqual(rows['invoice']['unavailable'], 2)
+        self.assertEqual(rows['invoice']['create'], 2)                 # 95.8: read-only history
         self.assertEqual(rows['attachment']['unavailable'], 1)         # client-level file
         # The bundle is deleted once it has been staged (it can hold credentials).
         self.assertFalse(plan.source_bundle)
@@ -211,6 +212,16 @@ class ApplyTests(PSAMigrationBase):
                                                                 state='excluded').exists())
         self.assertFalse(BillingQueueDecision.objects.filter(
             source_id__in=[str(e.pk) for e in open_ticket.time_entries.all()]).exists())
+
+        # 95.8: invoices are read-only history, invisible to billing.
+        self.assertFalse(Invoice.objects.filter(client_org=self.org).exists())
+        paid_inv = Invoice.history.get(client_org=self.org, import_source_id='1301')
+        self.assertEqual((paid_inv.status, paid_inv.origin, paid_inv.import_source, paid_inv.import_source_number,
+                          paid_inv.import_source_status), ('imported', 'imported', 'itflow', 'INV-77', 'Paid'))
+        self.assertEqual((paid_inv.total, paid_inv.amount_paid), (Decimal('312.50'), Decimal('312.50')))
+        self.assertTrue(paid_inv.invoice_number.startswith('IMP-'))
+        self.assertEqual(paid_inv.import_detail['payments'][0]['amount'], '312.50')
+        self.assertFalse(Invoice.history.filter(import_source_id='1399').exists())  # the other client's
 
         contract = Contract.objects.get(client_org=self.org)
         self.assertEqual((contract.status, contract.contract_type), ('draft', 'managed_services'))
@@ -286,9 +297,10 @@ class ApplyTests(PSAMigrationBase):
         with mock.patch.object(TicketCommentSpec, 'save_new', flaky):
             counts = apply_plan(plan, self.user)
         self.assertEqual(counts['failed'], 1)
-        # 24 records in the export, 5 not importable (archived contact, client file,
-        # missing attachment, two invoices), one failed: the other 18 were written.
-        self.assertEqual(counts['applied'], 18)
+        # 24 records in the export, 3 not importable (archived contact, client file,
+        # missing attachment), one failed: the other 20 were written (95.8: with
+        # the two invoices as imported history).
+        self.assertEqual(counts['applied'], 20)
         self.assertEqual(self.item(plan, 'ticket_reply', 1003).outcome, 'failed')
         self.assertEqual(TicketComment.objects.filter(ticket__organization=self.org).count(), 3)
         plan.refresh_from_db()
@@ -318,7 +330,7 @@ class RollbackTests(PSAMigrationBase):
         self.assertTrue(Ticket.objects.filter(pk=pre_ticket.pk).exists())
         c = self.org_counts()
         self.assertEqual((c['ticket'], c['comment'], c['time'], c['ticket_attachment'], c['decision'],
-                          c['contract'], c['password'], c['contact']), (1, 0, 0, 0, 0, 0, 0, 1))
+                          c['contract'], c['password'], c['contact'], c['invoice']), (1, 0, 0, 0, 0, 0, 0, 1, 0))
         self.assertFalse(SourceMapping.objects.filter(organization=self.org).exists())
 
     def test_rollback_keeps_records_edited_after_import(self):
@@ -347,8 +359,10 @@ class ReconciliationTests(PSAMigrationBase):
         minutes = totals[('time_entry', 'minutes')]
         self.assertEqual((minutes['source'], minutes['applied'], minutes['in_clientst0r']), (145, 145, 145))
         money = totals[('invoice', 'invoice_amount')]
-        self.assertEqual((money['source'], money['unavailable'], money['applied']), ('1562.50', '1562.50', 0))
-        self.assertEqual(totals[('invoice', 'payments_received')]['source'], '312.50')
+        self.assertEqual((money['source'], money['unavailable'], money['applied'], money['in_clientst0r']),
+                         ('1562.50', 0, '1562.50', '1562.50'))
+        paid = totals[('invoice', 'payments_received')]
+        self.assertEqual((paid['source'], paid['in_clientst0r']), ('312.50', '312.50'))
         v = verify(plan)
         rows = {r['kind']: r for r in v['rows']}
         self.assertEqual(rows['ticket']['in_clientst0r'], 2)
@@ -358,7 +372,9 @@ class ReconciliationTests(PSAMigrationBase):
         reasons = {(m['source_type'], m['source_id']): m['reason'] for m in v['not_imported']}
         self.assertIn('archived', reasons[('contact', '103')])
         self.assertIn('not in the export', reasons[('ticket_attachment', '1103')])
-        self.assertIn('invoice history', reasons[('invoice', '1301')])
+        self.assertNotIn(('invoice', '1301'), reasons)  # 95.8: imported as history
+        self.assertEqual(rows['invoice']['label'], 'Invoices (imported history)')
+        self.assertTrue(rows['invoice']['complete'])
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

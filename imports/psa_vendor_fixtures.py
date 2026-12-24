@@ -90,6 +90,18 @@ def cw_routes(subject='Printer offline'):
                      'actualHours': 0.75, 'billableOption': 'Billable',
                      'member': {'identifier': 'tess', 'name': 'Tess Tech'}}],
             '777': [dict({'id': 72, 'chargeToId': 9100, 'actualHours': 1}, **foreign)]}),
+        # 95.8: invoice history (one paid with a payment, one open by balance).
+        '/finance/invoices': _cw_by_company({
+            '501': [{'id': 1301, 'invoiceNumber': 'CW-1001', 'status': {'name': 'Paid'}, 'company': {'id': 501},
+                     'date': '2026-09-30T00:00:00Z', 'dueDate': '2026-10-30T00:00:00Z', 'subtotal': 300.00,
+                     'salesTax': 12.50, 'total': 312.50, 'balance': 0, 'currency': {'isoCode': 'USD'}},
+                    {'id': 1302, 'invoiceNumber': 'CW-1002', 'status': {'name': 'Sent'}, 'company': {'id': 501},
+                     'date': '2026-10-31T00:00:00Z', 'dueDate': '2026-11-30T00:00:00Z', 'subtotal': 1250.00,
+                     'total': 1250.00, 'balance': 1250.00, 'currency': {'isoCode': 'USD'}}],
+            '777': [dict({'id': 1399, 'invoiceNumber': 'OTHER-1', 'date': '2026-10-01', 'total': 9999}, **foreign)]}),
+        '/finance/invoices/1301/payments': [{'id': 81, 'invoice': {'id': 1301}, 'amount': 312.50,
+                                             'paymentDate': '2026-10-15T00:00:00Z', 'type': {'name': 'Check'}}],
+        '/finance/invoices/1302/payments': [],
     }
 
 
@@ -184,6 +196,14 @@ def at_routes(subject='Printer offline'):
             {'id': 71, 'ticketID': 9001, 'resourceID': 5, 'startDateTime': '2026-11-02T09:30:00Z',
              'endDateTime': '2026-11-02T10:15:00Z', 'hoursWorked': 0.75, 'isNonBillable': False},
             {'id': 72, 'ticketID': 9100, 'resourceID': 5, 'hoursWorked': 1}]),
+        '/Invoices/query': _at_query([
+            {'id': 1301, 'companyID': 501, 'invoiceNumber': 'AT-1001', 'invoiceDateTime': '2026-09-30T00:00:00Z',
+             'dueDate': '2026-10-30T00:00:00Z', 'invoiceTotal': 312.50, 'totalTaxValue': 12.50,
+             'paidDate': '2026-10-15T00:00:00Z', 'isVoided': False},
+            {'id': 1302, 'companyID': 501, 'invoiceNumber': 'AT-1002', 'invoiceDateTime': '2026-10-31T00:00:00Z',
+             'dueDate': '2026-11-30T00:00:00Z', 'invoiceTotal': 1250.00, 'isVoided': False},
+            {'id': 1399, 'companyID': 777, 'invoiceNumber': 'OTHER-1', 'invoiceDateTime': '2026-10-01T00:00:00Z',
+             'invoiceTotal': 9999}]),
         '/Companies/query': _at_query([{'id': 501, 'isActive': True, 'companyName': 'Bluebird Dental',
                                         'webAddress': 'https://bluebird.test', 'taxID': '12-3456789'}]),
     }
@@ -228,6 +248,15 @@ def halo_routes(subject='Printer offline'):
             {'id': 9002, 'client_id': 501, 'summary': 'Old request', 'status_id': 9, 'priority_id': 4,
              'tickettype_id': 2, 'dateoccurred': '2026-10-01T08:00:00Z', 'dateclosed': '2026-10-02T08:00:00Z'},
             {'id': 9100, 'client_id': 777, 'summary': 'Other customer ticket'}]),
+        '/api/Invoice': rows('invoices', [
+            {'id': 1301, 'client_id': 501, 'invoicenumber': 'HA-1001', 'invoice_date': '2026-09-30T00:00:00',
+             'due_date': '2026-10-30T00:00:00', 'total': 312.50, 'total_tax': 12.50, 'amountdue': 0,
+             'lines': [{'item_shortdescription': 'Managed services', 'qty_order': 1, 'unit_price': 300.00,
+                        'net_amount': 300.00}]},
+            {'id': 1302, 'client_id': 501, 'invoicenumber': 'HA-1002', 'invoice_date': '2026-10-31T00:00:00',
+             'due_date': '2026-11-30T00:00:00', 'total': 1250.00, 'amountdue': 1250.00},
+            {'id': 1399, 'client_id': 777, 'invoicenumber': 'OTHER-1', 'invoice_date': '2026-10-01',
+             'total': 9999}]),
         '/api/Actions': lambda p: {'actions': {
             '9001': [{'id': 1, 'ticket_id': 9001, 'note': '<p>Printer is offline</p>', 'who': 'Jane Doe',
                       'hiddenfromuser': False, 'datetime': '2026-11-02T09:15:00Z', 'timetaken': 0},
@@ -276,6 +305,13 @@ def syncro_routes(subject='Printer offline'):
             {'id': 2, 'ticket_id': 9001, 'subject': 'Note', 'body': 'Restarted the spooler', 'hidden': True,
              'tech': 'Tess Tech', 'created_at': '2026-11-02T09:40:00Z'}]}},
         '/tickets/9002': {'ticket': {'id': 9002, 'comments': []}},
+        '/invoices': page('invoices', [
+            {'id': 1301, 'customer_id': 501, 'number': 'SY-1001', 'date': '2026-09-30', 'due_date': '2026-10-30',
+             'subtotal': '300.0', 'tax': '12.5', 'total': '312.5', 'is_paid': True,
+             'line_items': [{'name': 'Managed services', 'quantity': '1.0', 'price': '300.0'}]},
+            {'id': 1302, 'customer_id': 501, 'number': 'SY-1002', 'date': '2026-10-31', 'due_date': '2026-11-30',
+             'subtotal': '1250.0', 'total': '1250.0', 'is_paid': False, 'balance_due': '1250.0'},
+            {'id': 1399, 'customer_id': 777, 'number': 'OTHER-1', 'date': '2026-10-01', 'total': '9999'}]),
         '/ticket_timers': lambda p: {'ticket_timers': [
             {'id': 71, 'ticket_id': 9001, 'start_at': '2026-11-02T09:30:00Z', 'end_at': '2026-11-02T10:15:00Z',
              'active_duration': 2700, 'billable': True, 'user_email': 'tech@msp.test', 'user_name': 'Tess Tech'}]

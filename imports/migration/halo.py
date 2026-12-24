@@ -23,6 +23,8 @@ What one client brings over:
     ticket actions        -> ticket comments   (hidden-from-user actions stay internal)
     actions with time     -> time entries      (excluded from billing, like every import)
     client contracts      -> contracts         (drafts / expired / cancelled, never active)
+    invoices              -> imported invoice history (read-only, 95.8: never sent, reminded,
+                             pushed to accounting or counted as revenue)
 """
 from __future__ import annotations
 
@@ -32,7 +34,7 @@ from .normalize import _s
 from .sources import Stager
 from .transport import RetryingTransport, SourceUnavailable
 
-SCOPES = 'read:customers read:tickets read:assets read:contracts'
+SCOPES = 'read:customers read:tickets read:assets read:contracts read:invoices'
 PAGE_SIZE = 100
 MAX_PAGES = 2000
 
@@ -133,6 +135,8 @@ class HaloStager(Stager):
             for row in self.collect(stype, lambda r=resource, k=key: self.mine(r, k)) or []:
                 self.put(stype, dict(row, id=_s(row.get('id'))), name=row.get(namekey))
         self.fetch_tickets()
+        for row in self.collect('invoice', lambda: self.mine('Invoice', 'invoices')) or []:
+            self.put('invoice', dict(row, id=_s(row.get('id'))), name=f"Invoice {_s(row.get('id'))}")
         return name or f'Client {self.org_sid}'
 
     def ticket_values(self, row):
@@ -228,9 +232,26 @@ def _ha_contract(sid, raw, overrides):
                           notes=html_to_text(raw.get('notes')))
 
 
+def _ha_invoice(sid, raw, overrides):
+    def f(*keys):  # field names vary between Halo versions
+        return canon.first(raw, *keys)
+
+    total = f('total', 'invoice_total', 'totalinctax')
+    paid = f('amount_paid', 'amountpaid')
+    if paid is None:
+        paid = canon.paid_from_balance(total, f('amount_due', 'amountdue'))
+    lines = [{'description': canon.first(l, 'item_shortdescription', 'description', 'item_description'),
+              'quantity': canon.first(l, 'qty_order', 'quantity'), 'unit_price': canon.first(l, 'unit_price', 'price'),
+              'total': canon.first(l, 'net_amount', 'total')} for l in raw.get('lines') or [] if isinstance(l, dict)]
+    return canon.invoice('halo', 'HaloPSA', sid, number=f('invoicenumber', 'invoice_number', 'thirdpartyinvoicenumber'),
+                         date=f('invoice_date', 'invoicedate', 'datecreated'), due=f('due_date', 'duedate'),
+                         total=total, tax=f('total_tax', 'totaltax', 'tax_amount'), paid=paid,
+                         currency=f('currency_code', 'currency'), status=f('status_name', 'status'), lines=lines)
+
+
 _BUILDERS = {'customer': _ha_customer, 'location': _ha_site, 'contact': _ha_user, 'asset': _ha_asset,
              'ticket': _ha_ticket, 'ticket_comment': _ha_action, 'ticket_time': _ha_time,
-             'contract': _ha_contract}
+             'contract': _ha_contract, 'invoice': _ha_invoice}
 
 
 def halo_canonical(source_type, raw, secrets, overrides):

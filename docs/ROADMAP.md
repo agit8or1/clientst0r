@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1308 complete, 24 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1331 of 1348 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.0%** | 1011 of 1348 features implemented, tested and without a known gap |
+| **Development completion** | **98.6%** | 1309 complete, 24 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 1332 of 1349 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **74.9%** | 1011 of 1349 features implemented, tested and without a known gap |
 
-1348 current features counted; 147 future and 5 withdrawn features are excluded (1500 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1349 current features counted; 146 future and 5 withdrawn features are excluded (1500 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 189 | 99.6% | 100.0% | 85.7% |
+| Documentation | 190 | 99.6% | 100.0% | 85.3% |
 | Security | 431 | 98.3% | 98.6% | 65.7% |
 | Integrations | 135 | 97.0% | 98.5% | 53.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
@@ -3675,9 +3675,18 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   is never served and is deleted once staged; credentials come over only from a plain-text export and are
   encrypted in the staging. Administrator-only and audited (upload, mapping changes, apply and rollback
   confirmations and refusals, report downloads).
-- **95.8 Invoice and payment history** *(planned — blocked on an owner decision, 2026-12-24: how imported invoices are kept out of sending, reminders and accounting; nothing built beyond today's reconciliation)* — import past invoices and payments as read-only history
-  that can never be sent, reminded or pushed to accounting again. Today they are listed per invoice with the
-  reason and reconciled in the money totals.
+- **95.8 Invoice and payment history** *(shipped v3.17.926 — owner decision 2026-12-24: imported invoices are
+  read-only history on the existing invoice model, marked imported with the source system, source id and number
+  and the import time (a Clientst0r `IMP-` reference that never collides with invoice numbering); the default
+  invoice queries, and so every send, reminder, late-fee, accounting, revenue, receivables, aging, report and
+  dashboard path, never see them; a database check and model guards refuse sending, payments, lines, credit memos,
+  voids, edits and accounting pushes; lines and payments are kept as the source reported them; shown with the
+  status "Imported history" in their own section of the invoice list and the customer account, and on a read-only
+  page; imported quietly (no notifications, workflows, tax or accounting) by the ITFlow, ConnectWise PSA, Autotask,
+  HaloPSA and Syncro sources inside the plan, apply, replay and rollback guarantees; the vendor sources are built
+  from vendor docs with a sandbox run pending (95.3); Atera, SuperOps and JSON invoice history planned, see 95.12)*
+  — import past invoices and payments as read-only history that can never be sent, reminded or pushed to
+  accounting again, and is never counted as revenue or receivables.
 - **95.9 Whole-export run** *(partial — shipped v3.17.926 for ConnectWise PSA, Autotask, HaloPSA, Syncro and Atera:
   a run lists the source's customers, maps each to a Clientst0r customer, builds one dry run report, reviews and
   applies every customer in the one-customer dependency order with resume, rollback and a per-customer
@@ -3706,7 +3715,8 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
 - **95.12 PSA migration follow-ups** *(planned)* — real or sandbox runs of the four 95.3 sources (needs vendor
   accounts); ticket attachments from them; contract type/status mapping pages and archived-record choice for them;
   SuperOps and ITFlow customer lists for whole-MSP runs (95.9); one background task for a whole run instead of one
-  task per customer; Autotask zone lookup from the user name.
+  task per customer; Autotask zone lookup from the user name; invoice history (95.8) from Atera, SuperOps and the generic
+  JSON format, and a portal view of imported history for customer users.
 
 **Acceptance (95.2):** a real ITFlow export of at least one client with tickets, replies, time and attachments
 is applied into a test customer, the verification report shows every type complete with matching minutes, the

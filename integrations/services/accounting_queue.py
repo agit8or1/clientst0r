@@ -101,6 +101,8 @@ def enqueue(kind, connection, *, event_key, invoice=None, payment=None, source=N
             user=None, payload=None):
     """Queue one billing event. Returns (job, created). The same `event_key`
     twice returns the existing job and counts a refused duplicate."""
+    from psa.billing.imported import refuse_if_imported
+    refuse_if_imported(invoice, 'pushed to accounting')  # roadmap 95.8
     Job = _job_model()
     src_type, src_id = '', ''
     if source is not None:

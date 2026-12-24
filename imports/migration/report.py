@@ -49,6 +49,9 @@ def _measure(plan, item):
 def _measure_target(kind, obj):
     if kind == 'time_entry':
         return {'minutes': int(obj.duration_minutes or 0)}
+    if kind == 'invoice':  # imported history (95.8): what the source billed and was paid
+        from decimal import Decimal
+        return {'invoice_amount': Decimal(obj.total or 0), 'payments_received': Decimal(obj.amount_paid or 0)}
     return {}
 
 

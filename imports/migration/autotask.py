@@ -24,6 +24,9 @@ What one company brings over:
     ticket notes          -> ticket comments   (only "All Autotask Users" notes are public)
     time entries          -> time entries      (excluded from billing, like every import)
     contracts             -> contracts         (drafts / expired / cancelled, never active)
+    invoices              -> imported invoice history (read-only, 95.8: never sent, reminded,
+                             pushed to accounting or counted as revenue; Autotask has no
+                             payment entity, so "paid" comes from the invoice's paid date)
 """
 from __future__ import annotations
 
@@ -142,7 +145,14 @@ class AutotaskStager(Stager):
                        _status=self.label('Contracts', 'status', row.get('status')))
             self.put('contract', raw, name=row.get('contractName'))
         self.fetch_tickets()
+        self.fetch_invoices()
         return name or f'Company {self.org_sid}'
+
+    def fetch_invoices(self):
+        """95.8: invoices as read-only history."""
+        for row in self.collect('invoice', lambda: self.mine('Invoices')) or []:
+            self.put('invoice', dict(row, id=_s(row.get('id'))),
+                     name=f"Invoice {_s(row.get('invoiceNumber')) or row.get('id')}")
 
     def fetch_tickets(self):
         tickets = self.collect('ticket', lambda: self.mine('Tickets')) or []
@@ -247,9 +257,20 @@ def _at_contract(sid, raw, overrides):
                           notes=raw.get('description'))
 
 
+def _at_invoice(sid, raw, overrides):
+    total = raw.get('invoiceTotal')
+    voided, paid_on = bool(raw.get('isVoided')), _s(raw.get('paidDate'))
+    status = 'Voided' if voided else ('Paid' if paid_on else 'Open')
+    payments = [{'date': paid_on, 'amount': total, 'method': '', 'reference': 'paid date'}] \
+        if paid_on and not voided else []
+    return canon.invoice('autotask', 'Autotask', sid, number=raw.get('invoiceNumber'),
+                         date=raw.get('invoiceDateTime'), due=raw.get('dueDate'), total=total,
+                         tax=raw.get('totalTaxValue'), paid=0, status=status, payments=payments)
+
+
 _BUILDERS = {'customer': _at_customer, 'location': _at_location, 'contact': _at_contact,
              'asset': _at_config, 'ticket': _at_ticket, 'ticket_comment': _at_note,
-             'ticket_time': _at_time, 'contract': _at_contract}
+             'ticket_time': _at_time, 'contract': _at_contract, 'invoice': _at_invoice}
 
 
 def autotask_canonical(source_type, raw, secrets, overrides):

@@ -23,6 +23,8 @@ What one company brings over:
     ticket notes          -> ticket comments   (internal analysis stays internal)
     time entries          -> time entries      (excluded from billing, like every import)
     agreements            -> contracts         (drafts / expired / cancelled, never active)
+    invoices + payments   -> imported invoice history (read-only, 95.8: never sent, reminded,
+                             pushed to accounting or counted as revenue)
 """
 from __future__ import annotations
 
@@ -99,7 +101,20 @@ class ConnectWiseStager(Stager):
             self.put('customer', dict(company, id=self.org_sid), name=f'{name} - main address')
         self.fetch_records()
         self.fetch_tickets()
+        self.fetch_invoices()
         return name or f'Company {self.org_sid}'
+
+    def fetch_invoices(self):
+        """95.8: invoices with their payments, as read-only history."""
+        invoices = self.collect('invoice', lambda: self.mine('/finance/invoices')) or []
+        for row in invoices:
+            raw = dict(row, id=_s(row.get('id')))
+            pays = self.collect('invoice_payment', lambda i=raw['id']: list(
+                self.paged(f'/finance/invoices/{i}/payments')))
+            if pays is None:
+                pays = []
+            raw['_payments'] = [p for p in pays if _s(dig(p, 'invoice', 'id')) in ('', raw['id'])]
+            self.put('invoice', raw, name=f"Invoice {_s(row.get('invoiceNumber')) or raw['id']}")
 
     def fetch_records(self):
         sites = self.collect('location', lambda: list(self.paged(f'/company/companies/{self.org_sid}/sites')))
@@ -211,9 +226,21 @@ def _cw_agreement(sid, raw, overrides):
                           end=None if raw.get('noExpiration') else raw.get('endDate'))
 
 
+def _cw_invoice(sid, raw, overrides):
+    pays = [{'date': p.get('paymentDate'), 'amount': p.get('amount'), 'method': dig(p, 'type', 'name')
+             or _s(p.get('type')), 'reference': p.get('transactionId') or p.get('id')}
+            for p in raw.get('_payments') or [] if isinstance(p, dict)]
+    return canon.invoice('connectwise', 'ConnectWise PSA', sid, number=raw.get('invoiceNumber'),
+                         date=raw.get('date'), due=raw.get('dueDate'), total=raw.get('total'),
+                         subtotal=raw.get('subtotal'), tax=raw.get('salesTax'),
+                         paid=canon.paid_from_balance(raw.get('total'), raw.get('balance')),
+                         currency=dig(raw, 'currency', 'isoCode') or dig(raw, 'currency', 'currencyCode'),
+                         status=dig(raw, 'status', 'name'), payments=pays)
+
+
 _BUILDERS = {'customer': _cw_customer, 'location': _cw_site, 'contact': _cw_contact,
              'asset': _cw_config, 'ticket': _cw_ticket, 'ticket_comment': _cw_note,
-             'ticket_time': _cw_time, 'contract': _cw_agreement}
+             'ticket_time': _cw_time, 'contract': _cw_agreement, 'invoice': _cw_invoice}
 
 
 def connectwise_canonical(source_type, raw, secrets, overrides):

@@ -20,6 +20,8 @@ What one customer brings over:
     ticket comments       -> ticket comments   (hidden comments stay internal)
     ticket timers         -> time entries      (excluded from billing, like every import)
     contracts             -> contracts         (drafts / expired / cancelled, never active)
+    invoices              -> imported invoice history (read-only, 95.8: never sent, reminded,
+                             pushed to accounting or counted as revenue)
 """
 from __future__ import annotations
 
@@ -95,7 +97,14 @@ class SyncroStager(Stager):
             for row in self.collect(stype, lambda p=path, k=key: self.mine(p, k)) or []:
                 self.put(stype, dict(row, id=_s(row.get('id'))), name=row.get('name'))
         self.fetch_tickets()
+        self.fetch_invoices()
         return name or f'Customer {self.org_sid}'
+
+    def fetch_invoices(self):
+        """95.8: invoices as read-only history."""
+        for row in self.collect('invoice', lambda: self.mine('/invoices', 'invoices')) or []:
+            self.put('invoice', dict(row, id=_s(row.get('id'))),
+                     name=f"Invoice {_s(row.get('number')) or row.get('id')}")
 
     def fetch_tickets(self):
         tickets = self.collect('ticket', lambda: self.mine('/tickets', 'tickets')) or []
@@ -173,8 +182,23 @@ def _sy_contract(sid, raw, overrides):
                           notes=_s(raw.get('description')))
 
 
+def _sy_invoice(sid, raw, overrides):
+    total = raw.get('total')
+    paid = canon.paid_from_balance(total, raw.get('balance_due'))
+    if paid is None:
+        paid = total if raw.get('is_paid') else 0
+    lines = [{'description': canon.first(l, 'name', 'item'), 'quantity': l.get('quantity'),
+              'unit_price': l.get('price'), 'total': None}
+             for l in raw.get('line_items') or [] if isinstance(l, dict)]
+    status = 'Paid' if raw.get('is_paid') else _s(raw.get('status')) or 'Open'
+    return canon.invoice('syncro', 'Syncro', sid, number=raw.get('number'), date=raw.get('date'),
+                         due=raw.get('due_date'), total=total, subtotal=raw.get('subtotal'), tax=raw.get('tax'),
+                         paid=paid, status=status, lines=lines)
+
+
 _BUILDERS = {'customer': _sy_customer, 'contact': _sy_contact, 'asset': _sy_asset, 'ticket': _sy_ticket,
-             'ticket_comment': _sy_comment, 'ticket_time': _sy_timer, 'contract': _sy_contract}
+             'ticket_comment': _sy_comment, 'ticket_time': _sy_timer, 'contract': _sy_contract,
+             'invoice': _sy_invoice}
 
 
 def syncro_canonical(source_type, raw, secrets, overrides):
