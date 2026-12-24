@@ -4,7 +4,8 @@ on:
     branches: [main]
   schedule:
     - cron: '14 4 * * 6'
-permissions: read-all
+permissions:
+  contents: read
 jobs:
   analysis:
     runs-on: ubuntu-latest

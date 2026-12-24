@@ -164,12 +164,22 @@ class RepositoryScanPolicyTests(SimpleTestCase):
                 minute, hour, dom, month, dow = cron.split()
                 if dow != '*':
                     crons[wf.name] = (int(dow), int(hour) * 60 + int(minute))
-        self.assertEqual(crons, {'install-upgrade.yml': (6, 113), 'codeql.yml': (6, 197), 'security.yml': (6, 401),
+        self.assertEqual(crons, {'install-upgrade.yml': (6, 113), 'codeql.yml': (6, 197), 'scorecard.yml': (6, 254),
+                                 'msz-source-evidence.yml': (6, 313), 'security.yml': (6, 401),
                                  'tests-mariadb.yml': (0, 203), 'coverage.yml': (0, 347)})
         self.assertEqual(len(set(crons.values())), len(crons))
         self.assertGreaterEqual(crons['security.yml'][1] - crons['codeql.yml'][1], 180)
         for name in crons:
-            self.assertIn('workflow_dispatch:', (ROOT / '.github' / 'workflows' / name).read_text(), name)
+            text = (ROOT / '.github' / 'workflows' / name).read_text()
+            if name == 'scorecard.yml':
+                # The pinned Scorecard action supports publishing on default-branch push and schedule.
+                # Manual dispatch and pull_request are experimental (ossf/scorecard-action README at the pinned SHA).
+                self.assertRegex(text, r"(?m)^  push:\n    branches: \[main\]$")
+                self.assertIn('publish_results: true', text)
+                self.assertNotIn('workflow_dispatch:', text)
+                self.assertNotRegex(text, r'(?m)^  pull_request:')
+            else:
+                self.assertIn('workflow_dispatch:', text, name)
 
     def test_shell_and_dockerfile_lint_gate_on_new_findings(self):
         text = (ROOT / '.github' / 'workflows' / 'security.yml').read_text()
