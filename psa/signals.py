@@ -223,6 +223,21 @@ def _fire_ticket_workflow(sender, instance, created, **kwargs):
         logger.exception('PSA portal SMS notify hook failed')
 
 
+def _record_workflow_rule_version(sender, instance, created, **kwargs):
+    """Roadmap 91.2: a version for every create and change of a rule."""
+    from .workflow_versions import on_rule_saved
+    on_rule_saved(sender, instance, created, **kwargs)
+
+
+def _connect_workflow_versions():
+    from .models import WorkflowRule
+    post_save.connect(_record_workflow_rule_version, sender=WorkflowRule,
+                      dispatch_uid='psa_workflow_rule_version')
+
+
+_connect_workflow_versions()
+
+
 @receiver(post_save, sender=TicketComment)
 def _fire_comment_workflow(sender, instance, created, **kwargs):
     if not created:

@@ -1,7 +1,7 @@
 {
   "areas": [
     {
-      "active": 2,
+      "active": 4,
       "completed": 8,
       "counts": {
         "awaiting_verification": 1,
@@ -200,23 +200,23 @@
   "features": {
     "areas": [
       {
-        "development_pct": 100.0,
-        "features": 150,
+        "development_pct": 98.4,
+        "features": 159,
         "implementation": {
-          "complete": 150,
+          "complete": 156,
           "early": 0,
-          "not_started": 0,
-          "partial": 0,
+          "not_started": 2,
+          "partial": 1,
           "substantial": 0
         },
         "implemented_untested": 3,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 86.7,
-        "ready": 130,
-        "tested": 147,
-        "tested_share_of_implemented_pct": 98.0,
-        "testing_pct": 98.0
+        "readiness_pct": 84.3,
+        "ready": 134,
+        "tested": 154,
+        "tested_share_of_implemented_pct": 98.1,
+        "testing_pct": 96.9
       },
       {
         "development_pct": 100.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
-      "features": 1346,
+      "development_pct": 98.5,
+      "features": 1355,
       "implementation": {
-        "complete": 1308,
+        "complete": 1314,
         "early": 0,
-        "not_started": 9,
-        "partial": 7,
+        "not_started": 11,
+        "partial": 8,
         "substantial": 22
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.1,
-      "ready": 1011,
+      "readiness_pct": 74.9,
+      "ready": 1015,
       "scope": {
-        "current": 1346,
+        "current": 1355,
         "future": 148,
         "withdrawn": 5
       },
-      "tested": 1329,
+      "tested": 1336,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.7,
-      "total": 1499
+      "testing_pct": 98.6,
+      "total": 1508
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
-      "inactive": 25,
+      "active": 21,
+      "inactive": 23,
       "not_started": 17
     },
     "completed": 56,
@@ -585,12 +585,12 @@
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "partial",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.926",
       "number": "14",
       "title": "Visual Workflow Automation Engine",
       "workstream": "A"
@@ -1400,12 +1400,12 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.926",
       "number": "91",
       "title": "Workflow automation safety",
       "workstream": "A"

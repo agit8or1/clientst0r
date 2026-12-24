@@ -105,6 +105,22 @@ class Command(BaseCommand):
                     self.stdout.write(f'Customer follow-up: {stats}')
             except Exception as exc:  # pragma: no cover
                 self.stdout.write(self.style.ERROR(f'customer follow-up: {exc}'))
+            # Roadmap 91.6 / 91.7: delayed, waiting, approved and retried
+            # workflow steps that are due, then the time-based triggers.
+            try:
+                from psa.workflow_pending import tick as pending_tick
+                stats = pending_tick()
+                if stats.get('due') or stats.get('pruned'):
+                    self.stdout.write(f'Workflow pending steps: {stats}')
+            except Exception as exc:  # noqa: BLE001 - pragma: no cover; reported, the tick goes on
+                self.stdout.write(self.style.ERROR(f'workflow pending steps: {exc}'))
+            try:
+                from psa.workflow_timers import tick as timer_tick
+                stats = timer_tick()
+                if any(stats.values()):
+                    self.stdout.write(f'Workflow time-based rules fired: {stats}')
+            except Exception as exc:  # noqa: BLE001 - pragma: no cover; reported, the tick goes on
+                self.stdout.write(self.style.ERROR(f'workflow timers: {exc}'))
             # Workflow rule execution log retention (roadmap 91.2): runs older
             # than PSA_WORKFLOW_RUN_RETENTION_DAYS (30) and beyond
             # PSA_WORKFLOW_RUNS_PER_RULE (500) per rule; at most hourly.

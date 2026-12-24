@@ -254,7 +254,8 @@ def workflow_rule_form(request, pk=None):
             errors = workflow_access.reference_problems(request.user, scoped_org, parsed['actions'],
                                                         parsed['else_actions'])
         limits, limit_errors = _workflow_limit_fields(request, item, scoped_org)
-        errors = list(errors) + limit_errors
+        timer_config, timer_errors = _workflow_timer_fields(request, trigger)
+        errors = list(errors) + limit_errors + timer_errors
         if errors:
             for e in errors:
                 messages.error(request, e)
@@ -271,6 +272,9 @@ def workflow_rule_form(request, pk=None):
                 'max_fires_per_ticket_per_hour': request.POST.get('max_fires_per_ticket_per_hour') or None,
                 'charge_auto_limit': (request.POST.get('charge_auto_limit') or None) if 'charge_auto_limit' in request.POST
                 else (item.charge_auto_limit if item else None),
+                'timer_after': request.POST.get('timer_after') or '',
+                'timer_party': request.POST.get('timer_party') or '',
+                'timer_every': request.POST.get('timer_every') or '',
             })
 
         if item is None:
@@ -288,15 +292,51 @@ def workflow_rule_form(request, pk=None):
         item.fire_once_per_ticket = request.POST.get('fire_once_per_ticket') == 'on'
         for field, value in limits.items():
             setattr(item, field, value)
+        item.timer_config = timer_config
         try:
             item.sort_order = max(0, int(request.POST.get('sort_order') or 0))
         except ValueError:
             item.sort_order = 0
+        created = item.pk is None
+        # Roadmap 91.2: the post_save signal stores a version naming the editor.
+        item._version_user = request.user
         item.save()
+        _audit_rule_saved(request, item, created)
         messages.success(request, f'Saved rule "{item.name}".')
         return redirect('psa:workflow_rule_list')
 
     return _workflow_rule_form_render(request, item)
+
+
+def _audit_rule_saved(request, item, created):
+    """Roadmap 91.2: rule creates and edits are audited with the version."""
+    from .. import workflow_versions
+    version = workflow_versions.latest(item)
+    AuditLog.log(
+        user=request.user, action='create' if created else 'update', organization=item.organization,
+        object_type='psa.WorkflowRule', object_id=item.pk, object_repr=item.name[:255],
+        description=(f'{"Created" if created else "Changed"} workflow rule "{item.name}"'
+                     + (f' (version {version.number})' if version else '')),
+        ip_address=_client_ip(request), path=request.path,
+        extra_data={'version': version.number if version else None},
+    )
+
+
+TIMER_FIELDS = ('timer_after', 'timer_party', 'timer_every')
+
+
+def _workflow_timer_fields(request, trigger):
+    """(timer_config, errors) from the rule form (roadmap 91.6). Only the
+    time-based triggers keep timer settings."""
+    from .. import workflow_timers
+    if trigger == 'no_response':
+        cfg = {'after': (request.POST.get('timer_after') or '').strip()[:40],
+               'party': (request.POST.get('timer_party') or 'any').strip()}
+    elif trigger == 'scheduled':
+        cfg = {'every': (request.POST.get('timer_every') or '').strip()[:40]}
+    else:
+        return {}, []
+    return cfg, workflow_timers.config_errors(trigger, cfg)
 
 
 def _workflow_rule_form_render(request, item, posted=None):
@@ -328,6 +368,9 @@ def _workflow_rule_form_render(request, item, posted=None):
             'max_fires_per_hour': item.max_fires_per_hour if item else None,
             'max_fires_per_ticket_per_hour': item.max_fires_per_ticket_per_hour if item else None,
             'charge_auto_limit': item.charge_auto_limit if item else None,
+            'timer_after': (item.timer_config or {}).get('after', '') if item else '',
+            'timer_party': (item.timer_config or {}).get('party', '') if item else '',
+            'timer_every': (item.timer_config or {}).get('every', '') if item else '',
         }
         conditions_pretty = _json.dumps(item.conditions if item else {}, indent=2)
         actions_pretty = _json.dumps(item.actions if item else [], indent=2)
@@ -351,6 +394,8 @@ def _workflow_rule_form_render(request, item, posted=None):
                                                      exclude_pk=item.pk if item else None),
         'default_limits': default_limits(), 'limit_ceiling': LIMIT_CEILING,
         'can_set_charge_limit': _may_set_charge_limit(request.user, state.get('organization_id')),
+        'party_choices': [('any', 'anyone'), ('customer', 'the customer'), ('vendor', 'the vendor'),
+                          ('tech', 'a technician')],
     }, status=400 if posted is not None else 200)
 
 
@@ -434,7 +479,7 @@ def workflow_rule_flow(request, pk=None):
         flows.append({'flow': flow, 'problems': problems,
                       'only_chained': rule.name in chained,
                       'can_edit': workflow_access.can_edit_rule(request.user, rule)})
-    runs, current_fp, rule_limits = [], '', None
+    runs, current_fp, rule_limits, pending, pending_editable = [], '', None, [], set()
     if pk:
         from ..workflow_engine import effective_limits
         rule_limits = effective_limits(rules[0])
@@ -442,8 +487,13 @@ def workflow_rule_flow(request, pk=None):
         # customers the viewer can reach (an MSP-wide rule's runs on other
         # customers' tickets are left out).
         from .. import workflow_runs
-        runs = list(workflow_runs.visible_runs(rules[0].runs.select_related('ticket', 'actor'), request.user)
+        runs = list(workflow_runs.visible_runs(rules[0].runs.select_related('ticket', 'actor', 'rule_version'),
+                                               request.user)
                     .order_by('-started_at', '-id')[:RULE_RUNS_SHOWN])
+        # Roadmap 91.6 / 91.7: waiting, approval, retried and closed steps.
+        from ..workflow_pending_views import pending_for
+        pending = list(pending_for(request.user, rules[0]))
+        pending_editable = {p.pk for p in pending if workflow_access.can_edit_org(request.user, p.organization_id)}
         current_fp = workflow_runs.fingerprint(rules[0])
         labels = dict(WorkflowRule.TRIGGER_CHOICES)
         for run in runs:
@@ -451,7 +501,7 @@ def workflow_rule_flow(request, pk=None):
     return render(request, 'psa/workflow_rule_flow.html', {
         'flows': flows, 'single': bool(pk), 'trigger_labels': dict(WorkflowRule.TRIGGER_CHOICES),
         'runs': runs, 'current_fingerprint': current_fp, 'runs_shown': RULE_RUNS_SHOWN,
-        'rule_limits': rule_limits,
+        'rule_limits': rule_limits, 'pending': pending, 'pending_editable': pending_editable,
     })
 
 
@@ -535,6 +585,9 @@ def workflow_rule_delete(request, pk):
     _workflow_manager_or_403(request)
     item = _workflow_rule_for_edit(request, pk)
     name = item.name
+    AuditLog.log(user=request.user, action='delete', organization=item.organization,
+                 object_type='psa.WorkflowRule', object_id=item.pk, object_repr=name[:255],
+                 description=f'Deleted workflow rule "{name}"', ip_address=_client_ip(request), path=request.path)
     item.delete()
     messages.success(request, f'Deleted "{name}".')
     return redirect('psa:workflow_rule_list')

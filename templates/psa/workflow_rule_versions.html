@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Versions: {{ rule.name }} — Service Desk{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:workflow_rule_list' %}">Workflow Rules</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:workflow_rule_flow' rule.pk %}">{{ rule.name }}</a></li>
+        <li class="breadcrumb-item active">Versions</li>
+    </ol>
+</nav>
+<h4 class="mb-1"><i class="fas fa-code-branch me-2" aria-hidden="true"></i>Versions of "{{ rule.name }}"</h4>
+<p class="text-muted small">A version is stored every time the rule is created or its definition changes. Runs and waiting steps show the version that made them.</p>
+{% for v in versions %}
+<div class="card mb-3" id="v{{ v.number }}">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+        <div><strong>Version {{ v.number }}</strong>{% if forloop.first %} <span class="badge text-bg-success">current</span>{% endif %}
+            <code class="small ms-1">{{ v.fingerprint }}</code></div>
+        <small class="text-muted">{{ v.created_at|date:"Y-m-d H:i" }}{% if v.created_by %} by {{ v.created_by.get_username }}{% endif %}{% if v.run_count is not None %} · {{ v.run_count }} run{{ v.run_count|pluralize }} kept{% endif %}</small>
+    </div>
+    <div class="card-body small">
+        {% if v.changed %}
+        <table class="table table-sm mb-2">
+            <thead><tr><th>Setting</th><th>Before</th><th>After</th></tr></thead>
+            <tbody>{% for field, before, after in v.changed %}
+                <tr><td><code>{{ field }}</code></td><td><code class="text-break">{{ before|default_if_none:"-" }}</code></td><td><code class="text-break">{{ after|default_if_none:"-" }}</code></td></tr>
+            {% endfor %}</tbody>
+        </table>
+        {% else %}<p class="text-muted mb-2">No changes from the previous version.</p>{% endif %}
+        <details><summary>Full definition</summary><pre class="small mb-0 text-break">{{ v.definition|pprint }}</pre></details>
+    </div>
+</div>
+{% empty %}
+<p class="text-muted">No versions recorded yet.</p>
+{% endfor %}
+{% endblock %}

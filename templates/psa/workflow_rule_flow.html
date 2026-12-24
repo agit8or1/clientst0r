@@ -16,6 +16,8 @@
     </div>
     {% if single %}<div class="d-flex gap-2">
         <a href="{% url 'psa:workflow_rule_dry_run' flows.0.flow.rule.pk %}" class="btn btn-outline-primary"><i class="fas fa-vial"></i> Dry run</a>
+        <a href="{% url 'psa:workflow_rule_versions' flows.0.flow.rule.pk %}" class="btn btn-outline-secondary"><i class="fas fa-code-branch"></i> Versions</a>
+        {% if not flows.0.flow.rule.organization_id %}<a href="{% url 'psa:workflow_rule_overrides' flows.0.flow.rule.pk %}" class="btn btn-outline-secondary"><i class="fas fa-user-cog"></i> Per-customer</a>{% endif %}
         {% if flows.0.can_edit %}<a href="{% url 'psa:workflow_rule_edit' flows.0.flow.rule.pk %}" class="btn btn-primary"><i class="fas fa-edit"></i> Edit in builder</a>{% endif %}
     </div>{% endif %}
 </div>
@@ -83,15 +85,20 @@
             <td>
                 {% if run.outcome == 'ok' %}<span class="badge text-bg-success">{{ run.get_outcome_display }}</span>
                 {% elif run.outcome == 'partial' %}<span class="badge text-bg-warning">{{ run.get_outcome_display }}</span>
+                {% elif run.outcome == 'waiting' %}<span class="badge text-bg-info">{{ run.get_outcome_display }}</span>
+                {% elif run.outcome == 'cancelled' %}<span class="badge text-bg-secondary">{{ run.get_outcome_display }}</span>
+                {% elif run.outcome == 'retrying' %}<span class="badge text-bg-warning">{{ run.get_outcome_display }}</span>
                 {% elif run.outcome == 'rate_limited' %}<span class="badge text-bg-warning">{{ run.get_outcome_display }}</span>{% if run.suppressed_count %} <small class="text-muted">+{{ run.suppressed_count }} more</small>{% endif %}
                 {% else %}<span class="badge text-bg-danger">{{ run.get_outcome_display }}</span>{% endif %}
                 {% if run.branch == 'else' %}<span class="badge text-bg-light">otherwise</span>{% endif %}
+                {% if run.attempt %}<span class="badge text-bg-light">attempt {{ run.attempt }}</span>{% endif %}
+                {% if run.pending_action_id %}<span class="badge text-bg-light">continued</span>{% endif %}
             </td>
             <td>{% if run.ticket %}<a href="{% url 'psa:ticket_detail' run.ticket.ticket_number %}">{{ run.ticket.ticket_number }}</a>{% else %}<span class="text-muted">{{ run.ticket_number|default:"deleted" }}</span>{% endif %}</td>
             <td><small>{{ run.trigger_label }}</small>{% if run.via_rule_name %}<br><small class="text-muted">via {{ run.via_rule_name }}</small>{% endif %}</td>
             <td><small>{% if run.actor %}{{ run.actor.get_full_name|default:run.actor.username }}{% else %}{{ run.get_actor_label_display }}{% endif %}</small></td>
             <td><small>{{ run.duration_ms }} ms</small></td>
-            <td><code class="small" title="{% if run.rule_fingerprint != current_fingerprint %}The rule has been changed since this run{% else %}Current definition{% endif %}">{{ run.rule_fingerprint|default:"-" }}</code>{% if run.rule_fingerprint != current_fingerprint %} <span class="badge text-bg-light">older</span>{% endif %}</td>
+            <td>{% if run.rule_version %}<a href="{% url 'psa:workflow_rule_versions' flows.0.flow.rule.pk %}#v{{ run.rule_version.number }}">v{{ run.rule_version.number }}</a> {% endif %}<code class="small" title="{% if run.rule_fingerprint != current_fingerprint %}The rule has been changed since this run{% else %}Current definition{% endif %}">{{ run.rule_fingerprint|default:"-" }}</code>{% if run.rule_fingerprint != current_fingerprint %} <span class="badge text-bg-light">older</span>{% endif %}</td>
             <td><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#run-{{ run.pk }}" aria-expanded="false" aria-controls="run-{{ run.pk }}">Steps</button></td>
         </tr>
         <tr class="collapse" id="run-{{ run.pk }}"><td colspan="8" class="bg-body-tertiary">
@@ -102,7 +109,7 @@
             {% for step in run.actions %}
                 <li data-ui-margin-left="{% widthratio step.depth 1 20 %}px">
                     <code>{{ step.type }}</code>{% if step.summary %} <span class="text-muted">{{ step.summary }}</span>{% endif %}
-                    {% if step.result == 'ok' %}<span class="badge text-bg-success">ok</span>{% elif step.result == 'refused' %}<span class="badge text-bg-warning">refused</span>{% elif step.result == 'held' %}<span class="badge text-bg-info">awaiting approval</span>{% elif step.result == 'skip' %}<span class="badge text-bg-secondary">skipped</span>{% else %}<span class="badge text-bg-danger">error</span>{% endif %}
+                    {% if step.result == 'ok' %}<span class="badge text-bg-success">ok</span>{% elif step.result == 'refused' %}<span class="badge text-bg-warning">refused</span>{% elif step.result == 'held' %}<span class="badge text-bg-info">awaiting approval</span>{% elif step.result == 'skip' %}<span class="badge text-bg-secondary">skipped</span>{% elif step.result == 'waiting' %}<span class="badge text-bg-info">waiting</span>{% elif step.result == 'retry' %}<span class="badge text-bg-warning">will retry</span>{% else %}<span class="badge text-bg-danger">error</span>{% endif %}
                     {% if step.message %}<span>{{ step.message }}</span>{% endif %}
                 </li>
             {% empty %}<li class="text-muted">No steps.</li>{% endfor %}
@@ -117,6 +124,8 @@
     {% endif %}
 </div>
 {% endif %}
+
+{% if single %}{% include "psa/_workflow_pending_timeline.html" with rule=flows.0.flow.rule %}{% endif %}
 
 {% include "psa/_workflow_flow_styles.html" %}
 {% endblock %}

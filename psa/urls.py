@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing_integrity_views, billing_queue_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
+from . import billing_integrity_views, billing_queue_views, dispatch_views, workflow_charge_views, workflow_pending_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 from . import field_views
 from . import attention_views as _attention_views
@@ -97,6 +97,8 @@ urlpatterns = [
     path('t/<str:ticket_number>/kb-link/', views.ticket_kb_link, name='ticket_kb_link'),
     path('t/<str:ticket_number>/kb-unlink/<int:link_pk>/', views.ticket_kb_unlink, name='ticket_kb_unlink'),
     path('t/<str:ticket_number>/workflow/launch/', views.ticket_launch_workflow, name='ticket_launch_workflow'),
+    path('t/<str:ticket_number>/vendor-follow-up/', workflow_pending_views.ticket_vendor_follow_up,
+         name='ticket_vendor_follow_up'),
     # Phase 7: outsourcing
     path('t/<str:ticket_number>/share/', views.ticket_share, name='ticket_share'),
     path('partners/webhook/<int:share_pk>/', views.ticket_partner_webhook, name='ticket_partner_webhook'),
@@ -185,6 +187,13 @@ urlpatterns = [
     path('rules/<int:pk>/flow/', views.workflow_rule_flow, name='workflow_rule_flow'),
     path('rules/<int:pk>/dry-run/', views.workflow_rule_dry_run, name='workflow_rule_dry_run'),
     path('rules/flow/', views.workflow_rule_flow, name='workflow_rule_map'),
+    # Roadmap 91.2 / 91.6–91.8: versions, per-customer overrides, waiting steps
+    path('rules/<int:pk>/versions/', workflow_pending_views.workflow_rule_versions,
+         name='workflow_rule_versions'),
+    path('rules/<int:pk>/overrides/', workflow_pending_views.workflow_rule_overrides,
+         name='workflow_rule_overrides'),
+    path('rules/pending/<int:pk>/', workflow_pending_views.workflow_pending_action,
+         name='workflow_pending_action'),
     # Roadmap 91.4: workflow charges above a rule's automatic limit
     path('rules/charge-approvals/', workflow_charge_views.workflow_charge_approvals,
          name='workflow_charge_approvals'),

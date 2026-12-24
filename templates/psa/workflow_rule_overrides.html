@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Per-customer settings: {{ rule.name }} — Service Desk{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:workflow_rule_list' %}">Workflow Rules</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:workflow_rule_flow' rule.pk %}">{{ rule.name }}</a></li>
+        <li class="breadcrumb-item active">Per-customer</li>
+    </ol>
+</nav>
+<h4 class="mb-1"><i class="fas fa-user-cog me-2" aria-hidden="true"></i>Per-customer settings of "{{ rule.name }}"</h4>
+<p class="text-muted small">This rule runs on every customer's tickets. Switch it off for one customer, or{% if rule.trigger == 'no_response' %} change how long it waits and for whom{% else %} note why{% endif %}. A customer's setting never changes what the rule does for anyone else.</p>
+
+<div class="card mb-3">
+    <div class="card-header"><strong>Customers with their own setting</strong></div>
+    {% if overrides %}
+    <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Customer</th><th>Rule</th><th>Timer</th><th>Note</th><th>Changed</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>{% for o in overrides %}
+        <tr>
+            <td>{{ o.organization.name }}</td>
+            <td>{% if o.is_disabled %}<span class="badge text-bg-secondary">Off</span>{% else %}<span class="badge text-bg-success">On</span>{% endif %}</td>
+            <td><small>{% for k, val in o.timer_config.items %}{{ k }}={{ val }} {% empty %}-{% endfor %}</small></td>
+            <td><small>{{ o.note }}</small></td>
+            <td><small>{{ o.updated_at|date:"Y-m-d H:i" }}{% if o.updated_by %} by {{ o.updated_by.get_username }}{% endif %}</small></td>
+            <td><form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="organization" value="{{ o.organization_id }}"><input type="hidden" name="action" value="remove"><button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove the setting for {{ o.organization.name }}">Remove</button></form></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="card-body text-muted small">No customer has its own setting.</div>{% endif %}
+</div>
+
+{% if organizations %}
+<form method="post" class="card">
+    {% csrf_token %}
+    <div class="card-header"><strong>Set for a customer</strong></div>
+    <div class="card-body row g-3">
+        <div class="col-md-4">
+            <label class="form-label" for="ov-org">Customer</label>
+            <select class="form-select" id="ov-org" name="organization" required>
+                {% for o in organizations %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 form-check mt-5 ps-5">
+            <input type="checkbox" class="form-check-input" id="ov-off" name="is_disabled">
+            <label class="form-check-label" for="ov-off">Switch off</label>
+        </div>
+        {% if rule.trigger == 'no_response' %}
+        <div class="col-md-3">
+            <label class="form-label" for="ov-after">Wait</label>
+            <input type="text" class="form-control" id="ov-after" name="after" maxlength="40" placeholder="{{ rule.timer_config.after|default:'e.g. 8 business hours' }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="ov-party">For a reply from</label>
+            <select class="form-select" id="ov-party" name="party">
+                <option value="">(as the rule)</option>
+                <option value="any">anyone</option><option value="customer">the customer</option>
+                <option value="vendor">the vendor</option><option value="tech">a technician</option>
+            </select>
+        </div>
+        {% endif %}
+        <div class="col-12">
+            <label class="form-label" for="ov-note">Note</label>
+            <input type="text" class="form-control" id="ov-note" name="note" maxlength="300">
+        </div>
+    </div>
+    <div class="card-footer"><button type="submit" class="btn btn-primary">Save</button></div>
+</form>
+{% else %}
+<p class="text-muted small">You may not change workflow rules for any customer.</p>
+{% endif %}
+{% endblock %}

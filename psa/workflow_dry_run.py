@@ -121,8 +121,14 @@ def explain(ticket, condition) -> Dict[str, Any]:
         children.append({'label': CONDITION_LABELS['sla_pct_at_least'],
                          'expected': _shown(condition['sla_pct_at_least']), 'actual': _shown(float(pct)),
                          'passed': threshold is not None and pct >= threshold})
+    if 'awaiting_reply_from' in condition:
+        from .workflow_timing import PARTY_LABELS, awaiting
+        party = str(condition['awaiting_reply_from'] or '')
+        ok = awaiting(ticket, party)
+        children.append({'label': CONDITION_LABELS['awaiting_reply_from'],
+                         'expected': PARTY_LABELS.get(party, party), 'actual': 'yes' if ok else 'no', 'passed': ok})
     for key, val in condition.items():
-        if key in ('any', 'all', 'subject_contains', 'sla_pct_at_least'):
+        if key in eng.SPECIAL_CONDITION_KEYS:
             continue
         if key.endswith('__in'):
             base, op = key[:-4], 'is one of'
@@ -314,6 +320,62 @@ def _plan_fire_rule(plan, t, action):
     return WOULD, f'would run rule "{nxt.name}" ({which})', (nxt, tree, branch)
 
 
+def _chained_wait(plan, action):
+    if len(plan.chain) > 1:
+        raise eng.ActionSkipped(f'{action.get("type")}: wait steps run only in a rule\'s own branch, '
+                                'not when chained')
+
+
+def _plan_delay(plan, t, action):
+    from django.utils import timezone
+
+    from .workflow_timing import PARTY_LABELS, add, parse_duration
+    _chained_wait(plan, action)
+    duration = parse_duration(action.get('duration') or action)
+    due = add(t, timezone.now(), duration)
+    text = f'would wait {duration} (until about {timezone.localtime(due):%a %Y-%m-%d %H:%M}), then run the steps below'
+    party = action.get('cancel_if_reply_from')
+    if party:
+        text += f'; cancelled if {PARTY_LABELS.get(party, party)} replies first'
+    if action.get('only_if'):
+        text += '; only if its condition still holds then'
+    return WOULD, text + '. Also cancelled if the ticket is closed or the rule is switched off.'
+
+
+def _plan_wait_until(plan, t, action):
+    from .workflow_timing import parse_duration
+    _chained_wait(plan, action)
+    cond = action.get('condition')
+    if not isinstance(cond, dict) or not cond:
+        raise ValueError('wait_until requires a "condition"')
+    timeout = parse_duration(action.get('timeout') or '3 days')
+    now = 'holds now' if eng.matches(t, cond) else 'does not hold now'
+    after = 'run anyway' if action.get('on_timeout') == 'continue' else 'be cancelled'
+    return WOULD, (f'would wait until its condition holds ({now}; checked every 5 minutes), at most {timeout}; '
+                   f'after that the steps below would {after}')
+
+
+def _plan_require_approval(plan, t, action):
+    _chained_wait(plan, action)
+    reason = (action.get('reason') or '').strip()
+    return WOULD, ('would stop for approval by someone who manages workflow rules at '
+                   f'{t.organization.name}' + (f' ("{reason[:120]}")' if reason else '') +
+                   '; the steps below run only once approved')
+
+
+def _plan_notify_user(plan, t, action):
+    user = eng.notify_recipient(t, action)
+    return WOULD, f'would e-mail {_name(user)} (retried if the mail server does not answer)'
+
+
+def _plan_vendor_follow_up(plan, t, action):
+    from django.utils import timezone
+
+    from .workflow_timing import add, parse_duration
+    due = add(t, timezone.now(), parse_duration(action.get('in') or action))
+    return WOULD, f'would mark the ticket waiting on the vendor, follow-up {timezone.localtime(due):%a %Y-%m-%d %H:%M}'
+
+
 PLANNERS = {
     'set_priority': _plan_set_priority,
     'set_queue': _plan_set_queue,
@@ -326,6 +388,11 @@ PLANNERS = {
     'assign_load_balanced': _plan_load_balanced,
     'create_charge': _plan_create_charge,
     'fire_rule': _plan_fire_rule,
+    'delay': _plan_delay,
+    'wait_until': _plan_wait_until,
+    'require_approval': _plan_require_approval,
+    'notify_user': _plan_notify_user,
+    'set_vendor_follow_up': _plan_vendor_follow_up,
 }
 
 
@@ -394,6 +461,9 @@ def dry_run(rule, ticket, trigger, user=None) -> Dict[str, Any]:
             result['blockers'].append('This rule is inactive, so it would not run.')
         if rule.organization_id is not None and rule.organization_id != ticket.organization_id:
             result['blockers'].append(f'This rule only runs on {rule.organization.name} tickets.')
+        if (rule.organization_id is None and rule.overrides.filter(
+                organization_id=ticket.organization_id, is_disabled=True).exists()):
+            result['blockers'].append(f'This rule is switched off for {ticket.organization.name}.')
         if (getattr(rule, 'fire_once_per_ticket', False) and ticket.pk
                 and WorkflowRuleFiring.objects.filter(rule=rule, ticket_id=ticket.pk).exists()):
             result['blockers'].append('This rule runs once per ticket and has already run on this ticket.')

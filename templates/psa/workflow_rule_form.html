@@ -83,6 +83,27 @@
             </div>
         </div>
 
+        <div class="row g-3 mt-1" id="timer-settings">
+            <div class="col-md-4" data-timer-for="no_response">
+                <label class="form-label" for="timer_after">No reply within</label>
+                <input type="text" id="timer_after" name="timer_after" class="form-control" maxlength="40"
+                       value="{{ state.timer_after|default:'' }}" placeholder="e.g. 4 business hours" aria-describedby="timer-after-help">
+                <small class="text-muted d-block" id="timer-after-help">"No reply within a time" rules: counted from the last public reply, in business hours on the ticket's SLA calendar when you write "business". Once per waiting period.</small>
+            </div>
+            <div class="col-md-4" data-timer-for="no_response">
+                <label class="form-label" for="timer_party">Waiting for a reply from</label>
+                <select id="timer_party" name="timer_party" class="form-select">
+                    {% for code, label in party_choices %}<option value="{{ code }}" {% if state.timer_party == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4" data-timer-for="scheduled">
+                <label class="form-label" for="timer_every">Run every</label>
+                <input type="text" id="timer_every" name="timer_every" class="form-control" maxlength="40"
+                       value="{{ state.timer_every|default:'' }}" placeholder="e.g. 1 day" aria-describedby="timer-every-help">
+                <small class="text-muted d-block" id="timer-every-help">"On a schedule" rules run on every open ticket in scope each period (5 minutes to 31 days); the conditions pick which tickets the steps act on.</small>
+            </div>
+        </div>
+
         <hr>
 
         <div id="visual-builder" class="rule-builder" data-wf-view="form">
@@ -208,6 +229,10 @@
                 <option value="assign_skill_match">Assign by skill group</option>
                 <option value="assign_load_balanced">Assign least-loaded</option>
                 <option value="fire_rule">Run another rule</option>
+                <option value="delay">Wait (delay)</option>
+                <option value="require_approval">Wait for approval</option>
+                <option value="notify_user">E-mail a technician</option>
+                <option value="set_vendor_follow_up">Set vendor follow-up</option>
             </select>
             <span class="text-muted">→</span>
             <span class="action-value-wrap"><input type="text" class="action-value form-control form-control-sm u-w-280px"></span>
@@ -311,7 +336,8 @@
         } else {
             el = document.createElement('input'); el.type = 'text';
             el.className = 'action-value form-control form-control-sm'; el.style.width = '240px';
-            el.placeholder = type === 'add_tag' ? 'tag name' : 'username';
+            el.placeholder = {add_tag: 'tag name', delay: 'e.g. 2 business hours', require_approval: 'why (shown to the approver)',
+                              notify_user: 'username or @assignee', set_vendor_follow_up: 'e.g. 1 business hour'}[type] || 'username';
             el.value = currentVal || '';
         }
         wrap.appendChild(el);
@@ -359,11 +385,14 @@
         add_watcher: ['username'], add_internal_note: ['body'], add_tag: ['tag'],
         assign_round_robin: ['group'], assign_load_balanced: ['group'],
         assign_skill_match: ['skill_group'], fire_rule: ['name'],
+        delay: ['duration'], require_approval: ['reason'], notify_user: ['username'],
+        set_vendor_follow_up: ['in'],
     };
     const VALUE_KEY = {
         set_priority: 'code', set_queue: 'name', assign_to: 'username', add_watcher: 'username',
         add_internal_note: 'body', add_tag: 'tag', assign_round_robin: 'group',
         assign_load_balanced: 'group', assign_skill_match: 'skill_group', fire_rule: 'name',
+        delay: 'duration', require_approval: 'reason', notify_user: 'username', set_vendor_follow_up: 'in',
     };
     function representable(acts) {
         return Array.isArray(acts) && acts.every(a =>
@@ -441,6 +470,16 @@
         if (builder.dataset.wfView === 'canvas') return;
         serialize();
     });
+
+    // Timer settings only for the time-based triggers (roadmap 91.6).
+    const triggerSel = document.querySelector('select[name=trigger]');
+    function showTimers() {
+        document.querySelectorAll('[data-timer-for]').forEach(el => {
+            el.hidden = el.dataset.timerFor !== triggerSel.value;
+        });
+    }
+    triggerSel.addEventListener('change', showTimers);
+    showTimers();
 
     // Shared with the canvas view: same option lists, same value keys,
     // same "can the builder show this?" checks.
