@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, views_assessment as va
 
 app_name = 'crm'
 
@@ -35,6 +35,24 @@ urlpatterns = [
     path('commission-rules/', views.commission_rule_list, name='commission_rule_list'),
     path('commission-rules/new/', views.commission_rule_form, name='commission_rule_create'),
     path('commission-rules/<int:pk>/edit/', views.commission_rule_form, name='commission_rule_edit'),
+
+    # Assessments, estimates, reports (97 / 98)
+    path('assessments/templates/', va.template_list, name='assessment_templates'),
+    path('assessments/templates/install-starter/', va.template_install_starter, name='assessment_install_starter'),
+    path('assessments/templates/<int:pk>/new-version/', va.template_new_version, name='assessment_template_new_version'),
+    path('assessments/service-map/', va.service_map, name='assessment_service_map'),
+    path('opportunities/<int:opp_pk>/assessments/new/', va.assessment_create, name='assessment_create'),
+    path('assessments/<int:pk>/', va.assessment_detail, name='assessment_detail'),
+    path('assessments/<int:pk>/save/', va.assessment_save, name='assessment_save'),
+    path('assessments/<int:pk>/evaluate/', va.assessment_evaluate, name='assessment_evaluate'),
+    path('assessments/<int:pk>/findings/', va.assessment_findings_update, name='assessment_findings_update'),
+    path('assessments/<int:pk>/evidence/<slug:key>/', va.evidence_download, name='assessment_evidence'),
+    path('assessments/<int:pk>/estimate/', va.estimate_create, name='assessment_estimate_create'),
+    path('assessments/estimates/<int:pk>/', va.estimate_detail, name='assessment_estimate'),
+    path('assessments/estimates/<int:pk>/to-quote/', va.estimate_to_quote, name='assessment_estimate_to_quote'),
+    path('assessments/<int:pk>/report/', va.assessment_report, name='assessment_report'),
+    path('assessments/<int:pk>/summary/', va.assessment_summary, name='assessment_summary'),
+    path('assessments/<int:pk>/summary.pdf', va.assessment_summary_pdf, name='assessment_summary_pdf'),
 
     # Phase 5.3 — Sales-activity timeline + lead capture
     path('activities/<str:scope>/<int:pk>/add/', views.activity_add, name='activity_add'),

@@ -3826,17 +3826,17 @@ Priority P1. Extends the CRM (Phase 5) so a salesperson or technician can record
 environment during a meeting, then turn approved answers into draft records when the deal is won. Spec:
 [docs/plans/phases-96-100/97-prospect-assessment-crm.md](plans/phases-96-100/97-prospect-assessment-crm.md).
 
-- **97.1 Assessment templates** *(planned)* — reusable, versioned templates on the request-form schema engine:
+- **97.1 Assessment templates** *(partial — shipped v3.17.926: versioned templates (crm.AssessmentTemplate) with sections and Yes / No / Unknown, number, choice and text questions, a starter template covering business, endpoints, servers, network, applications, security, backup, current IT support and financial questions, immutable once an assessment uses it, new versions copy the rules; built on its own JSON schema, not yet the request-form schema engine; no in-app template editor (new versions are edited in admin), conditional questions planned. Remaining: the gaps named in this note)* — reusable, versioned templates on the request-form schema engine:
   sections, optional and conditional questions, Yes / No / Unknown, numbers, choices and short text; a starter
   template covering business profile, endpoints, servers, network, applications, security, backup, current IT
   support and business and financial details.
-- **97.2 Assessments on leads and opportunities** *(planned)* — Quick and Detailed views of the same answers,
+- **97.2 Assessments on leads and opportunities** *(partial — shipped v3.17.926: assessments attach to opportunities with one answer form, several assessments per opportunity, notes and evidence file per question; not on leads, no Quick / Detailed split, autosave or per-section attachments yet. Remaining: the gaps named in this note)* — Quick and Detailed views of the same answers,
   autosave and resume, notes and attachments per section, tablet and phone layout, several assessments per
   lead over time.
-- **97.3 Answer provenance** *(planned)* — who supplied each answer, who recorded it, and whether it is
+- **97.3 Answer provenance** *(partial — shipped v3.17.926: each answer stores who supplied it, who recorded it and when, source (interview, inventory import, technician observation) and verified / unverified / disputed, with Unknown an explicit answer; no per-answer history yet (see 97.4). Remaining: the gaps named in this note)* — who supplied each answer, who recorded it, and whether it is
   verified, unverified or disputed; "Unknown" is an explicit answer.
 - **97.4 Revisions and compare** *(planned)* — immutable revisions with side-by-side comparison.
-- **97.5 Reports and summaries** *(planned)* — printable and PDF report, customer-facing variant without
+- **97.5 Reports and summaries** *(partial — shipped v3.17.926: staff report and a customer-facing summary without internal notes, cost or margin, printable and as PDF; the AI summaries and revision-based reports are not built. Remaining: the gaps named in this note)* — printable and PDF report, customer-facing variant without
   internal notes; **OPTIONAL AI** assessment and meeting summaries with action items, gated by
   `psa_ai_enabled`, drafts only.
 - **97.6 Conversion to draft records** *(planned)* — on conversion, verified answers become draft customer,
@@ -3851,6 +3851,7 @@ environment during a meeting, then turn approved answers into draft records when
   calls on one timeline.
 - **97.10 Imports and reconciliation** *(planned)* — optional spreadsheet import before conversion; discovery
   and RMM counts reconciled after conversion for review, never overwriting answers.
+- **97.11 Assessment template editor** *(planned)* — in-app editor for unlocked template versions (sections, questions, rules), conditional questions, and moving the template schema onto the request-form schema engine; found while building 97.1.
 
 Dependencies: Phases 5 (CRM), 64 (roles), 75.3 (commercial onboarding). Acceptance: one answer set behind both
 views; only verified answers create records; prospects stay out of customer lists until conversion. Testing:
@@ -3884,16 +3885,16 @@ deterministic, explainable engine, then checks the forecast against actual resul
 - **98.1 Estimation models** *(planned)* — MSP-defined, versioned rules per user, endpoint, server, location,
   application and service, with low / expected / high hours, onboarding hours and bounded complexity
   allowances; changes need approval.
-- **98.2 Calculation engine** *(planned)* — deterministic: monthly hours range, onboarding and remediation
+- **98.2 Calculation engine** *(partial — shipped v3.17.926: deterministic findings from answers and priced estimate lines (Decimal, core.money, pricing resolver; unpriced stays unpriced); hours, labour cost, margin range and confidence are not built. Remaining: the gaps named in this note)* — deterministic: monthly hours range, onboarding and remediation
   estimate, labor cost from existing cost rates, known vendor costs (unknown stays unknown), price range for the
   target margin, projected gross profit, confidence, assumptions and missing-data warnings, each with its
   working shown.
-- **98.3 Estimates on opportunities** *(planned)* — stored with their inputs and model version; frozen when a
+- **98.3 Estimates on opportunities** *(partial — shipped v3.17.926: estimates are stored per assessment with their priced lines and mapped price-book items; not frozen on send and no model version yet. Remaining: the gaps named in this note)* — stored with their inputs and model version; frozen when a
   quote is sent.
 - **98.4 Explanations** *(planned)* — **OPTIONAL AI**, gated by `psa_ai_enabled`: explains estimates, risks,
   missing information and plan fit, and drafts proposal text; every figure is checked against the computed
   input. AI never approves pricing, edits contracts or sends proposals.
-- **98.5 Plan comparison and draft quote** *(planned)* — compare the MSP's own service plans against the
+- **98.5 Plan comparison and draft quote** *(partial — shipped v3.17.926: selected estimate lines are added to a draft quote through the existing opportunity-to-quote path (never sent); no comparison against service plans yet. Remaining: the gaps named in this note)* — compare the MSP's own service plans against the
   estimate; create a draft quote through the existing draft-with-approval pattern; never sent automatically.
 - **98.6 Forecast-versus-actual reviews** *(planned)* — 30, 60 and 90-day and quarterly reviews of hours, labor
   cost and margin with onboarding effort separated from steady state; surfaced in existing reports, the

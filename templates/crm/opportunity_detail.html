@@ -79,6 +79,38 @@
             </div>
         </div>
 
+        {# Assessments (97) #}
+        <div class="card mt-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong><i class="fas fa-clipboard-check me-1"></i>Technology assessments</strong>
+                <a href="{% url 'crm:assessment_templates' %}" class="btn btn-sm btn-outline-secondary">Templates</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for a in opp.assessments.all %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <a href="{% url 'crm:assessment_detail' a.pk %}">{{ a.title }}</a>
+                    <small class="text-muted">{{ a.get_status_display }} · {{ a.created_at|date:"Y-m-d" }}</small>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small">No assessments yet.</li>
+                {% endfor %}
+            </ul>
+            {% if can_manage_pipeline and assessment_templates %}
+            <div class="card-body border-top">
+                <form method="post" action="{% url 'crm:assessment_create' opp.pk %}" class="row g-2">
+                    {% csrf_token %}
+                    <div class="col-sm-8">
+                        <label for="assess-template" class="visually-hidden">Template</label>
+                        <select id="assess-template" name="template" class="form-select form-select-sm">
+                            {% for t in assessment_templates %}<option value="{{ t.pk }}">{{ t }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-4"><button class="btn btn-sm btn-primary w-100">Start assessment</button></div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
         {# Phase 5.3 — Sales activity timeline #}
         <div class="card mt-3">
             <div class="card-header d-flex justify-content-between align-items-center">
