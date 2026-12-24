@@ -19,17 +19,17 @@
       "total": 14
     },
     {
-      "active": 2,
+      "active": 3,
       "completed": 8,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 8,
         "deferred": 0,
-        "in_progress": 2,
+        "in_progress": 3,
         "operational": 0,
         "partial": 0,
-        "planned": 1
+        "planned": 0
       },
       "key": "ticketing",
       "label": "Ticketing",
@@ -109,17 +109,17 @@
       "total": 23
     },
     {
-      "active": 10,
+      "active": 11,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 1,
         "deferred": 1,
-        "in_progress": 9,
+        "in_progress": 10,
         "operational": 0,
         "partial": 1,
-        "planned": 3
+        "planned": 2
       },
       "key": "integrations",
       "label": "Integrations",
@@ -219,23 +219,23 @@
         "testing_pct": 96.3
       },
       {
-        "development_pct": 100.0,
-        "features": 116,
+        "development_pct": 92.3,
+        "features": 130,
         "implementation": {
-          "complete": 116,
+          "complete": 117,
           "early": 0,
-          "not_started": 0,
-          "partial": 0,
+          "not_started": 7,
+          "partial": 6,
           "substantial": 0
         },
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 91.4,
+        "readiness_pct": 81.5,
         "ready": 106,
-        "tested": 116,
+        "tested": 123,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 100.0
+        "testing_pct": 94.6
       },
       {
         "development_pct": 99.3,
@@ -276,21 +276,21 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 98.6,
-        "features": 194,
+        "development_pct": 98.4,
+        "features": 197,
         "implementation": {
-          "complete": 190,
+          "complete": 191,
           "early": 0,
           "not_started": 2,
           "partial": 1,
-          "substantial": 1
+          "substantial": 3
         },
         "implemented_untested": 0,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 83.5,
+        "readiness_pct": 82.2,
         "ready": 162,
-        "tested": 192,
+        "tested": 195,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 99.0
       },
@@ -314,23 +314,23 @@
         "testing_pct": 98.4
       },
       {
-        "development_pct": 95.7,
-        "features": 145,
+        "development_pct": 89.8,
+        "features": 159,
         "implementation": {
-          "complete": 131,
+          "complete": 132,
           "early": 0,
-          "not_started": 2,
-          "partial": 5,
+          "not_started": 9,
+          "partial": 11,
           "substantial": 7
         },
         "implemented_untested": 1,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 50.3,
+        "readiness_pct": 45.9,
         "ready": 73,
-        "tested": 142,
+        "tested": 149,
         "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 97.9
+        "testing_pct": 93.7
       },
       {
         "development_pct": 100.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 97.8,
-      "features": 1389,
+      "development_pct": 97.1,
+      "features": 1406,
       "implementation": {
-        "complete": 1332,
+        "complete": 1334,
         "early": 0,
-        "not_started": 16,
-        "partial": 16,
-        "substantial": 25
+        "not_started": 23,
+        "partial": 22,
+        "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 73.7,
+      "readiness_pct": 72.8,
       "ready": 1023,
       "scope": {
-        "current": 1389,
-        "future": 139,
+        "current": 1406,
+        "future": 126,
         "withdrawn": 5
       },
-      "tested": 1365,
+      "tested": 1375,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.3,
-      "total": 1533
+      "testing_pct": 97.8,
+      "total": 1537
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 38,
+      "active": 39,
       "inactive": 18,
-      "not_started": 5
+      "not_started": 4
     },
     "completed": 56,
     "counts": {
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 40,
+      "in_progress": 41,
       "operational": 0,
       "partial": 8,
-      "planned": 12
+      "planned": 11
     },
     "percent_complete": 47.1,
     "total": 119
@@ -1449,7 +1449,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.915",
+      "last_activity_version": "3.17.926",
       "number": "95",
       "title": "PSA migration importers",
       "workstream": "C"
@@ -1488,13 +1488,13 @@
       "workstream": "E"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "ticketing",
         "integrations"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.926",
       "number": "99",
       "title": "Phone system integration and call-to-ticket",
       "workstream": "G"

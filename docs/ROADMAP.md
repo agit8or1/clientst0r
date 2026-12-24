@@ -20,21 +20,21 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1332 complete, 25 substantial, 16 partial, 0 early, 16 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.3%** | 1365 of 1389 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.7%** | 1023 of 1389 features implemented, tested and without a known gap |
+| **Development completion** | **97.1%** | 1334 complete, 27 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1375 of 1406 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **72.8%** | 1023 of 1406 features implemented, tested and without a known gap |
 
-1389 current features counted; 139 future and 5 withdrawn features are excluded (1533 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1406 current features counted; 126 future and 5 withdrawn features are excluded (1537 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 162 | 97.7% | 96.3% | 82.7% |
-| Ticketing | 116 | 100.0% | 100.0% | 91.4% |
+| Ticketing | 130 | 92.3% | 94.6% | 81.5% |
 | Billing | 113 | 99.3% | 100.0% | 76.1% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
-| Documentation | 194 | 98.6% | 99.0% | 83.5% |
+| Documentation | 197 | 98.4% | 99.0% | 82.2% |
 | Security | 432 | 98.0% | 98.4% | 65.5% |
-| Integrations | 145 | 95.7% | 97.9% | 50.3% |
+| Integrations | 159 | 89.8% | 93.7% | 45.9% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 199 | 95.7% | 96.0% | 65.3% |
 
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **47.1%** — 56 of 119 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 40 |
+| 🔵 In progress | 41 |
 | 🟡 Partial | 8 |
-| ⬜ Planned | 12 |
+| ⬜ Planned | 11 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -148,10 +148,11 @@ Work being implemented now or approved as the next P0 task.
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
 | 3 | 92 — [Verified usage and recurring billing](#phase-92) | — | 🟡 Partial | 92.1 recurring charge generation | 70; Rem0te counts (92.4) |
 | 4 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | Close the phase once 93.8 is released | — |
-| 5 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
-| 6 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
-| 7 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
-| 8 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
+| 5 | 99 — [Phone system integration and call-to-ticket](#phase-99) | P2 | 🔵 In progress | 99.13 live provider verification, then 99.2 Asterisk bridge and 99.12 role keys | 64, 81, 82 |
+| 6 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
+| 7 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
+| 8 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
+| 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 
 <!-- /generated:now -->
 
