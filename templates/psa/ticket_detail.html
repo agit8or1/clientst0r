@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load office_tags m365docs_tags page_header %}
+{% load office_tags m365docs_tags m365_tenant_tags page_header %}
 {% load vault_access %}
 {% load ticket_routing %}
 {% load ai_history %}
@@ -637,6 +637,7 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <strong><i class="fas fa-list-check me-1"></i>Closeout checklist</strong>
                 {% if mdm_enabled %}<a class="small ms-auto me-2" href="{% url 'mdm:lifecycle' ticket.ticket_number %}" title="Add leaver or joiner device-management steps">Device steps</a>{% endif %}
+                {% m365_proposals_available ticket as m365_ok %}{% if m365_ok %}<a class="small me-2{% if not mdm_enabled %} ms-auto{% endif %}" href="{% url 'integrations:m365_proposal_new' ticket.ticket_number %}" title="Prepare an approved Microsoft 365 onboarding or offboarding">Microsoft 365 provisioning</a>{% endif %}
                 {% if checklist_progress %}<span class="small text-muted">{{ checklist_progress.done }} of {{ checklist_progress.total }} done</span>{% endif %}
                 {% if checklist_outstanding %}
                 <span class="badge bg-warning text-dark">{{ checklist_outstanding }} required open</span>

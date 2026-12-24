@@ -20,6 +20,19 @@ GRAPH_BASE = 'https://graph.microsoft.com/v1.0'
 TOKEN_URL = 'https://login.microsoftonline.com/{tenant_id}/oauth2/v2.0/token'
 
 
+GRAPH_HOST = 'graph.microsoft.com'
+
+
+class GraphPagingError(Exception):
+    pass
+
+
+def is_graph_link(link: str) -> bool:
+    from urllib.parse import urlsplit
+    parts = urlsplit(link or '')
+    return parts.scheme == 'https' and (parts.hostname or '').lower() == GRAPH_HOST and parts.port in (None, 443)
+
+
 class M365Provider:
     """Read-only Microsoft Graph API client using client credentials flow."""
 
@@ -107,6 +120,23 @@ class M365Provider:
             data = self._get(data['@odata.nextLink'], prefer_immutable=prefer_immutable)
             results.extend(data.get('value', []))
         return results
+
+    def get_pages_checked(self, path: str, params: dict | None = None, *, max_pages: int = 50) -> list:
+        """Like _get_all, but every paging link must stay on graph.microsoft.com
+        over HTTPS (checked before the request carries the token) and at most
+        `max_pages` pages are read. Raises on any failure (no silent empty)."""
+        rows, data, pages = [], self._get(path, params), 1
+        rows.extend(data.get('value') or [])
+        while data.get('@odata.nextLink'):
+            link = str(data['@odata.nextLink'])
+            if not is_graph_link(link):
+                raise GraphPagingError('A paging link left graph.microsoft.com.')
+            if pages >= max_pages:
+                raise GraphPagingError(f'More than {max_pages} pages.')
+            data = self._get(link)
+            rows.extend(data.get('value') or [])
+            pages += 1
+        return rows
 
     def test_connection(self) -> dict:
         try:

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ connection.name }} - Tenant inventory{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="h4 mb-0"><i class="fab fa-microsoft" aria-hidden="true"></i> {{ connection.name }} — tenant inventory</h2>
+    <div class="d-flex gap-2">
+        <a href="{% url 'integrations:m365_detail' connection.pk %}" class="btn btn-sm btn-outline-secondary">Connection</a>
+        {% if not platform_owned %}
+        <form method="post" action="{% url 'integrations:m365_tenant_sync' connection.pk %}">{% csrf_token %}
+            <button class="btn btn-sm btn-primary"><i class="fas fa-sync" aria-hidden="true"></i> Read tenant now</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if platform_owned %}
+<div class="alert alert-info">This is a platform-owned connection (the MSP's own tenant). The structured tenant inventory and its reports are kept for a customer's own connection only.</div>
+{% else %}
+<p class="small text-muted">Read-only: this page reads the tenant with the connection's read app registration (GET only). Changes to the tenant are made only by an approved provisioning proposal.
+{% if snapshot %}Last read {{ snapshot.taken_at|date:"Y-m-d H:i" }} UTC ({{ snapshot.get_status_display|lower }}).{% else %}Not read yet.{% endif %}</p>
+
+<ul class="nav nav-tabs mb-3">
+    {% for key, label in tabs %}
+    <li class="nav-item"><a class="nav-link{% if key == tab %} active{% endif %}" {% if key == tab %}aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a></li>
+    {% endfor %}
+</ul>
+
+{% for s in sections %}
+<div class="small mb-2">
+    <strong>{{ s.label }}:</strong>
+    {% if s.state == 'ok' and not s.stale %}<span class="badge bg-success">current</span> read {{ s.read_at|date:"Y-m-d H:i" }} UTC
+    {% elif s.state == 'never' %}<span class="badge bg-secondary">never read</span>
+    {% else %}
+        {% if s.stale %}<span class="badge bg-warning text-dark">stale</span>{% endif %}
+        {% if s.state != 'ok' %}<span class="badge bg-danger">{{ s.detail }}</span>{% endif %}
+        {% if s.read_at %}— showing the last good read of {{ s.read_at|date:"Y-m-d H:i" }} UTC{% else %}— no good read yet{% endif %}
+    {% endif %}
+</div>
+{% endfor %}
+
+{% if tab == 'users' %}
+<div class="table-responsive"><table class="table table-sm">
+    <caption class="visually-hidden">Users and guests</caption>
+    <thead><tr><th>Name</th><th>Sign-in name</th><th>Type</th><th>Enabled</th><th>Last sign-in</th><th>Licences</th><th>MFA</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr><td>{{ u.display_name }}</td><td>{{ u.user_principal_name }}</td><td>{{ u.user_type|default:"—" }}</td>
+        <td>{% if u.account_enabled %}yes{% elif u.account_enabled is False %}<span class="text-danger">no</span>{% else %}—{% endif %}</td>
+        <td>{% if u.sign_in_known %}{{ u.last_sign_in_at|date:"Y-m-d"|default:"never" }}{% else %}not available{% endif %}</td>
+        <td>{{ u.assigned_sku_ids|length }}</td>
+        <td>{% if u.mfa_registered %}registered{% elif u.mfa_registered is False %}<span class="text-danger">not registered</span>{% else %}not available{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-muted">No users read yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+
+{% elif tab == 'dormant' %}
+<p class="small text-muted">Dormant: enabled accounts with no sign-in for {{ connection.dormant_days }} days (setting on Administrative access). Computed only for users whose sign-in activity was available.</p>
+<h3 class="h6">Dormant ({{ dormant|length }})</h3>
+<ul class="small">{% for u in dormant %}<li>{{ u.display_name }} ({{ u.user_principal_name }}) — last sign-in {{ u.last_sign_in_at|date:"Y-m-d" }}</li>{% empty %}<li class="text-muted">None.</li>{% endfor %}</ul>
+<h3 class="h6">Never signed in ({{ never|length }})</h3>
+<ul class="small">{% for u in never %}<li>{{ u.display_name }} ({{ u.user_principal_name }})</li>{% empty %}<li class="text-muted">None.</li>{% endfor %}</ul>
+<h3 class="h6">Disabled ({{ disabled|length }})</h3>
+<ul class="small">{% for u in disabled %}<li>{{ u.display_name }} ({{ u.user_principal_name }}){% if u.assigned_sku_ids %} — still holds {{ u.assigned_sku_ids|length }} licence(s){% endif %}</li>{% empty %}<li class="text-muted">None.</li>{% endfor %}</ul>
+
+{% elif tab == 'licences' %}
+<table class="table table-sm"><caption class="visually-hidden">Licence utilisation</caption>
+    <thead><tr><th>Product</th><th>Bought</th><th>Assigned</th><th>Free</th><th>Used</th></tr></thead>
+    <tbody>{% for r in licences %}<tr><td>{{ r.sub.product.name }}</td><td>{{ r.bought }}</td><td>{{ r.used }}</td><td>{{ r.free }}</td><td>{% if r.pct is not None %}{{ r.pct }}%{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No Microsoft 365 subscriptions recorded.</td></tr>{% endfor %}</tbody></table>
+
+{% elif tab == 'groups' %}
+<table class="table table-sm"><caption class="visually-hidden">Groups</caption>
+    <thead><tr><th>Group</th><th>Kind</th><th>Members</th><th>Members read</th></tr></thead>
+    <tbody>{% for g in groups %}<tr><td>{{ g.display_name }}{% if g.dynamic %} <span class="badge bg-secondary">dynamic</span>{% endif %}</td><td>{{ g.kind_label }}</td>
+        <td><details><summary>{{ g.memberships.all|length }}</summary><ul class="small mb-0">{% for m in g.memberships.all %}<li>{{ m.member_name|default:m.member_object_id }}{% if m.member_type and m.member_type != 'user' %} ({{ m.member_type }}){% endif %}</li>{% endfor %}</ul></details></td>
+        <td>{% if g.members_error %}<span class="text-danger">{{ g.members_error }}</span>{% endif %} {{ g.members_read_at|date:"Y-m-d H:i"|default:"never" }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">No groups read yet.</td></tr>{% endfor %}</tbody></table>
+
+{% elif tab == 'mfa' %}
+<p>{{ mfa.registered }} enabled member(s) registered for MFA; {{ mfa.not_registered|length }} not registered; {{ mfa.unknown }} not available.</p>
+<ul class="small">{% for u in mfa.not_registered %}<li>{{ u.display_name }} ({{ u.user_principal_name }}){% if u.is_admin %} <span class="badge bg-danger">admin</span>{% endif %}</li>{% endfor %}</ul>
+
+{% elif tab == 'security' %}
+<div class="row g-3">
+    <div class="col-md-4"><div class="card"><div class="card-body">
+        <h3 class="h6">Secure Score</h3>
+        {% if security.secure_score.current is not None %}<p class="mb-0">{{ security.secure_score.current }} / {{ security.secure_score.max }}{% if security.score_delta is not None %} ({% if security.score_delta >= 0 %}+{% endif %}{{ security.score_delta }} since the previous read){% endif %}</p>{% else %}<p class="text-muted mb-0">Not available.</p>{% endif %}
+    </div></div></div>
+    <div class="col-md-4"><div class="card"><div class="card-body">
+        <h3 class="h6">Security defaults</h3>
+        <p class="mb-0">{% if security.security_defaults is True %}On{% elif security.security_defaults is False %}Off{% else %}Not available{% endif %}</p>
+    </div></div></div>
+    <div class="col-md-4"><div class="card"><div class="card-body">
+        <h3 class="h6">Drift in the last read</h3>
+        <ul class="small mb-0">{% for c in security.drift %}<li>{{ c.get_kind_display }} {{ c.get_change_display|lower }}: {{ c.label }}</li>{% empty %}<li class="text-muted">No drift against the previous read{% if not security.previous %} (first read is the baseline){% endif %}.</li>{% endfor %}</ul>
+    </div></div></div>
+</div>
+{% if security.stale_keys %}<p class="small text-warning mt-2">Not read this time, last good value shown: {{ security.stale_keys|join:", " }}.</p>{% endif %}
+<h3 class="h6 mt-3">Conditional Access policies</h3>
+<table class="table table-sm"><caption class="visually-hidden">Conditional Access policies</caption><thead><tr><th>Policy</th><th>State</th><th>Modified</th></tr></thead>
+<tbody>{% for p in security.ca_policies %}<tr><td>{{ p.name }}</td><td>{{ p.state }}</td><td>{{ p.modified|slice:":16" }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">None or not available.</td></tr>{% endfor %}</tbody></table>
+
+{% elif tab == 'health' %}
+<p>{{ health.services }} service(s) reported; {{ health.degraded|length }} not operational.</p>
+<ul class="small">{% for o in health.degraded %}<li>{{ o.service }}: {{ o.status }}</li>{% endfor %}</ul>
+<h3 class="h6">Open incidents and advisories</h3>
+<ul class="small">{% for i in health.issues %}<li><strong>{{ i.id }}</strong> {{ i.service }} — {{ i.title }} ({{ i.classification }}, {{ i.status }})</li>{% empty %}<li class="text-muted">None open.</li>{% endfor %}</ul>
+
+{% elif tab == 'changes' %}
+<table class="table table-sm"><caption class="visually-hidden">Change log</caption><thead><tr><th>When</th><th>What</th><th>Change</th><th>Details</th></tr></thead>
+<tbody>{% for c in changes %}<tr><td>{{ c.at|date:"Y-m-d H:i" }}</td><td>{{ c.get_kind_display }}: {{ c.label }}</td><td>{{ c.get_change_display }}</td>
+    <td class="small">{% for k, v in c.fields.items %}{{ k }}: {{ v.0|default_if_none:"—" }} → {{ v.1|default_if_none:"—" }}{% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">No changes recorded (the first read is the baseline).</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+
+<h3 class="h6 mt-4">Provisioning proposals</h3>
+<ul class="small">{% for p in proposals %}<li><a href="{% url 'integrations:m365_proposal' p.pk %}">#{{ p.pk }} {{ p.get_kind_display }} {{ p.spec.upn }}</a> — {{ p.get_status_display }} (ticket {{ p.ticket.ticket_number }})</li>{% empty %}<li class="text-muted">None. Start one from an onboarding or offboarding ticket.</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

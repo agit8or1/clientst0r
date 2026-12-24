@@ -5,6 +5,7 @@ from django.urls import path
 from . import health_views, rem0te_views, status_strip_views, views
 from . import validation_views
 from .m365docs import views as m365docs_views
+from .m365_tenant import views as m365_tenant_views
 from .m365docs import views_edit as m365edit_views
 
 app_name = 'integrations'
@@ -90,6 +91,14 @@ urlpatterns = [
     path('m365/<int:pk>/delete/', views.m365_delete, name='m365_delete'),
     path('m365/<int:pk>/test/', views.m365_test, name='m365_test'),
     path('m365/<int:pk>/sync/', views.m365_sync, name='m365_sync'),
+    # 109.1-109.3 tenant inventory, reports, administrative access and proposals
+    path('m365/<int:pk>/tenant/', m365_tenant_views.tenant_report, name='m365_tenant'),
+    path('m365/<int:pk>/tenant/sync/', m365_tenant_views.tenant_sync, name='m365_tenant_sync'),
+    path('m365/<int:pk>/admin-access/', m365_tenant_views.admin_access, name='m365_admin_access'),
+    path('m365/proposals/ticket/<str:ticket_number>/', m365_tenant_views.proposal_new,
+         name='m365_proposal_new'),
+    path('m365/proposals/<int:pk>/', m365_tenant_views.proposal_detail, name='m365_proposal'),
+    path('m365/proposals/<int:pk>/action/', m365_tenant_views.proposal_action, name='m365_proposal_action'),
     # M365 documents (SharePoint / OneDrive) — integrations/m365docs/
     path('m365/<int:pk>/documents/', m365docs_views.docs_settings, name='m365docs_settings'),
     path('m365/<int:pk>/documents/locations/add/', m365docs_views.location_add,

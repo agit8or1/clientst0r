@@ -90,6 +90,9 @@ ACTIONS = {
                                 'Change device settings, agents, maintenance mode. High impact.'),
     'automation.deploy': Action('Deploy automation', 'Automation', 'device', None, PEER,
                                 'Create or deploy policies and automation to devices. High impact.'),
+    'identity.administer': Action('Administer Microsoft 365 identities', 'Identity', 'device', None, PEER,
+                                  'Create, disable or change tenant users, licences and group membership through '
+                                  'an approved provisioning proposal. High impact.'),
     'credential.reveal': Action('Reveal a device credential', 'Credentials', 'device', None, None,
                                 'Needs the vault reveal permission at this customer; no RMM tier grants it.'),
     # --- platform ---------------------------------------------------------------
@@ -137,7 +140,8 @@ L3_MATRIX = dict(
     **{'diagnostics.run': _e(), 'diagnostics.run_advanced': _e(), 'remediation.request_high': _e(),
        'remediation.refer': _e(), 'remote.request_elevation': _e(REQUEST),
        'script.run_scoped': _e(ALLOWED, PEER), 'patch.deploy': _e(ALLOWED, PEER),
-       'device.administer': _e(ALLOWED, PEER), 'automation.deploy': _e(ALLOWED, PEER)})
+       'device.administer': _e(ALLOWED, PEER), 'automation.deploy': _e(ALLOWED, PEER),
+       'identity.administer': _e(ALLOWED, PEER)})
 PLATFORM_MATRIX = {k: _e() for k in ('integration.configure', 'policy.manage', 'security.settings', 'audit.review')}
 
 MATRIX = {'l1': L1_MATRIX, 'l2': L2_MATRIX, 'l3': L3_MATRIX, 'platform_admin': PLATFORM_MATRIX}
