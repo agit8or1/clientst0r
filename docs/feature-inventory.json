@@ -24872,17 +24872,23 @@
    }
   },
   "97.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "versioned templates (crm.AssessmentTemplate) with sections and Yes / No / Unknown, number, choice and text questions, a starter template covering business, endpoints, servers, network, applications, security, backup, current IT support and financial questions, immutable once an assessment uses it, new versions copy the rules; built on its own JSON schema, not yet the request-form schema engine; no",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::TemplateVersioningTests"
+   ],
+   "testing": "automated",
    "title": "Assessment templates"
   },
   "97.10": {
@@ -24900,31 +24906,43 @@
    "title": "Imports and reconciliation"
   },
   "97.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "assessments attach to opportunities with one answer form, several assessments per opportunity, notes and evidence file per question; not on leads, no Quick / Detailed split, autosave or per-section attachments yet",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::IsolationAndViewTests"
+   ],
+   "testing": "automated",
    "title": "Assessments on leads and opportunities"
   },
   "97.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "each answer stores who supplied it, who recorded it and when, source (interview, inventory import, technician observation) and verified / unverified / disputed, with Unknown an explicit answer; no per-answer history yet (see 97.4)",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::IsolationAndViewTests"
+   ],
+   "testing": "automated",
    "title": "Answer provenance"
   },
   "97.4": {
@@ -24942,17 +24960,23 @@
    "title": "Revisions and compare"
   },
   "97.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "staff report and a customer-facing summary without internal notes, cost or margin, printable and as PDF; the AI summaries and revision-based reports are not built",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::IsolationAndViewTests"
+   ],
+   "testing": "automated",
    "title": "Reports and summaries"
   },
   "97.6": {
@@ -25026,31 +25050,43 @@
    "title": "Estimation models"
   },
   "98.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "deterministic findings from answers and priced estimate lines (Decimal, core.money, pricing resolver; unpriced stays unpriced); hours, labour cost, margin range and confidence are not built",
    "phase": "98",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 98 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::EstimateTests"
+   ],
+   "testing": "automated",
    "title": "Calculation engine"
   },
   "98.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "estimates are stored per assessment with their priced lines and mapped price-book items; not frozen on send and no model version yet",
    "phase": "98",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 98 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::EstimateTests"
+   ],
+   "testing": "automated",
    "title": "Estimates on opportunities"
   },
   "98.4": {
@@ -25068,17 +25104,24 @@
    "title": "Explanations"
   },
   "98.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "selected estimate lines are added to a draft quote through the existing opportunity-to-quote path (never sent); no comparison against service plans yet",
    "phase": "98",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 98 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::ConversionTests",
+    "crm/tests_assessment.py::OpportunityToQuoteTests"
+   ],
+   "testing": "automated",
    "title": "Plan comparison and draft quote"
   },
   "98.6": {
@@ -30558,6 +30601,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Dashboard figures refresh scans all open tickets on MariaDB"
+  },
+  "97.11": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "97",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Phase 97 not started, view later.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Assessment template editor"
   }
  },
  "schema": 1

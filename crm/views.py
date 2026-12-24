@@ -354,6 +354,7 @@ def opportunity_detail(request, pk):
     return render(request, 'crm/opportunity_detail.html', {
         'opp': opp,
         'can_manage_pipeline': user_has_perm(request.user, 'crm_manage_pipeline'),
+        'assessment_templates': opp.organization.crm_assessment_templates.filter(is_active=True),
         # Workflow links, each only when its page would open for this user.
         'client_url': workflow_links.client_url(request, opp.client_org_id),
         'quote_url': workflow_links.quote_url(request, opp.quote),

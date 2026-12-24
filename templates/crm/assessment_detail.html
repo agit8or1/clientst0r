@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'crm:opportunity_detail' a.opportunity_id %}">{{ a.opportunity.name|truncatechars:40 }}</a></li>
+  <li class="breadcrumb-item active">{{ a.title|truncatechars:50 }}</li></ol></nav>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h4 mb-0">{{ a.title }} <small class="text-muted">{{ a.template }}</small></h1>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary" href="{% url 'crm:assessment_report' a.pk %}">Report</a>
+    <a class="btn btn-outline-secondary" href="{% url 'crm:assessment_summary' a.pk %}">Customer summary</a>
+  </div>
+</div>
+<form method="post" action="{% url 'crm:assessment_save' a.pk %}" enctype="multipart/form-data">{% csrf_token %}
+{% for sec in sections %}
+<div class="card mb-3"><div class="card-header"><strong>{{ sec.title }}</strong></div>
+<div class="card-body">
+{% for row in sec.questions %}{% with q=row.q ans=row.answer %}
+  <fieldset class="mb-3 border-bottom pb-3">
+    <legend class="h6">{{ q.label }}</legend>
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label small" for="a-{{ q.key }}">Answer</label>
+        {% if q.type == 'yes_no_unknown' %}
+        <select id="a-{{ q.key }}" name="a__{{ q.key }}" class="form-select">
+          <option value="">Not asked</option>
+          <option value="yes" {% if ans.value == 'yes' %}selected{% endif %}>Yes</option>
+          <option value="no" {% if ans.value == 'no' %}selected{% endif %}>No</option>
+          <option value="unknown" {% if ans.value == 'unknown' %}selected{% endif %}>Unknown</option>
+        </select>
+        {% elif q.type == 'choice' %}
+        <select id="a-{{ q.key }}" name="a__{{ q.key }}" class="form-select">
+          <option value="">Not asked</option>
+          {% for c in q.choices %}<option value="{{ c }}" {% if ans.value == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+          <option value="unknown" {% if ans.value == 'unknown' %}selected{% endif %}>Unknown</option>
+        </select>
+        {% else %}
+        <input id="a-{{ q.key }}" name="a__{{ q.key }}" class="form-control" value="{{ ans.value }}" {% if q.type == 'number' %}inputmode="decimal" placeholder="number or unknown"{% endif %}>
+        {% endif %}
+      </div>
+      <div class="col-md-3"><label class="form-label small" for="by-{{ q.key }}">Supplied by</label>
+        <input id="by-{{ q.key }}" name="by__{{ q.key }}" class="form-control" value="{{ ans.answered_by_name }}"></div>
+      <div class="col-md-3"><label class="form-label small" for="src-{{ q.key }}">Source</label>
+        <select id="src-{{ q.key }}" name="src__{{ q.key }}" class="form-select">
+          {% for k, l in sources %}<option value="{{ k }}" {% if ans.source == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label small" for="ver-{{ q.key }}">Verification</label>
+        <select id="ver-{{ q.key }}" name="ver__{{ q.key }}" class="form-select">
+          {% for k, l in verifications %}<option value="{{ k }}" {% if ans.verification == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-8"><label class="form-label small" for="note-{{ q.key }}">Notes</label>
+        <input id="note-{{ q.key }}" name="note__{{ q.key }}" class="form-control" value="{{ ans.notes }}"></div>
+      <div class="col-md-4"><label class="form-label small" for="ev-{{ q.key }}">Evidence</label>
+        <input id="ev-{{ q.key }}" type="file" name="ev__{{ q.key }}" class="form-control">
+        {% if ans.evidence %}<a class="small" href="{% url 'crm:assessment_evidence' a.pk q.key %}">{{ ans.evidence_name }}</a>{% endif %}</div>
+    </div>
+    {% if ans %}<div class="small text-muted mt-1">Recorded by {{ ans.recorded_by.username|default:"unknown" }} on {{ ans.recorded_at|date:"Y-m-d H:i" }}</div>{% endif %}
+  </fieldset>
+{% endwith %}{% endfor %}
+</div></div>
+{% endfor %}
+{% if can_manage %}<button class="btn btn-primary mb-4">Save answers</button>{% endif %}
+</form>
+
+<h2 class="h5">Findings</h2>
+{% if can_manage %}<form method="post" action="{% url 'crm:assessment_evaluate' a.pk %}" class="mb-2">{% csrf_token %}
+  <button class="btn btn-outline-primary btn-sm">Evaluate findings from answers</button></form>{% endif %}
+<form method="post" action="{% url 'crm:assessment_findings_update' a.pk %}">{% csrf_token %}
+<table class="table table-sm">
+  <thead><tr><th scope="col">Include</th><th scope="col">Severity</th><th scope="col">Finding</th><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Internal notes</th></tr></thead>
+  <tbody>{% for f in findings %}
+  <tr><td><input type="checkbox" name="include" value="{{ f.pk }}" aria-label="Include {{ f.title }}" {% if f.included %}checked{% endif %}></td>
+    <td>{{ f.get_severity_display }}</td><td>{{ f.title }}</td><td>{{ f.service_label|default:"-" }}</td><td>{{ f.quantity }}</td>
+    <td><input name="inote__{{ f.pk }}" class="form-control form-control-sm" value="{{ f.internal_notes }}" aria-label="Internal notes for {{ f.title }}"></td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">No findings. Evaluate after answering.</td></tr>{% endfor %}</tbody>
+</table>
+{% if can_manage and findings %}<button class="btn btn-sm btn-primary">Save selection</button>{% endif %}
+</form>
+{% if can_manage and findings %}
+<form method="post" action="{% url 'crm:assessment_estimate_create' a.pk %}" class="mt-3">{% csrf_token %}
+  <button class="btn btn-success">Build estimate from included findings</button></form>{% endif %}
+{% if estimates %}<h2 class="h5 mt-4">Estimates</h2><ul>{% for e in estimates %}
+  <li><a href="{% url 'crm:assessment_estimate' e.pk %}">{{ e.created_at|date:"Y-m-d H:i" }}</a></li>{% endfor %}</ul>{% endif %}
+{% endblock %}

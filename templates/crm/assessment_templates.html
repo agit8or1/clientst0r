@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Assessment templates{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'crm:home' %}">CRM</a></li>
+  <li class="breadcrumb-item active">Assessment templates</li></ol></nav>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Assessment templates</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'crm:assessment_service_map' %}">Service pricing map</a>
+    {% if can_manage %}
+    <form method="post" action="{% url 'crm:assessment_install_starter' %}">{% csrf_token %}
+      <button class="btn btn-primary">Install starter template</button></form>
+    {% endif %}
+  </div>
+</div>
+<p class="text-muted small">A template version becomes read-only once an assessment uses it. Create a new version to change it.</p>
+<table class="table table-sm">
+  <thead><tr><th scope="col">Template</th><th scope="col">Rules</th><th scope="col">State</th><th scope="col"></th></tr></thead>
+  <tbody>
+  {% for t in templates %}
+    <tr><td>{{ t }}</td><td>{{ t.rules.count }}</td>
+      <td>{% if t.is_locked %}In use (read-only){% else %}Unused{% endif %}</td>
+      <td>{% if can_manage %}<form method="post" action="{% url 'crm:assessment_template_new_version' t.pk %}">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-primary">New version</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">No templates yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -55,7 +55,7 @@
       "total": 15
     },
     {
-      "active": 0,
+      "active": 2,
       "completed": 2,
       "counts": {
         "awaiting_verification": 1,
@@ -394,13 +394,13 @@
       "ready": 1011,
       "scope": {
         "current": 1346,
-        "future": 148,
+        "future": 149,
         "withdrawn": 5
       },
       "tested": 1329,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.7,
-      "total": 1499
+      "total": 1500
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
+      "active": 21,
       "inactive": 25,
-      "not_started": 17
+      "not_started": 15
     },
     "completed": 56,
     "counts": {
@@ -1466,23 +1466,23 @@
       "workstream": "I"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "crm"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "97",
       "title": "Prospect IT assessment and CRM enhancements",
       "workstream": "E"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "crm"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "98",
       "title": "Service estimator and forecast accuracy",
       "workstream": "E"

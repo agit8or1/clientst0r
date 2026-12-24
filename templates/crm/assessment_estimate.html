@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Estimate{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'crm:assessment_detail' a.pk %}">{{ a.title|truncatechars:50 }}</a></li>
+  <li class="breadcrumb-item active">Estimate</li></ol></nav>
+<h1 class="h4">Estimate <small class="text-muted">{{ est.created_at|date:"Y-m-d H:i" }}</small></h1>
+<p class="text-muted small">An estimate is a working figure. Nothing here is sent or billed.</p>
+<form method="post" action="{% url 'crm:assessment_estimate_to_quote' est.pk %}">{% csrf_token %}
+<table class="table table-sm">
+  <thead><tr><th scope="col">Use</th><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Total</th>
+  {% if show_cost %}<th scope="col">Unit cost (internal)</th>{% endif %}<th scope="col">Note</th></tr></thead>
+  <tbody>{% for l in lines %}
+  <tr><td>{% if l.unit_price is not None %}<input type="checkbox" name="line" value="{{ l.pk }}" aria-label="Use {{ l.description }}" checked>{% endif %}</td>
+    <td>{{ l.description }}</td><td>{{ l.quantity }}</td>
+    <td>{% if l.unit_price is not None %}{{ l.unit_price }}{% else %}Unpriced{% endif %}</td>
+    <td>{% if l.line_total is not None %}{{ l.line_total }}{% else %}-{% endif %}</td>
+    {% if show_cost %}<td>{% if l.unit_cost is not None %}{{ l.unit_cost }}{% else %}Unknown{% endif %}</td>{% endif %}
+    <td>{{ l.note }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">No lines.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="4" scope="row">Priced total</th><th>{{ est.total }}</th><td colspan="2">{% if est.unpriced_count %}{{ est.unpriced_count }} line(s) unpriced{% endif %}</td></tr></tfoot>
+</table>
+{% if can_manage and not est.quote_id and not a.opportunity.quote_id %}
+<button class="btn btn-success" data-confirm="Draft a quote with the ticked lines? It is not sent.">Draft quote from selected lines</button>
+{% elif est.quote_id %}<p>Added to draft quote {{ est.quote.quote_number }}.</p>{% endif %}
+</form>
+{% endblock %}
