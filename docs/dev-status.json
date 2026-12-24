@@ -91,7 +91,7 @@
       "total": 19
     },
     {
-      "active": 5,
+      "active": 7,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
@@ -109,7 +109,7 @@
       "total": 23
     },
     {
-      "active": 4,
+      "active": 5,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
@@ -394,13 +394,13 @@
       "ready": 1011,
       "scope": {
         "current": 1346,
-        "future": 148,
+        "future": 150,
         "withdrawn": 5
       },
       "tested": 1329,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 98.7,
-      "total": 1499
+      "total": 1501
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
-      "inactive": 25,
-      "not_started": 17
+      "active": 21,
+      "inactive": 24,
+      "not_started": 16
     },
     "completed": 56,
     "counts": {
@@ -1322,13 +1322,13 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security",
         "integrations"
       ],
       "category": "planned",
-      "last_activity_version": "3.17.898",
+      "last_activity_version": "3.17.926",
       "number": "84",
       "title": "Security connector framework and vendor integrations",
       "workstream": "D"
@@ -1345,12 +1345,12 @@
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "security"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "86",
       "title": "SOAR Lite: approval-driven security automation",
       "workstream": "D"

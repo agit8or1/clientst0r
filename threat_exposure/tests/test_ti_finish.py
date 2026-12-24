@@ -59,9 +59,9 @@ class ProviderCapabilityTests(SimpleTestCase):
 
     def test_registered_providers_are_read(self):
         keys = {d.key for d in capabilities.sdk_declarations()}
-        self.assertIn('security_defender', keys)              # the reference stub: alerts planned only
-        stub = next(d for d in capabilities.sdk_declarations() if d.key == 'security_defender')
-        self.assertEqual(stub.capabilities, {'security_alerts': 'planned'})
+        self.assertIn('security_defender', keys)              # 84.5: the Defender alert connector
+        defender = next(d for d in capabilities.sdk_declarations() if d.key == 'security_defender')
+        self.assertEqual(defender.capabilities, {'security_alerts': 'fully_implemented'})
         self.assertIn('security_defender', {d.key for d in capabilities.declarations()})
 
 
@@ -69,7 +69,8 @@ class ProviderCapabilitySyncTests(_Base):
     def test_sync_writes_rows_and_never_claims_live_tests(self):
         capabilities.sync_declarations()
         row = CapabilityDeclaration.objects.get(provider_key='security_defender', capability='security_alerts')
-        self.assertEqual((row.status, row.fixture_tested, row.live_tested), ('planned', False, False))
+        # Declared with fixture tests; a live test is never claimed from code.
+        self.assertEqual((row.status, row.live_tested), ('fully_implemented', False))
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

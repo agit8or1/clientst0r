@@ -1,0 +1,76 @@
+{# 86.2: endpoint isolation requests with their true state. Only a vendor read-back confirms isolation or release; a quarantine tag is a label. #}
+<div class="card mb-3" id="endpoint-actions">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <strong>Endpoint actions</strong>
+        <small class="text-muted">Clientst0r requests and records; the security vendor approves and executes. Confirmed only from the vendor's read-back of the device.</small>
+    </div>
+    <div class="card-body">
+        {% if quarantine_tagged_assets %}
+        <p class="small mb-2" data-quarantine-tag>
+            <span class="badge bg-light text-dark border">Quarantine tag (label only)</span>
+            {% for a in quarantine_tagged_assets %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            carries the "security-quarantine" tag. A tag does not isolate the endpoint.
+        </p>
+        {% endif %}
+
+        {% if isolation_requests %}
+        <div class="table-responsive">
+        <table class="table table-sm mb-2">
+            <thead><tr><th scope="col">Action</th><th scope="col">Device</th><th scope="col">State</th><th scope="col">Source and as of</th><th scope="col">Requested</th><th scope="col">Approval</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+            {% for r in isolation_requests %}
+            <tr data-isolation-state="{{ r.state }}">
+                <td>{{ r.get_action_display }}</td>
+                <td><code>{{ r.device_name|default:r.device_id|default:"—" }}</code>{% if r.connection %}<div class="small text-muted">{{ r.connection.name }}</div>{% endif %}</td>
+                <td>
+                    {% if r.is_success %}<span class="badge bg-success">{{ r.get_state_display }}</span>
+                    {% elif r.state == 'failed' %}<span class="badge bg-danger">{{ r.get_state_display }}</span>
+                    {% elif r.state == 'unavailable' or r.state == 'rejected' %}<span class="badge bg-secondary">{{ r.get_state_display }}</span>
+                    {% else %}<span class="badge bg-warning text-dark">{{ r.get_state_display }}</span>{% endif %}
+                    {% if r.vendor_status %}<div class="small text-muted">Vendor: {{ r.vendor_status }}</div>{% endif %}
+                    {% if r.detail %}<div class="small text-muted">{{ r.detail|truncatechars:300 }}</div>{% endif %}
+                </td>
+                <td class="small">{{ r.state_source|default:"—" }}{% if r.state_as_of %}<div class="text-muted">as of {{ r.state_as_of }}</div>{% endif %}{% if r.last_checked_at %}<div class="text-muted">last read-back {{ r.last_checked_at|timesince }} ago</div>{% endif %}</td>
+                <td class="small">{{ r.requested_by.username|default:"system" }} ({{ r.requested_via }})<div class="text-muted">{{ r.requested_at }}</div></td>
+                <td class="small">{% if r.decided_by %}{{ r.decided_by.username }}<div class="text-muted">{{ r.decided_at }}</div>{% else %}—{% endif %}</td>
+                <td class="text-nowrap">
+                    {% if r.state == 'requested' and can_approve_isolation %}
+                    <form method="post" action="{% url 'security_alerts:isolation_decide' r.pk %}" class="u-d-inline" data-confirm="Approve and send this request to the vendor? The vendor executes it.">{% csrf_token %}
+                        <button name="decision" value="approve" class="btn btn-sm btn-warning">Approve and send</button>
+                    </form>
+                    <form method="post" action="{% url 'security_alerts:isolation_decide' r.pk %}" class="u-d-inline">{% csrf_token %}
+                        <button name="decision" value="reject" class="btn btn-sm btn-outline-secondary">Reject</button>
+                    </form>
+                    {% elif r.state == 'sent' or r.state == 'acknowledged' %}{% if can_acknowledge %}
+                    <form method="post" action="{% url 'security_alerts:isolation_refresh' r.pk %}" class="u-d-inline">{% csrf_token %}
+                        <button class="btn btn-sm btn-outline-info">Check device state</button>
+                    </form>{% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-2">No isolation requested for this incident.</p>
+        {% endif %}
+
+        {% if can_request_isolation %}
+            {% if isolation_target %}
+            <form method="post" action="{% url 'security_alerts:incident_request_isolation' incident.pk %}" class="d-flex gap-2 flex-wrap align-items-end">
+                {% csrf_token %}
+                <div>
+                    <label for="iso-reason" class="form-label small mb-0">Reason</label>
+                    <input id="iso-reason" name="reason" class="form-control form-control-sm" maxlength="500">
+                </div>
+                <button name="action" value="isolate" class="btn btn-sm btn-outline-danger">Request isolation</button>
+                <button name="action" value="release" class="btn btn-sm btn-outline-secondary">Request release</button>
+                <small class="text-muted">Through {{ isolation_target.name }}; needs approval before anything is sent.</small>
+            </form>
+            {% else %}
+            <p class="small text-muted mb-0">Isolation cannot be requested: {{ isolation_unavailable_reason }}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>

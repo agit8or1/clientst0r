@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="596" viewBox="0 0 840 596" role="img" aria-labelledby="ds-title ds-desc">
 <title id="ds-title">Clientst0r development status</title>
-<desc id="ds-desc">Development completion 98.7%, testing and validation 98.7%, production readiness 75.1% of 1346 current features. Phases: 56 of 119 complete per their records. Completed 56, Operational 0, In progress 36, Partial 6, Awaiting verification 2, Blocked 0, Planned 18, Deferred 1. Open phases: 19 active, 25 inactive, 17 not started. By area (development, testing, readiness): PSA 100.0%, 98.0%, 86.7%; Ticketing 100.0%, 100.0%, 91.4%; Billing 100.0%, 100.0%, 76.4%; CRM 100.0%, 100.0%, 58.8%; Documentation 99.9%, 100.0%, 86.6%; Security 98.3%, 98.6%, 65.7%; Integrations 97.0%, 98.5%, 53.3%; Reporting 100.0%, 100.0%, 100.0%; Usability 95.7%, 96.0%, 65.3%. Generated from docs/ROADMAP.md and docs/feature-inventory.json at v3.17.925.</desc>
+<desc id="ds-desc">Development completion 98.7%, testing and validation 98.7%, production readiness 75.1% of 1346 current features. Phases: 56 of 119 complete per their records. Completed 56, Operational 0, In progress 36, Partial 6, Awaiting verification 2, Blocked 0, Planned 18, Deferred 1. Open phases: 21 active, 24 inactive, 16 not started. By area (development, testing, readiness): PSA 100.0%, 98.0%, 86.7%; Ticketing 100.0%, 100.0%, 91.4%; Billing 100.0%, 100.0%, 76.4%; CRM 100.0%, 100.0%, 58.8%; Documentation 99.9%, 100.0%, 86.6%; Security 98.3%, 98.6%, 65.7%; Integrations 97.0%, 98.5%, 53.3%; Reporting 100.0%, 100.0%, 100.0%; Usability 95.7%, 96.0%, 65.3%. Generated from docs/ROADMAP.md and docs/feature-inventory.json at v3.17.925.</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.bg{fill:#FFFFFF}.edge{stroke:#D0D7DE}.tx{fill:#0F172A}.mu{fill:#475569}.track{fill:#E2E8F0}.c-completed{fill:#15803D}.c-operational{fill:#0D9488}.c-in-progress{fill:#2563EB}.c-partial{fill:#B45309}.c-awaiting-verification{fill:#7C3AED}.c-blocked{fill:#DC2626}.c-planned{fill:#64748B}.c-deferred{fill:#DB2777}@media (prefers-color-scheme:dark){.bg{fill:#0D1117}.edge{stroke:#30363D}.tx{fill:#E6EDF3}.mu{fill:#9198A1}.track{fill:#21262D}.c-completed{fill:#4ADE80}.c-operational{fill:#2DD4BF}.c-in-progress{fill:#60A5FA}.c-partial{fill:#FBBF24}.c-awaiting-verification{fill:#A78BFA}.c-blocked{fill:#F87171}.c-planned{fill:#94A3B8}.c-deferred{fill:#F472B6}}</style>
 <rect class="bg edge" x="0.5" y="0.5" width="839" height="595" rx="8"/>
 <text class="tx" x="24" y="38" font-size="18" font-weight="600">Development status</text>
@@ -18,7 +18,7 @@
 <rect class="track" x="224" y="123" width="512" height="14" rx="3"/>
 <rect class="c-operational" x="224" y="123" width="385" height="14" rx="3"><title>Production readiness: 75.1%</title></rect>
 <text class="mu" x="24" y="160" font-size="12">1346 current features: 1308 complete, 22 substantial, 7 partial, 0 early, 9 not started (credit 100/75/50/25/0)</text>
-<text class="mu" x="24" y="178" font-size="12">7 implemented features awaiting tests · 148 future and 5 withdrawn features not counted</text>
+<text class="mu" x="24" y="178" font-size="12">7 implemented features awaiting tests · 150 future and 5 withdrawn features not counted</text>
 <text class="tx" x="24" y="214" font-size="14" font-weight="600">Phase status</text>
 <text class="mu" x="816" y="214" font-size="12" text-anchor="end">56 of 119 phases complete per their records (47.1%)</text>
 <rect class="track" x="24" y="222" width="792" height="14" rx="3"/>
@@ -44,7 +44,7 @@
 <text class="tx" x="437" y="278" font-size="13">Planned <tspan font-weight="700">18</tspan></text>
 <rect class="c-deferred" x="618" y="268" width="11" height="11" rx="2"/>
 <text class="tx" x="635" y="278" font-size="13">Deferred <tspan font-weight="700">1</tspan></text>
-<text class="mu" x="24" y="300" font-size="13">Open phases: 19 active · 25 inactive · 17 not started</text>
+<text class="mu" x="24" y="300" font-size="13">Open phases: 21 active · 24 inactive · 16 not started</text>
 <text class="tx" x="24" y="334" font-size="14" font-weight="600">By area</text>
 <text class="mu" x="816" y="334" font-size="12" text-anchor="end">development · testing · readiness</text>
 <text class="tx" x="24" y="359" font-size="13">PSA</text>

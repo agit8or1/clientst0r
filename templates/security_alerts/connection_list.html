@@ -26,6 +26,7 @@
                     <th>Customer</th>
                     <th>Active</th>
                     <th>Last sync</th>
+                    <th>Last successful poll</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -39,6 +40,11 @@
                     <td>{{ c.client_org.name|default:"(MSP-wide)" }}</td>
                     <td>{% if c.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Off</span>{% endif %}</td>
                     <td><span class="text-muted small">{% if c.last_sync_at %}{{ c.last_sync_at|timesince }} ago{% else %}—{% endif %}</span></td>
+                    <td class="small" data-poll-state="{% if not c.polls_api %}webhook{% elif not c.api_polling_enabled %}off{% elif c.poll_stale %}stale{% else %}current{% endif %}">
+                        {% if not c.polls_api %}<span class="text-muted">Webhook only</span>
+                        {% elif not c.api_polling_enabled %}<span class="text-muted">Polling off</span>{% if c.last_success_at %} · last {{ c.last_success_at }}{% endif %}
+                        {% else %}{% if c.last_success_at %}{{ c.last_success_at }}{% else %}never{% endif %}{% if c.poll_stale %} <span class="badge bg-warning text-dark" title="No successful poll within the expected interval: the alerts shown may be out of date.">Stale</span>{% endif %}{% endif %}
+                    </td>
                     <td>
                         {% if c.last_sync_status == 'ok' %}<span class="badge bg-success">OK</span>
                         {% elif c.last_sync_status == 'error' %}<span class="badge bg-danger" title="{{ c.last_error|truncatechars:200 }}">Error</span>
@@ -55,7 +61,7 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr><td colspan="8" class="text-center text-muted py-4">No connections configured yet.</td></tr>
+                <tr><td colspan="9" class="text-center text-muted py-4">No connections configured yet.</td></tr>
             {% endfor %}
             </tbody>
         </table>

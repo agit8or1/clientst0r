@@ -134,8 +134,9 @@ roadmap annotations, CI.
 | Import (files) | ITFlow export | `imports/migration/itflow.py` | No (synthetic export) | 95.2 |
 | Import (files) | magicplan | `imports/services/magicplan.py` | No recorded run | — |
 
-64 integrations counted, 2 validated (3.1%). Not counted: the Microsoft Defender adapter
-(`security_alerts/adapters/defender.py`, a labelled reference stub, not an integration), and OPNMGR, m0nitor and
+64 integrations counted, 2 validated (3.1%). Not counted yet: the Microsoft Defender for Endpoint connector
+(`security_alerts/adapters/defender.py`; alert polling and isolation requests built v3.17.926 and tested against
+Microsoft's documented responses only, no live run recorded), and OPNMGR, m0nitor and
 St0r (not built; 119.26, 74.7). The planned integration validation register (59.14) would record these runs in the
 product.
 

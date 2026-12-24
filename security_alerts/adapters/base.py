@@ -45,6 +45,32 @@ class SecurityProvider(IntegrationProvider):
     # implements ``fetch_history``.
     history_capability = None
 
+    # Endpoint isolation (86.2): an adapter that can *request* isolation from
+    # the vendor sets this and implements the three methods below. The
+    # vendor authorizes and executes; Clientst0r records the request and
+    # confirms only from the vendor's own read-back of the device.
+    supports_isolation = False
+
+    def device_id_from_alert(self, alert):
+        """The vendor's device id for an alert this connection stored, or ''."""
+        return ''
+
+    def request_isolation(self, connection, device_id, comment):
+        """Ask the vendor to isolate the device. Returns {'vendor_action_id',
+        'vendor_status'}; raises on failure (AmbiguousWrite when unclear)."""
+        raise NotImplementedError
+
+    def request_release(self, connection, device_id, comment):
+        """Ask the vendor to release the device from isolation (same shape)."""
+        raise NotImplementedError
+
+    def read_isolation_state(self, connection, device_id):
+        """Read the device's isolation state back from the vendor: {'state':
+        isolated | not_isolated | unknown, 'as_of', 'action_id',
+        'action_created', 'statuses': {vendor action id: vendor status},
+        'outcomes': {vendor action id: pending | succeeded | failed | unknown}}."""
+        raise NotImplementedError
+
     @abstractmethod
     def poll_alerts(self, connection, since=None):
         """Return a list of dicts: [{external_id, severity, title,

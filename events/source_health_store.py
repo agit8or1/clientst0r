@@ -275,8 +275,15 @@ def _monitor_records(now):
     return out
 
 
+def _push_only(conn, polls_api):
+    """Alerts reach Clientst0r only through the webhook: the vendor has no
+    API adapter, or API polling is switched off on the connection (84.5)."""
+    return not polls_api(conn.provider) or not conn.api_polling_enabled
+
+
 def _push_records(now, polled=()):
-    """Webhook-only security connections and SIEM endpoints. A push source
+    """Webhook-only security connections (no API adapter, or polling
+    switched off) and SIEM endpoints. A push source
     cannot prove a quiet period: with a recent delivery it is healthy with
     alerts; without one it is unknown, never healthy / quiet. A connection that
     already has a polled health row (``polled``) is listed once, by that row."""
@@ -296,7 +303,7 @@ def _push_records(now, polled=()):
                         .annotate(m=Max('seen_at')).values_list('siem_endpoint_id', 'm'))
     sources = [(c, last_by_conn.get(c.pk), f'push:conn:{c.pk}', customer_of(c))
                for c in SecurityVendorConnection.objects.filter(is_active=True)
-               if not polls_api(c.provider) and c.pk not in has_row]
+               if _push_only(c, polls_api) and c.pk not in has_row]
     sources += [(e, last_by_siem.get(e.pk), f'push:siem:{e.pk}', customer_of(e))
                 for e in SIEMWebhookEndpoint.objects.filter(is_active=True)]
     for obj, last, sid, org_id in sources:

@@ -18,7 +18,8 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         from security_alerts.models import SecurityVendorConnection
 
-        qs = SecurityVendorConnection.objects.filter(is_active=True, sync_enabled=True)
+        # 84.5: only connections whose API polling was switched on.
+        qs = SecurityVendorConnection.objects.filter(is_active=True, sync_enabled=True, api_polling_enabled=True)
         if opts['connection_id']:
             qs = qs.filter(pk=opts['connection_id'])
 
@@ -52,3 +53,14 @@ class Command(BaseCommand):
             ran += 1
 
         self.stdout.write(self.style.SUCCESS(f'Polled {ran} connection{"s" if ran != 1 else ""}.'))
+        self._read_back_isolation(opts)
+
+    def _read_back_isolation(self, opts):
+        """86.2: read back the device state of sent isolation requests
+        (not on a dry run or a single-connection run)."""
+        if opts['dry_run'] or opts['connection_id']:
+            return
+        from security_alerts.isolation import refresh_open
+        checked = refresh_open()
+        if checked:
+            self.stdout.write(f'Read back {checked} isolation request(s).')
