@@ -95,6 +95,8 @@ def push_invoice_safely(invoice, connection, provider, *, user=None, force=False
     id) still reconciles: it refuses while the recorded provider invoice
     exists, and adopts rather than duplicates one carrying our key.
     """
+    from psa.billing.imported import refuse_if_imported
+    refuse_if_imported(invoice, 'pushed to accounting')  # roadmap 95.8
     from psa.models import Invoice
     from integrations.models import InvoicePushAttempt
 

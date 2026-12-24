@@ -90,6 +90,11 @@ class AteraStager(Stager):
     def mine(self, path, params=None):
         return [r for r in self.paged(path, params) if self.ours(r)]
 
+    def list_customers(self):
+        """Every customer, for the whole-MSP run (names and strong keys only)."""
+        return [canon.customer_entry(r.get('CustomerID'), r.get('CustomerName'), r.get('Domain'))
+                for r in self.paged('/customers')]
+
     def customer(self):
         """The chosen customer; SourceUnavailable when the source answers with a different one."""
         customer = self.transport.get_json(f'{API}/customers/{self.org_sid}') or {}

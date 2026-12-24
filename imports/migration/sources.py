@@ -628,18 +628,30 @@ class ITFlowStager(Stager):
             raw = dict(r, id=str(r.get('file_id')))
             self.put('file', raw, name=r.get('file_name'))
 
-        invoices = self.table('invoices', 'invoice_client_id')
-        if invoices:
-            payments = {}
-            for p in (b.rows('payments') if b.has('payments') else []):
-                payments.setdefault(str(p.get('payment_invoice_id') or ''), []).append(
-                    {k: p.get(k) for k in ('payment_id', 'payment_date', 'payment_amount',
-                                           'payment_currency_code', 'payment_method')})
-            for r in invoices:
-                raw = dict(r, id=str(r.get('invoice_id')))
-                raw['_payments'] = payments.get(raw['id'], [])
-                self.put('invoice', raw, name=f"{r.get('invoice_prefix') or ''}{r.get('invoice_number') or ''}")
+        self.stage_invoices(b)
         return client.get('client_name') or f'Client {self.org_sid}'
+
+    def _rows_by(self, b, table, key, cols):
+        out = {}
+        for r in (b.rows(table) if b.has(table) else []):
+            out.setdefault(str(r.get(key) or ''), []).append({k: r.get(k) for k in cols})
+        return out
+
+    def stage_invoices(self, b):
+        """95.8: invoices with their lines and payments, imported as read-only history."""
+        invoices = self.table('invoices', 'invoice_client_id')
+        if not invoices:
+            return
+        payments = self._rows_by(b, 'payments', 'payment_invoice_id', (
+            'payment_id', 'payment_date', 'payment_amount', 'payment_currency_code', 'payment_method',
+            'payment_reference'))
+        items = self._rows_by(b, 'invoice_items', 'item_invoice_id', (
+            'item_id', 'item_name', 'item_description', 'item_quantity', 'item_price', 'item_total'))
+        for r in invoices:
+            raw = dict(r, id=str(r.get('invoice_id')))
+            raw['_payments'] = payments.get(raw['id'], [])
+            raw['_items'] = items.get(raw['id'], [])
+            self.put('invoice', raw, name=f"{r.get('invoice_prefix') or ''}{r.get('invoice_number') or ''}")
 
     def stage(self):
         plan = super().stage()
@@ -647,6 +659,11 @@ class ITFlowStager(Stager):
         # (secrets encrypted in the staging) the upload itself goes.
         plan.delete_bundle()
         return plan
+
+
+# 95.3: PSA API sources built from the vendors' documentation.
+API_STAGERS = {'connectwise': ('.connectwise', 'ConnectWiseStager'), 'autotask': ('.autotask', 'AutotaskStager'),
+               'halo': ('.halo', 'HaloStager'), 'syncro': ('.syncro', 'SyncroStager')}
 
 
 def stager_for(plan, transport=None):
@@ -665,4 +682,9 @@ def stager_for(plan, transport=None):
     if plan.source_system == 'json':
         from .json_source import JSONStager
         return JSONStager(plan)
-    raise ValueError('rehearsals support IT Glue, Hudu, ITFlow, Atera, SuperOps and JSON files only')
+    if plan.source_system in API_STAGERS:
+        import importlib
+        module, cls = API_STAGERS[plan.source_system]
+        return getattr(importlib.import_module(module, __package__), cls)(plan, transport)
+    raise ValueError('rehearsals support IT Glue, Hudu, ITFlow, Atera, SuperOps, ConnectWise PSA, Autotask, '
+                     'HaloPSA, Syncro and JSON files only')

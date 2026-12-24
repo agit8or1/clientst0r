@@ -121,6 +121,14 @@ def _restore_mapping(plan, change):
 def rollback_plan(plan, user):
     if plan.status not in ROLLBACK_STATUSES:
         raise ValueError(f'a plan in status "{plan.get_status_display()}" cannot be rolled back')
+    # Imported invoice history (95.8) is read-only everywhere else; its own
+    # import's rollback is the one place allowed to remove it.
+    from psa.billing.imported import history_writes
+    with history_writes():
+        return _rollback(plan, user)
+
+
+def _rollback(plan, user):
     report = {'deleted': [], 'restored': [], 'kept': [], 'already_missing': [], 'unlinked': [],
               'complete': False}
     with transaction.atomic():

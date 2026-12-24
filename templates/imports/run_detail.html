@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{ run.name }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ run.name }} <span class="badge bg-secondary">{{ run.get_status_display }}</span></h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imports:run_list' %}">Whole-MSP migrations</a></li>
+        <li class="breadcrumb-item active">{{ run.name }}</li>
+    </ol></nav>
+    <p class="text-muted">{{ run.get_source_type_display }} <span class="small">{{ run.source_account }}</span>. Built from the vendor's documentation; not yet run against a real or sandbox account.</p>
+    <div class="mb-3 d-flex flex-wrap gap-2">
+        <form method="post" action="{% url 'imports:run_discover' run.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit">1. List source customers</button></form>
+        <form method="post" action="{% url 'imports:run_stage' run.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit">2. Build dry run</button></form>
+        <form method="post" action="{% url 'imports:run_freeze' run.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit">3. Review (freeze)</button></form>
+        <a class="btn btn-success" href="{% url 'imports:run_apply' run.pk %}">4. Apply</a>
+        <a class="btn btn-outline-warning" href="{% url 'imports:run_rollback' run.pk %}">Roll back</a>
+    </div>
+    <div class="card mb-3"><div class="card-header">Customers</div><div class="card-body">
+        {% if customers %}
+        <div class="table-responsive"><table class="table align-middle">
+            <thead><tr><th scope="col">Source customer</th><th scope="col">Goes to</th><th scope="col">Basis</th><th scope="col">Selected</th><th scope="col">Actions</th></tr></thead>
+            <tbody>{% for c in customers %}
+            <tr>
+                <td>{{ c.source_name|default:c.source_id }} <span class="text-muted small">#{{ c.source_id }}</span>{% if c.error %}<div class="text-danger small" role="alert">{{ c.error }}</div>{% endif %}</td>
+                <td>{% if c.target_organization %}{{ c.target_organization.name }}{% elif c.match_basis == 'create' %}<em>new customer</em>{% else %}<span class="text-muted">not mapped</span>{% endif %}
+                    {% if c.suggestion and c.match_basis == 'unmatched' %}<div class="small text-warning">Similar name: {{ c.suggestion.name }} (not used unless you map it)</div>{% endif %}</td>
+                <td>{{ c.get_match_basis_display }}</td>
+                <td>{% if c.selected %}Yes{% else %}No{% endif %}</td>
+                <td>
+                    <form method="post" action="{% url 'imports:run_customer' run.pk c.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}
+                        <label class="visually-hidden" for="org-{{ c.pk }}">Customer for {{ c.source_name }}</label>
+                        <select name="organization" id="org-{{ c.pk }}" class="form-select form-select-sm w-auto">
+                            {% for o in orgs %}<option value="{{ o.pk }}"{% if c.suggestion_id == o.pk or c.target_organization_id == o.pk %} selected{% endif %}>{{ o.name }}</option>{% endfor %}
+                        </select>
+                        <button name="action" value="map" class="btn btn-sm btn-outline-secondary" type="submit">Map and select</button>
+                        {% if run.create_missing_customers %}<button name="action" value="create" class="btn btn-sm btn-outline-secondary" type="submit">Create new</button>{% endif %}
+                        {% if c.selected %}<button name="action" value="unselect" class="btn btn-sm btn-outline-secondary" type="submit">Unselect</button>
+                        {% else %}<button name="action" value="select" class="btn btn-sm btn-outline-secondary" type="submit"{% if c.match_basis == 'unmatched' %} disabled{% endif %}>Select</button>{% endif %}
+                    </form>
+                </td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<p class="text-muted mb-0">No customers listed yet. Use "List source customers".</p>{% endif %}
+    </div></div>
+    {% if report %}
+    <div class="card mb-3"><div class="card-header">Dry run report (nothing written)</div><div class="card-body">
+        <p>Would create <strong>{{ report.totals.create }}</strong>, update <strong>{{ report.totals.update }}</strong>, leave unchanged <strong>{{ report.totals.unchanged }}</strong>.</p>
+        {% for b in report.blockers %}<div class="alert alert-warning py-1" role="alert">{{ b }}</div>{% endfor %}
+        <table class="table table-sm"><thead><tr><th scope="col">Customer</th><th scope="col">Target</th><th scope="col">Status</th><th scope="col">Create</th><th scope="col">Update</th><th scope="col">Unavailable</th></tr></thead>
+        <tbody>{% for r in report.customers %}<tr><td>{{ r.customer }}</td><td>{{ r.target }}</td><td>{{ r.status }}</td><td>{{ r.totals.create|default:0 }}</td><td>{{ r.totals.update|default:0 }}</td><td>{{ r.totals.unavailable|default:0 }}</td></tr>{% endfor %}</tbody></table>
+    </div></div>
+    {% endif %}
+    {% if reconciliation %}
+    <div class="card mb-3"><div class="card-header">Reconciliation per customer</div><div class="card-body">
+        <table class="table table-sm"><thead><tr><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Complete</th><th scope="col">Imported</th><th scope="col">Failed</th><th scope="col">Not imported</th></tr></thead>
+        <tbody>{% for r in reconciliation.customers %}<tr><td>{{ r.customer }}</td><td>{{ r.status }}</td><td>{{ r.verification.complete|yesno:"Yes,No,-" }}</td><td>{{ r.verification.totals.imported|default:"-" }}</td><td>{{ r.verification.totals.failed|default:"-" }}</td><td>{{ r.verification.not_imported|default:"-" }}</td></tr>{% endfor %}</tbody></table>
+    </div></div>
+    {% endif %}
+</div>
+{% endblock %}

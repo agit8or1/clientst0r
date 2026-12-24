@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{% if action == 'apply' %}Apply{% else %}Roll back{% endif %} run - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{% if action == 'apply' %}Apply every reviewed customer{% else %}Roll back every applied customer{% endif %}</h1>
+    <div class="card mb-3 u-maxw-860px"><div class="card-body">
+        <p>{{ run.name }} ({{ run.get_source_type_display }}).
+        {% if action == 'apply' %}Each customer's reviewed plan is applied in the background, one customer at a time; a customer that fails does not stop the others, and applying again resumes the unfinished ones.
+        {% else %}Each applied customer is rolled back separately; records edited after the import are kept and listed.{% endif %}</p>
+        <form method="post">{% csrf_token %}
+            {% include "imports/_backup_gate.html" %}
+            <a class="btn btn-secondary" href="{% url 'imports:run_detail' run.pk %}">Cancel</a>
+            <button class="btn {% if action == 'apply' %}btn-success{% else %}btn-warning{% endif %}" type="submit">{% if action == 'apply' %}Apply{% else %}Roll back{% endif %}</button>
+        </form>
+    </div></div>
+</div>
+{% endblock %}

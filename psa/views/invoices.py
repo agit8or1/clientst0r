@@ -29,24 +29,50 @@ from ._common import (
 INVOICE_PAGE_SIZE = 50
 
 
-@login_required
-@require_psa_enabled
-def invoice_list(request):
-    from ..models import Invoice
+def _invoice_scope(request, qs):
+    """The invoices of `qs` this user may list: the selected customer (or
+    Global View with every-customer reach), billing_view_invoices for the
+    billed (or booking) customer, and a customer user's own customers."""
     org = get_request_organization(request)
-    qs = Invoice.objects.select_related('client_org', 'created_by')
     if org is not None:
         qs = qs.filter(organization=org)
     elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
-    # Same rule as the invoice page: only invoices whose billed customer (or
-    # booking customer) the user holds billing_view_invoices for, and for a
-    # customer user only their own customers.
     from accounts.permission_utils import orgs_with_perm
     allowed = orgs_with_perm(request.user, 'billing_view_invoices')
     if allowed is not None:
         qs = qs.filter(models.Q(client_org_id__in=allowed) | models.Q(organization_id__in=allowed))
-    qs = _invoices_for_customer(request, qs)
+    return _invoices_for_customer(request, qs)
+
+
+IMPORTED_LIST_SIZE = 50
+
+
+def _imported_history(request, client, q):
+    """Roadmap 95.8: imported invoice history for the list's separate
+    section, under the same scope and customer / search filters."""
+    from ..models import Invoice
+    qs = _invoice_scope(request, Invoice.history.select_related('client_org'))
+    if client:
+        qs = qs.filter(client_org_id=int(client))
+    if q:
+        qs = qs.filter(models.Q(import_source_number__icontains=q) | models.Q(title__icontains=q))
+    return _history_page(qs)
+
+
+def _history_page(qs):
+    """{rows, count}: one query unless there are more than a page."""
+    qs = qs.order_by('-invoice_date', '-pk')
+    rows = list(qs[:IMPORTED_LIST_SIZE + 1])
+    count = len(rows) if len(rows) <= IMPORTED_LIST_SIZE else qs.count()
+    return {'rows': rows[:IMPORTED_LIST_SIZE], 'count': count}
+
+
+@login_required
+@require_psa_enabled
+def invoice_list(request):
+    from ..models import Invoice
+    qs = _invoice_scope(request, Invoice.objects.select_related('client_org', 'created_by'))
     status = request.GET.get('status')
     if status in {'draft', 'sent', 'partial', 'paid', 'overdue', 'void'}:
         qs = qs.filter(status=status)
@@ -84,6 +110,8 @@ def invoice_list(request):
         'clients': clients,
         'q': q,
         'has_filters': bool(status or client or q),
+        # Read-only history from a migration, never counted in the totals above.
+        'imported': None if status else _imported_history(request, client, q),
     })
 
 
@@ -131,7 +159,9 @@ def invoice_detail(request, pk):
         qs = qs.filter(organization=org)
     elif not is_cross_tenant_user(request):  # 117.49: no customer selected and no every-customer reach
         qs = qs.none()
-    item = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
+    item = _invoices_for_customer(request, qs).filter(pk=pk).first()
+    if item is None:
+        return _imported_invoice_detail(request, pk)
     _require_invoice_view(request, item)
     from .. import doc_views
     from ..billing import integrity, presentation
@@ -1107,6 +1137,17 @@ def invoice_push_to_accounting(request, pk):
 
 # ---------------------------------------------------------------------------
 # Phase 10 — Client account view + Charges + Aging report
+def _imported_invoice_detail(request, pk):
+    """Roadmap 95.8: an imported invoice, read-only (no actions at all)."""
+    from ..models import Invoice
+    item = get_object_or_404(_invoice_scope(request, Invoice.history.select_related('client_org')), pk=pk)
+    _require_invoice_view(request, item)
+    detail = item.import_detail or {}
+    return render(request, 'psa/imported_invoice_detail.html', {
+        'item': item, 'lines': detail.get('lines') or [], 'payments': detail.get('payments') or [],
+    })
+
+
 # ---------------------------------------------------------------------------
 
 
@@ -1150,7 +1191,17 @@ def client_account(request, org_id):
         'payments': payments.select_related('invoice').order_by('-paid_on')[:50],
         'unbilled_time': unbilled_time,
         'unbilled_expenses': unbilled_expenses,
+        # Roadmap 95.8: read-only history from a migration, in its own section.
+        'imported': _client_imported(client, org),
     })
+
+
+def _client_imported(client, org):
+    from ..models import Invoice
+    qs = Invoice.history.filter(client_org=client)
+    if org is not None:
+        qs = qs.filter(organization=org)
+    return _history_page(qs.select_related('client_org'))
 
 
 @login_required

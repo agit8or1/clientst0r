@@ -540,6 +540,8 @@ def email_invoice(invoice, *, recipient: str, subject: str = '', body: str = '',
     `public_link`: also issue a link that opens the invoice without signing
     in (psa.InvoiceViewLink, for a recipient with no portal account). It is
     revoked again when the e-mail is not sent."""
+    from .billing.imported import refuse_if_imported
+    refuse_if_imported(invoice, 'sent or reminded')  # roadmap 95.8
     link = None
     public_url = ''
     if public_link and request is not None:

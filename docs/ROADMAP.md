@@ -3707,7 +3707,14 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   contracts, time, invoices, assets and credentials from one source, proven against a real instance.
   Chosen first because its schema and API are published and an installation can be exported locally, so the
   test export is reproducible; Clientst0r also already connects to it as a PSA provider.
-- **95.3 Further sources** *(planned)* — HaloPSA, ConnectWise Manage, Autotask, Syncro and a
+- **95.3 Further sources** *(partial — ConnectWise PSA, Autotask, HaloPSA and Syncro shipped v3.17.926 as
+  sources of the one-customer plan, built from vendor docs, sandbox run pending: tested with synthetic fixtures
+  shaped after each vendor's published API, never run against a real or sandbox account (2026-12-24). Companies,
+  sites, contacts, configurations/assets, tickets with notes and time entries, agreements as draft/expired/cancelled
+  contract records (never active, never billing); read-only credentials stored encrypted, bounded timeouts, retries
+  with backoff, paging; imported history runs no billing, notifications, workflow rules, SLA clocks or accounting
+  (a test per source). Guide-level limits: attachments, contract/status mapping pages for these sources and a
+  broader CSV import are planned, see 95.12)* — HaloPSA, ConnectWise Manage, Autotask, Syncro and a
   broader CSV import (ITFlow became the first source, 95.2), each listed as shipped only after a real-instance or sandbox run.
 - **95.4 Value and field mapping with defaults and preview** *(shipped v3.17.890)* — per migration, each
   source ticket status, priority and category, the queue, contract type and status, and archived records start
@@ -3727,10 +3734,24 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   is never served and is deleted once staged; credentials come over only from a plain-text export and are
   encrypted in the staging. Administrator-only and audited (upload, mapping changes, apply and rollback
   confirmations and refusals, report downloads).
-- **95.8 Invoice and payment history** *(planned)* — import past invoices and payments as read-only history
-  that can never be sent, reminded or pushed to accounting again. Today they are listed per invoice with the
-  reason and reconciled in the money totals.
-- **95.9 Whole-export run** *(planned)* — one run over every client of an export (each client to its customer,
+- **95.8 Invoice and payment history** *(shipped v3.17.926 — owner decision 2026-12-24: imported invoices are
+  read-only history on the existing invoice model, marked imported with the source system, source id and number
+  and the import time (a Clientst0r `IMP-` reference that never collides with invoice numbering); the default
+  invoice queries, and so every send, reminder, late-fee, accounting, revenue, receivables, aging, report and
+  dashboard path, never see them; a database check and model guards refuse sending, payments, lines, credit memos,
+  voids, edits and accounting pushes; lines and payments are kept as the source reported them; shown with the
+  status "Imported history" in their own section of the invoice list and the customer account, and on a read-only
+  page; imported quietly (no notifications, workflows, tax or accounting) by the ITFlow, ConnectWise PSA, Autotask,
+  HaloPSA and Syncro sources inside the plan, apply, replay and rollback guarantees; the vendor sources are built
+  from vendor docs with a sandbox run pending (95.3); Atera, SuperOps and JSON invoice history planned, see 95.12)*
+  — import past invoices and payments as read-only history that can never be sent, reminded or pushed to
+  accounting again, and is never counted as revenue or receivables.
+- **95.9 Whole-export run** *(partial — shipped v3.17.926 for ConnectWise PSA, Autotask, HaloPSA, Syncro and Atera:
+  a run lists the source's customers, maps each to a Clientst0r customer, builds one dry run report, reviews and
+  applies every customer in the one-customer dependency order with resume, rollback and a per-customer
+  reconciliation summary; a customer is matched only by an earlier import of the same source customer, tax id, a
+  website domain that names exactly one customer, or the operator's explicit mapping, never by name alone; creating
+  missing customers only on request; ITFlow bundle and SuperOps customer lists planned, see 95.12)* — one run over every client of an export (each client to its customer,
   creating missing customers on request) instead of one migration per client.
 - **95.10 Atera and SuperOps sources** *(partial — built from the vendor API documentation in v3.17.915 and
   tested with synthetic responses shaped after it: Atera (REST v3, `X-API-KEY`) and SuperOps (GraphQL, API token
@@ -3749,6 +3770,12 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   JSON file of customers, contacts, assets, tickets or documents imported through the same mapping, preview,
   validation, duplicate detection, dry run and rollback as the plan-based importers. Added 2026-12-20 from the
   competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
+
+- **95.12 PSA migration follow-ups** *(planned)* — real or sandbox runs of the four 95.3 sources (needs vendor
+  accounts); ticket attachments from them; contract type/status mapping pages and archived-record choice for them;
+  SuperOps and ITFlow customer lists for whole-MSP runs (95.9); one background task for a whole run instead of one
+  task per customer; Autotask zone lookup from the user name; invoice history (95.8) from Atera, SuperOps and the generic
+  JSON format, and a portal view of imported history for customer users.
 
 **Acceptance (95.2):** a real ITFlow export of at least one client with tickets, replies, time and attachments
 is applied into a test customer, the verification report shows every type complete with matching minutes, the

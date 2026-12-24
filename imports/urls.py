@@ -2,7 +2,7 @@
 URL configuration for imports app
 """
 from django.urls import path
-from . import json_import_views, rehearsal_views, views
+from . import json_import_views, rehearsal_views, run_views, views
 
 app_name = 'imports'
 
@@ -37,6 +37,16 @@ urlpatterns = [
     path('rehearsals/<int:pk>/verify/', rehearsal_views.rehearsal_verify, name='rehearsal_verify'),
 
     # PSA migration from an export bundle (Phase 95)
+    # Whole-MSP migration runs (95.9)
+    path('runs/', run_views.run_list, name='run_list'),
+    path('runs/new/', run_views.run_create, name='run_create'),
+    path('runs/<int:pk>/', run_views.run_detail, name='run_detail'),
+    path('runs/<int:pk>/discover/', run_views.run_discover, name='run_discover'),
+    path('runs/<int:pk>/customers/<int:customer_id>/', run_views.run_customer, name='run_customer'),
+    path('runs/<int:pk>/stage/', run_views.run_stage, name='run_stage'),
+    path('runs/<int:pk>/freeze/', run_views.run_freeze, name='run_freeze'),
+    path('runs/<int:pk>/apply/', run_views.run_apply, name='run_apply'),
+    path('runs/<int:pk>/rollback/', run_views.run_rollback, name='run_rollback'),
     path('psa/new/', rehearsal_views.psa_create, name='psa_create'),
     path('psa/<int:pk>/client/', rehearsal_views.psa_choose_client, name='psa_choose_client'),
     path('psa/<int:pk>/upload/', rehearsal_views.psa_upload_again, name='psa_upload_again'),

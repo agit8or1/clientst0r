@@ -618,16 +618,60 @@ class ContractSpec(Spec):
         return {'hourly_rate': Decimal(str(proposed.get('hourly_rate') or '0'))}
 
 
-class InvoiceRecordSpec(Spec):
-    """Invoices are reconciled, not imported (see itflow.py): every item is
-    'unavailable' with the reason; the amounts reach the money totals."""
+class InvoiceSpec(Spec):
+    """Roadmap 95.8: past invoices as read-only history (psa.billing.imported).
+
+    Written as ``origin='imported'`` / ``status='imported'`` with a bulk
+    insert (no save(), signals, numbering, accounting, reminders or
+    notifications), a Clientst0r number of their own (``IMP-...``) and the
+    source's number kept separately. Matched only to imported invoices of
+    the same customer, source system and source id - never to an invoice
+    created in Clientst0r."""
     kind, app_label, model_name = 'invoice', 'psa', 'Invoice'
-    fields = ()
+    fields = ('title', 'invoice_date', 'due_date', 'subtotal', 'tax_amount', 'total', 'amount_paid',
+              'currency', 'import_source', 'import_source_id', 'import_source_number',
+              'import_source_status', 'import_detail')
+    editable = ()
     org_lookup = 'client_org'
+
+    def scoped(self, org):
+        return self.model.history.filter(client_org=org)
+
+    def matches(self, org, p):
+        from psa.billing.imported import import_key
+        key = import_key(org.pk, p.get('import_source', ''), p.get('import_source_id', ''))
+        return list(self.scoped(org).filter(import_key=key)[:5])
+
+    def new(self, org, user):
+        from django.utils import timezone
+
+        from psa.billing.imported import IMPORTED_STATUS, ORIGIN_IMPORTED
+        return self.model(organization=org, client_org=org, origin=ORIGIN_IMPORTED, status=IMPORTED_STATUS,
+                          imported_at=timezone.now(), created_by=user if getattr(user, 'pk', None) else None)
+
+    def save_new(self, obj, staged, user):
+        from psa.billing.imported import history_writes, import_key, number_for
+        obj.import_key = import_key(obj.client_org_id, obj.import_source, obj.import_source_id)
+        obj.invoice_number = number_for(obj.import_key)
+        with history_writes():
+            type(obj).all_objects.bulk_create([obj])
+        if obj.pk is None:  # backends that do not return ids from bulk inserts
+            obj.pk = type(obj).all_objects.get(import_key=obj.import_key).pk
+
+    def label(self, obj):
+        return f'{obj.import_source_number or obj.invoice_number} (imported history)'
+
+    def url(self, obj):
+        from django.urls import reverse
+        return reverse('psa:invoice_detail', args=[obj.pk])
+
+    def measure(self, proposed):
+        from decimal import Decimal
+        return {'invoice_amount': Decimal(str(proposed.get('total') or '0'))}
 
 
 SPECS = {s.kind: s for s in (LocationSpec(), ContactSpec(), AssetSpec(), NetworkSpec(), IPAddressSpec(),
                              PasswordSpec(), DocumentSpec(), ProcessSpec(), WebsiteSpec(), RelationSpec(),
                              AttachmentSpec(), ContractSpec(), TicketSpec(), TicketCommentSpec(),
-                             TimeEntrySpec(), TicketAttachmentSpec(), InvoiceRecordSpec())}
+                             TimeEntrySpec(), TicketAttachmentSpec(), InvoiceSpec())}
 MODEL_TO_KIND = {s.model_name: s.kind for s in SPECS.values()}

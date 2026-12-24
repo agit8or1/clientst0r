@@ -28,7 +28,7 @@ KIND_LABELS = {
     'ip_address': 'IP addresses', 'password': 'Credentials', 'document': 'Documents', 'process': 'Runbooks',
     'website': 'Websites / domains', 'relation': 'Relationships', 'attachment': 'Files',
     'contract': 'Contracts', 'ticket': 'Tickets', 'ticket_comment': 'Ticket comments',
-    'time_entry': 'Time entries', 'ticket_attachment': 'Ticket attachments', 'invoice': 'Invoices',
+    'time_entry': 'Time entries', 'ticket_attachment': 'Ticket attachments', 'invoice': 'Invoices (imported history)',
 }
 
 
