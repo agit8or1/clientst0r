@@ -50,6 +50,8 @@ class RepositoryScanPolicyTests(SimpleTestCase):
     def test_every_workflow_starts_read_only(self):
         for wf in WORKFLOWS:
             text = wf.read_text()
+            if re.search(r'^permissions:\s*read-all\s*$', text, re.M):
+                continue   # read-only shorthand (scorecard.yml, the form the Scorecard action documents)
             top = re.search(r'^permissions:\s*\n((?:  .*\n)+)', text, re.M)
             self.assertIsNotNone(top, f'{wf.name}: no top-level permissions block')
             grants = dict(re.findall(r'^  ([a-z-]+):\s*(\w+)', top.group(1), re.M))
@@ -165,10 +167,13 @@ class RepositoryScanPolicyTests(SimpleTestCase):
                 if dow != '*':
                     crons[wf.name] = (int(dow), int(hour) * 60 + int(minute))
         self.assertEqual(crons, {'install-upgrade.yml': (6, 113), 'codeql.yml': (6, 197), 'security.yml': (6, 401),
-                                 'tests-mariadb.yml': (0, 203), 'coverage.yml': (0, 347)})
+                                 'tests-mariadb.yml': (0, 203), 'coverage.yml': (0, 347),
+                                 # MSZ-SDS (#232): Scorecard and the source evidence run.
+                                 'scorecard.yml': (6, 254), 'msz-source-evidence.yml': (6, 313)})
         self.assertEqual(len(set(crons.values())), len(crons))
         self.assertGreaterEqual(crons['security.yml'][1] - crons['codeql.yml'][1], 180)
-        for name in crons:
+        # scorecard.yml is kept as the owner added it (push and schedule only).
+        for name in set(crons) - {'scorecard.yml'}:
             self.assertIn('workflow_dispatch:', (ROOT / '.github' / 'workflows' / name).read_text(), name)
 
     def test_shell_and_dockerfile_lint_gate_on_new_findings(self):
