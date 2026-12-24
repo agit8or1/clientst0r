@@ -731,21 +731,21 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1311 complete, 23 substantial, 8 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1334 of 1351 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1014 of 1351 features implemented, tested and without a known gap |
+| **Development completion** | **97.8%** | 1332 complete, 25 substantial, 16 partial, 0 early, 16 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.3%** | 1365 of 1389 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.7%** | 1023 of 1389 features implemented, tested and without a known gap |
 
-1351 current features counted; 143 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1389 current features counted; 139 future and 5 withdrawn features are excluded (1533 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 150 | 100.0% | 98.0% | 86.7% |
+| PSA | 162 | 97.7% | 96.3% | 82.7% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
-| Billing | 111 | 99.3% | 100.0% | 75.7% |
-| CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 187 | 99.9% | 100.0% | 86.6% |
-| Security | 431 | 98.3% | 98.6% | 65.7% |
-| Integrations | 135 | 97.0% | 98.5% | 53.3% |
+| Billing | 113 | 99.3% | 100.0% | 76.1% |
+| CRM | 23 | 91.3% | 100.0% | 52.2% |
+| Documentation | 194 | 98.6% | 99.0% | 83.5% |
+| Security | 432 | 98.0% | 98.4% | 65.5% |
+| Integrations | 145 | 95.7% | 97.9% | 50.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 199 | 95.7% | 96.0% | 65.3% |
 

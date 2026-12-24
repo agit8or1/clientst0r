@@ -20,21 +20,21 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.6%** | 1311 complete, 23 substantial, 8 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 1334 of 1351 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **75.1%** | 1014 of 1351 features implemented, tested and without a known gap |
+| **Development completion** | **97.8%** | 1332 complete, 25 substantial, 16 partial, 0 early, 16 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.3%** | 1365 of 1389 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.7%** | 1023 of 1389 features implemented, tested and without a known gap |
 
-1351 current features counted; 143 future and 5 withdrawn features are excluded (1499 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1389 current features counted; 139 future and 5 withdrawn features are excluded (1533 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 159 | 98.4% | 96.9% | 84.3% |
+| PSA | 162 | 97.7% | 96.3% | 82.7% |
 | Ticketing | 116 | 100.0% | 100.0% | 91.4% |
-| Billing | 111 | 99.3% | 100.0% | 75.7% |
-| CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 190 | 98.8% | 98.9% | 85.3% |
-| Security | 431 | 98.3% | 98.6% | 65.7% |
-| Integrations | 136 | 96.3% | 97.8% | 52.9% |
+| Billing | 113 | 99.3% | 100.0% | 76.1% |
+| CRM | 23 | 91.3% | 100.0% | 52.2% |
+| Documentation | 194 | 98.6% | 99.0% | 83.5% |
+| Security | 432 | 98.0% | 98.4% | 65.5% |
+| Integrations | 145 | 95.7% | 97.9% | 50.3% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 199 | 95.7% | 96.0% | 65.3% |
 
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **47.1%** — 56 of 119 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 36 |
-| 🟡 Partial | 7 |
-| ⬜ Planned | 17 |
+| 🔵 In progress | 40 |
+| 🟡 Partial | 8 |
+| ⬜ Planned | 12 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -169,7 +169,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline | 14 |
-| 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
+| 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.13 opt-in provider actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
 | 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.29 needs an owner-approved public harness release | Rem0te contract |
 | 8 | 95 — [PSA migration importers](#phase-95) | — | 🔵 In progress | 95.2 run the ITFlow importer against a real ITFlow installation | 61, 94.3 |
@@ -193,7 +193,7 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | — | 🔵 In progress | — | On-device check of the mobile write flows (8.17) and app tests |
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Multi-stage approval chains on the approval step |
-| 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | device acceptance of the offline pages, queued replies and field tools on a phone |
+| 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | device acceptance of the offline pages, queued replies, offline photos and field tools on a phone |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | — | Close the phase once 93.8 is released |
 | 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.16 phone-layout acceptance by field technicians |
@@ -490,7 +490,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 <!-- generated:later -->
 
 - **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
-- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
+- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)

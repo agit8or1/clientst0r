@@ -563,7 +563,7 @@ class IngramEnvironmentTests(TestCase):
         from django.apps import apps
 
         from integrations.models import DistributorConnection
-        mig = importlib.import_module('integrations.migrations.0056_vendor_bills_distributor_environment')
+        mig = importlib.import_module('integrations.migrations.0057_vendor_bills_distributor_environment')
         conn = DistributorConnection.objects.create(name='Old', provider_type='ingram_xvantage')
         other = DistributorConnection.objects.create(name='TDS', provider_type='synnex')
         mig.keep_ingram_on_sandbox(apps, None)

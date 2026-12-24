@@ -21078,7 +21078,7 @@
     "integrations/providers/distributors/ingram_xvantage.py",
     "integrations/providers/distributors/synnex.py",
     "integrations/models/commerce.py",
-    "integrations/migrations/0056_vendor_bills_distributor_environment.py",
+    "integrations/migrations/0057_vendor_bills_distributor_environment.py",
     "integrations/provider_catalog.py",
     "integrations/views/distributors.py"
    ],
@@ -21163,7 +21163,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py",
-    "psa/migrations/0123_vendor_bills.py",
+    "psa/migrations/0126_vendor_bills.py",
     "psa/vendor_bills.py",
     "psa/vendor_rma.py",
     "psa/po_customer_billing.py",
@@ -24543,7 +24543,7 @@
     "psa/workflow_runs.py",
     "psa/models.py",
     "psa/workflow_versions.py",
-    "psa/migrations/0124_workflow_rule_versions_backfill.py",
+    "psa/migrations/0125_workflow_rule_versions_backfill.py",
     "templates/psa/workflow_rule_versions.html"
    ],
    "implementation_note": "WorkflowRuleRun records with retention 30 days and 500 per rule, scoped view. 91.2 v3.17.926: WorkflowRuleVersion on every create/change (post_save, bookkeeping saves skipped), runs and pending steps reference their version, versions page with changes, rule edits/deletes audited.",
@@ -24609,7 +24609,7 @@
     "psa/workflow_timers.py",
     "psa/workflow_timing.py",
     "psa/models.py",
-    "psa/migrations/0123_workflow_timers.py",
+    "psa/migrations/0124_workflow_timers.py",
     "psa/workflow_pending_views.py",
     "templates/psa/_workflow_pending_timeline.html",
     "psa/management/commands/psa_sla_workflow_tick.py"
@@ -31335,7 +31335,7 @@
     "core/models/scheduling.py",
     "core/management/commands/run_scheduler.py",
     "psa_ai/management/commands/rmm_warranty_tickets.py",
-    "core/migrations/0167_warranty_tickets_task.py"
+    "core/migrations/0168_warranty_tickets_task.py"
    ],
    "implementation_note": "Daily ScheduledTask rmm_warranty_tickets (PERIODIC_COMMAND_DEFAULTS, enabled False), gated by psa_enabled; owner decision 2026-12-24.",
    "phase": "63",
@@ -31423,7 +31423,7 @@
     "psa/offline_sync.py",
     "psa/views/ticket_actions.py",
     "psa/models.py",
-    "psa/migrations/0123_ticketattachment_offline_evidence.py",
+    "psa/migrations/0128_ticketattachment_offline_evidence.py",
     "psa/templatetags/field_mode.py",
     "static/js/ticket_offline_evidence.js",
     "static/js/field_mode.js",
