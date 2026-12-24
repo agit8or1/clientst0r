@@ -105,6 +105,8 @@ SHARED_SITES = {
     'psa/workflow_runs.py::prune_if_due': (G, 'once-an-hour prune flag'),
     'security_alerts/adapters/base.py::_note_cap_reached': (G, 'once-an-hour audit flag per alert source '
                                                                '(connection or SIEM endpoint)'),
+    'telephony/models.py::TelephonySettings.enabled_for_pages': (G, 'install-wide telephony on/off flag; no data'),
+    'telephony/models.py::TelephonySettings.save': (G, 'invalidation of the install-wide telephony flag'),
     'threat_exposure/ti_cache.py::cached': (C, 'dashboard aggregates per exact customer set of the viewer'),
     'vault/breach_checker.py::PasswordBreachChecker.check_password': (G, 'public HIBP range for a 5-character '
                                                                          'hash prefix; never a password'),

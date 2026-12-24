@@ -32,6 +32,8 @@ ALLOWED_UNLINKED = {
     'crm:assessment_templates': 'reached from each opportunity\'s Assessments card (Templates button) (115.4)',
     'crm:assessment_service_map': 'reached from the Assessment templates page (Service map) (115.4)',
     'psa:billing_usage': 'reached from Billing Review and Billing integrity (Usage counts button) (92.2)',
+    'telephony:call_list': 'reached from Phone system settings (Call log) and the call log card (All calls); telephony is off by default (11)',
+    'telephony:me_active': 'JSON polled by the screen pop, not a page (11)',
     'psa:quote_templates': 'reached from the Quotes list (Templates button) (103.3)',
     'psa:quote_to_cash': 'reached from the Quotes list (Quote to cash button) (103.7)',
     'reports:psa_customer_sentiment': 'reached from the Service Desk reports catalog (Customer sentiment card) and each ticket\'s Customer sentiment card, both shown only while the OPTIONAL AI customer sentiment switch is on (56.10)',
