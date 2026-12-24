@@ -30575,7 +30575,7 @@
     "network_discovery/views_topology.py",
     "network_discovery/switch.py"
    ],
-   "implementation_note": "Upload and API stage rows; review queue with preview and bulk approval; strong-key matching; move history; per-install module switch; source and as-of labels.",
+   "implementation_note": "Upload and API stage rows; review queue with preview and bulk approval; strong-key matching; move history; per-install module switch; source and as-of labels. Upgrade keeps the module on where topology records already exist (network_discovery 0006).",
    "phase": "108",
    "readiness": "not_ready",
    "readiness_gap": "Exercised with sample files and mocked-free unit tests only; not yet tried with a real switch export. Integration feeds are 108.6.",
@@ -30588,7 +30588,8 @@
     "network_discovery/tests_topology_ingest.py::MoveHistoryTests",
     "network_discovery/tests_topology_ingest.py::ModuleSwitchTests",
     "network_discovery/tests_topology_ingest.py::IsolationTests",
-    "network_discovery/tests_topology_ingest.py::ApiTests"
+    "network_discovery/tests_topology_ingest.py::ApiTests",
+    "network_discovery/tests_topology_ingest.py::UpgradeKeepsExistingTopologyTests"
    ],
    "testing": "automated",
    "title": "Topology from supplied data"

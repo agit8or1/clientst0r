@@ -409,3 +409,30 @@ class ApiTests(_Base):
         r = self.push(c, rows=[_port(), {'port': '1'}])
         self.assertEqual(r.json()['accepted'], 1)
         self.assertEqual(r.json()['errors'][0]['row'], 2)
+
+
+class UpgradeKeepsExistingTopologyTests(TestCase):
+    """0006: an install that already had topology records keeps the pages on."""
+
+    def _run(self):
+        import importlib
+        from django.apps import apps
+        mod = importlib.import_module('network_discovery.migrations.0006_topology_keep_existing_on')
+        mod.keep_existing_on(apps, None)
+        SystemSetting.forget_request_copy()
+        return SystemSetting.get_settings().topology_ingest_enabled
+
+    def test_no_existing_data_stays_off(self):
+        _turn_on(False)
+        self.assertFalse(self._run())
+
+    def test_existing_port_entries_turn_it_on(self):
+        from network_discovery.models import SwitchPortEntry
+        _turn_on(False)
+        org = Organization.objects.create(name='Old Topo', slug='old-topo')
+        loc = Location.objects.create(organization=org, name='HQ')
+        sw = Asset.objects.create(organization=org, name='old-sw', asset_type='switch')
+        fields = {f.name for f in SwitchPortEntry._meta.get_fields()}
+        kw = {'organization': org, 'location': loc, 'switch_asset': sw, 'port_name': 'Gi1/0/1', 'mac_address': '00-11-22-33-44-66', 'last_seen_at': timezone.now()}
+        SwitchPortEntry.objects.create(**{k: v for k, v in kw.items() if k in fields})
+        self.assertTrue(self._run())
