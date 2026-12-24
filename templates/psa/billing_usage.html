@@ -29,7 +29,7 @@
             <td>{% if manage_all or r.client_org_id in manage_ids %}
                 <form method="post" action="{% url 'psa:billing_usage_decide' r.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}
                     <label class="visually-hidden" for="note-{{ r.pk }}">Note</label>
-                    <input id="note-{{ r.pk }}" name="note" class="form-control form-control-sm" style="max-width: 12rem" placeholder="Note (optional)" maxlength="500">
+                    <input id="note-{{ r.pk }}" name="note" class="form-control form-control-sm u-maxw-12rem" placeholder="Note (optional)" maxlength="500">
                     <button name="decision" value="approve" class="btn btn-sm btn-primary" data-confirm="Apply this usage adjustment?">Approve</button>
                     <button name="decision" value="reject" class="btn btn-sm btn-outline-secondary">Reject</button>
                 </form>{% else %}<span class="small text-muted">Needs billing_manage_charges</span>{% endif %}</td>

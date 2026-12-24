@@ -4,7 +4,7 @@
 <nav aria-label="breadcrumb" class="d-print-none"><ol class="breadcrumb">
   <li class="breadcrumb-item"><a href="{% url 'crm:assessment_detail' a.pk %}">{{ a.title|truncatechars:50 }}</a></li>
   <li class="breadcrumb-item active">Staff report</li></ol></nav>
-<div class="d-print-none mb-2"><button class="btn btn-outline-secondary btn-sm" onclick="window.print()">Print</button></div>
+<div class="d-print-none mb-2"><button class="btn btn-outline-secondary btn-sm" data-print>Print</button></div>
 <h1 class="h4">{{ a.title }} - staff report</h1>
 <p>{{ a.opportunity.client_org.name }} · {{ a.template }} · internal, not for the customer</p>
 {% for sec in sections %}<h2 class="h5">{{ sec.title }}</h2>

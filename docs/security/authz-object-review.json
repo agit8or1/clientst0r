@@ -1275,6 +1275,83 @@
    "check": "org_id must be in api.scoping.accessible_org_ids and the location is filtered by that organization; key owner needs assets_edit for the customer (network_discovery/api_topology.py)",
    "reviewed": "2026-12-24",
    "reviewed_by": "Objective 19 review (code read)"
+  },
+  {
+   "route": "/accounts/roles/portal-access/<int:membership_id>/locations/",
+   "view": "accounts.roles_views.portal_member_locations",
+   "check": "accounts.delegation.can_manage_member on the membership's customer (org_manage_members, delegation rules) before anything else, via check_or_raise; audited (accounts/roles_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/integrations/m365/proposals/<int:pk>/",
+   "view": "integrations.m365_tenant.views.proposal_detail",
+   "check": "_visible_proposal: mdm.access.can_act_on(user, proposal.organization_id, VIEW), 404 otherwise (integrations/m365_tenant/views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/billing/usage/count/<int:meter_id>/",
+   "view": "psa.billing_usage_views.billing_usage_count",
+   "check": "psa.billing_usage_views._allowed + _scoped: MSP staff only; the lookup is filtered to bq.allowed_customers for the billing manage permission, 404 outside it (psa/billing_usage_views.py); filtered on contract__client_org_id",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/billing/usage/requests/<int:pk>/decide/",
+   "view": "psa.billing_usage_views.billing_usage_decide",
+   "check": "psa.billing_usage_views._allowed + _scoped: MSP staff only; the lookup is filtered to bq.allowed_customers for the billing manage permission, 404 outside it (psa/billing_usage_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/billing/usage/snapshot/<int:pk>/",
+   "view": "psa.billing_usage_views.billing_usage_snapshot",
+   "check": "psa.billing_usage_views._allowed + _scoped: MSP staff only; the lookup is filtered to bq.allowed_customers for the billing view permission, 404 outside it (psa/billing_usage_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/change-orders/<int:pk>/<str:action>/",
+   "view": "psa.quote_cash_views.change_order_action",
+   "check": "psa.quote_cash_views._change_order: MSP staff only, _is_reachable on the change order's customer (PermissionDenied otherwise), then the billing permission on that customer (psa/quote_cash_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/quotes/<int:pk>/options/",
+   "view": "psa.quote_cash_views.quote_options",
+   "check": "psa.quote_cash_views._quote: MSP staff only, quote looked up inside _quote_scope (customers the user can reach), then quotes_edit on the quote's organization (psa/quote_cash_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/quotes/<int:pk>/revise/",
+   "view": "psa.quote_cash_views.quote_revise",
+   "check": "psa.quote_cash_views._quote: MSP staff only, quote looked up inside _quote_scope (customers the user can reach), then quotes_edit on the quote's organization (psa/quote_cash_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/quotes/<int:pk>/selection/",
+   "view": "psa.quote_cash_views.quote_selection",
+   "check": "psa.quote_cash_views._quote: MSP staff only, quote looked up inside _quote_scope (customers the user can reach), then quotes_edit on the quote's organization (psa/quote_cash_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/quotes/<int:pk>/send-approval/",
+   "view": "psa.quote_cash_views.quote_request_send_approval",
+   "check": "psa.quote_cash_views._quote: MSP staff only, quote looked up inside _quote_scope (customers the user can reach), then quotes_edit on the quote's organization (psa/quote_cash_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
+  },
+  {
+   "route": "/psa/quotes/<int:pk>/signing-document/",
+   "view": "psa.quote_cash_views.quote_signing_document",
+   "check": "psa.quote_cash_views._quote: MSP staff only, quote looked up inside _quote_scope (customers the user can reach), then quotes_edit on the quote's organization (psa/quote_cash_views.py)",
+   "reviewed": "2026-12-24",
+   "reviewed_by": "926 release candidate review (code read)"
   }
  ]
 }

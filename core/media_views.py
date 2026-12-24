@@ -413,6 +413,9 @@ MEDIA_REGISTRY = (
     MediaRule('office.OfficeFile', 'file', _office_file, ('office/files/',),
               filename_attr='name'),
     MediaRule('office.QuarantinedSave', 'file', _never, ('office/quarantine/',)),
+    # CRM assessment evidence (115.4): served only by crm.views_assessment.evidence_download,
+    # which checks crm_view and the opportunity's customer scope.
+    MediaRule('crm.AssessmentAnswer', 'evidence', _never, ('crm_assessments/',)),
 )
 
 

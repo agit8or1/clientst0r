@@ -83,7 +83,7 @@ def view(request, token):
         # A password POST unlocks and shows the page on the next GET (a refresh never repeats the POST).
         if request.method == 'POST':
             from django.shortcuts import redirect
-            return redirect(request.path)
+            return redirect('doc_share:view', token=token)
         return _gone(request)
     title, html = share.shared_html(link)
     share.audit(None, link, 'read', 'Shared document viewed', request=request)

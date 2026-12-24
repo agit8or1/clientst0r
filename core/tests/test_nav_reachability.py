@@ -28,6 +28,12 @@ BASE_HTML = {
 }
 
 ALLOWED_UNLINKED = {
+    'assets:asset_compare': 'reached from each asset\'s History page (Compare two points in time) (107.3)',
+    'crm:assessment_templates': 'reached from each opportunity\'s Assessments card (Templates button) (115.4)',
+    'crm:assessment_service_map': 'reached from the Assessment templates page (Service map) (115.4)',
+    'psa:billing_usage': 'reached from Billing Review and Billing integrity (Usage counts button) (92.2)',
+    'psa:quote_templates': 'reached from the Quotes list (Templates button) (103.3)',
+    'psa:quote_to_cash': 'reached from the Quotes list (Quote to cash button) (103.7)',
     'reports:psa_customer_sentiment': 'reached from the Service Desk reports catalog (Customer sentiment card) and each ticket\'s Customer sentiment card, both shown only while the OPTIONAL AI customer sentiment switch is on (56.10)',
     'core:dashboard_kpis': 'JSON endpoint polled by the dashboard (the figures row and daily summary refresh), not a page (152.5 / 152.11)',
     'core:dashboard_panel_templates': 'HTML fragment fetched by the dashboard in edit mode (widget templates for the Customise drawer), not a page (152.70)',

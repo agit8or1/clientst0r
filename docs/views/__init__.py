@@ -46,7 +46,7 @@ from .documents import (
     document_list, document_detail, _pending_ai_draft, _pending_proposals, _prefill_from_query,
     document_create, document_edit, document_delete, document_upload, _docs_ai_ready, _looks_like_html,
     document_import, ai_review_import, _audit_ai_draft, _ai_draft_for, ai_draft_review, ai_draft_accept,
-    ai_draft_discard,
+    ai_draft_discard, _attachment_context,
 )
 from .global_kb import (
     global_kb_list, global_kb_portal_bulk, global_kb_detail, global_kb_create, global_kb_edit,
@@ -77,4 +77,9 @@ from .export import (
     _customer_copy_or_404, global_kb_export, document_export_bulk, global_kb_bulk_audience,
     _require_group_admin, customer_group_list, customer_group_edit, customer_group_delete,
     document_bulk_make_global,
+)
+from .sharing import (  # noqa: E402  (107.2, 107.3)
+    EXPIRY_CHOICES, MAX_VIEWS_CAP, _shareable_document, _parse_max_views, _parse_version, _parse_form, _create,
+    document_shares, document_share_revoke, _attachment_perm, attachments_for, _audit_attachment, _store_upload,
+    document_attachment_upload, document_attachment_delete,
 )

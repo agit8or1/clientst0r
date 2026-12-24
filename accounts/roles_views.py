@@ -724,14 +724,14 @@ def portal_member_locations(request, membership_id):
     from psa.visibility import is_msp_staff
     m = get_object_or_404(Membership.objects.select_related('user', 'organization'), pk=membership_id)
     org = m.organization
-    if is_msp_staff(m.user):
-        messages.error(request, 'Location limits apply to customer users only.')
-        return redirect('accounts:portal_access')
     try:
         check_or_raise(can_manage_member(request.user, org, m), request=request,
                        what='portal location limit', organization=org, target=m)
     except DelegationError as exc:
         messages.error(request, str(exc))
+        return redirect('accounts:portal_access')
+    if is_msp_staff(m.user):
+        messages.error(request, 'Location limits apply to customer users only.')
         return redirect('accounts:portal_access')
     allowed = {str(p) for p in portal_locations.choices_for(org).values_list('pk', flat=True)}
     picked = sorted({v for v in request.POST.getlist('locations') if v in allowed}, key=int)

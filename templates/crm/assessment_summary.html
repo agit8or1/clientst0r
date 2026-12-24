@@ -4,7 +4,7 @@
 <nav aria-label="breadcrumb" class="d-print-none"><ol class="breadcrumb">
   <li class="breadcrumb-item"><a href="{% url 'crm:assessment_detail' a.pk %}">{{ a.title|truncatechars:50 }}</a></li>
   <li class="breadcrumb-item active">Customer summary</li></ol></nav>
-<div class="d-print-none mb-2 d-flex gap-2"><button class="btn btn-outline-secondary btn-sm" onclick="window.print()">Print</button>
+<div class="d-print-none mb-2 d-flex gap-2"><button class="btn btn-outline-secondary btn-sm" data-print>Print</button>
 <a class="btn btn-outline-secondary btn-sm" href="{% url 'crm:assessment_summary_pdf' a.pk %}">PDF</a></div>
 <h1 class="h4">{{ s.title }}</h1><p>Prepared for {{ s.client }}</p>
 <h2 class="h5">Findings and recommendations</h2>
