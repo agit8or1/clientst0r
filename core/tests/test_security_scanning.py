@@ -50,13 +50,13 @@ class RepositoryScanPolicyTests(SimpleTestCase):
     def test_every_workflow_starts_read_only(self):
         for wf in WORKFLOWS:
             text = wf.read_text()
-            if re.search(r'^permissions:\s*read-all\s*$', text, re.M):
-                continue   # read-only shorthand (scorecard.yml, the form the Scorecard action documents)
             top = re.search(r'^permissions:\s*\n((?:  .*\n)+)', text, re.M)
             self.assertIsNotNone(top, f'{wf.name}: no top-level permissions block')
             grants = dict(re.findall(r'^  ([a-z-]+):\s*(\w+)', top.group(1), re.M))
             writes = {k for k, v in grants.items() if v == 'write'}
             self.assertEqual(writes, set(), f'{wf.name}: write access belongs on the job that needs it')
+            if wf.name == 'scorecard.yml':
+                self.assertEqual(grants, {'contents': 'read'}, 'Scorecard grants belong on the analysis job')
 
     def test_codeql_covers_all_languages_and_retries_infrastructure_failures(self):
         text = (ROOT / '.github' / 'workflows' / 'codeql.yml').read_text()
@@ -177,15 +177,22 @@ class RepositoryScanPolicyTests(SimpleTestCase):
                 minute, hour, dom, month, dow = cron.split()
                 if dow != '*':
                     crons[wf.name] = (int(dow), int(hour) * 60 + int(minute))
-        self.assertEqual(crons, {'install-upgrade.yml': (6, 113), 'codeql.yml': (6, 197), 'security.yml': (6, 401),
-                                 'tests-mariadb.yml': (0, 203), 'coverage.yml': (0, 347),
-                                 # MSZ-SDS (#232): Scorecard and the source evidence run.
-                                 'scorecard.yml': (6, 254), 'msz-source-evidence.yml': (6, 313)})
+        self.assertEqual(crons, {'install-upgrade.yml': (6, 113), 'codeql.yml': (6, 197), 'scorecard.yml': (6, 254),
+                                 'msz-source-evidence.yml': (6, 313), 'security.yml': (6, 401),
+                                 'tests-mariadb.yml': (0, 203), 'coverage.yml': (0, 347)})
         self.assertEqual(len(set(crons.values())), len(crons))
         self.assertGreaterEqual(crons['security.yml'][1] - crons['codeql.yml'][1], 180)
-        # scorecard.yml is kept as the owner added it (push and schedule only).
-        for name in set(crons) - {'scorecard.yml'}:
-            self.assertIn('workflow_dispatch:', (ROOT / '.github' / 'workflows' / name).read_text(), name)
+        for name in crons:
+            text = (ROOT / '.github' / 'workflows' / name).read_text()
+            if name == 'scorecard.yml':
+                # The pinned Scorecard action supports publishing on default-branch push and schedule.
+                # Manual dispatch and pull_request are experimental (ossf/scorecard-action README at the pinned SHA).
+                self.assertRegex(text, r"(?m)^  push:\n    branches: \[main\]$")
+                self.assertIn('publish_results: true', text)
+                self.assertNotIn('workflow_dispatch:', text)
+                self.assertNotRegex(text, r'(?m)^  pull_request:')
+            else:
+                self.assertIn('workflow_dispatch:', text, name)
 
     def test_shell_and_dockerfile_lint_gate_on_new_findings(self):
         text = (ROOT / '.github' / 'workflows' / 'security.yml').read_text()
