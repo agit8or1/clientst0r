@@ -29790,7 +29790,7 @@
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::CodeQLPartitionTests",
-            "hardware/tests.py::FlattenSvgTests"
+    "hardware/tests.py::FlattenSvgTests"
    ],
    "testing": "automated",
    "title": "CodeQL analyses Python in three parts on the full database"
