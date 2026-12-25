@@ -12,35 +12,62 @@ from __future__ import annotations
 
 import re
 
-_GRAD_RE = re.compile(r'<(linearGradient|radialGradient)\s+id="([^"]+)"[^>]*>(.*?)</\1>', re.S)
+_GRADIENTS = tuple((re.compile(rf'<{tag}\s+id="([^"<>]+)"[^<>]*>'), f'</{tag}>')
+                   for tag in ('linearGradient', 'radialGradient'))
 _STOP_RE = re.compile(r'stop-color="([^"]+)"')
-_SYMBOL_RE = re.compile(r'<symbol id="([^"]+)" viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>(.*?)</symbol>', re.S)
+_SYMBOL_RE = re.compile(r'<symbol id="([^"<>]+)" viewBox="0 0 ([\d.]+) ([\d.]+)"[^<>]*>')
+_PATTERN_RE = re.compile(r'<pattern\b')
+_FILTER_RE = re.compile(r'<filter\b')
 _USE_RE = re.compile(r'<use href="#([^"]+)" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"'
                      r'(?: transform="([^"]+)")?/>')
 
 
+def _replace_elements(svg: str, open_re, close: str, replace) -> str:
+    """Replace each element (opening tag to the next ``close``) with ``replace(match, body)``.
+
+    One pass over the text. A single ``<tag...>(.*?)</tag>`` regex rescans the rest of the
+    document from every opening tag that is never closed, which is quadratic.
+    """
+    out, pos = [], 0
+    while m := open_re.search(svg, pos):
+        end = svg.find(close, m.end())
+        if end < 0:
+            break
+        out += [svg[pos:m.start()], replace(m, svg[m.end():end])]
+        pos = end + len(close)
+    out.append(svg[pos:])
+    return ''.join(out)
+
+
+def _drop(_match, _body) -> str:
+    return ''
+
+
 def flatten_svg(svg: str) -> str:
     colors = {}
-    for _, gid, body in _GRAD_RE.findall(svg):
+
+    def grad(m, body):
         stops = _STOP_RE.findall(body)
         if stops:
-            colors[gid] = stops[len(stops) // 2]
-    svg = _GRAD_RE.sub('', svg)
+            colors[m.group(1)] = stops[len(stops) // 2]
+        return ''
+    for open_re, close in _GRADIENTS:
+        svg = _replace_elements(svg, open_re, close, grad)
     for gid, color in colors.items():
         svg = svg.replace(f'url(#{gid})', color)
     svg = re.sub(r'fill="url\(#pBrush\w*\)"', 'fill="none"', svg)
     svg = svg.replace('fill="url(#pVent)"', 'fill="#000000" fill-opacity="0.28"')
-    svg = re.sub(r'<pattern\b.*?</pattern>', '', svg, flags=re.S)
+    svg = _replace_elements(svg, _PATTERN_RE, '</pattern>', _drop)
     svg = re.sub(r'\sfilter="url\(#[^"]+\)"', '', svg)
-    svg = re.sub(r'<filter\b.*?</filter>', '', svg, flags=re.S)
+    svg = _replace_elements(svg, _FILTER_RE, '</filter>', _drop)
 
     sizes = {}
 
-    def sym(m):
-        sid, w, h, body = m.groups()
+    def sym(m, body):
+        sid, w, h = m.groups()
         sizes[sid] = (float(w), float(h))
         return f'<g id="{sid}">{body}</g>'
-    svg = _SYMBOL_RE.sub(sym, svg)
+    svg = _replace_elements(svg, _SYMBOL_RE, '</symbol>', sym)
 
     def use(m):
         sid, x, y, w, h, extra = m.groups()
@@ -53,7 +80,7 @@ def flatten_svg(svg: str) -> str:
         return f'<use href="#{sid}" transform="{t}"/>'
     svg = _USE_RE.sub(use, svg)
     # Hit targets are invisible already; drop them from print output.
-    svg = re.sub(r'<rect class="hw-hit"[^>]*/>', '', svg)
+    svg = re.sub(r'<rect class="hw-hit"[^<>]*/>', '', svg)
     return svg
 
 

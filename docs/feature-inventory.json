@@ -29779,16 +29779,18 @@
    "implementation_evidence": [
     ".github/workflows/codeql.yml",
     ".github/codeql/python-part-rest.qls",
+    "hardware/export.py",
     "scripts/ci/codeql_partition.py"
    ],
-   "implementation_note": "Python CodeQL runs as three slices of the default suite on the full database; a merge job checks the slices are exactly the suite, merges them and uploads one /language:python result. Not yet run on GitHub.",
+   "implementation_note": "Python CodeQL runs as three slices of the default suite on the full database; a merge job checks the slices are exactly the suite, merges them and uploads one /language:python result. The regular expressions that exhausted the third part are fixed in hardware/export.py.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Needs its first run on GitHub: the split analysis, the merge and the upload have only been checked locally (partition with CodeQL 2.27.6).",
+   "readiness_gap": "Needs a complete run on GitHub: two of the three parts passed on 2026-12-25; the third ran out of memory before the exporter fix, so the merge and upload have not run there.",
    "reviewed": "2026-12-24 code review",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_security_scanning.py::CodeQLPartitionTests"
+    "core/tests/test_security_scanning.py::CodeQLPartitionTests",
+            "hardware/tests.py::FlattenSvgTests"
    ],
    "testing": "automated",
    "title": "CodeQL analyses Python in three parts on the full database"

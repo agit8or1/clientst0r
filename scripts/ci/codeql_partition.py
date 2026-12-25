@@ -10,7 +10,7 @@ analysis used and exits 1 on any difference.
 Usage: codeql_partition.py --codeql /path/to/codeql
 """
 import argparse
-import subprocess  # nosec B404 - runs the CodeQL CLI given on the command line, no shell
+import subprocess  # nosec B404 -- runs the CodeQL CLI given on the command line, no shell
 import sys
 from collections import Counter
 from pathlib import Path

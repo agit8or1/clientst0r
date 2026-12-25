@@ -10,7 +10,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Membership, Role
@@ -620,6 +620,39 @@ class LabelAndExportTests(Fixture):
         foreign_rack = Rack.objects.create(organization=self.other, name='R2', units=4)
         with self.assertRaisesRegex(ValidationError, 'different client'):
             S.place_in_rack(b, foreign_rack, 1)
+
+
+class FlattenSvgTests(SimpleTestCase):
+    """117.164: the exporter's SVG clean-up is one pass; it was quadratic on unclosed tags."""
+
+    def test_gradients_patterns_filters_and_symbols_are_flattened(self):
+        from .export import flatten_svg
+        svg = ('<svg><defs><linearGradient id="a" x1="0"><stop stop-color="#111"/><stop stop-color="#222"/>'
+               '</linearGradient><radialGradient id="b"><stop stop-color="#333"/></radialGradient>'
+               '<pattern id="p"><path/></pattern><filter id="f"><feBlur/></filter></defs>'
+               '<symbol id="s" viewBox="0 0 10 20" class="x"><rect fill="url(#a)"/></symbol>'
+               '<circle fill="url(#b)" filter="url(#f)"/><rect class="hw-hit" x="1"/>'
+               '<use href="#s" x="1" y="2" width="20" height="20"/></svg>')
+        self.assertEqual(flatten_svg(svg), (
+            '<svg><defs></defs><g id="s"><rect fill="#222"/></g><circle fill="#333"/>'
+            '<use href="#s" transform="translate(1 2) scale(2.000000 1.000000)"/></svg>'))
+
+    def test_unclosed_tags_are_kept_and_searched_for_once(self):
+        from .export import _FILTER_RE, _GRADIENTS, _PATTERN_RE, _SYMBOL_RE, _replace_elements
+
+        class Text(str):
+            finds = 0
+
+            def find(self, *args):
+                self.finds += 1
+                return super().find(*args)
+        for open_re, close, tag in (
+                (*_GRADIENTS[0], '<linearGradient id="a">'), (*_GRADIENTS[1], '<radialGradient id="a">'),
+                (_PATTERN_RE, '</pattern>', '<pattern>'), (_FILTER_RE, '</filter>', '<filter>'),
+                (_SYMBOL_RE, '</symbol>', '<symbol id="a" viewBox="0 0 1 1">')):
+            svg = Text(tag * 500)
+            self.assertEqual(_replace_elements(svg, open_re, close, lambda m, body: ''), svg)
+            self.assertEqual(svg.finds, 1, tag)
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

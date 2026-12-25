@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 183 code findings and 3 dependency advisories in the register, 28 in-code suppressions, 260 reviewed gitleaks findings.
+Totals: 183 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 260 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -250,6 +250,7 @@ Reviewed with the register; owner maintainers, review by 2027-06-30.
 | bandit | B310 | `scripts/bench/restore_drill.py:260` | fixed http://127.0.0.1 URL |
 | bandit | B608 | `scripts/bench/restore_drill_django.py:197` | table names from introspection |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/bench/restore_drill_guard.py:67` | owner-only |
+| bandit | B404 | `scripts/ci/codeql_partition.py:13` | runs the CodeQL CLI given on the command line, no shell |
 | semgrep | python.lang.security.audit.insecure-file-permissions.insecure-file-permissions | `scripts/connect_interop/run.py:154` | owner-only private directory |
 | semgrep | python.django.security.audit.xss.template-translate-as-no-escape.template-translate-as-no-escape | `templates/core/_primary_nav.html:89` | no translate-as here: the match runs from this trans tag to the nav_identity tag's "as me" below; me.* are model values, autoescaped |
 | semgrep | python.django.security.django-no-csrf-token.django-no-csrf-token | `templates/integrations/portal_link_form.html:16` | the token is on this line; the rule's pattern cannot span a form longer than about ten lines |

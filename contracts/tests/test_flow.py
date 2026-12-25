@@ -33,7 +33,7 @@ class FullFlowTests(ContractTestCase):
 
         # Remove notes and price placeholders the way a user would: edit the sections.
         import re
-        sections = [dict(s, body=re.sub(r'\[\[[^\]]*\]\]', '', s['body'])) for s in c.sections]
+        sections = [dict(s, body=re.sub(r'\[\[[^\[\]]*\]\]', '', s['body'])) for s in c.sections]
         c.sections = sections
         c.save()
         self.assertEqual(services.issue_errors(c), [])
