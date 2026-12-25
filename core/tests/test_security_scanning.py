@@ -63,7 +63,7 @@ class RepositoryScanPolicyTests(SimpleTestCase):
         self.assertIn('language: [javascript-typescript, actions]', text)
         # 117.164: Python in slices of the default suite on the full database, checked and merged into
         # one /language:python upload (no part uploads on its own).
-        self.assertIn('part: [taint-a, taint-b, rest]', text)
+        self.assertIn('part: [taint-a, taint-b, redos, rest]', text)
         self.assertIn('disable-default-queries: true', text)
         self.assertIn('upload: never', text)
         self.assertIn('scripts/ci/codeql_partition.py', text)
@@ -283,7 +283,7 @@ class CodeQLPartitionTests(SimpleTestCase):
         import re
         qls = ROOT / '.github' / 'codeql'
         selected = []
-        for name in ('python-part-taint-a.qls', 'python-part-taint-b.qls'):
+        for name in ('python-part-taint-a.qls', 'python-part-taint-b.qls', 'python-part-redos.qls'):
             text = (qls / name).read_text()
             self.assertIn('from: codeql/python-queries', text)
             regex = re.search(r'id: /\^\(\?!\((.+)\)\$\)\.\*\$/', text)
@@ -293,3 +293,15 @@ class CodeQLPartitionTests(SimpleTestCase):
         excluded = re.findall(r'^      - (py/[a-z-]+)$', rest, re.M)
         self.assertEqual(sorted(excluded), sorted(selected))
         self.assertEqual(len(selected), len(set(selected)))
+
+    def test_the_workflow_runs_and_merges_every_part(self):
+        import re
+        text = (ROOT / '.github' / 'workflows' / 'codeql.yml').read_text()
+        parts = {p.stem.removeprefix('python-part-') for p in (ROOT / '.github' / 'codeql').glob('python-part-*.qls')}
+        self.assertEqual(set(re.search(r'part: \[(.+)\]', text).group(1).split(', ')), parts)
+        self.assertIn(f'-eq {len(parts)} ]', text)
+        # GitHub refuses an upload with several runs of one category.
+        self.assertIn('--sarif-merge-runs-from-equal-category', text)
+        # Only the polynomial-redos part may drop path steps.
+        self.assertEqual(text.count('--max-paths=0"'), 1)
+        self.assertIn("matrix.part == 'redos' && '{\"database\":{\"interpret-results\":[\"--max-paths=0\"]}}'", text)

@@ -1,0 +1,7 @@
+# CodeQL Python, part 3 of 4 (117.164): only py/polynomial-redos. It records a path edge for every
+# regular expression user input can reach, alert or not (31 million at v3.17.926), so codeql.yml writes
+# this part's alerts without their path steps (--max-paths=0). See python-part-taint-a.qls.
+- import: codeql-suites/python-code-scanning.qls
+  from: codeql/python-queries
+- exclude:
+    id: /^(?!(py\/polynomial\-redos)$).*$/

@@ -28,9 +28,11 @@ on:
 # security.yml code-scanning job fails when any of the three languages has no
 # recent successful analysis on main, so a gap cannot go unnoticed.
 #
-# Python is analysed in three parts (117.164). From v3.17.926 one Python
+# Python is analysed in four parts (117.164). From v3.17.926 one Python
 # analysis ran out of memory on the hosted runner while writing its results
-# (the result paths of py/stack-trace-exposure and the sensitive-data queries).
+# (the result paths of py/polynomial-redos, py/stack-trace-exposure and the
+# sensitive-data queries). py/polynomial-redos runs with --max-paths=0: the same
+# alerts, without their path steps.
 # Each part builds the same full database (every file, so data flow between
 # modules is unchanged) and runs one slice of the default code-scanning suite
 # (.github/codeql/python-part-*.qls). python-results checks that the slices are
@@ -91,7 +93,7 @@ jobs:
           category: '/language:${{ matrix.language }}'
 
   analyze-python:
-    # The python language: three slices of the default suite on the same full database (117.164).
+    # The python language: four slices of the default suite on the same full database (117.164).
     name: Analyze (python, ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -101,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [taint-a, taint-b, rest]
+        part: [taint-a, taint-b, redos, rest]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,6 +132,8 @@ jobs:
 
       - name: Perform CodeQL Analysis (no upload; python-results uploads the merged result)
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        env:
+          CODEQL_ACTION_EXTRA_OPTIONS: ${{ matrix.part == 'redos' && '{"database":{"interpret-results":["--max-paths=0"]}}' || '{}' }}
         with:
           category: '/language:python'
           upload: never
@@ -169,7 +173,7 @@ jobs:
           CODEQL: ${{ steps.init.outputs.codeql-path }}
         run: python3 scripts/ci/codeql_partition.py --codeql "$CODEQL"
 
-      - name: Fetch the three parts
+      - name: Fetch the four parts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: codeql-python-*
@@ -181,10 +185,12 @@ jobs:
         run: |
           set -euo pipefail
           found=$(find parts -name python.sarif | sort)
-          [ "$(printf '%s\n' "$found" | grep -c .)" -eq 3 ] || { echo "::error::expected 3 Python parts, got: $found"; exit 1; }
+          [ "$(printf '%s\n' "$found" | grep -c .)" -eq 4 ] || { echo "::error::expected 4 Python parts, got: $found"; exit 1; }
           args=()
           for f in $found; do args+=(--sarif "$f"); done
-          "$CODEQL" github merge-results "${args[@]}" --output python-merged.sarif
+          "$CODEQL" github merge-results "${args[@]}" --sarif-merge-runs-from-equal-category --output python-merged.sarif
+          # Code scanning refuses a file with several runs of one category.
+          [ "$(jq '.runs | length' python-merged.sarif)" -eq 1 ] || { echo "::error::the merged Python result is not one run"; exit 1; }
 
       - name: Upload the merged Python result
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
