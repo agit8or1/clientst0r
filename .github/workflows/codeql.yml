@@ -11,7 +11,8 @@ name: CodeQL
 
 on:
   push:
-    branches: [main]
+    # The exact repair branch also gets a complete push analysis, not only PR diff analysis.
+    branches: [main, fix/codeql-python-sarif-memory]
   pull_request:
     branches: [main]
   schedule:
@@ -39,8 +40,10 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
-    # Python takes about 6 minutes, JavaScript and Actions under 2.
-    timeout-minutes: 120
+    # A full Python analysis can spend substantial time exporting SARIF paths.
+    # The 10 GiB serial export reached the four-hour job timeout without OOM.
+    # Allow the standard hosted runner's six-hour maximum; keep all queries.
+    timeout-minutes: ${{ matrix.language == 'python' && 360 || 120 }}
     permissions:
       actions: read
       contents: read
@@ -76,5 +79,16 @@ jobs:
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        env:
+          # The serial full scan still exhausted the interpreter JVM (exit 99).
+          # Give only Python SARIF interpretation a 10 GiB heap on the standard
+          # 16 GiB public Linux runner; retain headroom for native memory and the OS.
+          # This changes memory only, not the queries, paths, or SARIF content.
+          CODEQL_ACTION_EXTRA_OPTIONS: ${{ matrix.language == 'python' && '{"database":{"interpret-results":["-J=-Xmx10g"]}}' || '{}' }}
         with:
           category: '/language:${{ matrix.language }}'
+          # Full Python scans exhausted runner memory in interpret-results with
+          # four path workers (exit 99). Serialize Python path computation without
+          # changing queries, source scope, alert output, or the upload gate.
+          # An empty input preserves the action default for the other languages.
+          threads: ${{ matrix.language == 'python' && '1' || '' }}
