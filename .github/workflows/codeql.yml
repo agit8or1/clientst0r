@@ -39,8 +39,9 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
-    # Python takes about 6 minutes, JavaScript and Actions under 2.
-    timeout-minutes: 120
+    # A full Python analysis can spend substantial time exporting SARIF paths.
+    # Keep sufficient time for serial path computation on the standard runner.
+    timeout-minutes: ${{ matrix.language == 'python' && 240 || 120 }}
     permissions:
       actions: read
       contents: read
@@ -78,3 +79,8 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: '/language:${{ matrix.language }}'
+          # Full Python scans exhausted runner memory in interpret-results with
+          # four path workers (exit 99). Serialize Python path computation without
+          # changing queries, source scope, alert output, or the upload gate.
+          # An empty input preserves the action default for the other languages.
+          threads: ${{ matrix.language == 'python' && '1' || '' }}
