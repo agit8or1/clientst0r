@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 1334 complete, 27 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 1375 of 1406 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **72.8%** | 1023 of 1406 features implemented, tested and without a known gap |
+| **Development completion** | **97.1%** | 1334 complete, 28 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1376 of 1407 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **72.7%** | 1023 of 1407 features implemented, tested and without a known gap |
 
-1406 current features counted; 126 future and 5 withdrawn features are excluded (1537 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1407 current features counted; 126 future and 5 withdrawn features are excluded (1538 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 113 | 99.3% | 100.0% | 76.1% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 432 | 98.0% | 98.4% | 65.5% |
+| Security | 433 | 98.0% | 98.4% | 65.4% |
 | Integrations | 159 | 89.8% | 93.7% | 45.9% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 199 | 95.7% | 96.0% | 65.3% |
@@ -5092,6 +5092,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.161 Measure duplicate code and gate it as a ratchet** *(moved to 153.2 and 153.5 — 2026-12-17: the duplication measurement is 153.2 (`scripts/quality/code_metrics.py`, standard library only, so no new CI dependency) and the ratchet is 153.5 (`scripts/quality/quality_ratchet.py` in security.yml); measured baseline in docs/optimization/BASELINE.md)*
 - **117.162 Code-scanning alert on main after v3.17.911 fixed at the source** *(shipped v3.17.912 — CodeQL `py/bad-tag-filter` (high) on `scripts/ci/scanner_exceptions_doc.py`: the pattern that strips a comment end from a suppression reason matched `-->` but not the `--!>` form; it now matches both. Found because the code-scanning gate of a branch security run (50168509874) reads main's open alerts. Test: `core/tests/test_security_scanning.py::ScannerConfigurationTests`)*
 - **117.163 "Back to the page you were on" never lands on the service worker** *(shipped v3.17.912 — 2026-12-19, owner report: choosing a customer from the company drop-down or switching to Global View showed the service worker's JavaScript. Root cause: the worker re-sent every page navigation as `fetch(request, {cache: 'no-cache'})`; a request rebuilt with options gets the worker as its referrer (Fetch spec), so the server saw `Referer: /sw.js` and "stay on page" redirected there. `static/sw.js` `navigationInit` keeps the page's referrer and policy; `core.safe_redirect.safe_referer` also refuses `/sw.js`, `/favicon.ico`, `/csp-report/`, `/static/` and `/media/`; `/sw.js` opened as a page (Sec-Fetch-Dest: document) redirects home. `core/tests/test_offline_pages.py` ServedWorkerTests (runs the worker's function in Node; fails on the old worker), `core/tests/test_safe_redirect.py` SafeNextTests, SwitchGlobalViewRedirectTests)*
+- **117.164 CodeQL analyses Python in three parts on the full database** *(partial — workflow built 2026-12-24, awaiting its first run on GitHub. From v3.17.926 the single Python analysis ran out of memory on the hosted runner while writing its results (three runs; the result paths of py/stack-trace-exposure and the sensitive-data queries), so the CI check was unavailable and a local run stood in. `.github/workflows/codeql.yml` now runs three slices of the default code-scanning suite (`.github/codeql/python-part-*.qls`), each on the same full database so data flow between modules is unchanged; `python-results` checks with `scripts/ci/codeql_partition.py` that the slices are exactly the default suite (none missing or repeated), merges them with `codeql github merge-results` and uploads one `/language:python` result, so alerts, dismissals and the weekly gate's `--require-category` are unchanged. No paid runner. `core/tests/test_security_scanning.py` CodeQLPartitionTests)*
 
 **Sizing:** **XL**.
 

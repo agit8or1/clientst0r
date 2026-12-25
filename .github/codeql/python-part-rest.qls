@@ -1,0 +1,10 @@
+# CodeQL Python, part 3 of 3 (117.164): every other query of the default code-scanning suite.
+# See python-part-taint-a.qls.
+- import: codeql-suites/python-code-scanning.qls
+  from: codeql/python-queries
+- exclude:
+    id:
+      - py/stack-trace-exposure
+      - py/clear-text-logging-sensitive-data
+      - py/clear-text-storage-sensitive-data
+      - py/weak-sensitive-data-hashing

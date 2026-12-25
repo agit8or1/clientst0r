@@ -27,6 +27,17 @@ on:
 # itself completes. codeql-retry.yml re-runs such a job once, and the weekly
 # security.yml code-scanning job fails when any of the three languages has no
 # recent successful analysis on main, so a gap cannot go unnoticed.
+#
+# Python is analysed in three parts (117.164). From v3.17.926 one Python
+# analysis ran out of memory on the hosted runner while writing its results
+# (the result paths of py/stack-trace-exposure and the sensitive-data queries).
+# Each part builds the same full database (every file, so data flow between
+# modules is unchanged) and runs one slice of the default code-scanning suite
+# (.github/codeql/python-part-*.qls). python-results checks that the slices are
+# exactly the default suite, with no query missing or repeated, merges them and
+# uploads one /language:python result, so existing alerts and dismissals keep
+# matching and the weekly gate sees one Python analysis as before. A part that
+# fails leaves no Python upload: the run fails, it never passes on a subset.
 
 permissions:
   contents: read
@@ -39,7 +50,7 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
-    # Python takes about 6 minutes, JavaScript and Actions under 2.
+    # JavaScript and Actions take under 2 minutes; Python is the analyze-python job below.
     timeout-minutes: 120
     permissions:
       actions: read
@@ -48,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [python, javascript-typescript, actions]
+        language: [javascript-typescript, actions]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,3 +89,105 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: '/language:${{ matrix.language }}'
+
+  analyze-python:
+    # The python language: three slices of the default suite on the same full database (117.164).
+    name: Analyze (python, ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [taint-a, taint-b, rest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: python
+          config: |
+            disable-default-queries: true
+            queries:
+              - uses: ./.github/codeql/python-part-${{ matrix.part }}.qls
+            paths-ignore:
+              - 'mobile-app/**'
+              - 'staticfiles/**'
+              - 'venv/**'
+              - 'docs/screenshots/**'
+              - '**/__pycache__/**'
+              - '**/*.min.js'
+              - '**/*.min.css'
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+
+      - name: Perform CodeQL Analysis (no upload; python-results uploads the merged result)
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: '/language:python'
+          upload: never
+          output: sarif-out
+
+      - name: Keep this part's results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-python-${{ matrix.part }}
+          path: sarif-out/python.sarif
+          if-no-files-found: error
+          retention-days: 7
+
+  python-results:
+    name: Analyze (python)
+    needs: analyze-python
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up CodeQL (the same bundle the parts used)
+        id: init
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: python
+
+      - name: The parts are exactly the default suite
+        env:
+          CODEQL: ${{ steps.init.outputs.codeql-path }}
+        run: python3 scripts/ci/codeql_partition.py --codeql "$CODEQL"
+
+      - name: Fetch the three parts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: codeql-python-*
+          path: parts
+
+      - name: Merge into one Python result
+        env:
+          CODEQL: ${{ steps.init.outputs.codeql-path }}
+        run: |
+          set -euo pipefail
+          found=$(find parts -name python.sarif | sort)
+          [ "$(printf '%s\n' "$found" | grep -c .)" -eq 3 ] || { echo "::error::expected 3 Python parts, got: $found"; exit 1; }
+          args=()
+          for f in $found; do args+=(--sarif "$f"); done
+          "$CODEQL" github merge-results "${args[@]}" --output python-merged.sarif
+
+      - name: Upload the merged Python result
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: python-merged.sarif
+          category: '/language:python'

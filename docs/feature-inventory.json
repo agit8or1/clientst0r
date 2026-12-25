@@ -29774,6 +29774,25 @@
    "testing": "automated",
    "title": "Customer / Global View switch no longer lands on the service worker"
   },
+  "117.164": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    ".github/workflows/codeql.yml",
+    ".github/codeql/python-part-rest.qls",
+    "scripts/ci/codeql_partition.py"
+   ],
+   "implementation_note": "Python CodeQL runs as three slices of the default suite on the full database; a merge job checks the slices are exactly the suite, merges them and uploads one /language:python result. Not yet run on GitHub.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs its first run on GitHub: the split analysis, the merge and the upload have only been checked locally (partition with CodeQL 2.27.6).",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::CodeQLPartitionTests"
+   ],
+   "testing": "automated",
+   "title": "CodeQL analyses Python in three parts on the full database"
+  },
   "117.131": {
    "implementation": "complete",
    "implementation_evidence": [

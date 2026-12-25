@@ -60,7 +60,18 @@ class RepositoryScanPolicyTests(SimpleTestCase):
 
     def test_codeql_covers_all_languages_and_retries_infrastructure_failures(self):
         text = (ROOT / '.github' / 'workflows' / 'codeql.yml').read_text()
-        self.assertIn('language: [python, javascript-typescript, actions]', text)
+        self.assertIn('language: [javascript-typescript, actions]', text)
+        # 117.164: Python in slices of the default suite on the full database, checked and merged into
+        # one /language:python upload (no part uploads on its own).
+        self.assertIn('part: [taint-a, taint-b, rest]', text)
+        self.assertIn('disable-default-queries: true', text)
+        self.assertIn('upload: never', text)
+        self.assertIn('scripts/ci/codeql_partition.py', text)
+        self.assertIn('github merge-results', text)
+        self.assertIn("category: '/language:python'", text.split('python-results:')[1])
+        self.assertNotIn('paths:', text, 'a path-limited part would drop data flow between modules')
+        for part in ('taint-a', 'taint-b', 'rest'):
+            self.assertTrue((ROOT / '.github' / 'codeql' / f'python-part-{part}.qls').is_file(), part)
         retry = (ROOT / '.github' / 'workflows' / 'codeql-retry.yml').read_text()
         self.assertIn('run_attempt == 1', retry)
         self.assertIn('(.steps | length) == 0', retry)
@@ -238,3 +249,40 @@ class ScannerConfigurationTests(SimpleTestCase):
     def test_exceptions_page_is_current(self):
         import scanner_exceptions_doc as doc
         self.assertEqual(doc.main(['--check']), 0, 'run python3 scripts/ci/scanner_exceptions_doc.py')
+
+
+class CodeQLPartitionTests(SimpleTestCase):
+    """117.164: scripts/ci/codeql_partition.py — the Python parts must be exactly the default suite."""
+
+    def setUp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('codeql_partition', ROOT / 'scripts' / 'ci' / 'codeql_partition.py')
+        self.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.mod)
+
+    def test_exact_partition_passes(self):
+        self.assertEqual(self.mod.problems(['a.ql', 'b.ql', 'c.ql'], {'x': ['a.ql'], 'y': ['b.ql', 'c.ql']}), [])
+
+    def test_missing_repeated_extra_and_empty_parts_fail(self):
+        found = self.mod.problems(['a.ql', 'b.ql', 'c.ql'], {'x': ['a.ql', 'd.ql'], 'y': ['a.ql'], 'z': []})
+        joined = '\n'.join(found)
+        self.assertIn('missing from every part: b.ql', joined)
+        self.assertIn('missing from every part: c.ql', joined)
+        self.assertIn('not in the default suite: d.ql', joined)
+        self.assertIn('in 2 parts: a.ql', joined)
+        self.assertIn('z selects no query', joined)
+
+    def test_the_rest_part_excludes_exactly_what_the_other_parts_select(self):
+        import re
+        qls = ROOT / '.github' / 'codeql'
+        selected = []
+        for name in ('python-part-taint-a.qls', 'python-part-taint-b.qls'):
+            text = (qls / name).read_text()
+            self.assertIn('from: codeql/python-queries', text)
+            regex = re.search(r'id: /\^\(\?!\((.+)\)\$\)\.\*\$/', text)
+            self.assertIsNotNone(regex, name)
+            selected += [i.replace('\\', '') for i in regex.group(1).split('|')]
+        rest = (qls / 'python-part-rest.qls').read_text()
+        excluded = re.findall(r'^      - (py/[a-z-]+)$', rest, re.M)
+        self.assertEqual(sorted(excluded), sorted(selected))
+        self.assertEqual(len(selected), len(set(selected)))

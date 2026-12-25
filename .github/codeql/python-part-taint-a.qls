@@ -1,0 +1,7 @@
+# CodeQL Python, part 1 of 3 (117.164): only py/stack-trace-exposure, whose result paths alone
+# exhausted the hosted runner's memory in one analysis. The three parts together are exactly the default
+# code-scanning suite (codeql.yml checks that) and are merged into the one /language:python result.
+- import: codeql-suites/python-code-scanning.qls
+  from: codeql/python-queries
+- exclude:
+    id: /^(?!(py\/stack\-trace\-exposure)$).*$/

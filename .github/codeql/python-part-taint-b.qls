@@ -1,0 +1,6 @@
+# CodeQL Python, part 2 of 3 (117.164): only the sensitive-data queries (logging, storage, hashing),
+# the next-largest result-path sets. See python-part-taint-a.qls.
+- import: codeql-suites/python-code-scanning.qls
+  from: codeql/python-queries
+- exclude:
+    id: /^(?!(py\/clear\-text\-logging\-sensitive\-data|py\/clear\-text\-storage\-sensitive\-data|py\/weak\-sensitive\-data\-hashing)$).*$/
