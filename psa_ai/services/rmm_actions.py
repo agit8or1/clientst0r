@@ -307,7 +307,8 @@ def panel(user, ticket) -> dict:
 
 
 def _catalog(target: Target) -> list[dict]:
-    """Rem0te only: the catalog actions it advertised that Clientst0r knows."""
+    """Rem0te only: the catalog actions it advertised that Clientst0r defines
+    (integrations.rem0te.catalog — data-driven, unknown actions never offered)."""
     if target.connection.provider_type != 'rem0te':
         return []
     from integrations.rem0te import pairing
@@ -516,7 +517,8 @@ def diagnostic(user, ticket, device_pk, diagnostic_key, key, request=None):
 
 
 def refer_fix(user, ticket, device_pk, key, risk='low', title='', description='', suggestion_ref='',
-              request=None, action_key='', ai_suggested=False):
+              request=None, action_key='', ai_suggested=False, params=None, starts_in_minutes=None,
+              window_hours=None):
     # ai_suggested: the technician is requesting an action AI Troubleshoot
     # suggested (services/troubleshoot.request_action). It changes only the
     # origin label Rem0te sees; every check below still applies.
@@ -563,14 +565,16 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
         if not _key_ok(key):
             raise ActionRefused('Missing or malformed request key; start again.', 400)
         reason = f'Ticket {ticket.ticket_number}: {description}'
+        inputs = _proposal_inputs(rem0te_action, params, starts_in_minutes, window_hours)
         try:
             fill['rem0te_proposal'] = rem0te_actions.proposal_body(
                 connection=target.connection, user=user, ticket=ticket,
                 device_external_id=target.device.external_id, action_key=rem0te_action['key'], reason=reason,
-                origin='ai_suggestion' if (suggestion_ref or ai_suggested) else 'technician', key=key)
+                origin='ai_suggestion' if (suggestion_ref or ai_suggested) else 'technician', key=key, **inputs)
         except rem0te_schema.SchemaError as e:
             raise ActionRefused(f'This device cannot take a Rem0te action proposal: {e}', 400)
         digest_parts['action'] = rem0te_action['key']
+        digest_parts.update(_digest_inputs(rem0te_action, inputs))
     extra = {'fix_title': title[:200], 'fix_risk': risk}
     if rem0te_referral:
         origin = 'ai_suggestion' if (suggestion_ref or ai_suggested) else 'technician'
@@ -582,6 +586,7 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
         extra['open_proposal_lock'] = proposal_lock(target, fill['rem0te_proposal'])
     decision = authorize(user, ticket, target, 'fix_high' if risk == 'high' else 'fix_low', request,
                          digest=ev.digest(digest_parts))
+    _second_approver(user, ticket, target, rem0te_action, decision, ev.digest(digest_parts), key, request)
     req, replay = _create_and_send(kind='fix_referral', ticket=ticket, target=target, user=user, key=key,
                                    digest_parts=digest_parts, fill=fill,
                                    request=request, audit_text=f'Fix referred for independent approval ({risk} risk)',
@@ -595,6 +600,59 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
 
 
 OPEN_PROPOSAL_STATUSES = ('created', 'pending', 'received', 'approved', 'running')
+
+
+def _proposal_inputs(action, params, starts_in_minutes, window_hours) -> dict:
+    """Validated parameters and scheduling window for a catalog action
+    (integrations.rem0te.catalog); ActionRefused (400) when not valid."""
+    from integrations.rem0te import catalog
+    try:
+        values = catalog.coerce_params(action, params or {})
+        start, hours = catalog.schedule(action, starts_in_minutes, window_hours)
+    except catalog.InvalidRequest as e:
+        raise ActionRefused(str(e), 400)
+    return {'params': values, 'starts_in_minutes': start, 'window_hours': hours}
+
+
+def _digest_inputs(action, inputs) -> dict:
+    """The exact operation an approval binds to: parameters and window, for
+    actions that take them (fixed-parameter actions keep their old digest)."""
+    if action.get('schema') is not None or action.get('needs_window'):
+        return {'inputs': inputs}
+    return {}
+
+
+def _second_approver(user, ticket, target, action, decision, digest, key, request=None):
+    """Catalog actions Clientst0r defines as needing a second approver
+    (scheduled restart, update install) are proposed only with a second
+    person's approval of exactly this operation, in addition to the RMM's
+    own approvals. A replay of a request already made needs nothing new."""
+    from psa_ai.models import RMMRequest
+    from rmm_permissions.approvals import _audit, consume, notify_approvers
+    from rmm_permissions.catalog import PEER
+    from rmm_permissions.decision import device_ref
+    from rmm_permissions.models import RMMApproval
+    if action is None or not action.get('second_approver'):
+        return
+    if decision.approval_id is not None or RMMRequest.objects.filter(actor=user, idempotency_key=key).exists():
+        return
+    perm = RMM_ACTION['fix_high' if action.get('risk') == 'high' else 'fix_low']
+    device_key, label = device_ref(target.device)
+    if consume(user, ticket.organization, perm, device_key, digest) is not None:
+        return
+    now = timezone.now()
+    approval = (RMMApproval.objects.filter(requester=user, organization=ticket.organization, action=perm,
+                                           device_key=device_key, digest=digest, status=RMMApproval.PENDING,
+                                           expires_at__gt=now).first())
+    if approval is None:
+        approval = RMMApproval.objects.create(
+            requester=user, organization=ticket.organization, action=perm, device_key=device_key,
+            device_label=label, ticket=ticket, digest=digest, approval_level=PEER,
+            summary=f'{action["label"]} on {ticket.ticket_number} (second approver required)'[:500])
+        _audit(user, approval, 'requested', request)
+        notify_approvers(approval)
+    raise ActionRefused(f'{action["label"]} needs a second approver in Clientst0r before it is proposed. '
+                        f'Approval #{approval.pk} has been requested; try again once it is approved.', 409)
 
 
 def _refuse_duplicate_proposal(user, target, proposal, key):
@@ -775,14 +833,24 @@ def apply_event(req, event_type, sequence, data) -> bool:
         fields['error'] = clean_text(data.get('message') or data.get('error'), 500)
     moved = RMMRequest.objects.filter(pk=req.pk, last_event_sequence__lt=sequence,
                                       status__in=from_states).update(**fields)
-    if moved and event_type == 'diagnostic.completed' and fields.get('result_bytes'):
+    if moved:
+        _after_event(req, event_type, new_status, fields)
+    return bool(moved)
+
+
+def _after_event(req, event_type, new_status, fields):
+    """What follows a moved request: the outcome note (63.14), theft
+    detection's diagnostic byte count."""
+    if new_status in ('succeeded', 'failed', 'rejected'):
+        from . import rmm_outcomes
+        rmm_outcomes.record(req)
+    if event_type == 'diagnostic.completed' and fields.get('result_bytes'):
         from tech_access import detection
         try:
             detection.record(req.actor, 'diagnostic_bytes', str(req.pk), req.organization_id, channel='api',
                              amount=fields['result_bytes'])
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 — detection is best effort; the event is applied regardless
             pass
-    return bool(moved)
 
 
 def expire_stale(now=None) -> int:
@@ -793,6 +861,17 @@ def expire_stale(now=None) -> int:
         # Work the RMM approved or is running is its to finish; only requests
         # still waiting for an answer expire.
         waiting = ['created', 'pending', 'received'] + (['running'] if kind != 'fix_referral' else [])
-        n += (RMMRequest.objects.filter(kind=kind, created_at__lt=now - age, status__in=waiting)
-              .update(status='expired', error='No answer from the RMM in time.'))
+        stale = RMMRequest.objects.filter(kind=kind, created_at__lt=now - age, status__in=waiting)
+        pks = list(stale.values_list('pk', flat=True)[:500]) if kind == RMMRequest.KIND_FIX else []
+        n += stale.update(status='expired', error='No answer from the RMM in time.')
+        _record_outcomes(pks)
     return n
+
+
+def _record_outcomes(pks):
+    """The automatic outcome note for requests that just expired (63.14)."""
+    from psa_ai.models import RMMRequest
+
+    from . import rmm_outcomes
+    for req in RMMRequest.objects.filter(pk__in=pks, status='expired'):
+        rmm_outcomes.record(req)

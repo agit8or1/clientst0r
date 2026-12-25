@@ -69,7 +69,9 @@ def _resolve_links(plan, item):
     return out, missing
 
 
-QUIET_MODELS = {'Ticket', 'TicketComment', 'TicketTimeEntry', 'TicketAttachment', 'Contract'}
+# Invoice: imported history (95.8) is never saved through save(); a source
+# change is written with the queryset update below, on the base manager.
+QUIET_MODELS = {'Ticket', 'TicketComment', 'TicketTimeEntry', 'TicketAttachment', 'Contract', 'Invoice'}
 
 
 def save_quietly(obj, names):
@@ -86,7 +88,7 @@ def save_quietly(obj, names):
             continue
         cols[f.attname] = getattr(obj, f.attname)
     if cols:
-        type(obj).objects.filter(pk=obj.pk).update(**cols)
+        type(obj)._base_manager.filter(pk=obj.pk).update(**cols)
 
 
 def _set(obj, name, value):

@@ -3,6 +3,7 @@ Docs URL configuration
 """
 from django.urls import path
 from . import agreement_views, views
+from .views import sharing
 
 app_name = 'docs'
 
@@ -46,6 +47,12 @@ urlpatterns = [
     path('id/<int:pk>/versions/<int:number>/', views.document_version_detail, name='document_version_detail'),
     path('id/<int:pk>/versions/<int:number>/diff/', views.document_version_diff, name='document_version_diff'),
     path('id/<int:pk>/versions/<int:number>/restore/', views.document_version_restore, name='document_version_restore'),
+    # 107.2: share links and file attachments of a document.
+    path('id/<int:pk>/share/', sharing.document_shares, name='document_shares'),
+    path('id/<int:pk>/share/<int:link_id>/revoke/', sharing.document_share_revoke, name='document_share_revoke'),
+    path('id/<int:pk>/attachments/upload/', sharing.document_attachment_upload, name='document_attachment_upload'),
+    path('id/<int:pk>/attachments/<int:attachment_id>/delete/', sharing.document_attachment_delete,
+         name='document_attachment_delete'),
     path('id/<int:pk>/unarchive/', views.document_unarchive, name='document_unarchive'),
     path('templates/<int:pk>/documents/', views.template_documents, name='template_documents'),
     path('templates/<int:pk>/documents/<int:doc_pk>/diff/', views.template_document_diff, name='template_document_diff'),

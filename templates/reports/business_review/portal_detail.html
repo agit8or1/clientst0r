@@ -1,0 +1,6 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ review.title }}{% endblock %}
+{% block content %}
+<p class="small d-print-none"><a href="{% url 'portal:business_reviews' %}">All business reviews</a> · <a href="{% url 'portal:business_review_pdf' review.pk %}">Download PDF</a> · <a href="#" data-print>Print</a></p>
+{% include "threat_exposure/reports/_content.html" %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load passkey_tags %}
+{% block title %}Microsoft 365 proposal #{{ p.pk }}{% endblock %}
+{% block content %}
+<h2 class="h4">Proposal #{{ p.pk }}: {{ p.get_kind_display }} of {{ p.spec.upn }}</h2>
+<p class="small">Customer {{ p.organization.name }} · connection {{ p.connection.name }} · ticket {{ p.ticket.ticket_number }} · requested by {{ p.requested_by.username }} {{ p.created_at|date:"Y-m-d H:i" }}<br>
+Status: <strong>{{ p.get_status_display }}</strong>{% if p.approved_until and p.status == 'partial' %} — resumable until {{ p.approved_until|date:"Y-m-d H:i" }} UTC{% endif %}<br>
+Reason: {{ p.reason }}</p>
+{% if p.status == 'pending_approval' %}<div class="alert alert-info small">Waiting for a second person to approve it on the <a href="{% url 'rmm_permissions:approvals' %}">RMM Approvals</a> page. Nothing has been changed in the tenant.</div>{% endif %}
+
+<table class="table table-sm"><caption class="visually-hidden">Steps</caption>
+<thead><tr><th>#</th><th>Step</th><th>Status</th><th>Result</th><th>Provider confirmation</th></tr></thead>
+<tbody>{% for s in steps %}<tr><td>{{ s.order|add:1 }}</td><td>{{ s.label }}</td><td>{{ s.get_status_display }}</td><td class="small">{{ s.result_message }}</td>
+<td class="small">{% for k, v in s.provider_confirmation.items %}{{ k }}: {{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}{% if s.confirmed_at %}<br>at {{ s.confirmed_at|date:"Y-m-d H:i" }}{% endif %}</td></tr>{% endfor %}</tbody></table>
+
+{% if device_actions %}<h3 class="h6">Device requests</h3><ul class="small">{% for a in device_actions %}<li><a href="{% url 'mdm:device_action' a.pk %}">#{{ a.pk }} {{ a.get_action_display }} {{ a.device }}</a> — {{ a.get_status_display }}</li>{% endfor %}</ul>{% endif %}
+
+{% if mine and p.status in 'approved partial' %}
+<form method="post" action="{% url 'integrations:m365_proposal_action' p.pk %}" class="card mb-3"><div class="card-body">{% csrf_token %}
+    <p class="small mb-2">Executing writes to the tenant through the administrative app registration. Confirm with your password.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="password" name="password" class="form-control w-auto" placeholder="Your password" aria-label="Password" autocomplete="current-password">
+        <input name="otp" class="form-control w-auto" placeholder="Authenticator code" aria-label="Authenticator code" autocomplete="one-time-code">
+        {% passkey_confirm_link %}
+        <button name="op" value="execute" class="btn btn-danger">{% if p.status == 'partial' %}Resume{% else %}Execute{% endif %}</button>
+    </div>
+</div></form>
+{% endif %}
+{% if mine and p.status in 'pending_approval approved' %}
+<form method="post" action="{% url 'integrations:m365_proposal_action' p.pk %}">{% csrf_token %}<button name="op" value="cancel" class="btn btn-sm btn-outline-secondary">Cancel proposal</button></form>
+{% endif %}
+
+<h3 class="h6 mt-3">History</h3>
+<ul class="small">{% for h in history %}<li>{{ h.timestamp|date:"Y-m-d H:i" }} {{ h.user.username|default:"system" }}: {{ h.description }}</li>{% endfor %}</ul>
+{% endblock %}

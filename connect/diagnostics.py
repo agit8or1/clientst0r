@@ -217,6 +217,28 @@ def _network(run: _Run) -> bool:
     return True
 
 
+def record_certificate(conn, steps) -> bool:
+    """Keep the certificate expiry a run observed on the connection (shown on
+    the dashboard with the days left). Nothing is written when the run did
+    not see a certificate expiry, so an older observation keeps its own time."""
+    from .models import Connection
+    dt = _observed_not_after(steps)
+    if dt is None:
+        return False
+    Connection.objects.filter(pk=conn.pk).update(cert_not_after=dt, cert_checked_at=timezone.now())
+    return True
+
+
+def _observed_not_after(steps):
+    from django.utils.dateparse import parse_datetime
+    step = next((s for s in steps or [] if s.get('id') == 'certificate'), {})
+    raw = (step.get('data') or {}).get('not_after')
+    dt = parse_datetime(raw) if isinstance(raw, str) and raw else None
+    if dt is None:
+        return None
+    return timezone.make_aware(dt, UTC) if timezone.is_naive(dt) else dt
+
+
 def _days_left(not_after: str) -> Optional[int]:
     from django.utils.dateparse import parse_datetime
     if not not_after:
@@ -621,6 +643,7 @@ def run(conn, user=None, *, trigger='manual'):
     result = DiagnosticRun.PASS if all(s['status'] in ('pass', 'not_tested') for s in steps
                                        if s['id'] != 'last_success') else DiagnosticRun.FAIL
     DiagnosticRun.objects.filter(pk=row.pk).update(steps=steps, result=result, finished_at=timezone.now())
+    record_certificate(conn, steps)
     row.refresh_from_db()
     audit_log.record('diagnostics.run', result, connection=conn, user=user, app=conn.remote_installation_id,
                      detail={'run': row.pk, 'trigger': trigger,

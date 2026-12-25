@@ -1,0 +1,16 @@
+{% extends "portal/base.html" %}
+{% block title %}Request a restore{% endblock %}
+{% block content %}
+<h1 class="mb-3"><i class="fas fa-clock-rotate-left me-2" aria-hidden="true"></i>Request a restore</h1>
+{% if report_on %}<p><a href="{% url 'portal:backup_recovery' %}">Back to backups and recovery</a></p>{% endif %}
+<p class="text-muted">Your support team reviews every request and confirms with you before anything is restored.</p>
+<form method="get" class="card card-body u-maxw-640px mb-2 small" aria-label="Choose the system first">
+<label class="form-label" for="pick-system">To pick a specific recovery point, choose the system first</label>
+<div class="d-flex gap-2"><select id="pick-system" name="system" class="form-select form-select-sm">{% for s in systems %}<option value="{{ s.pk }}" {% if s.pk == chosen %}selected{% endif %}>{{ s.asset.name|default:s.name }}</option>{% endfor %}</select>
+<button class="btn btn-sm btn-outline-secondary">Show recovery points</button></div></form>
+<form method="post" class="card card-body mb-4 u-maxw-640px">{% csrf_token %}{{ form.as_p }}<div><button class="btn btn-primary">Send request</button></div></form>
+<h2 class="h5">Your open restore requests</h2>
+<div class="card"><div class="table-responsive"><table class="table mb-0 small"><thead><tr><th scope="col">Requested</th><th scope="col">System</th><th scope="col">Status</th></tr></thead><tbody>
+{% for q in open_requests %}<tr><td>{{ q.created_at|date:"Y-m-d H:i" }}</td><td>{{ q.system_name }}</td><td>{{ q.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-center text-muted py-3">No open restore requests.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -712,18 +712,20 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/billing/integrity.py",
+    "psa/billing/usage.py",
     "psa/billing_integrity_views.py",
     "templates/psa/billing_integrity.html"
    ],
-   "implementation_note": "Per agreement period and month: expected (fixed lines at current terms + counted usage), invoiced, accounting total read back; states and CSV.",
+   "implementation_note": "Per agreement period and month: expected (fixed lines at current terms + usage from the independent count, 92.2; usage without one is marked not checked), invoiced, accounting total read back; under-billed / over-billed states and CSV. Audit 2026-12-24: usage had been taken from the invoice itself.",
    "phase": "102",
    "readiness": "not_ready",
    "readiness_gap": "Accounting totals read back from a real QuickBooks Online / Xero company not verified (test double and stored values only).",
-   "reviewed": "2026-12-10 v3.17.890",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests",
     "psa/tests/test_billing_integrity_102.py::ReconciliationTests",
-    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests"
+    "psa/tests/test_usage_counts_92.py::ReconciliationTests"
    ],
    "testing": "automated",
    "title": "Billing reconciliation"
@@ -965,87 +967,124 @@
    "title": "Price book in the editors"
   },
   "103.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_options.py",
+    "psa/quote_contracting.py",
+    "templates/psa/_quote_totals_breakdown.html"
+   ],
+   "implementation_note": "Per-frequency recurring and one-time totals of the chosen lines on quote page, PDF and sign page; one contract per frequency. Contract value over the term not shown.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Contract value over the term is not shown yet.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteTotalsAndFrequencyTests",
+    "psa/tests/test_quote_options_103.py::QuoteOptionsSelectionTests"
+   ],
+   "testing": "automated",
    "title": "Recurring and one-time totals"
   },
   "103.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models_quote_cash.py",
+    "psa/quote_revisions.py",
+    "psa/quote_cash_views.py"
+   ],
+   "implementation_note": "QuoteTemplate with immutable QuoteTemplateVersion; save a quote as a new version; create a quote re-priced from the price book.",
    "phase": "103",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteTemplateTests"
+   ],
+   "testing": "automated",
    "title": "Quote templates"
   },
   "103.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_options.py",
+    "psa/models.py",
+    "portal/views.py",
+    "psa/quote_cash_views.py"
+   ],
+   "implementation_note": "Packages, choose-at-most-one, bundles, optional lines, dependencies; customer choice on the sign page or recorded by staff; only chosen lines flow to contract, invoice, PO and project. Customer-editable quantity limits not built.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Per-line quantity limits are not built.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteOptionsSelectionTests",
+    "psa/tests/test_quote_options_103.py::CustomerSurfacesHideCostTests"
+   ],
+   "testing": "automated",
    "title": "Packages and optional items"
   },
   "103.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/quote_revisions.py",
+    "psa/quote_lifecycle.py",
+    "psa/management/commands/psa_quote_lifecycle.py",
+    "portal/views.py"
+   ],
+   "implementation_note": "Revision chain with frozen revisions, renewed approval and signature after signing, multi-party signing via contracts.ContractDocument, decline with reason, expiry and reminder job via delivery outbox.",
    "phase": "103",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::RevisionTests",
+    "psa/tests/test_quote_options_103.py::MultiPartySigningTests",
+    "psa/tests/test_quote_options_103.py::QuoteLifecycleJobTests",
+    "psa/tests/test_quote_options_103.py::CustomerSurfacesHideCostTests"
+   ],
+   "testing": "automated",
    "title": "Revisions and signing"
   },
   "103.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_options.py",
+    "psa/billing/config.py",
+    "psa/views/quotes.py"
+   ],
+   "implementation_note": "Staff-only line and total margin, minimum margin setting, send and sign blocked until an approval bound to content and costs. Discount-size thresholds not built.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Large-discount approval thresholds are not built.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::MarginGuardrailTests",
+    "psa/tests/test_quote_options_103.py::CustomerSurfacesHideCostTests"
+   ],
+   "testing": "automated",
    "title": "Margin guardrails"
   },
   "103.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/quote_cash_views.py",
+    "templates/psa/quote_to_cash.html"
+   ],
+   "implementation_note": "Quote to cash page: stage, approval blocker, contracts, POs, invoices, billed and paid per quote, scoped to the customers in reach. Onboarding and unbilled-work stages not shown.",
    "phase": "103",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 103 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Onboarding and unbilled-work stages are not shown.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_quote_options_103.py::QuoteToCashPageTests"
+   ],
+   "testing": "automated",
    "title": "Quote-to-cash dashboard"
   },
   "104.1": {
@@ -1063,31 +1102,45 @@
    "title": "Out-of-scope approval from a ticket"
   },
   "104.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/deposits.py",
+    "psa/models_quote_cash.py",
+    "psa/models.py",
+    "psa/quote_cash_views.py"
+   ],
+   "implementation_note": "Fixed or percentage deposits and installments, deposit invoices as liability lines, single application under the billing lock with a unique record, refund by credit memo, project balance before tax.",
    "phase": "104",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 104 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_deposits_change_orders_104.py::DepositAcceptanceTests",
+    "psa/tests/test_deposits_change_orders_104.py::DepositNeverTwiceTests",
+    "psa/tests/test_deposits_change_orders_104.py::PortalAndIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Deposits and payment schedules"
   },
   "104.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/change_orders.py",
+    "psa/models_quote_cash.py",
+    "portal/views.py"
+   ],
+   "implementation_note": "Change orders on projects and agreements with revisions, portal or recorded customer approval, dispute and resolution, billed once.",
    "phase": "104",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 104 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_deposits_change_orders_104.py::ChangeOrderTests",
+    "psa/tests/test_deposits_change_orders_104.py::PortalAndIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Change orders"
   },
   "104.4": {
@@ -1103,6 +1156,48 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Portal billing additions"
+  },
+  "104.5": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Gap found while building 104.2 / 104.3; not built.",
+   "phase": "104",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of 104.2 / 104.3, not in the current release.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Deposit liability in accounting pushes"
+  },
+  "104.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Gap found while building 104.2 / 104.3; not built.",
+   "phase": "104",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of 104.2 / 104.3, not in the current release.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Recurring change orders on agreements"
+  },
+  "104.7": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Gap found while building 104.2 / 104.3; not built.",
+   "phase": "104",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of 104.2 / 104.3, not in the current release.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Named approvers for change orders"
   },
   "105.1": {
    "implementation": "not_started",
@@ -1251,17 +1346,24 @@
    "title": "Compliance views and alerts"
   },
   "106.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "mdm/device_actions.py",
+    "mdm/views_actions.py",
+    "mdm/models.py",
+    "integrations/providers/m365_admin.py",
+    "templates/mdm/device_action.html"
+   ],
+   "implementation_note": "Built 2026-12-24: Intune lock and retire as approval-gated requests (device.administer, digest-bound peer approval), requester step-up, typed device name for retire, sent through a separate action app registration (MdmConnection.action_credentials), confirmed only from managedDevices deviceActionResults read-back. Enrollment/assignment workflows, app deployment, lost mode, wipe and non-Intune providers not built.",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Explicitly after 106.1-106.3; provider-dependent actions.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph). Other actions and providers not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "mdm/tests_device_actions.py::DeviceActionTests"
+   ],
+   "testing": "automated",
    "title": "Approved device actions"
   },
   "106.5": {
@@ -1272,11 +1374,11 @@
     "templates/mdm/lifecycle.html",
     "templates/psa/ticket_detail.html"
    ],
-   "implementation_note": "Built 2026-12-08: Device steps on a ticket add approval-gated checklist steps (service_intelligence.workflows.add_step): leaver review + authorized retirement (evidence, depends on review) per device assigned to the person, license recovery and documentation update last; joiner assignment, enrollment, enrollment confirmed, documentation update. Person suggested from the offboard / new_employee request form or the ticket contact; re-running adds only uncovered devices; audited. No command is sent to the provider.",
+   "implementation_note": "Built 2026-12-08: Device steps on a ticket add approval-gated checklist steps (service_intelligence.workflows.add_step): leaver review + authorized retirement (evidence, depends on review) per device assigned to the person, license recovery and documentation update last; joiner assignment, enrollment, enrollment confirmed, documentation update. Person suggested from the offboard / new_employee request form or the ticket contact; re-running adds only uncovered devices; audited. No command is sent to the provider. Audit 2026-12-24: the account-disable request is the 109.3 offboarding proposal from the same ticket; device retire/lock is a 106.4 request.",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Phase 109 account-disable request step not available yet; Not yet verified against a live sandbox tenant of each provider.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness_gap": "Not yet verified against a live sandbox tenant of each provider.",
+   "reviewed": "2026-12-24 v3.17.926",
    "scope": "current",
    "test_evidence": [
     "mdm/tests.py::LifecycleTests"
@@ -1308,45 +1410,80 @@
    "title": "One device record across sources"
   },
   "107.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/search_fulltext.py",
+    "core/search_ranking.py",
+    "core/search_views.py",
+    "core/palette.py",
+    "core/migrations/0160_search_fulltext_mysql.py"
+   ],
+   "implementation_note": "Audit 2026-12-24: the earlier entry (not started) was wrong. Ranked full-text search over documents, knowledge-base articles, tickets and assets shipped as 113.26 (full-text matching, v3.17.890) and 113.30 (bm25 relevance v3.17.903, InnoDB full-text on MariaDB/MySQL v3.17.914); counted there, referenced here.",
    "phase": "107",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Counted under 113.26 and 113.30 (see their readiness gaps); this item adds nothing of its own.",
+   "reviewed": "2026-12-24 dev/docs-assets",
    "scope": "future",
-   "scope_reason": "Phase 107 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "scope_reason": "Delivered and counted as 113.26 and 113.30; not counted twice.",
+   "test_evidence": [
+    "core/tests/test_search_fulltext.py::FullTextIndexTests",
+    "core/tests/test_search_fulltext.py::RelevanceTests"
+   ],
+   "testing": "automated",
    "title": "Ranked full-text search"
   },
   "107.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Only partner ticket share tokens exist; no document attachments or expiring document share links.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/share_models.py",
+    "docs/share.py",
+    "docs/share_views.py",
+    "docs/share_urls.py",
+    "docs/views/sharing.py",
+    "templates/docs/document_shares.html",
+    "templates/docs/_attachments_panel.html",
+    "docs/migrations/0025_documentsharelink.py"
+   ],
+   "implementation_note": "Document attachments panel (upload, list, download, remove; files.upload_rules, private storage, files_* permissions, audited) and share links: one document or version, expiry, optional hashed password with lockout, view limit and count, revoke, hashed 256-bit token, rate-limited read-only public page with internal blocks removed and credential-shaped text and vault links redacted, audited. Global articles and uploaded files are not shareable by link (107.5).",
    "phase": "107",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 107 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Not yet checked in a browser or on MariaDB; global knowledge-base articles and uploaded files cannot be shared (107.5); pattern redaction is a second net, not a guarantee that text pasted into a document is not sensitive.",
+   "reviewed": "2026-12-24 dev/docs-assets",
+   "scope": "current",
+   "test_evidence": [
+    "docs/tests_share_107.py::CreateAndViewTests",
+    "docs/tests_share_107.py::PasswordTests",
+    "docs/tests_share_107.py::StaffAccessTests",
+    "docs/tests_share_107.py::AttachmentTests"
+   ],
+   "testing": "automated",
    "title": "Document attachments and expiring share links"
   },
   "107.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "assets/history.py",
+    "assets/bulk.py",
+    "assets/views/history_pages.py",
+    "assets/models.py",
+    "assets/migrations/0033_assetchange.py",
+    "templates/assets/asset_history.html",
+    "templates/assets/asset_compare.html",
+    "templates/assets/asset_bulk_edit.html",
+    "templates/assets/asset_bulk_preview.html"
+   ],
+   "implementation_note": "AssetChange written from the Asset save signal (every writer), history page, compare an earlier moment or two assets of one customer, staff bulk edit with preview, per-asset permission check, save and audit. Tag changes and attribution of REST API and mobile edits are not recorded (107.6, 107.7).",
    "phase": "107",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 107 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Not yet checked in a browser or on MariaDB; tag changes are not in the history; API and mobile edits show as system.",
+   "reviewed": "2026-12-24 dev/docs-assets",
+   "scope": "current",
+   "test_evidence": [
+    "assets/tests_history_107.py::RecordingTests",
+    "assets/tests_history_107.py::PagesTests",
+    "assets/tests_history_107.py::BulkEditTests"
+   ],
+   "testing": "automated",
    "title": "Per-asset field history and bulk asset editing"
   },
   "107.4": {
@@ -1363,6 +1500,48 @@
    "testing": "none",
    "title": "Retire duplicate graphs"
   },
+  "107.5": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: needs a public-safe rule for articles and a download path that avoids the private media route.",
+   "phase": "107",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/docs-assets",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of Phase 107, not in the current release scope.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Share links for global knowledge-base articles and uploaded files"
+  },
+  "107.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: tags are a many-to-many field and are not part of the save-signal comparison.",
+   "phase": "107",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/docs-assets",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of Phase 107, not in the current release scope.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Tag and relationship changes in asset history"
+  },
+  "107.7": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: set the acting user on the asset before saving.",
+   "phase": "107",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/docs-assets",
+   "scope": "future",
+   "scope_reason": "Planned follow-up of Phase 107, not in the current release scope.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Attribute REST API and mobile asset edits in asset history"
+  },
   "108.1": {
    "implementation": "not_started",
    "implementation_evidence": [],
@@ -1378,17 +1557,23 @@
    "title": "Administrator-approved scan ranges"
   },
   "108.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "network_discovery/topology_review.py",
+    "network_discovery/models.py"
+   ],
+   "implementation_note": "Inferred links and port entries are proposals until approved (TopologyProposal); Phase 32 discovered devices are not staged this way.",
    "phase": "108",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 108 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Discovered devices from imports still apply directly.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "scope_reason": "",
+   "test_evidence": [
+    "network_discovery/tests_topology_ingest.py::UploadValidationTests",
+    "network_discovery/tests_topology_ingest.py::MatchingAndReviewTests"
+   ],
+   "testing": "automated",
    "title": "Suggested / unverified state"
   },
   "108.3": {
@@ -1414,54 +1599,73 @@
    "readiness_gap": "Not implemented.",
    "reviewed": "2026-11-30 code review",
    "scope": "withdrawn",
-   "scope_reason": "Owner previously declined an SNMP collector; blocked pending owner decision.",
+   "scope_reason": "Dropped by owner decision 2026-12-24: no native collector; replaced by 108.5 supplied data.",
    "test_evidence": [],
    "testing": "none",
    "title": "SNMP, LLDP/CDP, MAC and ARP tables, switch-port association and SNMP-based network monitoring"
   },
   "109.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/models/m365_tenant.py",
+    "integrations/m365_tenant/sync.py",
+    "integrations/m365_tenant/fetch.py",
+    "integrations/providers/m365.py"
+   ],
+   "implementation_note": "Built 2026-12-24: M365TenantUser (guests via userType, accountEnabled, signInActivity where available, MFA registration), M365TenantGroup, M365GroupMembership (members paged with a graph.microsoft.com host check), M365TenantSnapshot (per-section availability, security posture, service health) and M365TenantChange (added/removed/changed fields). Each Graph read degrades to \"not available (permission X missing)\"; a failed read keeps the last good rows; licences linked through licensing.sync (no copy); customer-owned connections only.",
    "phase": "109",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 109 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_m365_admin.py::TenantInventoryTests",
+    "integrations/tests_m365_admin.py::TenantViewIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Structured tenant models"
   },
   "109.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "integrations/providers/m365.py",
-    "licensing/models.py"
+    "integrations/m365_tenant/reports.py",
+    "integrations/m365_tenant/views.py",
+    "templates/integrations/m365_tenant.html"
    ],
-   "implementation_note": "M365 licence sync exists; no structured users, MFA, guests or drift views.",
+   "implementation_note": "Built 2026-12-24: per-customer tenant page with users and guests, dormant (dormant_days per connection) and disabled accounts, licence utilisation from licensing records, group membership, MFA registration, Conditional Access, security defaults, Secure Score with delta and drift against the previous snapshot, open service-health issues and the change log; each section shows its last good read and is labelled stale or not available. Drift against an approved baseline is 109.5.",
    "phase": "109",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly missing.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 109 view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_m365_admin.py::TenantInventoryTests",
+    "integrations/tests_m365_admin.py::TenantViewIsolationTests"
+   ],
+   "testing": "automated",
    "title": "**109.2 Users, licenses, guests, dormant and disabled accounts, MFA registration, security defaults,"
   },
   "109.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/m365_tenant/proposals.py",
+    "integrations/m365_tenant/steps.py",
+    "integrations/providers/m365_admin.py",
+    "integrations/m365_tenant/views.py",
+    "templates/integrations/m365_proposal_new.html",
+    "templates/integrations/m365_proposal_detail.html",
+    "rmm_permissions/catalog.py"
+   ],
+   "implementation_note": "Built 2026-12-24: onboarding/offboarding proposals from new_employee and offboard tickets; preview, digest-bound second-person approval (identity.administer, rmm_permissions approvals), requester step-up, execution through M365AdminClient built only from the separate administrative app registration (application permissions, not delegated); idempotent create/licence/group steps, read-back confirmation per step, resumable partial runs (24 h), temporary password stored in the vault, ticket notes and audit. Unauthorized requests make no Graph call.",
    "phase": "109",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 109 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Live tenant verification pending: needs an authorized test tenant (all tests mock Microsoft Graph). Enabling administrative access is one administrator with step-up; two-administrator approval is 109.6.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_m365_admin.py::ProposalTests"
+   ],
+   "testing": "automated",
    "title": "Prepared new-user provisioning from a ticket"
   },
   "109.4": {
@@ -1477,6 +1681,34 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Google Workspace inventory"
+  },
+  "109.5": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24 (gap found while building 109.1-109.3).",
+   "phase": "109",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "future",
+   "scope_reason": "Phase 109 follow-up, view later.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Scheduled tenant inventory refresh and drift against an approved baseline"
+  },
+  "109.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24 (gap found while building 109.1-109.3).",
+   "phase": "109",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "future",
+   "scope_reason": "Phase 109 follow-up, view later.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Two-administrator approval to turn on tenant administration"
   },
   "11.1": {
    "implementation": "complete",
@@ -8391,6 +8623,82 @@
    "testing": "automated",
    "title": "AI-assisted workflow suggestions (**OPTIONAL AI**)"
   },
+  "14.10": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/workflow_pending.py",
+    "psa/workflow_pending_views.py",
+    "templates/psa/_workflow_pending_timeline.html"
+   ],
+   "implementation_note": "require_approval step holds the rest of the branch until a person with psa_manage_workflow_rules at the customer approves (row lock, audited); multi-stage chains with several approvers not built.",
+   "phase": "14",
+   "readiness": "not_ready",
+   "readiness_gap": "Single approver step only; multi-stage approval chains not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::ApprovalAndPendingViewTests"
+   ],
+   "testing": "automated",
+   "title": "Approval chains (extends Phase 6.1 CAB pattern)"
+  },
+  "14.11": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_engine.py",
+    "psa/workflow_graph.py",
+    "psa/workflow_timers.py"
+   ],
+   "implementation_note": "Trigger -> conditions -> then/otherwise actions engine with event and time-based triggers.",
+   "phase": "14",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_builder.py::WorkflowGraphTests",
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests"
+   ],
+   "testing": "automated",
+   "title": "Trigger / action workflows"
+  },
+  "14.12": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_timers.py",
+    "psa/workflow_timing.py",
+    "psa/workflow_pending.py"
+   ],
+   "implementation_note": "no_response trigger (party, business hours on the SLA calendar, once per waiting period) and delay steps cancelled by a party reply.",
+   "phase": "14",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests",
+    "psa/tests/test_workflow_timers.py::DelayAcceptanceTests"
+   ],
+   "testing": "automated",
+   "title": "Escalation logic (auto-escalate after N hours unanswered)"
+  },
+  "14.13": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_timers.py"
+   ],
+   "implementation_note": "scheduled trigger: one run per period across workers (conditional update of timer_last_slot), bounded ticket count.",
+   "phase": "14",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests"
+   ],
+   "testing": "automated",
+   "title": "Scheduled automations"
+  },
   "15.1": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -11106,16 +11414,17 @@
     "network_discovery/topology.py",
     "deploy/network-collector/collector.py"
    ],
-   "implementation_note": "Server side, topology and port map complete; collector emits only ICMP/ARP, no LLDP/CDP/SNMP data feeds them.",
+   "implementation_note": "Server side, topology and port map complete; topology data now arrives by upload/API through a review queue (108.5); the reference collector emits only ICMP/ARP.",
    "phase": "33",
    "readiness": "not_ready",
-   "readiness_gap": "Link-layer data collection blocked pending owner decision; topology views have no data source.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Topology data depends on supplied exports (108.5) or integrations (108.6).",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
-   "scope_reason": "Phase view later; SNMP/LLDP/CDP collection blocked on owner decision (previously declined).",
+   "scope_reason": "Phase view later; topology data comes from supplied files/API (108.5), no native link-layer collection.",
    "test_evidence": [
     "network_discovery/tests_phase33.py::DiscoverySiteTests",
-    "network_discovery/tests_phase33.py::TopologyIngestTests"
+    "network_discovery/tests_phase33.py::TopologyIngestTests",
+    "network_discovery/tests_topology_ingest.py::MoveHistoryTests"
    ],
    "testing": "automated",
    "title": "ole phase (no separately annotated features): Network Discovery & Auto Documentation"
@@ -18578,87 +18887,127 @@
    "title": "Tests and coordination"
   },
   "63.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Request side built in integrations/rem0te/routes_r3.py (51.113). Audit 2026-12-20 (competitive gap analysis): the Rem0te contract items this depends on shipped in Rem0te 0.158 (contract revision 3, vendored from 0.194.3, integrations/rem0te/contract/PIN.json); Clientst0r's request side is in integrations/rem0te/routes_r3.py under 51.113 (partial, off until the cross-peer suite covers it), where the remaining work is counted.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rem0te/routes_r3.py",
+    "psa_ai/services/rmm_actions.py"
+   ],
+   "implementation_note": "Audit 2026-12-24: shipped under 51.113 (P2/P3 diagnostic requests and signed events from the ticket panel, behind the revision-3 setting); the earlier \"planned\" annotation was stale. Counted in 51.113.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Counted in 51.113 (setting off by default, no live pairing yet).",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
    "scope_reason": "Counted in 51.113 (revision-3 routes from the ticket panel); no longer blocked on Rem0te.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_51.py::Revision3RouteTests"
+   ],
+   "testing": "automated",
    "title": "Read-only diagnostics from Rem0te"
   },
   "63.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No functional code found; item still planned.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/device_panel.py",
+    "templates/psa/_ticket_rmm_panel.html",
+    "templates/psa/_rmm_fact_age.html",
+    "psa_ai/services/rmm_actions.py"
+   ],
+   "implementation_note": "Computer summary on request (P10) under 51.113; ticket RMM panel \"Device facts\" per device: warranty (asset), disks / memory / CPU and inventory from synced RMM facts, security alerts and matching vulnerabilities, recent alerts; each value with source and as-of time, stale badged, unsupported said as not provided by this RMM.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Blocked on Rem0te contract items not yet shipped.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Not yet checked on a live ticket with a real RMM pairing.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_objective3.py::TicketPanelFactsTests",
+    "psa_ai/tests_rem0te_51.py::Revision3FixReferralAndSummaryTests"
+   ],
+   "testing": "automated",
    "title": "Device health summary in the ticket"
   },
   "63.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Request side built in integrations/rem0te/routes_r3.py (51.113). Audit 2026-12-20 (competitive gap analysis): the Rem0te contract items this depends on shipped in Rem0te 0.158 (contract revision 3, vendored from 0.194.3, integrations/rem0te/contract/PIN.json); Clientst0r's request side is in integrations/rem0te/routes_r3.py under 51.113 (partial, off until the cross-peer suite covers it), where the remaining work is counted.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/routes_r3.py",
+    "psa_ai/services/device_panel.py"
+   ],
+   "implementation_note": "Launch links (P6) under 51.113; listed on the ticket as \"Launch requested, not confirmed\". Session record needs CR-CS4 C session confirmation events (proposed, inactive).",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Session confirmation needs a Rem0te contract item (63.34).",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
    "scope_reason": "Counted in 51.113 (revision-3 routes from the ticket panel); no longer blocked on Rem0te.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_device_panel.py::HealthAndStateTests"
+   ],
+   "testing": "automated",
    "title": "Remote session launch from the ticket"
   },
   "63.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No functional code found; item still planned.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa_ai/services/rmm_outcomes.py",
+    "integrations/rem0te/actions.py",
+    "integrations/rem0te/routes_r3.py",
+    "psa_ai/services/rmm_actions.py",
+    "psa_ai/management/commands/poll_analysis_jobs.py"
+   ],
+   "implementation_note": "P5 fix events (51.113); automatic once-only timeline note per fix/action request at a final status; non-success outcomes never recorded as success; recovery verification from monitoring with one note. Catalog proposals still polled (no signed proposal events in revision 3).",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Blocked on Rem0te contract items not yet shipped.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Signed proposal status events need a Rem0te contract item; not verified on a live pairing.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_objective3.py::CatalogActionTests"
+   ],
+   "testing": "automated",
    "title": "Proposal status events and automatic result notes"
   },
   "63.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Request side built in integrations/rem0te/routes_r3.py (51.113). Audit 2026-12-20 (competitive gap analysis): the Rem0te contract items this depends on shipped in Rem0te 0.158 (contract revision 3, vendored from 0.194.3, integrations/rem0te/contract/PIN.json); Clientst0r's request side is in integrations/rem0te/routes_r3.py under 51.113 (partial, off until the cross-peer suite covers it), where the remaining work is counted.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/routes_r3.py"
+   ],
+   "implementation_note": "Audit 2026-12-24: the handoff note (P7) shipped under 51.113 and is counted there; later ticket status changes have no contract route.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-20 competitive gap analysis",
+   "readiness_gap": "Ticket status to Rem0te has no contract route.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
    "scope_reason": "Counted in 51.113 (revision-3 routes from the ticket panel); no longer blocked on Rem0te.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_51.py::Revision3RouteTests"
+   ],
+   "testing": "automated",
    "title": "Handoff note and ticket status to Rem0te"
   },
   "63.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No functional code found; item still planned.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/monitor_kinds.py",
+    "integrations/rem0te/revision4.py",
+    "integrations/rem0te/catalog.py",
+    "integrations/rem0te/alerts.py",
+    "psa_ai/services/warranty_tickets.py",
+    "psa_ai/management/commands/rmm_warranty_tickets.py",
+    "integrations/rem0te/contract/proposed/cs-r4-monitor-detail.schema.json",
+    "integrations/rem0te/contract/proposed/cs-r4-action-catalog.schema.json"
+   ],
+   "implementation_note": "Handlers for the six monitor kinds and the data-driven catalog actions built and tested behind the proposed revision 4 (CR-CS4), inactive until Rem0te agrees (63.34); local warranty tickets share the dedupe key.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Inactive until revision 4 is agreed (63.34).",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
    "scope": "future",
-   "scope_reason": "Blocked on Rem0te contract items not yet shipped.",
-   "test_evidence": [],
-   "testing": "none",
+   "scope_reason": "Activation conditional on Rem0te agreeing to and shipping CR-CS4 (63.34).",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_objective3.py::MonitorKindTests",
+    "psa_ai/tests_rem0te_objective3.py::CatalogGatingTests"
+   ],
+   "testing": "automated",
    "title": "Patch status on demand and newer alert kinds"
   },
   "63.17": {
@@ -20726,18 +21075,24 @@
   "73.3": {
    "implementation": "partial",
    "implementation_evidence": [
+    "integrations/providers/distributors/ingram_xvantage.py",
     "integrations/providers/distributors/synnex.py",
-    "integrations/providers/distributors/ingram_xvantage.py"
+    "integrations/models/commerce.py",
+    "integrations/migrations/0057_vendor_bills_distributor_environment.py",
+    "integrations/provider_catalog.py",
+    "integrations/views/distributors.py"
    ],
-   "implementation_note": "SYNNEX, Ingram and Pax8 adapters exist; production endpoint verification and further distributors missing.",
+   "implementation_note": "SYNNEX, Ingram and Pax8 adapters exist. 73.3 v3.17.926: DistributorConnection.api_environment (production/sandbox, on the Ingram connection screen); IngramXvantageProvider._url adds /sandbox only in sandbox (was hard-coded for catalog, pricing, orders, order status); order placement moved to /resellers/v6/orders; existing Ingram rows set to sandbox by migration 0056 (what they called before); get_invoice reads invoice details for vendor bills; TD Synnex list_products raises ProviderError and supports_catalog=False, provider screen says catalog listing is not available.",
    "phase": "73",
    "readiness": "not_ready",
-   "readiness_gap": "Production endpoints unverified.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not verified against real Ingram or TD Synnex accounts (mocked sessions); Ingram invoice response shape follows the published API, unverified; no further distributors.",
+   "reviewed": "2026-12-24 v3.17.926",
    "scope": "future",
-   "scope_reason": "Further distributors and production endpoints are aspirational.",
-   "test_evidence": [],
-   "testing": "none",
+   "scope_reason": "Further distributors and live account verification are aspirational.",
+   "test_evidence": [
+    "psa/tests/test_vendor_bills_73.py::IngramEnvironmentTests"
+   ],
+   "testing": "automated",
    "title": "Distributor adapters"
   },
   "73.4": {
@@ -20805,18 +21160,64 @@
    "title": "Asset acquisition cost and replacement history"
   },
   "73.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/migrations/0126_vendor_bills.py",
+    "psa/vendor_bills.py",
+    "psa/vendor_rma.py",
+    "psa/po_customer_billing.py",
+    "psa/views/vendor_bills.py",
+    "integrations/services/accounting_queue.py",
+    "integrations/providers/accounting/quickbooks_online.py",
+    "integrations/providers/accounting/xero.py",
+    "psa/billing/config.py",
+    "templates/psa/vendor_bill_detail.html"
+   ],
+   "implementation_note": "v3.17.926: VendorBill/VendorBillLine linked to PO lines and receipt lines, entered by hand or imported from distributor invoice data (Ingram get_invoice); three-way match (price vs PO with percent/amount tolerance, cumulative billed vs received and ordered with quantity tolerance, lines not on the PO) with tolerances on Settings → Billing; approval needs procurement_approve_pr, a mismatch also billing_approve_invoices and a reason, audited; approved bill queued once (AccountingSyncJob push_vendor_bill, event key per bill and connection) and pushed as a QBO Bill / Xero ACCPAY with push-key reconciliation before retries, failures recorded on the bill and retryable from the accounting queue; VendorRMA/VendorRMALine against receipt lines with status flow and credit, VendorCreditApplication applies received credit to a later draft bill of the same vendor (void releases it); received lines become one psa.Charge each (POReceiptLine.customer_charge one-to-one, customer billing lock), refused for quote-sourced orders, returned units excluded.",
+   "phase": "73",
+   "readiness": "not_ready",
+   "readiness_gap": "Accounting and distributor calls verified with mocked HTTP only, never against a real QuickBooks Online / Xero company or distributor account; applied vendor credit is pushed as a negative bill line (73.9); goods returned after customer billing get no automatic customer credit (73.8).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_vendor_bills_73.py::ThreeWayMatchTests",
+    "psa/tests/test_vendor_bills_73.py::ApprovalTests",
+    "psa/tests/test_vendor_bills_73.py::QBOVendorBillPushTests",
+    "psa/tests/test_vendor_bills_73.py::XeroVendorBillPushTests",
+    "psa/tests/test_vendor_bills_73.py::VendorRMATests",
+    "psa/tests/test_vendor_bills_73.py::CustomerBillingTests",
+    "psa/tests/test_vendor_bills_73.py::VendorBillViewTests",
+    "psa/tests/test_vendor_bills_73.py::DistributorInvoiceImportTests"
+   ],
+   "testing": "automated",
+   "title": "Vendor bills"
+  },
+  "73.8": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "No vendor bill model or views.",
+   "implementation_note": "Planned 2026-12-24: returns after a received line was billed to the customer do not credit the customer.",
    "phase": "73",
    "readiness": "not_ready",
    "readiness_gap": "Not built.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Single unscoped planned line item with no design.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
-   "title": "Vendor bills"
+   "title": "Customer credit for goods returned after billing"
+  },
+  "73.9": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24: applied RMA credit is sent as a negative bill line; no VendorCredit / supplier credit note document.",
+   "phase": "73",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Vendor credit as a provider credit document"
   },
   "74.1": {
    "implementation": "complete",
@@ -20859,17 +21260,35 @@
    "title": "Backup alerts on the event layer"
   },
   "74.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No provider actions or restore requests.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "backup_monitoring/models.py",
+    "backup_monitoring/recovery.py",
+    "backup_monitoring/restore_requests.py",
+    "backup_monitoring/views_recovery.py",
+    "backup_monitoring/recording.py",
+    "backup_monitoring/providers/pbs.py",
+    "backup_monitoring/providers/veeam.py",
+    "backup_monitoring/providers/comet.py",
+    "backup_monitoring/alerts.py",
+    "accounts/migrations/0087_roletemplate_approve_backup_restore.py"
+   ],
+   "implementation_note": "v3.17.926: recovery points mirrored read-only from PBS (snapshots), Veeam (restorePoints via backups -> jobs) and Comet (SnapshotID from job history, labelled; pruning not visible) with as-of time, stale labelling and retention compliance against per-customer policy fields; restore requests (staff, or portal where enabled) with ticket + PSAApproval, approval on the request page by a second person holding approve_backup_restore with password step-up, progress recorded by a person, audited, no provider call on any step; restore test evidence files (files.Attachment) and restore-test-due reminder alerts (off by default). Not built: starting a backup and provider-side restore actions (74.13).",
    "phase": "74",
    "readiness": "not_ready",
-   "readiness_gap": "Not built.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Explicitly after 74.7-74.10 which are not started.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Provider-side actions (start backup, hand an approved restore to the product) not built (74.13); provider recovery point listings verified against mocked responses only, not real servers.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "backup_monitoring/tests_recovery.py::ProviderRecoveryPointTests",
+    "backup_monitoring/tests_recovery.py::RecordingTests",
+    "backup_monitoring/tests_recovery.py::RetentionTests",
+    "backup_monitoring/tests_recovery.py::VerifiedRestoreInvariantTests",
+    "backup_monitoring/tests_recovery.py::RestoreReminderTests",
+    "backup_monitoring/tests_recovery.py::RestoreRequestFlowTests",
+    "backup_monitoring/tests_recovery.py::RestoreEvidenceTests"
+   ],
+   "testing": "automated",
    "title": "Permissioned backup actions"
   },
   "74.12": {
@@ -20891,6 +21310,20 @@
    ],
    "testing": "automated",
    "title": "Backup reports"
+  },
+  "74.13": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24: opt-in, approved provider-side actions (start a backup, hand an approved restore to the product) and Comet vault snapshot listing. 74.11 restore requests never call a provider.",
+   "phase": "74",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "future",
+   "scope_reason": "Optional, per provider whose API documents such actions; default off.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Opt-in provider restore and backup actions"
   },
   "74.2": {
    "implementation": "complete",
@@ -21265,20 +21698,22 @@
    "title": "Optional AI narrative (OPTIONAL AI)"
   },
   "77.1": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "health_score/portal_views.py",
-    "payments/portal_views.py"
+    "portal/dashboard.py",
+    "templates/portal/home.html"
    ],
-   "implementation_note": "Portal has ticket/approval/billing/health pages but no unified dashboard with sections.",
+   "implementation_note": "Portal home with tickets, approvals, reviews, invoices and assets widgets per role; IT health, licensing, plan and maintenance sections not built.",
    "phase": "77",
    "readiness": "not_ready",
-   "readiness_gap": "No unified dashboard exists",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Sections beyond tickets, approvals, reviews, invoices and assets are planned",
+   "reviewed": "2026-12-24 qbr-portal",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_dashboard_locations.py::DashboardLocationTests"
+   ],
+   "testing": "automated",
    "title": "Unified customer dashboard"
   },
   "77.2": {
@@ -21303,17 +21738,23 @@
    "title": "Customer self-service requests"
   },
   "77.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No tenant/location-level permission model for portal users.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "portal/locations.py",
+    "portal/models.py",
+    "accounts/roles_views.py"
+   ],
+   "implementation_note": "Per-member location limits applied to tickets, ticket approvals and co-managed assets/documents; no tenant-level groups, no invoice or per-location dashboard filter. A member's own tickets stay visible whatever their site (owner decision 2026-12-24).",
    "phase": "77",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Invoices, assets and documents have no location of their own; tenant-level permissions not built",
+   "reviewed": "2026-12-24 qbr-portal",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_dashboard_locations.py::DashboardLocationTests"
+   ],
+   "testing": "automated",
    "title": "Multi-location views"
   },
   "77.10": {
@@ -21339,6 +21780,27 @@
    ],
    "testing": "automated",
    "title": "Co-managed IT access"
+  },
+  "77.8": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "backup_monitoring/portal_views.py",
+    "backup_monitoring/recovery.py",
+    "templates/backup_monitoring/portal_recovery.html",
+    "backup_monitoring/templatetags/backup_portal.py",
+    "portal/urls.py"
+   ],
+   "implementation_note": "v3.17.926: portal Backups page (recovery report): protected and unprotected systems, last successful backup, last verified restore (passed restore tests only), recovery points summary, open restore requests; customer-scoped, no provider configuration, stale data labelled; off by default per customer (BackupAlertPolicy.portal_recovery_report). Portal restore requests behind their own switch and portal_tickets_create.",
+   "phase": "77",
+   "readiness": "not_ready",
+   "readiness_gap": "Backup-related tickets are not listed on the page.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "backup_monitoring/tests_recovery.py::PortalRecoveryTests"
+   ],
+   "testing": "automated",
+   "title": "Backup status for customers"
   },
   "78.1": {
    "implementation": "complete",
@@ -21923,11 +22385,11 @@
     "connect/migrations/0010_customer_directory.py",
     "templates/connect/directory_import.html"
    ],
-   "implementation_note": "Import, populate (export selection), link, unmapped and conflict review, scheduled previews, name authority; never grants operational access.",
+   "implementation_note": "Import, populate (export selection), link, unmapped and conflict review, scheduled previews, name authority; never grants operational access. After a disconnect and re-pairing with the same installation, earlier links are offered as suggestions.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "Tested against in-process reference peers only; no run against live rem0te, OPNMGR or St0r installations.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_customer_directory.py::ImportTests",
@@ -21935,7 +22397,8 @@
     "connect/tests/test_customer_directory.py::MultipleInstallationsTests",
     "connect/tests/test_customer_directory.py::WizardUiTests",
     "connect/tests/test_customer_directory.py::ScheduledPreviewTests",
-    "connect/tests/test_customer_directory.py::NegotiationTests"
+    "connect/tests/test_customer_directory.py::NegotiationTests",
+    "connect/tests/test_connect_sync.py::DisconnectReconnectTests"
    ],
    "testing": "automated",
    "title": "Customer import and sync wizard (customer-directory/1)"
@@ -21969,13 +22432,20 @@
     "connect/migrations/0011_msp_profiles.py",
     "connect/signals.py",
     "agit8or_connect/sync.py",
-    "agit8or_connect/catalog.py"
+    "agit8or_connect/catalog.py",
+    "connect/sync_review.py",
+    "connect/views_sync.py",
+    "connect/migrations/0012_sync_review.py",
+    "integrations/rem0te/alerts.py",
+    "templates/connect/sync_conflict.html",
+    "templates/connect/sync_subjects.html",
+    "templates/connect/sync_report.html"
    ],
-   "implementation_note": "Receipts/cursors, prepare/apply_change, three profiles in, ticket lifecycle out, dedupe with ticket-rmm-v1. Asset correlation and pull reconciliation not done.",
+   "implementation_note": "Receipts/cursors, prepare/apply_change, three profiles in, ticket lifecycle out; conflict review (keep local / accept peer / dismiss, audited, customer-scoped); device and backup subjects linked to RMMDevice/ProtectedSystem/Asset by external id or serial (admin-confirmed); reconciliation report with CSV; incident_id == ticket-rmm-v1 alert_id, one ticket across channels and across a reconnect. Firewall subject linking (79.79) and pull reconciliation not done.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Asset correlation not built; not run on MariaDB CI or against live applications.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "readiness_gap": "Pull reconciliation and firewall subject linking not built; not run on MariaDB CI or against live applications.",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_hub_profiles.py::Rem0teProfileTests",
@@ -21983,7 +22453,12 @@
     "connect/tests/test_hub_profiles.py::OpnmgrTicketLifecycleTests",
     "connect/tests/test_hub_profiles.py::St0rProfileTests",
     "connect/tests/test_hub_profiles.py::MultipleInstallationsProfileTests",
-    "connect/tests/test_hub_profiles.py::DedupWithTicketRmmV1Tests"
+    "connect/tests/test_hub_profiles.py::DedupWithTicketRmmV1Tests",
+    "connect/tests/test_connect_sync.py::ConflictReviewTests",
+    "connect/tests/test_connect_sync.py::SubjectLinkTests",
+    "connect/tests/test_connect_sync.py::ReconciliationReportTests",
+    "connect/tests/test_connect_sync.py::OneIncidentOneTicketTests",
+    "connect/tests/test_connect_sync.py::DisconnectReconnectTests"
    ],
    "testing": "automated",
    "title": "Hub synchronization engine and MSP profiles"
@@ -21993,33 +22468,46 @@
    "implementation_evidence": [
     "connect/views_ui.py",
     "templates/connect/index.html",
-    "templates/connect/detail.html"
+    "templates/connect/detail.html",
+    "connect/sync_review.py",
+    "connect/diagnostics.py",
+    "connect/migrations/0012_sync_review.py"
    ],
-   "implementation_note": "Index dashboard from local records in grouped queries; Synchronize now and Retry failed jobs on the detail page. Certificate expiry, latency and SDK compatibility are not stored, so not shown.",
+   "implementation_note": "Index dashboard from local records in grouped queries; Synchronize now and Retry failed jobs on the detail page; certificate expiry from diagnostics kept on the connection and shown with days left and a warning threshold; compatibility (protocol, negotiated extensions, expected profile, local SDK version); open sync conflicts. Latency and the peer SDK version are not available, so not shown.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "not run against live applications",
-   "reviewed": "2026-12-22 v3.17.918",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_dashboard_79_74.py::DashboardRenderTests",
-    "connect/tests/test_dashboard_79_74.py::DashboardControlTests"
+    "connect/tests/test_dashboard_79_74.py::DashboardControlTests",
+    "connect/tests/test_connect_sync.py::CertificateAndCompatibilityTests"
    ],
    "testing": "automated",
    "title": "Connected Applications management dashboard"
   },
   "79.75": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Needs versioned upstream contracts first. Proposal drafted in docs/agit8or-connect/proposals/MSP_CONTRACTS.md with draft schemas (v3.17.918); not implemented, not advertised.",
+   "implementation": "early",
+   "implementation_evidence": [
+    "connect/msp_contracts.py",
+    "connect/models.py",
+    "connect/migrations/0012_sync_review.py",
+    "docs/agit8or-connect/proposals/examples"
+   ],
+   "implementation_note": "Receive path for msp-company/1, msp-site/1, msp-contact/1 prepared and switched off (nothing advertised; OFFERED empty): draft-schema validation, grant + customer-directory link, contacts:read, revisions, pending records, field-level authority and conflicts. Needs versioned upstream contracts before it can be used; asset, inventories and ticket-sync contracts not started.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not started; no upstream contracts.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "readiness_gap": "Not advertised or usable until the contracts exist upstream; review screen for pending sites and contacts not built.",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "future",
    "scope_reason": "Conditional on new agit8or-connect contracts (msp-company/1 and the others) agreed upstream.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_msp_contracts.py::DraftSchemaTests",
+    "connect/tests/test_msp_contracts.py::MapperTests",
+    "connect/tests/test_msp_contracts.py::ReceivePathTests"
+   ],
+   "testing": "automated",
    "title": "Extended MSP contracts (company details, sites, contacts, assets, inventories)"
   },
   "79.76": {
@@ -22051,13 +22539,15 @@
     "accounts/client_workspace.py",
     "templates/connect/_c360_panel.html",
     "templates/connect/_c360_counts.html",
-    "templates/accounts/workspace/_overview.html"
+    "templates/accounts/workspace/_overview.html",
+    "templates/connect/_asset_subjects.html",
+    "assets/views/asset_pages.py"
    ],
-   "implementation_note": "Customer 360 overview panel (devices, backups, firewalls/VPN/drift/posture, open incidents with tickets; current/stale/disconnected/not reported per subject; safe product links) and four health score signals with unknown handling. Not done: patch and endpoint security and last recovery points (no profile carries them), asset pages (needs 79.73 asset correlation).",
+   "implementation_note": "Customer 360 overview panel (devices, backups, firewalls/VPN/drift/posture, open incidents with tickets; current/stale/disconnected/not reported per subject; safe product links) and four health score signals with unknown handling. Not done: patch and endpoint security and last recovery points (no profile carries them). Asset page shows linked endpoint and backup records with freshness.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not run against live connected applications; patch/endpoint security, last recovery points and asset pages not built.",
-   "reviewed": "2026-12-22 v3.17.918",
+   "readiness_gap": "Not run against live connected applications; patch/endpoint security and last recovery points not built.",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_c360_profiles.py::PanelRenderTests",
@@ -22068,7 +22558,8 @@
     "connect/tests/test_c360_profiles.py::ProductLinkTests",
     "connect/tests/test_c360_profiles.py::QueryBoundTests",
     "connect/tests/test_c360_profiles.py::HealthSignalTests",
-    "connect/tests/test_c360_profiles.py::EndToEndTests"
+    "connect/tests/test_c360_profiles.py::EndToEndTests",
+    "connect/tests/test_connect_sync.py::SubjectLinkTests"
    ],
    "testing": "automated",
    "title": "Connected-application data in Customer 360 and risk scoring"
@@ -22121,11 +22612,11 @@
     "agit8or_connect/webhooks.py",
     "connect/models.py"
    ],
-   "implementation_note": "Signed replay-protected delivery with retries and failed queue; incoming events stored.",
+   "implementation_note": "Signed replay-protected delivery with retries and failed queue; incoming events stored, and events of a negotiated MSP status profile applied (79.73). Audit 2026-12-24: roadmap note \"acting on them is planned\" corrected.",
    "phase": "79",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-24 dev/connect-sync",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_security.py::Webhooks",
@@ -23479,19 +23970,30 @@
    "title": "Batch A"
   },
   "84.5": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "security_alerts/adapters/defender.py"
+    "security_alerts/adapters/defender.py",
+    "security_alerts/adapters/http.py",
+    "security_alerts/adapters/base.py",
+    "security_alerts/views.py",
+    "security_alerts/migrations/0014_endpoint_isolation_requests.py"
    ],
-   "implementation_note": "Defender adapter is a reference stub only; CrowdStrike and SentinelOne absent.",
+   "implementation_note": "partial — Microsoft Defender for Endpoint polling connector from the published API (token, alerts with lastUpdateTime filter and paging, empty-window probe), bounded vendor HTTP client, polling off by default, last successful poll and stale state on Vendor Connections, polled/webhook dedupe. CrowdStrike Falcon and SentinelOne not built (API docs behind vendor sign-in).",
    "phase": "84",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "CrowdStrike Falcon and SentinelOne not built; Defender tested with mocked documented responses only, never against a live tenant",
+   "reviewed": "2026-12-24 dev/sec-integrations",
    "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "scope_reason": "Phase view later; the Defender connector was built ahead of the phase (2026-12-24)",
+   "test_evidence": [
+    "security_alerts/tests_defender.py::DefenderPollTests",
+    "security_alerts/tests_defender.py::VendorHttpRetryTests",
+    "security_alerts/tests_defender.py::PolledAndWebhookDedupeTests",
+    "security_alerts/tests_defender.py::ConnectorDisabledByDefaultTests",
+    "security_alerts/tests_defender.py::ConnectionListPollStateTests",
+    "security_alerts/tests_defender.py::PollingOffIsAPushSourceTests"
+   ],
+   "testing": "automated",
    "title": "Batch B"
   },
   "84.6": {
@@ -23535,6 +24037,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "ExploitHound and MailThreatZero"
+  },
+  "84.9": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: GCC High / DoD hosts and a live verification.",
+   "phase": "84",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built",
+   "reviewed": "2026-12-24 dev/sec-integrations",
+   "scope": "future",
+   "scope_reason": "Phase not started, view later",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Defender for Endpoint government clouds"
   },
   "85.1": {
    "implementation": "early",
@@ -23631,21 +24147,29 @@
    "title": "Workflow builder"
   },
   "86.2": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
+    "security_alerts/isolation.py",
     "security_alerts/models.py",
-    "security_alerts/tests_playbook_approval.py"
+    "security_alerts/views.py",
+    "templates/security_alerts/_endpoint_actions.html",
+    "security_alerts/migrations/0014_endpoint_isolation_requests.py"
    ],
-   "implementation_note": "Playbooks with approval before auto-run; action catalog limited to ticket, email, quarantine flag, workflow rule.",
+   "implementation_note": "partial — endpoint isolation and release requests with approval, vendor send, read-back confirmation, honest unavailable/failed states, audit and timeline; playbook step records requests only; quarantine tag reported as a label. Other actions (process termination, service restarts, account disabling, network blocks, scripts, reboots), scoped action tokens and timeouts not built.",
    "phase": "86",
    "readiness": "not_ready",
-   "readiness_gap": "Endpoint action catalog not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Only isolation and release are in the action catalog; approval uses the connection-management permission (86.4); not run against a live vendor",
+   "reviewed": "2026-12-24 dev/sec-integrations",
    "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
+   "scope_reason": "Phase view later; isolation requests built ahead of the phase (2026-12-24)",
    "test_evidence": [
     "security_alerts/tests_playbook_approval.py::AutoRunDefaultTests",
-    "security_alerts/tests_playbook_approval.py::RunPlaybookViewTests"
+    "security_alerts/tests_playbook_approval.py::RunPlaybookViewTests",
+    "security_alerts/tests_isolation.py::IsolationLifecycleTests",
+    "security_alerts/tests_isolation.py::UnavailableIsNotSuccessTests",
+    "security_alerts/tests_isolation.py::QuarantineTagIsNotIsolationTests",
+    "security_alerts/tests_isolation.py::ScheduledReadBackTests",
+    "security_alerts/tests_isolation.py::IsolationViewTests"
    ],
    "testing": "automated",
    "title": "Approval gates and action catalog"
@@ -23665,6 +24189,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Rem0te endpoint actions"
+  },
+  "86.4": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned.",
+   "phase": "86",
+   "readiness": "not_ready",
+   "readiness_gap": "Not built",
+   "reviewed": "2026-12-24 dev/sec-integrations",
+   "scope": "future",
+   "scope_reason": "Phase not started, view later",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dedicated endpoint-action permission and second approver"
   },
   "87.1": {
    "implementation": "early",
@@ -23700,20 +24238,22 @@
    "title": "On-call rotations and escalation chains"
   },
   "87.3": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
     "psa/routing/alert_policy.py",
+    "psa/routing/impact.py",
     "psa/routing/models.py"
    ],
-   "implementation_note": "Alert policy holds/suppresses during outages and maintenance windows; no grouping or root-cause summaries.",
+   "implementation_note": "Site-outage grouping, maintenance suppression, dependency grouping and probable-cause summaries (88.2); monitoring-source failures (82.10) not routed through the same rules.",
    "phase": "87",
    "readiness": "not_ready",
-   "readiness_gap": "Grouping and root-cause summaries missing",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Monitoring-source failures through the same rules (82.10) missing",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
    "test_evidence": [
-    "psa/routing/tests_alerts.py::OutageHoldMaintenanceTests"
+    "psa/routing/tests_alerts.py::OutageHoldMaintenanceTests",
+    "psa/routing/tests_outage_impact.py::DependencyCorrelationTests"
    ],
    "testing": "automated",
    "title": "Storm protection"
@@ -23738,18 +24278,44 @@
    "title": "Dependency graph"
   },
   "88.2": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/routing/impact.py",
+    "psa/routing/alert_policy.py",
+    "psa/routing/maintenance_preview.py",
+    "psa/routing/alert_views.py",
+    "psa/routing/templatetags/ticket_routing.py"
+   ],
+   "implementation_note": "Impact walk over assets.Relationship (bounded, cycle-safe, customer-scoped) with services, customer, contacts and open tickets on the outage or alert ticket; probable cause with path; optional dependency correlation (one parent ticket, children linked, idempotent); maintenance window dry-run preview; optional status-page customer notice, off by default.",
+   "phase": "88",
+   "readiness": "not_ready",
+   "readiness_gap": "Automated tests only; not yet verified on a live install with real RMM alerts and recorded relationships.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/routing/tests_outage_impact.py::GraphWalkTests",
+    "psa/routing/tests_outage_impact.py::ProbableCauseTests",
+    "psa/routing/tests_outage_impact.py::DependencyCorrelationTests",
+    "psa/routing/tests_outage_impact.py::OutageNoticeTests",
+    "psa/routing/tests_outage_impact.py::MaintenancePreviewTests",
+    "psa/routing/tests_outage_impact.py::OutagePagesTests"
+   ],
+   "testing": "automated",
+   "title": "Impact analysis"
+  },
+  "88.3": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "No impact analysis code.",
+   "implementation_note": "Only alert-policy (RMM and Rem0te) alerts correlate; stored impact not refreshed on relationship edits.",
    "phase": "88",
    "readiness": "not_ready",
    "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
+   "scope_reason": "Phase view later; planned follow-up of 88.2",
    "test_evidence": [],
    "testing": "none",
-   "title": "Impact analysis"
+   "title": "Impact for monitors outside the alert policy"
   },
   "89.1": {
    "implementation": "early",
@@ -23769,20 +24335,24 @@
    "title": "Security posture scorecard"
   },
   "89.2": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "reports/views/executive.py",
-    "executive/views.py"
+    "reports/business_review.py",
+    "reports/business_review_views.py",
+    "reports/models.py"
    ],
-   "implementation_note": "Executive scorecard and client health reports exist; no monthly customer review report.",
+   "implementation_note": "Consolidated business review with frozen published versions, portal sharing and PDF; no scheduling, e-mail, CSV or branding choice.",
    "phase": "89",
    "readiness": "not_ready",
-   "readiness_gap": "Review report not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Scheduling, e-mail, CSV and further sections planned",
+   "reviewed": "2026-12-24 qbr-portal",
    "scope": "future",
    "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "reports/tests_business_review.py::ReviewFlowTests",
+    "reports/tests_business_review.py::BuilderTests"
+   ],
+   "testing": "automated",
    "title": "Customer review reports"
   },
   "9.1": {
@@ -23971,18 +24541,22 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/workflow_runs.py",
-    "psa/models.py"
+    "psa/models.py",
+    "psa/workflow_versions.py",
+    "psa/migrations/0125_workflow_rule_versions_backfill.py",
+    "templates/psa/workflow_rule_versions.html"
    ],
-   "implementation_note": "WorkflowRuleRun records with retention 30 days and 500 per rule, scoped view.",
+   "implementation_note": "WorkflowRuleRun records with retention 30 days and 500 per rule, scoped view. 91.2 v3.17.926: WorkflowRuleVersion on every create/change (post_save, bookkeeping saves skipped), runs and pending steps reference their version, versions page with changes, rule edits/deletes audited.",
    "phase": "91",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-24 v3.17.926",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_run_log.py::WorkflowRunRecordingTests",
     "psa/tests/test_workflow_run_log.py::WorkflowRunRetentionTests",
-    "psa/tests/test_workflow_run_log.py::WorkflowRunPageTests"
+    "psa/tests/test_workflow_run_log.py::WorkflowRunPageTests",
+    "psa/tests/test_workflow_timers.py::RuleVersionTests"
    ],
    "testing": "automated",
    "title": "Execution log"
@@ -24028,6 +24602,100 @@
    "testing": "automated",
    "title": "Permission checks for high-impact actions"
   },
+  "91.6": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_pending.py",
+    "psa/workflow_timers.py",
+    "psa/workflow_timing.py",
+    "psa/models.py",
+    "psa/migrations/0124_workflow_timers.py",
+    "psa/workflow_pending_views.py",
+    "templates/psa/_workflow_pending_timeline.html",
+    "psa/management/commands/psa_sla_workflow_tick.py"
+   ],
+   "implementation_note": "WorkflowPendingAction for delay / wait_until / require_approval steps, run by psa_sla_workflow_tick under a lease with per-step progress commits and unique (firing, step); triggers no_response, scheduled, vendor_follow_up_due (Ticket.vendor_follow_up_at); cancel/resume/approve/reject from the rule page, audited; builder, graph and dry run know the steps.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "Rule form timer fields, builder steps and the waiting-steps timeline not yet checked in a browser; tests cover server behaviour and page rendering. Steps run up to one 5-minute tick late.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::DelayAcceptanceTests",
+    "psa/tests/test_workflow_timers.py::RestartAndConcurrencyTests",
+    "psa/tests/test_workflow_timers.py::TimerTriggerTests",
+    "psa/tests/test_workflow_timers.py::ApprovalAndPendingViewTests",
+    "psa/tests/test_workflow_timers.py::BuilderAndDryRunTests"
+   ],
+   "testing": "automated",
+   "title": "Time-based triggers and delayed actions"
+  },
+  "91.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_pending.py",
+    "psa/workflow_engine.py",
+    "psa/workflow_runs.py"
+   ],
+   "implementation_note": "Transient step failures (TransientActionError, OSError incl. SMTP) keep the rest as a retry row with outbox backoff, at most PSA_WORKFLOW_RETRY_ATTEMPTS (3); each attempt a WorkflowRuleRun with its attempt number; then failed; definite errors not retried. No PSA push step exists in the engine.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "An e-mail step can be sent twice if a worker dies between the mail server accepting it and the progress commit (91.11).",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::RetryTests"
+   ],
+   "testing": "automated",
+   "title": "Retries for transient failures"
+  },
+  "91.8": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/workflow_engine.py",
+    "psa/workflow_timers.py",
+    "psa/workflow_pending_views.py",
+    "templates/psa/workflow_rule_overrides.html"
+   ],
+   "implementation_note": "WorkflowRuleOverride (rule, customer): switch off or change a no_response rule's wait/party for that customer; applied in rules_for(), timers and before waiting steps run; edit needs psa_manage_workflow_rules at that customer; audited.",
+   "phase": "91",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_workflow_timers.py::OverrideIsolationTests"
+   ],
+   "testing": "automated",
+   "title": "Per-customer overrides"
+  },
+  "91.10": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "wait_until conditions, only_if and cancel_if_reply_from are raw JSON only.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Visual builder controls for wait conditions"
+  },
+  "91.11": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "notify_user sends inline; not handed to the delivery outbox.",
+   "phase": "91",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 v3.17.926",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Exactly-once workflow e-mail"
+  },
   "92.1": {
    "implementation": "early",
    "implementation_evidence": [
@@ -24045,75 +24713,106 @@
    "title": "Recurring charge generation"
   },
   "92.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "psa/billing/usage.py",
+    "psa/models_usage.py",
+    "psa/billing_usage_views.py",
+    "templates/psa/billing_usage.html",
+    "psa/management/commands/psa_count_usage.py",
+    "psa/migrations/0123_usage_counts.py",
+    "templates/psa/contract_meter_form.html"
    ],
-   "implementation_note": "ContractMeter holds a current quantity; no monthly snapshots or verification state.",
+   "implementation_note": "Meters name a count basis; daily and on-demand counts are stored as UsageSnapshot with sources, freshness, identities, merges, exclusions and conflicts; included units and minimum commitment; meter editor on the agreement page.",
    "phase": "92",
-   "readiness": "not_ready",
-   "readiness_gap": "Snapshots not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests",
+    "psa/tests/test_usage_counts_92.py::TermsTests",
+    "psa/tests/test_usage_counts_92.py::PageTests"
+   ],
+   "testing": "automated",
    "title": "Usage count snapshots"
   },
   "92.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Existing reconciliation is for contract hours, not billed versus observed counts.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/usage.py",
+    "psa/models_usage.py",
+    "psa/billing_usage_views.py",
+    "templates/psa/billing_usage.html",
+    "psa/management/commands/psa_count_usage.py",
+    "psa/migrations/0123_usage_counts.py",
+    "reports/queries.py"
+   ],
+   "implementation_note": "Reliable count vs billed (meter before invoicing, invoice line plus approved corrections after) opens one UsageAdjustmentRequest per meter and period; approval (billing_manage_charges, re-checked, audited) corrects the count or raises a Charge for Ready for Billing; no automatic adjustment. Open under-billing is listed in the Revenue Leakage report (reports.queries._unbilled_usage).",
    "phase": "92",
-   "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests",
+    "psa/tests/test_usage_counts_92.py::BeforeInvoicingTests",
+    "psa/tests/test_usage_counts_92.py::PageTests",
+    "psa/tests/test_usage_counts_92.py::LeakageTests"
+   ],
+   "testing": "automated",
    "title": "Reconciliation"
   },
   "92.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No count sources feeding billing.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "psa/billing/usage.py"
+   ],
+   "implementation_note": "RMM, MDM, backup and licence (M365, Google Workspace, Pax8) sources with cross-source de-duplication; Rem0te signed counts not built (needs the contract).",
    "phase": "92",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Rem0te signed counts need a contract revision; counts from a live RMM / MDM / backup / licence sync not yet verified on a real tenant (synthetic data only).",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests",
+    "psa/tests/test_usage_counts_92.py::LicenceTests"
+   ],
+   "testing": "automated",
    "title": "Count sources"
   },
   "92.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No backup service billing from counts.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/billing/usage.py"
+   ],
+   "implementation_note": "Per protected system through the same review; per GB/TB not built (no provider reports a reliable measurement).",
    "phase": "92",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Storage-based billing not built.",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests"
+   ],
+   "testing": "automated",
    "title": "Backup service billing from verified counts"
   },
   "92.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No MDM counts exist.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/usage.py"
+   ],
+   "implementation_note": "MDM-managed devices as a count basis with the MDM freshness rule (mdm.alerts.connection_freshness).",
    "phase": "92",
-   "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Depends on Phase 106 MDM counts, which do not exist",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 code review (v3.17.926 work)",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_usage_counts_92.py::AcceptanceTests"
+   ],
+   "testing": "automated",
    "title": "Device-management billing from verified MDM counts"
   },
   "93.1": {
@@ -24429,18 +25128,30 @@
    "title": "First PSA source"
   },
   "95.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "imports/migration/connectwise.py",
+    "imports/migration/autotask.py",
+    "imports/migration/halo.py",
+    "imports/migration/syncro.py",
+    "imports/migration/canon.py",
+    "imports/migration/transport.py",
+    "imports/rehearsal_views.py",
+    "imports/psa_vendor_fixtures.py"
+   ],
+   "implementation_note": "ConnectWise PSA (REST 3.0, Basic company+public:private key + clientId, page/pageSize/conditions), Autotask (REST V1.0, ApiIntegrationCode/UserName/Secret headers, GET query with search filter, nextPageUrl on its own host only, picklists from entityInformation), HaloPSA (OAuth2 client-credentials token with read: scopes, pageinate paging, /api/* GETs) and Syncro (token header, page/meta.total_pages) stagers on the shared plan/apply/rollback/verification framework: companies, sites, contacts, assets, tickets with notes and time entries, agreements/contracts as draft/expired/cancelled records (never active, no billing frequency). Credentials in the encrypted ImportJob.source_api_key, only non-secret ids in field_mappings. Built from the vendor documentation only. Not built: broader CSV import, attachments, contract/status mapping pages for these sources (defaults only), Autotask zone lookup (zone URL is entered).",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 95 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Further sources"
+   "readiness_gap": "Built from vendor docs, sandbox run pending: synthetic fixtures only; no real or sandbox ConnectWise, Autotask, HaloPSA or Syncro account was available (2026-12-24). Field names that differ in a real account are not yet known.",
+   "reviewed": "2026-12-24 dev/psa-migrate",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_vendors.py::VendorSourceTests",
+    "imports/tests_psa_vendors.py::VendorTransportTests",
+    "imports/tests_psa_vendors.py::VendorViewTests"
+   ],
+   "testing": "automated",
+   "title": "Further sources (ConnectWise PSA, Autotask, HaloPSA, Syncro)"
   },
   "95.4": {
    "implementation": "complete",
@@ -24520,31 +25231,55 @@
    "title": "Export bundle upload"
   },
   "95.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Invoices and payments are listed as not imported and reconciled in the money totals only.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/imported.py",
+    "psa/models.py",
+    "psa/migrations/0129_invoice_imported_history.py",
+    "imports/migration/targets.py",
+    "imports/migration/canon.py",
+    "psa/views/invoices.py",
+    "templates/psa/_imported_invoices.html",
+    "templates/psa/imported_invoice_detail.html"
+   ],
+   "implementation_note": "Owner decision 2026-12-24: imported invoices are read-only history on psa.Invoice (origin='imported', status='imported', import_source / import_source_id / import_source_number / import_source_status / import_detail / imported_at, unique import_key, IMP- reference that never touches INV-/CN- numbering). Invoice.objects (default manager, so every send, reminder, late-fee, accounting, revenue, AR, aging, report and dashboard query and every reverse relation) returns native invoices only; Invoice.history lists imported ones; Invoice.all_objects both. DB check constraint (imported => no accounting id, push or send time, not a credit memo; only imported may have the status) plus guards raising ImportedInvoiceError on save, delete, recompute_totals, approve, create_credit_memo, line items, payments, view links, email_invoice, accounting enqueue and push_invoice_safely. Lines and payments kept in import_detail, never as InvoiceLineItem/Payment rows. Imported quietly (bulk insert) by the ITFlow, ConnectWise PSA, Autotask, HaloPSA and Syncro sources inside the plan/apply/replay/rollback framework; shown as 'Imported history' in separate sections of the invoice list and customer account and on a read-only detail page; reconciliation totals and verification label them. Not built: Atera, SuperOps and generic JSON invoice history, portal view for customer users (95.12).",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
-   "scope": "future",
-   "scope_reason": "Planned follow-up; needs an owner decision on how imported invoices are kept out of sending, reminders and accounting.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "The ConnectWise PSA, Autotask, HaloPSA and Syncro invoice endpoints are built from vendor documentation and tested with synthetic fixtures only; no real or sandbox run (2026-12-24, tracked by 95.12). ITFlow invoices are tested against the schema-faithful fixture export only (95.2).",
+   "reviewed": "2026-12-24 dev/psa-migrate",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_imported_invoice_history.py::ImportedInvoiceGuardTests",
+    "psa/tests/test_imported_invoice_history.py::ImportedInvoiceSideEffectTests",
+    "psa/tests/test_imported_invoice_history.py::ImportedInvoiceViewTests",
+    "imports/tests_psa_vendors.py::VendorInvoiceHistoryTests",
+    "imports/tests_psa_migration.py::ApplyTests",
+    "imports/tests_psa_migration.py::ReconciliationTests"
+   ],
+   "testing": "automated",
    "title": "Invoice and payment history"
   },
   "95.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "One migration per client today.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "imports/migration/run.py",
+    "imports/run_views.py",
+    "imports/models.py",
+    "imports/migrations/0018_psa_sources_and_migration_run.py",
+    "templates/imports/run_detail.html"
+   ],
+   "implementation_note": "MigrationRun + MigrationRunCustomer: list a source's customers (ConnectWise PSA, Autotask, HaloPSA, Syncro, Atera), match to Clientst0r customers only by strong key (earlier import of the same source customer, tax id, website domain naming exactly one customer) or explicit operator mapping (a similar name is only a suggestion), optional creation of new customers, one plan per selected customer, one dry run report, review of every plan, per-customer apply in the one-customer dependency order, resume, rollback and per-customer reconciliation. Superuser-only, POST-only, audited, apply/rollback behind the typed confirmation and verified backup. Not yet: ITFlow bundle and SuperOps customer lists, background orchestration of the whole run in one task (each customer is queued as its own task).",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
-   "scope": "future",
-   "scope_reason": "Planned follow-up after the first real-instance run.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Exercised with synthetic fixtures only; no real multi-customer source run (2026-12-24). SuperOps and ITFlow customer lists not wired.",
+   "reviewed": "2026-12-24 dev/psa-migrate",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_run.py::CustomerMatchingTests",
+    "imports/tests_psa_run.py::RunFlowTests",
+    "imports/tests_psa_run.py::RunViewTests"
+   ],
+   "testing": "automated",
    "title": "Whole-export run"
   },
   "95.10": {
@@ -24872,17 +25607,23 @@
    }
   },
   "97.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "versioned templates (crm.AssessmentTemplate) with sections and Yes / No / Unknown, number, choice and text questions, a starter template covering business, endpoints, servers, network, applications, security, backup, current IT support and financial questions, immutable once an assessment uses it, new versions copy the rules; built on its own JSON schema, not yet the request-form schema engine; no",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::TemplateVersioningTests"
+   ],
+   "testing": "automated",
    "title": "Assessment templates"
   },
   "97.10": {
@@ -24900,31 +25641,43 @@
    "title": "Imports and reconciliation"
   },
   "97.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "assessments attach to opportunities with one answer form, several assessments per opportunity, notes and evidence file per question; not on leads, no Quick / Detailed split, autosave or per-section attachments yet",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::IsolationAndViewTests"
+   ],
+   "testing": "automated",
    "title": "Assessments on leads and opportunities"
   },
   "97.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "each answer stores who supplied it, who recorded it and when, source (interview, inventory import, technician observation) and verified / unverified / disputed, with Unknown an explicit answer; no per-answer history yet (see 97.4)",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::IsolationAndViewTests"
+   ],
+   "testing": "automated",
    "title": "Answer provenance"
   },
   "97.4": {
@@ -24942,17 +25695,23 @@
    "title": "Revisions and compare"
   },
   "97.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "staff report and a customer-facing summary without internal notes, cost or margin, printable and as PDF; the AI summaries and revision-based reports are not built",
    "phase": "97",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 97 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::IsolationAndViewTests"
+   ],
+   "testing": "automated",
    "title": "Reports and summaries"
   },
   "97.6": {
@@ -25026,31 +25785,43 @@
    "title": "Estimation models"
   },
   "98.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "deterministic findings from answers and priced estimate lines (Decimal, core.money, pricing resolver; unpriced stays unpriced); hours, labour cost, margin range and confidence are not built",
    "phase": "98",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 98 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::EstimateTests"
+   ],
+   "testing": "automated",
    "title": "Calculation engine"
   },
   "98.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "estimates are stored per assessment with their priced lines and mapped price-book items; not frozen on send and no model version yet",
    "phase": "98",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 98 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::EstimateTests"
+   ],
+   "testing": "automated",
    "title": "Estimates on opportunities"
   },
   "98.4": {
@@ -25068,17 +25839,24 @@
    "title": "Explanations"
   },
   "98.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crm/models_assessment.py",
+    "crm/assessment_services.py",
+    "crm/views_assessment.py"
+   ],
+   "implementation_note": "selected estimate lines are added to a draft quote through the existing opportunity-to-quote path (never sent); no comparison against service plans yet",
    "phase": "98",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Partially implemented; see implementation note for what remains.",
+   "reviewed": "2026-12-24 code review",
    "scope": "future",
    "scope_reason": "Phase 98 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crm/tests_assessment.py::ConversionTests",
+    "crm/tests_assessment.py::OpportunityToQuoteTests"
+   ],
+   "testing": "automated",
    "title": "Plan comparison and draft quote"
   },
   "98.6": {
@@ -25124,45 +25902,71 @@
    "title": "Prospect intelligence"
   },
   "99.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "telephony/adapters/base.py",
+    "telephony/adapters/signed.py",
+    "telephony/adapters/twilio.py",
+    "telephony/views_webhook.py",
+    "telephony/ingest.py",
+    "telephony/models.py",
+    "api_access/groups.py"
+   ],
+   "implementation_note": "Adapter registry, signed contract v1 (mandatory timestamp + HMAC), Twilio signature check (reproduces the SDK test vector), webhook_guard body cap / claim, per-connection DB rate limit, permanent event de-duplication, ranked state machine, telephony_webhook endpoint group.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Not verified against a live provider account (99.13); mocked tests only.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_webhooks.py::TwilioSignatureVectorTests",
+    "telephony/tests/test_webhooks.py::TwilioWebhookTests",
+    "telephony/tests/test_webhooks.py::SignedContractTests",
+    "telephony/tests/test_webhooks.py::TwilioCallStateTests",
+    "telephony/tests/test_webhooks.py::DisabledByDefaultTests",
+    "telephony/tests/test_settings.py::SettingsViewTests"
+   ],
+   "testing": "automated",
    "title": "Adapter framework and signed event contract"
   },
   "99.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/models.py",
+    "telephony/forms.py",
+    "telephony/ingest.py",
+    "telephony/templates/telephony/settings.html"
+   ],
+   "implementation_note": "Off by default; only https links to provider-held recordings, encrypted at rest, kept only after the administrator confirms the consent notice; no audio stored.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "No dedicated permission or per-access audit for recording links; transcription not built.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_webhooks.py::TwilioCallStateTests",
+    "telephony/tests/test_settings.py::SettingsViewTests"
+   ],
+   "testing": "automated",
    "title": "Recording and transcription policy"
   },
   "99.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/adapters/twilio.py",
+    "docs/TELEPHONY.md"
+   ],
+   "implementation_note": "Twilio Programmable Voice adapter built from public docs; RingCentral, 3CX, Teams call records and the PBX list remain planned with reasons in docs/TELEPHONY.md.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Only one further adapter; Not verified against a live provider account (99.13); mocked tests only.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_webhooks.py::TwilioWebhookTests",
+    "telephony/tests/test_click_to_call.py::TwilioOriginateRequestTests"
+   ],
+   "testing": "automated",
    "title": "Further adapters"
   },
   "99.2": {
@@ -25172,67 +25976,97 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Asterisk / FreePBX bridge"
   },
   "99.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/numbers.py",
+    "telephony/matching.py",
+    "telephony/signals.py",
+    "telephony/management/commands/telephony_rebuild_index.py"
+   ],
+   "implementation_note": "E.164 via phonenumbers; PhoneIndex from Contact.phone and Organization.phone / primary_contact_phone; exact match only; ambiguous candidates kept, never auto-picked; confirmed matches not overwritten.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Leads, PSA contacts and users are not yet matching sources.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_numbers.py::NumberNormalizationTests",
+    "telephony/tests/test_numbers.py::MatchingTests",
+    "telephony/tests/test_numbers.py::PhoneIndexUpkeepTests"
+   ],
+   "testing": "automated",
    "title": "Number normalization and matching"
   },
   "99.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/static/telephony/js/telephony_popup.js",
+    "telephony/views_calls.py",
+    "telephony/templatetags/telephony.py",
+    "telephony/tickets.py",
+    "telephony/templates/telephony/call_detail.html"
+   ],
+   "implementation_note": "Polled screen pop (visible tab only) for the technician whose extension rings; match label filtered by tickets_view reach; unverified-caller label; call page confirms the caller and creates or links a ticket.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Contract / SLA facts and new-lead action not built; no browser run recorded.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_isolation.py::CallIsolationTests",
+    "telephony/tests/test_isolation.py::CallTicketAndBillingTests"
+   ],
+   "testing": "automated",
    "title": "Caller popup"
   },
   "99.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/click_to_call.py",
+    "telephony/adapters/twilio.py",
+    "telephony/templates/telephony/_phone.html"
+   ],
+   "implementation_note": "Twilio originate rings the requester's own extension then dials via <Dial><Number statusCallback>; requested / unconfirmed / failed never shown as connected; connected only on the child leg answering; never retried; per-technician rate limit; audit.",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Ticket and lead pages and the PBX bridge command queue not built. Not verified against a live provider account (99.13); mocked tests only.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_click_to_call.py::ClickToCallTests",
+    "telephony/tests/test_click_to_call.py::TwilioOriginateRequestTests"
+   ],
+   "testing": "automated",
    "title": "Click-to-call"
   },
   "99.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "telephony/views_calls.py",
+    "telephony/templates/telephony/call_list.html",
+    "telephony/templates/telephony/_call_log.html",
+    "templates/assets/contact_detail.html",
+    "templates/psa/ticket_detail.html",
+    "templates/accounts/organization_detail.html"
+   ],
+   "implementation_note": "Call list and call page; calls on contact, customer overview and ticket pages; time entry draft posts to psa time_entry_manual (technician submits; normal approval; never billed automatically).",
    "phase": "99",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Lead timeline not built.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [
+    "telephony/tests/test_isolation.py::CallTicketAndBillingTests",
+    "telephony/tests/test_isolation.py::CallIsolationTests"
+   ],
+   "testing": "automated",
    "title": "Call log and timelines"
   },
   "99.7": {
@@ -25242,9 +26076,8 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Missed calls, voicemail-to-ticket and callbacks"
@@ -25256,9 +26089,8 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Queue and agent status"
@@ -25270,9 +26102,8 @@
    "phase": "99",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 99 not started, view later.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
@@ -25851,13 +26682,22 @@
     "vault/hostproof_keys.py",
     "templates/vault/hostproof/personal.html",
     "vault/migrations/0041_hp_kits_pins_rotation_shares_personal.py",
-    "scripts/ux/hostproof_browser_run.py"
+    "scripts/ux/hostproof_browser_run.py",
+    "vault/refusal.py",
+    "vault/permissions.py",
+    "vault/extension_views.py",
+    "api/serializers.py",
+    "api_mobile/views_vault.py",
+    "clientst0r-extension/src/background/refusal.js",
+    "clientst0r-extension/src/popup/popup.js",
+    "clientst0r-extension/src/content/content.js",
+    "docs/browser-extension-api.md"
    ],
-   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.907: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused). v3.17.914: My Vault items in high-security mode (owner-only, AAD scope u<user id>, create encrypted or protect an existing note with fetch-back verification; vault 0037) and user key-pair rotation (151.19); real-browser run of the pages (20/20).",
+   "implementation_note": "Optional high-security mode: browser-side WebCrypto (PBKDF2-SHA256 600k -> AES-256-GCM wrap of an ECDH P-256 private key; items AES-256-GCM under random item keys, AAD binding customer/record/version); server stores ciphertext and wrapped keys only; decide() stage 3b refuses every server-side secret action on every channel (client_side_protected), model readers raise; ciphertext only through disclose() on the web channel; protect-existing clears server copies after browser verification; create-encrypted; lock badge; tighter page CSP + SRI. Deviation from ARCHITECTURE §3 (libsodium/Argon2id) recorded there. v3.17.907: approval-gated high-security entries open after an approved hp_fetch request (web only, decided by others, single-use claim in the disclose() transaction after the audit row; break-glass refused). v3.17.914: My Vault items in high-security mode (owner-only, AAD scope u<user id>, create encrypted or protect an existing note with fetch-back verification; vault 0037) and user key-pair rotation (151.19); real-browser run of the pages (20/20). v3.17.926: refusal guidance for the extension and mobile channels — every refused reveal / one-time code on the REST API, extension token API and mobile API carries a versioned `refusal` object (vault/refusal.py: user_action, high_security, fixed message, same-server web_path, the caller's own pending approval id, unmet requirement names) next to the unchanged code; decide() unchanged; REST list high_security flag; extension sync marks high-security entries online-only without ciphertext; the browser extension shows the specific message, a High security badge and a same-server Web app link (Node tests of refusal.js). The native mobile app's use of it is 151.25.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Extension and mobile high-security clients are not built (those channels are refused for high-security entries); MySQL / MariaDB not run locally (CI only).",
-   "reviewed": "2026-12-20 dev/fin-hostproof",
+   "readiness_gap": "The browser extension's refusal display is covered by Node tests of its logic only (the documented manual extension check has not been run); the native mobile app's handling is 151.25; MySQL / MariaDB not run locally (CI only).",
+   "reviewed": "2026-12-24 dev/vault-offline",
    "scope": "current",
    "test_evidence": [
     "vault/tests_hostproof.py::EnrolTests",
@@ -25872,7 +26712,12 @@
     "vault/tests_hostproof_approval.py::RefusalTests",
     "vault/tests_hostproof_concurrency.py::MultiWorkerHostProofTests",
     "vault/tests_hostproof_keys.py::PersonalItemTests",
-    "vault/tests_hostproof_keys.py::RotationTests"
+    "vault/tests_hostproof_keys.py::RotationTests",
+    "vault/tests_refusal_guidance.py::GuidanceUnitTests",
+    "vault/tests_refusal_guidance.py::HighSecurityRefusalTests",
+    "vault/tests_refusal_guidance.py::ApprovalRefusalTests",
+    "vault/tests_refusal_guidance.py::StepUpAndOtherRefusalTests",
+    "vault/tests_refusal_guidance.py::CrossCustomerIsolationTests"
    ],
    "testing": "automated",
    "title": "Host-proof vault core",
@@ -26129,12 +26974,13 @@
     "docs/vault_security/LOCKDOWN.md",
     "SECURITY.md",
     "docs/vault_security/RECOVERY.md",
-    "templates/core/help/content/vault.html"
+    "templates/core/help/content/vault.html",
+    "docs/browser-extension-api.md"
    ],
-   "implementation_note": "partial v3.17.905 — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19. v3.17.914: documented the score, password health, profiles, validation run, device step-up and monitors, web recovery, FIDO metadata and attestation formats, purge runbook; SECURITY.md tested/not-tested statements; Help page.",
+   "implementation_note": "partial v3.17.905 — administrator guide for the shipped controls (permissions, dashboard, setup guide, classifications, approvals, detection, lockdown, hardware keys, audit chain, rotation, AI boundary), lockdown / recovery-kit / key-rotation runbooks, upgrade notes and limitations; linked from the vault guide, docs index and upgrade guide; in-app Help section and search entry. Host-proof, metadata and migration docs depend on 151.16-151.19. v3.17.914: documented the score, password health, profiles, validation run, device step-up and monitors, web recovery, FIDO metadata and attestation formats, purge runbook; SECURITY.md tested/not-tested statements; Help page. v3.17.926: extension API refusal codes (client_side_protected, checked_out, approval_already_used) and the refusal guidance contract in docs/browser-extension-api.md.",
    "phase": "151",
    "readiness": "not_ready",
-   "readiness_gap": "Docs for 151.16-151.19, test results (151.23), extension API updates and the Clientst0r Docs registration with an annotated figure remain.",
+   "readiness_gap": "Docs for 151.16-151.19, test results (151.23) and the Clientst0r Docs registration with an annotated figure remain.",
    "reviewed": "2026-12-20 v3.17.914",
    "scope": "current",
    "test_evidence": [],
@@ -30558,6 +31404,231 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Dashboard figures refresh scans all open tickets on MariaDB"
+  },
+  "79.79": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: firewall inventory/health subjects linked to assets like devices and backups.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-24 dev/connect-sync",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Firewall subjects linked to assets"
+  },
+  "63.35": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/models/scheduling.py",
+    "core/management/commands/run_scheduler.py",
+    "psa_ai/management/commands/rmm_warranty_tickets.py",
+    "core/migrations/0168_warranty_tickets_task.py"
+   ],
+   "implementation_note": "Daily ScheduledTask rmm_warranty_tickets (PERIODIC_COMMAND_DEFAULTS, enabled False), gated by psa_enabled; owner decision 2026-12-24.",
+   "phase": "63",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_scheduler_periodic_jobs.py::RegistryTests",
+    "psa/tests/test_module_off_jobs.py::PsaJobsSkippedWhileModuleOffTests"
+   ],
+   "testing": "automated",
+   "title": "Schedule local warranty tickets"
+  },
+  "63.34": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-24: CR-CS4 proposed in INTEGRATION_COORDINATION.md section 18.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs Rem0te to agree and ship revision 4.",
+   "reviewed": "2026-12-24 objective 3 (dev/rem0te-ticket)",
+   "scope": "future",
+   "scope_reason": "Conditional on Rem0te agreeing to and shipping CR-CS4.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Activate contract revision 4 with Rem0te (CR-CS4)"
+  },
+  "97.11": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "97",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Phase 97 not started, view later.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Assessment template editor"
+  },
+  "21.18": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "21",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Offline step photos on the visit sheet",
+   "implementation_note": "planned — the 115.9 visit sheet photo form still needs a connection."
+  },
+  "151.25": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "151",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started (native mobile app, separate local build).",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Mobile app refusal guidance",
+   "implementation_note": "planned — the server contract (refusal object on /api/mobile/v1/vault/<id>/reveal/) shipped with 151.16 v3.17.926; the mobile app source (/home/administrator/mobile) is gitignored and not changed here."
+  },
+  "21.17": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "phase": "21",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "future",
+   "scope_reason": "Optional: the native mobile app is a local build outside this repository; the web app/PWA covers offline photos (21.16).",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Offline photo queue in the native mobile app"
+  },
+  "21.16": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/offline_sync.py",
+    "psa/views/ticket_actions.py",
+    "psa/models.py",
+    "psa/migrations/0128_ticketattachment_offline_evidence.py",
+    "psa/templatetags/field_mode.py",
+    "static/js/ticket_offline_evidence.js",
+    "static/js/field_mode.js",
+    "static/js/ticket_offline_reply.js",
+    "templates/psa/ticket_detail.html",
+    "templates/psa/ticket_offline_copy.html"
+   ],
+   "implementation_note": "v3.17.926: photos and files picked on the ticket page or the offline field copy are kept in the Field Mode IndexedDB queue (multipart items with client_id, captured time, note, internal flag; device-side size/type checks from the server limits; queue bounded to 20 files / 200 MB; Queued state with Discard; backoff retries 15 s doubling to 10 min) and replayed to POST /psa/t/<ticket>/attach/offline/: receipt claimed first (idempotent replay), offline binding verified, scope / customer / write role / tickets_edit as the upload form, upload rules, captured_at stored apart from created_at, note, audit row; queued files purged on sign-out, account switch and retention like other queued items.",
+   "phase": "21",
+   "readiness": "not_ready",
+   "readiness_gap": "Not checked in a browser or on a phone (IndexedDB blob storage, camera capture, real network loss); only server tests and Node tests of the device rules.",
+   "reviewed": "2026-12-24 dev/vault-offline",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_offline_evidence.py::OfflineEvidenceReplayTests",
+    "psa/tests/test_offline_evidence.py::OfflineEvidenceValidationTests",
+    "psa/tests/test_offline_evidence.py::OfflineEvidenceAccessTests",
+    "psa/tests/test_offline_evidence.py::OfflineEvidencePageTests"
+   ],
+   "testing": "automated",
+   "title": "Offline photos and files (field evidence)"
+  },
+  "108.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "network_discovery/topology_feeds.py",
+    "network_discovery/topology_review.py",
+    "network_discovery/api_topology.py",
+    "network_discovery/views_topology.py",
+    "network_discovery/switch.py"
+   ],
+   "implementation_note": "Upload and API stage rows; review queue with preview and bulk approval; strong-key matching; move history; per-install module switch; source and as-of labels. Upgrade keeps the module on where topology records already exist (network_discovery 0006).",
+   "phase": "108",
+   "readiness": "not_ready",
+   "readiness_gap": "Exercised with sample files and mocked-free unit tests only; not yet tried with a real switch export. Integration feeds are 108.6.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "current",
+   "scope_reason": "",
+   "test_evidence": [
+    "network_discovery/tests_topology_ingest.py::UploadValidationTests",
+    "network_discovery/tests_topology_ingest.py::MatchingAndReviewTests",
+    "network_discovery/tests_topology_ingest.py::MoveHistoryTests",
+    "network_discovery/tests_topology_ingest.py::ModuleSwitchTests",
+    "network_discovery/tests_topology_ingest.py::IsolationTests",
+    "network_discovery/tests_topology_ingest.py::ApiTests",
+    "network_discovery/tests_topology_ingest.py::UpgradeKeepsExistingTopologyTests"
+   ],
+   "testing": "automated",
+   "title": "Topology from supplied data"
+  },
+  "108.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No integration currently syncs neighbour or switch-port data; the staging function is ready for one.",
+   "phase": "108",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 code review",
+   "scope": "future",
+   "scope_reason": "Needs an integration that already syncs neighbour or port data.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Map neighbour and port data from integrations"
+  },
+  "95.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned follow-ups for the 95.3 / 95.9 work.",
+   "phase": "95",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/psa-migrate",
+   "scope": "future",
+   "scope_reason": "Follow-up items; sandbox runs depend on vendor accounts the project does not have.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "PSA migration follow-ups"
+  },
+  "99.14": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "99",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Call-log polling and retention"
+  },
+  "99.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "99",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dedicated telephony role keys"
+  },
+  "99.13": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code found for this feature.",
+   "phase": "99",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-24 dev/telephony",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Live provider verification"
   }
  },
  "schema": 1

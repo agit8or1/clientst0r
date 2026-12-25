@@ -10,6 +10,8 @@
 </nav>
 
 {% page_header title="Quotes / Estimates" icon="fas fa-file-invoice-dollar" %}
+    <a href="{% url 'psa:quote_to_cash' %}" class="btn btn-outline-secondary"><i class="fas fa-route" aria-hidden="true"></i> Quote to cash</a>
+    <a href="{% url 'psa:quote_templates' %}" class="btn btn-outline-secondary"><i class="fas fa-copy" aria-hidden="true"></i> Templates</a>
     <a href="{% url 'psa:quote_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> New Quote</a>
 {% endpage_header %}
 

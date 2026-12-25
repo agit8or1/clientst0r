@@ -39,9 +39,12 @@ class ChainTests(TestCase):
         rows = _log(4)
         chain.seal()
         AuditLog.objects.filter(pk=rows[1].pk).update(description='nothing to see')
+        rows[1].refresh_from_db()
         ok, problems = chain.verify()
         self.assertFalse(ok)
-        self.assertIn('#2', problems[0])
+        # The row's own sequence number: a row left by another test in the same
+        # process shifts the numbering, so '#2' is not guaranteed.
+        self.assertIn(f'#{rows[1].chain_seq} ', problems[0])
         self.assertFalse(AuditChainState.get().verify_ok)
 
     def test_removed_row_is_detected(self):

@@ -249,6 +249,11 @@ class Connection(models.Model):
     directory_last_counts = models.JSONField(default=dict, blank=True)
     # MSP status profiles (rem0te/opnmgr/st0r-clientst0r/1): open a ticket for incidents. Off by default.
     profile_tickets = models.BooleanField(default=False)
+    # The other application's certificate expiry as the last diagnostics run
+    # observed it (connect/diagnostics.py, step "certificate"); empty = never
+    # observed. Days left are computed from it when shown, never stored.
+    cert_not_after = models.DateTimeField(null=True, blank=True)
+    cert_checked_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -974,6 +979,24 @@ class ProfileState(models.Model):
     revision = models.BigIntegerField(default=0)
     data = models.JSONField(default=dict, blank=True, help_text='Catalog-validated data (unknown members dropped).')
     received_at = models.DateTimeField()
+    # Correlation with local records (connect/sync_review.py). Suggested by an
+    # external id or serial number, never by a name alone; a link exists only
+    # after an administrator confirmed it. Every target belongs to the same
+    # organization as the row. Received data never changes these fields.
+    LINK_NONE, LINK_CONFIRMED, LINK_REJECTED = '', 'confirmed', 'rejected'
+    asset = models.ForeignKey('assets.Asset', on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name='connect_profile_states')
+    rmm_device = models.ForeignKey('integrations.RMMDevice', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    protected_system = models.ForeignKey('backup_monitoring.ProtectedSystem', on_delete=models.SET_NULL, null=True,
+                                         blank=True, related_name='+')
+    link_status = models.CharField(max_length=10, blank=True, default=LINK_NONE,
+                                   choices=[(LINK_NONE, 'Not linked'), (LINK_CONFIRMED, 'Linked by an administrator'),
+                                            (LINK_REJECTED, 'Left unlinked by an administrator')])
+    link_reason = models.CharField(max_length=200, blank=True)
+    linked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='+')
+    linked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'connect_profile_states'
@@ -1016,16 +1039,96 @@ class ProfileIncident(models.Model):
 
 
 class SyncConflict(models.Model):
-    """Same revision, different data: recorded, nothing changed."""
+    """Something received that was not applied and needs a decision:
+
+    ``revision``  same revision, different data (profiles.receive); nothing
+                  changed. ``peer_data`` is the catalog-validated data that was
+                  not applied.
+    ``field``     one field of a synchronized record (msp_contracts) differs
+                  from the local value while Clientst0r keeps that field, or
+                  was edited here since the last synchronization.
+
+    Resolved by an administrator (connect/sync_review.py): keep the local
+    value, accept the other application's value, or dismiss. Audited."""
+    KIND_REVISION, KIND_FIELD = 'revision', 'field'
+    KEEP_LOCAL, ACCEPT_PEER, DISMISSED = 'keep_local', 'accept_peer', 'dismissed'
+    RESOLUTIONS = [(KEEP_LOCAL, 'Kept the local value'), (ACCEPT_PEER, 'Accepted the other application\'s value'),
+                   (DISMISSED, 'Dismissed')]
     connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='sync_conflicts')
     organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
     subject_key = models.CharField(max_length=64)
     event_key = models.CharField(max_length=64)
     event_type = models.CharField(max_length=100)
     revision = models.BigIntegerField()
+    kind = models.CharField(max_length=10, default=KIND_REVISION,
+                            choices=[(KIND_REVISION, 'Same revision, different data'),
+                                     (KIND_FIELD, 'Field changed on both sides')])
+    schema = models.CharField(max_length=64, blank=True)
+    subject_id = models.CharField(max_length=128, blank=True)
+    payload_hash = models.CharField(max_length=64, blank=True)
+    peer_data = models.JSONField(default=dict, blank=True, help_text='Validated data that was not applied.')
+    field = models.CharField(max_length=40, blank=True)
+    local_value = models.JSONField(null=True, blank=True)
+    peer_value = models.JSONField(null=True, blank=True)
+    record_link = models.ForeignKey('MspRecordLink', on_delete=models.CASCADE, null=True, blank=True,
+                                    related_name='conflicts')
     created_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
+    resolution = models.CharField(max_length=12, blank=True, choices=RESOLUTIONS)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+')
+    resolution_note = models.CharField(max_length=300, blank=True)
 
     class Meta:
         db_table = 'connect_sync_conflicts'
         ordering = ['-created_at']
+        indexes = [models.Index(fields=['connection', 'resolved_at'])]
+
+    @property
+    def is_open(self):
+        return self.resolved_at is None
+
+
+class MspRecordLink(models.Model):
+    """PREPARED, NOT ADVERTISED (connect/msp_contracts.py): one company, site
+    or contact of the proposed msp-company/1, msp-site/1 and msp-contact/1
+    contracts, linked to an Organization, Location or Contact here. Used only
+    on a connection that negotiated the contract, which no connection can do
+    until the contracts exist upstream and Clientst0r advertises them.
+
+    A row starts ``pending`` (snapshot kept, nothing created) until an
+    administrator links it to an existing record of the same customer or
+    creates one; companies are linked through the customer directory only.
+    ``synced_values`` are the values last taken from (or acknowledged for)
+    the other application, per field; ``field_authority`` overrides the
+    default authority per field ('hub' or 'peer')."""
+    COMPANY, SITE, CONTACT = 'company', 'site', 'contact'
+    KINDS = [(COMPANY, 'Company'), (SITE, 'Site'), (CONTACT, 'Contact')]
+    PENDING, LINKED, IGNORED = 'pending', 'linked', 'ignored'
+    connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name='msp_record_links')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    kind = models.CharField(max_length=8, choices=KINDS)
+    remote_id = models.CharField(max_length=128)
+    local_id = models.PositiveIntegerField(null=True, blank=True)
+    state = models.CharField(max_length=8, default=PENDING,
+                             choices=[(PENDING, 'Waiting for an administrator'), (LINKED, 'Linked'),
+                                      (IGNORED, 'Ignored by an administrator')])
+    field_authority = models.JSONField(default=dict, blank=True)
+    synced_values = models.JSONField(default=dict, blank=True)
+    snapshot = models.JSONField(default=dict, blank=True)
+    snapshot_hash = models.CharField(max_length=64, blank=True)
+    revision = models.BigIntegerField(default=0)
+    observed_at = models.DateTimeField(null=True, blank=True)
+    received_at = models.DateTimeField(null=True, blank=True)
+    linked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='+')
+    linked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'connect_msp_record_links'
+        ordering = ['kind', 'remote_id']
+        constraints = [models.UniqueConstraint(fields=['connection', 'kind', 'remote_id'],
+                                               name='connect_msp_record_unique')]
+
+    def __str__(self):
+        return f'{self.kind} {self.remote_id} ({self.state})'

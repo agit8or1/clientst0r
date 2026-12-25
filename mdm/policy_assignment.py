@@ -326,18 +326,27 @@ def record_result(request, par, target, result, message):
     return target
 
 
-def cancel(request, par):
+def cancel_by_requester(request, obj, error, audit):
+    """Cancel an MDM request (policy assignment or device action) that has not been sent: requester only;
+    its pending approval is rejected; `audit(obj)` records it. The model has PENDING_APPROVAL, APPROVED and
+    CANCELLED statuses."""
     from rmm_permissions.approvals import reject
-    if par.requested_by_id != request.user.pk:
-        raise PolicyRequestError('Only the requester cancels a request.')
-    if par.status not in (PAR.PENDING_APPROVAL, PAR.APPROVED):
-        raise PolicyRequestError('Only a request that was not sent yet can be cancelled.')
-    if par.approval_id:
-        reject(par.approval, request, 'Cancelled by the requester')
-    par.status = PAR.CANCELLED
-    par.save(update_fields=['status', 'updated_at'])
-    _audit(request.user, par, 'Policy assignment request cancelled by the requester.', request)
-    return par
+    model = type(obj)
+    if obj.requested_by_id != request.user.pk:
+        raise error('Only the requester cancels a request.')
+    if obj.status not in (model.PENDING_APPROVAL, model.APPROVED):
+        raise error('Only a request that was not sent yet can be cancelled.')
+    if obj.approval_id:
+        reject(obj.approval, request, 'Cancelled by the requester')
+    obj.status = model.CANCELLED
+    obj.save(update_fields=['status', 'updated_at'])
+    audit(obj)
+    return obj
+
+
+def cancel(request, par):
+    return cancel_by_requester(request, par, PolicyRequestError, lambda p: _audit(
+        request.user, p, 'Policy assignment request cancelled by the requester.', request))
 
 
 def history(par):

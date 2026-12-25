@@ -29,6 +29,10 @@ urlpatterns = [
     path('incidents/<int:pk>/', views.incident_detail, name='incident_detail'),
     path('incidents/<int:pk>/decide/', views.incident_decide, name='incident_decide'),
     path('incidents/<int:pk>/run-playbook/', views.incident_run_playbook, name='incident_run_playbook'),
+    # 86.2 — endpoint isolation requests (requested here, executed by the vendor)
+    path('incidents/<int:pk>/isolation/', views.incident_request_isolation, name='incident_request_isolation'),
+    path('isolation/<int:pk>/decide/', views.isolation_decide, name='isolation_decide'),
+    path('isolation/<int:pk>/refresh/', views.isolation_refresh, name='isolation_refresh'),
     # Phase 23 v3.17.362 — OPTIONAL AI incident summarization
     path('incidents/<int:pk>/ai-summarize/', views.incident_ai_summarize, name='incident_ai_summarize'),
     # Phase 23 v3.17.356 — remediation playbooks

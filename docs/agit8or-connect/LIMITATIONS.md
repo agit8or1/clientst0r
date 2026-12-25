@@ -15,12 +15,19 @@ What is **not** done or not proven yet. Keep this list current. Don't describe a
 - **Only superusers by default.** The new role permissions `view_app_connections` and
   `manage_app_connections` (MSP staff only) are off for every role, built-in ones included. Grant them in a role
   to let other staff see or manage connected applications.
-- **Only three scopes are available**: `connection:read`, `customers:read`, `events:publish`.
+- **Only four scopes are available**: `connection:read`, `customers:read`, `events:publish` and
+  `customers:discover` (customer-directory/1: the companies explicitly offered on one connection, id and name only;
+  it grants no tenant access). *(Corrected 2026-12-24: earlier text said three.)*
   `assets:read`, `tickets:read`, `tickets:write` and `ticket_analysis:submit` (the transitional ticket-rmm-v1
   profile) are advertised as unavailable. So are `remote_actions:execute` (high risk) and `connection:admin`.
   Approving any of them is refused.
-- **Inbound events are stored, not acted on.** `alert.raised` etc. are verified, deduplicated and recorded
-  against the granted customer, but no ticket is opened from them yet. The ticket-rmm-v1 path still does that.
+- **Inbound events: profiles act, other events are stored.** Events of a negotiated MSP status profile
+  (rem0te-clientst0r/1, opnmgr-clientst0r/1, st0r-clientst0r/1; `connect/profiles.py`) are applied: device,
+  firewall and backup state is kept per subject, alerts become profile incidents, and a ticket is opened for an
+  incident when the connection's "open tickets" option is on (off by default; medium severity and up; a source's
+  "resolved" never closes it). For Rem0te, the profile's `incident_id` is the ticket-rmm-v1 `alert_id`: whichever
+  channel is first opens the one ticket and the other links to it. Other event types are verified, deduplicated
+  and recorded against the granted customer only. *(Corrected 2026-12-24: earlier text said no ticket is opened.)*
 - **Per-action approval** for high-risk actions (each remote action approved separately) is designed but not
   built. Granting a high-risk scope already needs a second administrator.
 - **Actor (technician) claims** in tokens: planned Phase 2. Connect tokens act as the installation, not as a user.

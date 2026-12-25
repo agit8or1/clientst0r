@@ -270,12 +270,15 @@ def render_quote_pdf(quote, *, sign_url: str = '') -> bytes:
         story += [Paragraph(quote.description.replace('\n', '<br/>'), styles['normal']),
                   Spacer(1, 8)]
 
+    # 103.4: the chosen lines are the quote; options not chosen are listed
+    # after the totals. 103.2: one-time and recurring totals.
     story += [
         Spacer(1, 4),
-        _line_items_table(quote.line_items.all()),
+        _line_items_table(quote.line_items.filter(is_selected=True)),
         Spacer(1, 8),
         _totals_table(quote.subtotal, quote.tax_amount, quote.total),
     ]
+    story += _quote_breakdown(quote, styles)
 
     if sign_url:
         story += [
@@ -302,6 +305,24 @@ def render_quote_pdf(quote, *, sign_url: str = '') -> bytes:
 
     doc.build(story)
     return buf.getvalue()
+
+
+def _quote_breakdown(quote, styles) -> list:
+    """One-time / recurring totals and the options not chosen (customer
+    prices only; never cost or margin)."""
+    from .quote_options import has_options, lines, totals
+    rows = lines(quote)
+    t = totals(quote, rows)
+    parts = [f'One-time charges: {t["one_time"]:,.2f}']
+    parts += [f'Recurring ({_esc(r["label"].lower())}): {r["amount"]:,.2f}' for r in t['recurring']]
+    out = [Spacer(1, 6), Paragraph(' &nbsp;·&nbsp; '.join(parts), styles['small'])]
+    if has_options(quote, rows):
+        unchosen = [li for li in rows if not li.is_selected]
+        if unchosen:
+            out += [Spacer(1, 6), Paragraph('<b>Options not chosen</b>', styles['small'])]
+            out += [Paragraph(f'{_esc(li.description)} — {li.line_total:,.2f} ({_esc(li.option_label)})',
+                              styles['small']) for li in unchosen]
+    return out
 
 
 def _grid(header, rows, widths, *, span_rows=(), bold_rows=()):
@@ -519,6 +540,8 @@ def email_invoice(invoice, *, recipient: str, subject: str = '', body: str = '',
     `public_link`: also issue a link that opens the invoice without signing
     in (psa.InvoiceViewLink, for a recipient with no portal account). It is
     revoked again when the e-mail is not sent."""
+    from .billing.imported import refuse_if_imported
+    refuse_if_imported(invoice, 'sent or reminded')  # roadmap 95.8
     link = None
     public_url = ''
     if public_link and request is not None:

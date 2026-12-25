@@ -103,6 +103,21 @@ class M365Connection(ConnectionOwnership, BaseModel):
         help_text='Edit sessions idle this long are reminded (or ended when nothing changed '
                   'in Microsoft 365). Nothing is ever imported automatically.')
 
+    # -- Tenant inventory and administration (109.1-109.3) ----------------
+    dormant_days = models.PositiveIntegerField(
+        default=90, help_text='Tenant inventory: an enabled account with no sign-in for this many days is '
+                              'reported as dormant.')
+    default_usage_location = models.CharField(
+        max_length=2, blank=True, help_text='Two-letter country code proposed for new users (licences need it).')
+    # Administrative (write) access uses a SEPARATE app registration with its
+    # own application permissions, stored sealed here and never used for the
+    # read sync above. Off until an administrator enables it.
+    admin_enabled = models.BooleanField(
+        default=False, help_text='Allow approved provisioning proposals to write to this tenant.')
+    admin_credentials = SealedTextField(blank=True, help_text='Sealed JSON: client_id, client_secret, tenant_id '
+                                                              'of the separate administrative app registration')
+    admin_credentials_updated_at = models.DateTimeField(null=True, blank=True)
+
     objects = OrganizationManager()
 
     class Meta:
@@ -116,6 +131,15 @@ class M365Connection(ConnectionOwnership, BaseModel):
     def set_credentials(self, credentials_dict):
         self.encrypted_credentials = self._meta.get_field(
             'encrypted_credentials').seal_json(credentials_dict or {})
+
+    def set_admin_credentials(self, credentials_dict):
+        self.admin_credentials = self._meta.get_field('admin_credentials').seal_json(credentials_dict or {})
+        self.admin_credentials_updated_at = timezone.now()
+
+    def get_admin_credentials(self):
+        if not self.admin_credentials:
+            return {}
+        return self._meta.get_field('admin_credentials').unseal_json(self.admin_credentials) or {}
 
     def get_credentials(self):
         if not self.encrypted_credentials:

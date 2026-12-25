@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% load asset_tags page_header %}
-{% load office_tags m365docs_tags threat_exposure_tags %}
+{% load office_tags m365docs_tags threat_exposure_tags topology_tags %}
 
 {% block title %}{{ asset.name }}{% endblock %}
 
@@ -47,6 +47,9 @@
             <i class="fas fa-robot"></i> {% if asset.ai_document %}Regenerate AI Doc{% else %}Generate AI Doc{% endif %}
         </button>
         {% endif %}
+        <a href="{% url 'assets:asset_history' asset.pk %}" class="btn btn-outline-secondary">
+            <i class="fas fa-clock-rotate-left"></i> History
+        </a>
         <a href="{% url 'assets:asset_edit' asset.pk %}" class="btn btn-secondary">
             <i class="fas fa-edit"></i> Edit
         </a>
@@ -98,6 +101,7 @@
     <!-- Main Content -->
     <div class="{% if asset_images %}col-lg-8 col-md-7{% else %}col-12{% endif %}">
         {% if art %}{% include "hardware/_artwork_card.html" %}{% endif %}
+        {% asset_topology asset %}
         <div class="card">
             <div class="card-header">
                 <ul class="nav nav-tabs card-header-tabs" role="tablist">
@@ -144,6 +148,7 @@
                 <div class="tab-content">
                     <!-- Details Tab -->
                     <div class="tab-pane fade show active" id="details" role="tabpanel">
+                        {% if connect_subjects %}{% include "connect/_asset_subjects.html" %}{% endif %}
 
                         <!-- Identity -->
                         <h6 class="text-muted text-uppercase small mb-2 mt-1"><i class="fas fa-tag me-1"></i>Identity</h6>

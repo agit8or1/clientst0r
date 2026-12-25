@@ -71,6 +71,7 @@
                                 Creates a draft. Nothing is sent to the client.
                             </span>
                         </form>
+                        <a class="small" href="{% url 'psa:project_billing' item.pk %}">Deposits, payment schedule and change orders…</a>
                     {% endif %}
                 {% else %}
                     <p class="mb-0 text-muted">Nothing is waiting to be billed.</p>

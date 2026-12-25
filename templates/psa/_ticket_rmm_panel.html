@@ -65,6 +65,38 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
             {% if t.changes_support.state != 'supported' %}<div class="text-muted">Changes: {{ t.changes_support.detail }}</div>
             {% else %}{% for c in t.changes %}<div>{{ c }}</div>{% empty %}<div class="text-muted">No software installed in the last 14 days.</div>{% endfor %}{% endif %}
         </details>
+        <details class="mb-1 small" data-rmm-facts>
+            <summary>Device facts{% if t.status.state == 'stale' %} <span class="badge bg-warning text-dark">stale</span>{% endif %}</summary>
+            <dl class="row mb-0">
+                <dt class="col-5">Warranty</dt>
+                <dd class="col-7" data-rmm-warranty="{{ t.warranty.state }}">{{ t.warranty.label }}{% if t.warranty.detail %} · {{ t.warranty.detail }}{% endif %}
+                    <span class="text-muted">— {{ t.warranty.source }}{% if t.warranty.as_of %}, checked {{ t.warranty.as_of|date:"Y-m-d" }}{% endif %}{% if t.warranty.stale %} (stale){% endif %}</span></dd>
+                {% with r=t.resources %}
+                <dt class="col-5">Disks</dt>
+                <dd class="col-7" data-rmm-fact="disks">{% if r.disks.value %}{% for d in r.disks.value %}{{ d.name }}{% if d.free %} {{ d.free }} free{% endif %}{% if d.total %} of {{ d.total }}{% endif %}{% if d.percent is not None %} ({{ d.percent }}% used){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}{% else %}<span class="text-muted">{{ r.disks.note }}</span>{% endif %}
+                    {% include "psa/_rmm_fact_age.html" with f=r.disks %}</dd>
+                <dt class="col-5">Memory</dt>
+                <dd class="col-7" data-rmm-fact="memory">{% if r.memory_total_gb.value %}{{ r.memory_total_gb.value }} GB installed{% else %}<span class="text-muted">{{ r.memory_total_gb.note }}</span>{% endif %} {% include "psa/_rmm_fact_age.html" with f=r.memory_total_gb %}</dd>
+                <dt class="col-5">CPU</dt>
+                <dd class="col-7" data-rmm-fact="cpu">{% if r.cpu_model.value %}{{ r.cpu_model.value }}{% else %}<span class="text-muted">{{ r.cpu_model.note }}</span>{% endif %} {% include "psa/_rmm_fact_age.html" with f=r.cpu_model %}</dd>
+                <dt class="col-5">Utilisation</dt>
+                <dd class="col-7 text-muted" data-rmm-fact="utilisation">{{ r.utilisation.note }}</dd>
+                {% endwith %}
+                {% with i=t.inventory %}
+                <dt class="col-5">Hardware</dt>
+                <dd class="col-7" data-rmm-fact="model">{{ i.model.value|default:"" }}{% if i.serial.value %} · S/N {{ i.serial.value }}{% endif %}{% if i.os.value %} · {{ i.os.value }}{% endif %}{% if not i.model.value and not i.os.value %}<span class="text-muted">{{ i.model.note }}</span>{% endif %} {% include "psa/_rmm_fact_age.html" with f=i.model %}</dd>
+                <dt class="col-5">Software</dt>
+                <dd class="col-7" data-rmm-fact="software">{% if i.software_count.value is not None %}{{ i.software_count.value }} installed{% else %}<span class="text-muted">{{ i.software_count.note }}</span>{% endif %} {% include "psa/_rmm_fact_age.html" with f=i.software_count %}
+                    · <a href="{% url 'assets:device_workspace' t.asset.pk %}?device={{ dev.pk }}&amp;ticket={{ ticket.ticket_number|urlencode }}">full inventory</a></dd>
+                {% endwith %}
+                <dt class="col-5">Security</dt>
+                <dd class="col-7" data-rmm-fact="security">{% if t.security is None %}<span class="text-muted">Not visible with your permissions.</span>{% else %}
+                    {% if t.security.alerts_visible %}{{ t.security.alerts_open|default:0 }} open security alert{{ t.security.alerts_open|pluralize }}{% for e in t.security.alerts %}; {{ e.title|truncatechars:60 }}{% endfor %}{% endif %}
+                    {% if t.security.vulns_unknown %}<div class="text-muted">Vulnerability matching: this RMM gives Clientst0r no software list.</div>
+                    {% elif t.security.vulns_count is not None %}<div>{{ t.security.vulns_count }} matching vulnerabilit{{ t.security.vulns_count|pluralize:"y,ies" }}{% for v in t.security.vulns %}; {{ v.cve_id|default:v.title|truncatechars:40 }} ({{ v.severity }}){% endfor %}</div>{% endif %}
+                    <span class="text-muted">— Clientst0r security events and vulnerability catalogue, as of {{ t.security.as_of|date:"Y-m-d H:i" }}</span>{% endif %}</dd>
+            </dl>
+        </details>
         <div class="d-flex flex-wrap gap-1 mb-1">
             {% if a.handoff.ok %}
             <a class="btn btn-sm btn-outline-primary" data-rmm-action="handoff" href="{% url 'ticket_rmm:handoff' ticket.ticket_number %}?device={{ dev.pk }}">
@@ -129,6 +161,21 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
                 <input type="text" name="title" maxlength="200" class="form-control form-control-sm mb-1" placeholder="Title">
                 <textarea name="description" rows="3" maxlength="2000" class="form-control form-control-sm mb-1" placeholder="What should be fixed, and why"></textarea>
                 {% if t.catalog %}
+                {% for c in t.catalog %}{% if c.fields or c.needs_window %}
+                <fieldset class="border rounded p-1 mb-1 small" data-rmm-catalog-inputs="{{ c.key }}">
+                    <legend class="fs-6 mb-0">{{ c.label }} — {{ c.risk }} risk{% if c.second_approver %}, needs a second approver here and {{ c.approvals_required }} approval{{ c.approvals_required|pluralize }} in {{ t.connection.name }}{% endif %}</legend>
+                    {% for f in c.fields %}
+                    <label class="form-label mb-0 me-1">{{ f.name }}
+                    {% if f.kind == 'choice' %}<select name="param_{{ f.name }}" class="form-select form-select-sm">{% for ch in f.choices %}<option value="{{ ch }}">{{ ch }}</option>{% endfor %}</select>
+                    {% elif f.kind == 'bool' %}<input type="checkbox" name="param_{{ f.name }}" value="1" class="form-check-input">
+                    {% else %}<input type="text" name="param_{{ f.name }}" maxlength="{{ f.max_length }}" class="form-control form-control-sm">{% endif %}</label>
+                    {% endfor %}
+                    {% if c.needs_window %}
+                    <label class="form-label mb-0 me-1">Start in (minutes) <input type="number" name="starts_in_minutes" min="0" max="1440" class="form-control form-control-sm u-w-6rem"></label>
+                    <label class="form-label mb-0">Window (hours) <input type="number" name="window_hours" min="1" max="24" class="form-control form-control-sm u-w-6rem"></label>
+                    {% endif %}
+                </fieldset>
+                {% endif %}{% endfor %}
                 <div class="d-flex gap-1">
                     <select name="action" class="form-select form-select-sm" aria-label="Catalog action" data-rmm-catalog>
                         {% for c in t.catalog %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}
@@ -176,6 +223,8 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
             {% else %}<span class="badge bg-warning text-dark">{{ r.get_status_display }}</span>{% endif %}
             <div class="text-muted">{{ r.device_name }} · {{ r.actor.username }} · {{ r.created_at|date:"Y-m-d H:i" }}{% if r.status not in r.TERMINAL and r.updated_at %} · <span data-rmm-status-as-of title="{{ r.updated_at|date:'Y-m-d H:i:s' }}">status as of {{ r.updated_at|date:"Y-m-d H:i" }}</span>{% endif %}</div>
             {% if r.error %}<div class="text-danger">{{ r.error }}</div>{% elif r.status_note %}<div class="text-muted">{{ r.status_note }}</div>{% endif %}
+            {% if r.approvals_required %}<div class="text-muted">Approvals required in {{ r.connection.name }}: {{ r.approvals_required }}</div>{% endif %}
+            {% if r.recovery_state %}<div data-rmm-recovery="{{ r.recovery_state }}">Recovery: {{ r.get_recovery_state_display }}{% if r.recovery_note %} — {{ r.recovery_note }}{% endif %}</div>{% endif %}
             {% if r.approval_url and r.status == 'received' %}<div><a href="{{ r.approval_url }}" target="_blank" rel="noopener noreferrer" data-rmm-approval>Approval page in Rem0te</a> <span class="text-muted">(approvers approve there; nothing here approves)</span></div>{% endif %}
             {% if r.kind == 'diagnostic' and r.result_text %}
             <details>
@@ -200,7 +249,7 @@ autoescaped text; diagnostic output is shown in <pre>, never as HTML.
         {% for l in p.launches %}
         <li class="border-top py-1" data-rmm-launch data-session-confirmed="0">
             {{ l.when|date:"Y-m-d H:i" }} · {{ l.user.username|default:"—" }} · {{ l.mode }} —
-            {% if l.ok %}<span class="badge bg-warning text-dark">Link issued — session not confirmed</span>{% else %}<span class="badge bg-danger">Refused</span> <span class="text-muted">{{ l.detail }}</span>{% endif %}
+            {% if l.ok %}<span class="badge bg-warning text-dark">Launch requested, not confirmed</span>{% else %}<span class="badge bg-danger">Refused</span> <span class="text-muted">{{ l.detail }}</span>{% endif %}
         </li>
         {% endfor %}
     </ul>

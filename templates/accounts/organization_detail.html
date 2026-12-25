@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load page_header %}
+{% load telephony %}
 {% load static %}
 
 {% block title %}{{ organization.name }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
@@ -148,7 +149,7 @@
 </nav>
 
 <div class="cw-pane" id="cw-pane-{{ ws_tab }}">
-{% if ws_tab == 'overview' %}{% include "accounts/workspace/_overview.html" %}
+{% if ws_tab == 'overview' %}{% include "accounts/workspace/_overview.html" %}{% telephony_call_log organization=organization %}
 {% elif ws_tab == 'members' %}{% include "accounts/workspace/_members.html" %}
 {% elif c360_section %}{% include c360_section.template %}
 {% else %}{% include "accounts/workspace/_tab_lists.html" %}{% endif %}

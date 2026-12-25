@@ -1,0 +1,43 @@
+{# Files attached to the document (107.2). Context: doc_attachments, can_attach, can_remove_attachment. #}
+{% if doc_attachments or can_attach %}
+<section class="mt-4 no-print" aria-labelledby="doc-attachments-h" data-testid="doc-attachments">
+    <h3 id="doc-attachments-h" class="mb-2">Attachments</h3>
+    {% if doc_attachments %}
+    <ul class="list-group mb-3">
+        {% for a in doc_attachments %}
+        <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span>
+                <i class="fas fa-paperclip me-1" aria-hidden="true"></i>
+                <a href="{% url 'files:serve_attachment' a.pk %}">{{ a.original_filename }}</a>
+                <span class="text-muted small">{{ a.size_kb }} KB · {{ a.created_at|date:"Y-m-d" }}{% if a.uploaded_by %} · {{ a.uploaded_by.username }}{% endif %}</span>
+                {% if a.description %}<span class="d-block small text-muted">{{ a.description }}</span>{% endif %}
+            </span>
+            {% if can_remove_attachment %}
+            <form method="post" action="{% url 'docs:document_attachment_delete' document.pk a.pk %}" data-confirm="Remove {{ a.original_filename }} from this document?">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ a.original_filename }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+            </form>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted">No files are attached to this document.</p>
+    {% endif %}
+    {% if can_attach %}
+    <form method="post" action="{% url 'docs:document_attachment_upload' document.pk %}" enctype="multipart/form-data" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <div class="col-md-5">
+            <label class="form-label" for="att-file">File</label>
+            <input class="form-control" id="att-file" type="file" name="file" required>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label" for="att-desc">Description (optional)</label>
+            <input class="form-control" id="att-desc" type="text" name="description" maxlength="500">
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary w-100"><i class="fas fa-upload me-1" aria-hidden="true"></i>Attach</button></div>
+        <div class="form-text">Up to 25 MB. Documents, text, images, archives and data files; stored privately.</div>
+    </form>
+    {% endif %}
+</section>
+{% endif %}

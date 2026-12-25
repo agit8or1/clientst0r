@@ -24,13 +24,13 @@ SPLIT_PACKAGES = {
     'core.settings_views': ['common', 'security', 'general', 'directory', 'system', 'ai', 'snyk', 'data', 'sms',
                             'api_keys'],
     'docs.views': ['common', 'documents', 'global_kb', 'doc_templates', 'diagrams', 'categories', 'ai', 'review',
-                   'export'],
+                   'export', 'sharing'],
     'core.views': ['common', 'pages', 'updates', 'operations', 'mobile'],
     'accounts.views': ['common', 'switching', 'profile', 'organizations', 'members', 'users', 'sign_in'],
-    'assets.views': ['asset_pages', 'contacts', 'ai_profile', 'catalog', 'network_scan', 'rma'],
+    'assets.views': ['asset_pages', 'contacts', 'ai_profile', 'catalog', 'network_scan', 'rma', 'history_pages'],
     'core.models': ['organization', 'base', 'settings', 'scheduling', 'cluster', 'security', 'webhooks',
                     'package_scans', 'user_state'],
-    'integrations.models': ['connections', 'rmm', 'network', 'microsoft365', 'commerce', 'sync_health'],
+    'integrations.models': ['connections', 'rmm', 'network', 'microsoft365', 'm365_tenant', 'commerce', 'sync_health'],
 }
 
 # Model packages: the migration state must not change (app label, tables, registration order).

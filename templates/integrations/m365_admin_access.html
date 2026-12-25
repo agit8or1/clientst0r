@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load passkey_tags %}
+{% block title %}{{ connection.name }} - Administrative access{% endblock %}
+{% block content %}
+<h2 class="h4"><i class="fas fa-user-shield" aria-hidden="true"></i> {{ connection.name }} — administrative access</h2>
+<p class="small text-muted">The read connection (inventory, mail) is never used to change the tenant. Approved provisioning proposals write through a <strong>separate</strong> app registration entered here, with its own application permissions:
+<code>User.ReadWrite.All</code>, <code>GroupMember.ReadWrite.All</code>, <code>User.RevokeSessions.All</code>, <code>MailboxSettings.Read</code>.
+It is bound to tenant <code>{{ connection.tenant_id }}</code>; nothing is written without a second person's approval and the requester's step-up.</p>
+{% if tenant_mismatch %}<div class="alert alert-warning">The stored registration was saved for another tenant ID and will not be used. Enter it again.</div>{% endif %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="admin_enabled" id="admin_enabled" {% if connection.admin_enabled %}checked{% endif %}>
+        <label class="form-check-label" for="admin_enabled">Allow approved proposals to write to this tenant</label>
+    </div>
+    <div class="row g-2">
+        <div class="col-md-6"><label class="form-label" for="admin_client_id">Administrative app — client ID</label>
+            <input class="form-control" id="admin_client_id" name="admin_client_id" autocomplete="off" placeholder="{% if has_admin_creds %}{{ admin_client_id }} (leave blank to keep){% endif %}"></div>
+        <div class="col-md-6"><label class="form-label" for="admin_client_secret">Administrative app — client secret</label>
+            <input class="form-control" type="password" id="admin_client_secret" name="admin_client_secret" autocomplete="new-password" placeholder="{% if has_admin_creds %}stored — leave blank to keep{% endif %}"></div>
+        <div class="col-md-3"><label class="form-label" for="dormant_days">Dormant after (days)</label>
+            <input class="form-control" type="number" min="7" max="3650" id="dormant_days" name="dormant_days" value="{{ connection.dormant_days }}"></div>
+        <div class="col-md-3"><label class="form-label" for="default_usage_location">Default usage location</label>
+            <input class="form-control" id="default_usage_location" name="default_usage_location" maxlength="2" value="{{ connection.default_usage_location }}" placeholder="US"></div>
+    </div>
+    <hr>
+    <p class="small text-muted mb-2">Turning administrative access on or replacing the registration needs your password (and authenticator code).</p>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="password" name="password" class="form-control w-auto" placeholder="Your password" aria-label="Password" autocomplete="current-password">
+        <input name="otp" class="form-control w-auto" placeholder="Authenticator code" aria-label="Authenticator code" autocomplete="one-time-code">
+        {% passkey_confirm_link %}
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="{% url 'integrations:m365_detail' connection.pk %}">Back</a>
+    </div>
+</div></form>
+{% endblock %}

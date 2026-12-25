@@ -143,7 +143,7 @@ class HealthAndStateTests(DevicePanelBase):
         self.assertEqual(r.status_code, 302)
         html = self.page()
         self.assertIn('data-rmm-launch data-session-confirmed="0"', html)
-        self.assertIn('Link issued — session not confirmed', html)
+        self.assertIn('Launch requested, not confirmed', html)
         self.assertNotRegex(html.lower(), r'(?<!whether a )session started')
         self.assertNotIn(self.LAUNCH_URL, html)
 

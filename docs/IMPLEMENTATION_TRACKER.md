@@ -134,3 +134,41 @@ they merge.
 In dependency order: 110.1 one calculation layer → 92 usage billing → 103/104 quotes, deposits, change orders →
 77 command center → 89 reviews → 83 wallboards → 107 search and attachments → 109 Microsoft 365 → 84/85/87/90
 security operations. Each is a roadmap phase of its own; split into packages by app when the wave starts.
+
+## Feature completion program (2026-12-24)
+
+Owner assignment of 2026-12-24: 19 objectives, five critical first. Started from v3.17.925 (`c90962f23`). The
+duplication audit read the code, not the roadmap; its classifications are below, and each line names the roadmap ids
+that carry the status. Branches are `dev/*` in `.wt-*` worktrees; nothing reaches `main` without the owner's word.
+
+Classification: **built** (implemented and tested), **untested**, **partial**, **missing**, **blocked** (external
+dependency, named), **owner** (needs an owner decision).
+
+### Critical
+
+| # | Objective | Audit result (2026-12-24) | Roadmap | Branch | Status |
+|---|---|---|---|---|---|
+| 1 | Usage billing and reconciliation | Usage meters had no count history and nothing fed them; reconciliation took expected usage from the invoice itself (circular). Fixed/recurring, proration, stale-count flags, revenue leakage for time: built. | 92.2–92.4, 102.12, 102.13 | `dev/usage-recon` | in progress |
+| 2 | Agit8or Connect two-way sync | Company import/export, matching, grants, deep links, diagnostics, idempotent inbox: built. Profile conflict review, device/backup → asset linking, certificate expiry, reconciliation report: partial/missing. Sites, contacts, assets, inventories, full resync: blocked on contract (msp-* proposals, 79.75). | 79.71–79.77 | `dev/connect-sync` | in progress |
+| 3 | Rem0te ticket integration | Diagnostics, handoffs, summaries, fix referrals, launch, failure-never-success, dedupe, degradation: built. Warranty/security/session history on the ticket panel: partial. Catalog actions beyond service start and the six monitor kinds: blocked on Rem0te (revision 4 proposal). | 51.113, 63.11–63.16 | `dev/rem0te-ticket` | in progress |
+| 4 | Workflow automation | Builder, dry run, run log, rate limits, loop guard, charge approvals: built. Delays, waits, retries, durable steps, versions, per-customer overrides: missing. | 91.2, 91.6–91.8, 14 | `dev/wf-timers` | in progress |
+| 5 | Microsoft 365 and Intune | Licences, Conditional Access, Secure Score: built. Structured inventory with history, groups, dormant accounts, MFA registration, service health, provisioning proposals, device actions: missing. Live verification: blocked (needs an authorized test tenant). | 106.4, 106.5, 109.1–109.3 | `dev/m365-admin` | in progress |
+
+### High priority and remaining (audit results; work not started)
+
+| # | Objective | Audit result (2026-12-24) | Roadmap |
+|---|---|---|---|
+| 6 | Quoting and proposals | Selected-lines-only to contract/invoice and signed-quote lock: built. Packages, options, margin approvals, multi-signer, expiry/reminders: missing (signing reusable from contracts). | 103.2–103.7 |
+| 7 | Deposits, schedules, change orders | Milestone/fixed-fee billing, credit memos, refunds: built. Deposits and payment schedules: missing. Change orders exist as contract amendments without billing deltas. | 104.1–104.3 |
+| 8 | CRM assessments and estimation | Missing (security assessments and provenance patterns exist to reuse). `opportunity_to_quote` has no test. | 97, 98 |
+| 9 | Procurement and vendor billing | POs, partial receipts, back orders, distributor ordering: built. Vendor bills, three-way match, vendor RMA, bill push: missing. TD SYNNEX catalog is a stub. Ingram calls hardcode sandbox paths (bug). | 73.2–73.7 |
+| 10 | PSA migration | ITFlow, Atera, SuperOps, JSON with dry run, mapping, resume, rollback, reconciliation, quiet import, idempotency: built. ConnectWise, Autotask, HaloPSA, Syncro sources and whole-MSP migration: missing. | 95.3, 95.8, 95.9 |
+| 11 | Telephony | Phone-system documentation only. | 99, 100 (owner go/no-go after 99) |
+| 12 | Backup management | Comet, Veeam, PBS, coverage, restore-test separation: built. St0r/UrBackup: blocked (St0r API). Backup/restore requests, recovery points, portal recovery report: missing. | 74.7, 74.11, 74.12 |
+| 13 | Security integrations | Normalized events (webhook), dedupe, incidents, playbook approvals: built. Polling connectors are stubs or missing; no isolation request/confirmation model. | 84.4–84.8, 86.2 |
+| 14 | Outage correlation | Site-outage grouping, maintenance suppression, recovery: built for RMM alerts. Dependency graph not used for impact; no maintenance preview. | 85.3, 87.2, 88.1, 88.2 |
+| 15 | Documentation and assets | Ranked search: built (113.26/113.30; 107.1 inventory is stale). Share links, document attachment UI, asset history/compare/bulk edit: missing. | 107.1–107.4 |
+| 16 | Business reviews and portal | Security QBR, budgets, approvals: built. Consolidated review, unified portal dashboard, location permissions: missing. | 77.1, 77.3, 89 |
+| 17 | High-security vault on mobile/extension | Server refuses correctly; clients show a generic error. | 151.16 |
+| 18 | Offline field evidence | Text queues: partial. Offline photos and attachment queue: missing. | 21, 115.9 |
+| 19 | Topology from supplied data | Neighbour and port ingest exists, nothing feeds it; no review, move history or module switch. No native collector (owner decision). | 33, 108 |

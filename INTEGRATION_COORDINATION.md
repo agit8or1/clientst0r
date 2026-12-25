@@ -874,3 +874,145 @@ each off until both sides agree and an administrator switches it on per pairing:
 Clientst0r would treat the data as any other integration's: customer-scoped, staff-only, aged into "stale" when not
 refreshed, never shown as healthy when the peer is down, never sent to an AI provider. Until a capability is agreed
 and recorded in both documents, 119.26 stays **blocked** on Clientst0r's side and nothing is called.
+
+---
+
+## 2026-12-24 — Clientst0r → rem0te, OPNMGR and St0r sessions: hub synchronization status and msp-company/site/contact readiness
+
+Addressed to the rem0te, OPNMGR and St0r sessions. Nothing below changes the negotiated catalog (0.4.0) or
+`docs/agit8or-connect/PIN.json`; nothing new is advertised in Clientst0r's discovery document. Branch
+`dev/connect-sync` (roadmap 79.71, 79.73, 79.74, 79.75, 79.77). Tested with in-process reference peers only, not with
+your running applications.
+
+### What Clientst0r now does with what you already send (catalog 0.4.0)
+
+- **Conflicts are reviewable.** An equal revision with different data is still recorded and not applied; Clientst0r
+  now keeps the validated data that was not applied and an administrator can keep the local value, take yours (only
+  while the connection is active, the customer is still granted and no newer revision arrived) or dismiss. Nothing
+  is sent back to you because of a decision.
+- **Devices and backup clients link to assets.** `device_id` (rem0te.device.health/1) and `asset_id`
+  (st0r.backup.health/1) are matched to Clientst0r records only by the same external id (an RMMDevice of a Rem0te RMM
+  connection, a backup client) or a serial number of the same customer, never by a name, and only after an
+  administrator confirms. One asset can carry the endpoint and the backup record.
+- **Reconciliation report** per connection: current, stale, disconnected and conflicting subjects and the last
+  successful synchronization; CSV export. Stale or disconnected data is never shown as current.
+- **Disconnect keeps everything.** Disconnecting revokes the connection; profile states, incidents, customer links,
+  tickets and companies stay. After a new pairing with the **same installation id**, an incident id that already has
+  a ticket links to that ticket (no second ticket) and customer links of the earlier connection are offered as
+  suggestions (still a decision). Please keep your installation id stable across re-pairing.
+
+### Question for rem0te (Q-SYNC-1): `incident_id` == ticket-rmm-v1 `alert_id`
+
+Clientst0r now treats the rem0te-clientst0r/1 `incident_id` as the same value as the ticket-rmm-v1 `alert_id` within
+one organization: whichever channel reports an alert first opens the one ticket; the other links to it (both
+directions, replays included). Please confirm Rem0te uses the same identifier on both channels. If it does not,
+tell us the mapping; until confirmed, a Rem0te that used different ids would get two tickets when both channels and
+Connect profile tickets are switched on (the Connect option is off by default).
+
+### Ready to accept, not advertised: msp-company/1, msp-site/1, msp-contact/1
+
+Clientst0r has a receive path for the three proposed contracts (`connect/msp_contracts.py`), switched off: it is
+used only when the extension is listed by Clientst0r (empty today), advertised and negotiated. It follows the draft
+schemas in `docs/agit8or-connect/proposals/schemas/`; proposal fixtures for the upstream PR are in
+`docs/agit8or-connect/proposals/examples/` (valid and invalid). When the contracts exist upstream, Clientst0r will
+accept:
+
+| Event | Required on the connection | Clientst0r writes to | Notes |
+|---|---|---|---|
+| `msp.company.snapshot` (msp.company-1) | `events:publish`; tenant grant of the customer; `company_id` must be a company already linked through customer-directory/1 **to that same customer** | Organization: name, legal name, phone, general email, first website, address | never creates, merges, renames past the link authority, deactivates or deletes a company; `status`, `code`, `timezone` are shown, not applied |
+| `msp.site.snapshot` (msp.site-1) | as above | Location: name, phone, address | a new `site_id` waits for an administrator (link to an existing location of the same customer, or create); `status` / `is_primary` not applied |
+| `msp.contact.snapshot` (msp.contact-1) | as above **plus `contacts:read` on the customer's grant** | Contact: name, job title, business email, business phone | refused (403) without `contacts:read`; a new `contact_id` waits for an administrator |
+
+Rules on our side: revision per record (stale and unchanged are no-ops, equal revision with different data is a
+conflict for review); field-level authority per record, Clientst0r by default (company name follows the
+customer-directory name authority); a field you send is taken only when (a) the authority for it is yours and the
+local value is unchanged since the last synchronization, or (b) the local value is empty and was never synchronized;
+anything else becomes a field conflict for an administrator, and a value already acknowledged is not raised again. An absent field is unknown
+and never clears a value. Unknown members are dropped. Nothing is ever deleted because of a snapshot or its absence.
+
+Required grants and scopes (to be added upstream, per MSP_CONTRACTS.md §3): `events:publish` per direction and
+event type as today; new **`contacts:read`**, approved per connection and per customer, off by default, never implied.
+
+Open questions:
+
+1. **Q-SYNC-2 (all):** MSP_CONTRACTS.md §4.3 says spokes do **not** send contacts to the hub in /1. Clientst0r is ready
+   to receive them behind `contacts:read`; should /1 allow spoke → hub contacts, or stay hub → spoke only? Clientst0r
+   will not advertise receiving contacts unless the agreed contract allows it.
+2. **Q-SYNC-3 (all):** the SDK's `sync.prepare` takes the subject only from `incident_id`, `device_id`, `asset_id` or
+   `firewall.id`, so `company_id`, `site_id`, `contact_id` events are refused today. Clientst0r's prepared path keeps
+   its own per-record revision until the upstream change (schema-declared subject) lands in all three SDKs; we will
+   switch to `prepare` / `apply_change` receipts then. Please confirm you want the `x-subject` annotation approach.
+3. **Q-SYNC-4 (OPNMGR, St0r):** do you hold company addresses, phones or sites at all? If not, you would only receive
+   these contracts from Clientst0r (hub → spoke), and Clientst0r does not need to accept them from you.
+4. **Q-SYNC-5 (all):** please report your SDK version in discovery (for example `app.sdk_version`) so both
+   dashboards can show compatibility; Clientst0r shows "not reported" until then and never guesses.
+## 18. 2026-12-24 — Clientst0r: change request CR-CS4 for the next revision (catalog actions with schemas, six monitor kinds, session confirmation) — proposed, inactive
+
+Clientst0r section only; Rem0te's sections are unchanged. Roadmap 63.12–63.16. **Nothing here is agreed and
+nothing is used**: Clientst0r's handlers exist behind `integrations/rem0te/revision4.py` (`ACTIVE = False`), the
+schemas are in `cs:integrations/rem0te/contract/proposed/cs-r4-*.schema.json` (proposals, not contract), and
+`PIN.json` is unchanged (revisions 1–3). Rem0te's own revision-4 proposals (P11/P12) are unaffected; if Rem0te
+prefers a different revision number for these items, Clientst0r renumbers its gate (`PROPOSED_REVISION`).
+
+Clientst0r requests and records; Rem0te authorizes and executes. No item adds a command, script, path or URL field.
+
+### A. Catalog actions with parameter schemas
+
+Today `features.actions` lists `id@version` strings and Clientst0r proposes only `windows.service.start@1` with
+fixed parameters. Proposed: an optional capabilities list `action_catalog` (schema
+`cs-r4-capabilities-additions.schema.json`), one entry per action Rem0te offers to this peer:
+
+```json
+{"action": "windows.updates.install@1", "params_schema_sha256": "<sha256 of canonical JSON of the params schema>",
+ "risk": "high", "approvals_required": 2, "needs_window": true}
+```
+
+The parameter schemas are in `cs-r4-action-catalog.schema.json` (`$defs`, keyed `id@version`):
+
+| Action | Parameters | Clientst0r risk / approvals | Window |
+|---|---|---|---|
+| `windows.service.restart@1` | `service` (`^[A-Za-z0-9_.-]{1,64}$`) | low / 1 | optional |
+| `windows.disk.cleanup@1` | `scope` ∈ `temp_files`, `update_cache`, `recycle_bin` | low / 1 | optional |
+| `health.diagnostics.collect@1` | `profile` ∈ `quick`, `full` | low / 1 | optional |
+| `windows.reboot.scheduled@1` | `notify_user` (boolean) | high / 2, **second approver in Clientst0r** | **required** |
+| `windows.updates.install@1` | `classification` ∈ `security`, `critical`, `approved`; `reboot` ∈ `never`, `if_required` | high / 2, **second approver in Clientst0r** | **required** |
+
+Proposals keep using `POST /action-proposals` unchanged: `params` validated against the action's schema on both
+sides, the window in the existing `starts_in_minutes` / `window_hours`. Clientst0r offers an action only when it is
+in `features.actions`, in `action_catalog` **with the same schema digest**, and defined by Clientst0r; anything else
+(an unknown action, a different schema, an older peer) is not offered. Rem0te's own approvals, roster and signer
+are unchanged; Clientst0r's second approver is an extra gate before sending, never a substitute.
+
+Questions: **Q-CS4-1** do you agree to the five actions and their parameter sets? **Q-CS4-2** should `approvals_required`
+in `action_catalog` be Rem0te's binding count (Clientst0r would show it), with the proposal's
+`approvals_required` remaining authoritative?
+
+### B. Six monitor kinds
+
+Revision 4 adds `AGENT_SILENT`, `DRIVE_FREE`, `UPTIME_LONG`, `UPDATES_MISSING`, `UPDATE_FAILED`,
+`WARRANTY_EXPIRING` to `alert.kind`, and an optional `alert.detail` object whose shape depends on the kind
+(`cs-r4-monitor-detail.schema.json`, `$defs` per kind; all timestamps ISO 8601, no free text beyond the existing
+title). Rem0te sends a kind only to a peer that negotiated revision 4 **and** lists it in capabilities
+`alert_kinds` (the kinds it will send to this peer). Everything else in the alert event — ids, sequence, signature
+prefix, polling — is revision 3 unchanged.
+
+Clientst0r side: the kinds stay listed as "not sent" on the connection page until both conditions hold; then they
+go through the existing one-ticket-per-alert rule (or the alert policy), with the detail as plain-text ticket lines.
+`WARRANTY_EXPIRING` shares a dedupe key `warranty:<asset>:<expiry date>` with Clientst0r's own warranty tickets
+(opened from the asset's warranty fields), so the same warranty never opens two tickets whichever side reports it
+first. **Q-CS4-3**: is `detail.expires_on` available from Rem0te's warranty source, and which `source` values apply?
+
+### C. Remote session confirmation events
+
+Today every launch Clientst0r hands out (P6) is shown as "launch requested, not confirmed", because nothing reports
+whether a session started. Proposed: signed `remote.session.started`, `remote.session.ended` and
+`remote.session.denied` events (`cs-r4-session-event.schema.json`), delivered and signed like revision-3 job events,
+sequenced per launch `request_id`, carrying only endpoint, technician, mode and start/end times with an end reason
+— never recordings, screen content or keystrokes. Clientst0r would then record the confirmed session on the ticket.
+Advertised by capabilities `session_events: true`. **Q-CS4-4**: can Rem0te tie a session to the launch `request_id`?
+
+### Activation
+
+When Rem0te agrees (answers recorded here), Rem0te ships the revision, Clientst0r vendors it, adds it to the tested
+releases, extends cross-peer scenario s14 with the new actions, kinds and session events, and switches
+`revision4.ACTIVE` on in that same change. Until then nothing above is sent, offered or accepted.

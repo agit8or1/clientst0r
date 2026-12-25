@@ -42,6 +42,16 @@ class DistributorConnection(ConnectionOwnership, BaseModel):
 
     base_url = models.URLField(max_length=500, blank=True,
         help_text='Optional — defaults to the provider\'s production endpoint')
+    # 73.3: which of the distributor's environments the API paths address.
+    # Ingram Micro serves its sandbox under /sandbox on the same host; the
+    # adapter used to call the sandbox paths whatever was configured.
+    ENVIRONMENT_CHOICES = [
+        ('production', 'Production'),
+        ('sandbox', 'Sandbox'),
+    ]
+    api_environment = models.CharField(
+        max_length=12, choices=ENVIRONMENT_CHOICES, default='production',
+        help_text='Production places real orders; sandbox uses the distributor\'s test environment.')
     encrypted_credentials = SealedTextField(legacy='v1_json', blank=True,
         help_text='Encrypted JSON with API keys, customer IDs, etc.')
 
@@ -214,6 +224,14 @@ class AccountingConnection(ConnectionOwnership, BaseModel):
         max_length=40, blank=True,
         help_text='Xero: code of the bank account payments are recorded '
                   'against. Payments are not pushed until this is set.')
+    # 73.7: the expense account an approved vendor bill line is booked to
+    # when the line carries no GL code of its own (QuickBooks Online: an
+    # Account id; Xero: an account Code). Blank = such bills are refused,
+    # never booked to a guessed account.
+    bill_expense_account_code = models.CharField(
+        max_length=40, blank=True,
+        help_text='Expense account vendor bill lines without a GL code are booked to '
+                  '(QuickBooks Online: account id; Xero: account code).')
 
     sync_enabled = models.BooleanField(default=False,
         help_text='Allow live invoice push (off by default — sandbox first)')
@@ -280,6 +298,8 @@ class AccountingAuditLog(BaseModel):
         ('push_credit_memo', 'Push Credit Memo'),
         ('record_refund', 'Record Refund'),
         ('webhook', 'Webhook Received'),
+        # 73.7: approved vendor bills (accounts payable).
+        ('push_vendor_bill', 'Push Vendor Bill'),
     ]
 
     organization = models.ForeignKey(
@@ -558,6 +578,7 @@ class AccountingSyncJob(models.Model):
     KIND_POST_PAYMENT = 'post_payment'
     KIND_POST_REFUND = 'post_refund'
     KIND_WEBHOOK_REFRESH = 'webhook_refresh'
+    KIND_PUSH_VENDOR_BILL = 'push_vendor_bill'
     KINDS = [
         (KIND_PUSH_INVOICE, 'Push invoice'),
         (KIND_UPDATE_INVOICE, 'Update invoice'),
@@ -566,6 +587,7 @@ class AccountingSyncJob(models.Model):
         (KIND_POST_PAYMENT, 'Post payment'),
         (KIND_POST_REFUND, 'Post refund'),
         (KIND_WEBHOOK_REFRESH, 'Refresh from webhook'),
+        (KIND_PUSH_VENDOR_BILL, 'Push vendor bill'),
     ]
 
     STATE_QUEUED = 'queued'

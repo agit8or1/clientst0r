@@ -73,7 +73,8 @@ class SecurityVendorConnectionForm(CustomerScopeMixin, ProviderScreenMixin, form
         fields = [
             'name', 'provider', 'category', 'client_org',
             'base_url', 'credentials_encrypted',
-            'poll_interval_minutes', 'is_active', 'sync_enabled', 'require_signature', 'signature_required_from', 'notes',
+            'poll_interval_minutes', 'is_active', 'sync_enabled', 'api_polling_enabled', 'endpoint_actions_enabled',
+            'require_signature', 'signature_required_from', 'notes',
         ]
         widgets = {
             'name': forms.TextInput(attrs=_TEXT),
@@ -86,6 +87,8 @@ class SecurityVendorConnectionForm(CustomerScopeMixin, ProviderScreenMixin, form
             'poll_interval_minutes': forms.NumberInput(attrs={**_NUMBER, 'min': 1, 'max': 1440}),
             'is_active': forms.CheckboxInput(attrs=_CHECK),
             'sync_enabled': forms.CheckboxInput(attrs=_CHECK),
+            'api_polling_enabled': forms.CheckboxInput(attrs=_CHECK),
+            'endpoint_actions_enabled': forms.CheckboxInput(attrs=_CHECK),
             'require_signature': forms.CheckboxInput(attrs=_CHECK),
             'signature_required_from': _DATE,
             'notes': forms.Textarea(attrs={**_TEXT, 'rows': 3,
@@ -109,6 +112,17 @@ class SecurityVendorConnectionForm(CustomerScopeMixin, ProviderScreenMixin, form
             self.restrict_to_provider(COMMON)
         # After the provider screen trims fields, so the owner picker stays.
         self._scope_customers(orgs, owner_default)
+        # 84.5: a vendor with an API adapter may still be used by webhook
+        # only, so a blank poll interval keeps the default instead of
+        # blocking the save.
+        if 'poll_interval_minutes' in self.fields:
+            self.fields['poll_interval_minutes'].required = False
+
+    def clean_poll_interval_minutes(self):
+        value = self.cleaned_data.get('poll_interval_minutes')
+        if value in (None, ''):
+            return self.instance.poll_interval_minutes or 5
+        return value
 
 
 class SecurityAlertRuleForm(CustomerScopeMixin, forms.ModelForm):

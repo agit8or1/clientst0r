@@ -307,6 +307,47 @@ class BaseAccountingProvider:
                       state: dict[str, Any] | None = None) -> dict[str, Any]:
         return self._unsupported('record_refund')
 
+    # ---- 73.7: vendor bills (accounts payable) -------------------------------
+
+    def push_vendor_bill(self, bill, *, idempotency_key, request_id) -> dict[str, Any]:
+        return self._unsupported('push_vendor_bill')
+
+    def find_vendor_bill_by_key(self, bill, key: str) -> dict[str, Any]:
+        return {'status': 'error', 'external_id': '', 'data': {},
+                'error': f'{self.provider_name} cannot search vendor bills by key'}
+
+    def vendor_bill_rows(self, bill) -> list[dict[str, Any]]:
+        """The rows of an approved vendor bill as the provider books them:
+        [{description, quantity, unit_price, amount, account}] with Decimal
+        money. Each line goes to its GL code, else the connection's bill
+        expense account; shipping, tax and applied vendor credit (negative)
+        go to the expense account too. Raises AccountingPreflightError when a
+        row has no account; nothing is guessed."""
+        from decimal import Decimal
+        default = (getattr(self.connection, 'bill_expense_account_code', '') or '').strip()
+
+        def _account(code, what):
+            acct = (code or '').strip() or default
+            if not acct:
+                raise AccountingPreflightError(
+                    f'{what} has no GL code and connection "{self.connection.name}" has no vendor bill '
+                    f'expense account. Set one on the connection, then push again.')
+            return acct
+
+        rows = []
+        for li in bill.lines.all():
+            rows.append({'description': li.description[:1000], 'quantity': li.quantity,
+                         'unit_price': li.unit_price, 'amount': li.line_total,
+                         'account': _account(li.gl_account_code, f'Line "{li.description[:60]}"')})
+        extras = (('Shipping', bill.shipping_amount or Decimal(0)),
+                  ('Tax', bill.tax_amount or Decimal(0)),
+                  ('Vendor credit applied', -(bill.credit_applied or Decimal(0))))
+        for label, amount in extras:
+            if amount:
+                rows.append({'description': label, 'quantity': Decimal(1), 'unit_price': amount,
+                             'amount': amount, 'account': _account('', label)})
+        return rows
+
     def _unsupported(self, what):
         return {'success': False, 'preflight': True, 'ambiguous': False,
                 'error': f'{self.provider_name} does not support {what}'}

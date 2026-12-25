@@ -133,6 +133,9 @@ class PasswordListSerializer(serializers.ModelSerializer):
     tags = TagSerializer(many=True, read_only=True)
     password_type_display = serializers.CharField(source='get_password_type_display', read_only=True)
     organization_name = serializers.CharField(source='organization.name', read_only=True)
+    # 151.16: a client-side protected entry opens only in the web app; clients
+    # show that instead of offering a reveal (the server refuses it anyway).
+    high_security = serializers.SerializerMethodField()
 
     class Meta:
         model = Password
@@ -140,9 +143,12 @@ class PasswordListSerializer(serializers.ModelSerializer):
             'id', 'organization', 'organization_name',
             'title', 'password_type', 'password_type_display',
             'username', 'url', 'tags', 'expires_at', 'is_expired',
-            'created_at', 'updated_at'
+            'created_at', 'updated_at', 'high_security',
         ]
         read_only_fields = ['id', 'organization', 'created_at', 'updated_at', 'is_expired']
+
+    def get_high_security(self, obj):
+        return getattr(obj, 'protection', 'server') == 'host_proof'
 
 
 class PasswordDetailSerializer(OrganizationScopedSerializerMixin):

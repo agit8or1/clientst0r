@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Phone system{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="fas fa-phone me-1" aria-hidden="true"></i> Phone system</h1>
+  {% if row.enabled %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'telephony:call_list' %}">Call log</a>{% endif %}
+</div>
+<p class="text-muted">Optional. Connects a phone provider or PBX you already run: incoming calls are matched to
+  contacts by number, calls are logged on contacts, customers and tickets, and technicians can start a call from
+  their own phone. Clientst0r never carries call audio and never bills a call. Details: <code>docs/TELEPHONY.md</code>.</p>
+
+<form method="post" class="card mb-4">{% csrf_token %}
+  <div class="card-body">
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="id_enabled" name="enabled"{% if form.enabled.value %} checked{% endif %}>
+      <label class="form-check-label" for="id_enabled">{{ form.enabled.label }}</label></div>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="id_recording_links_enabled" name="recording_links_enabled"{% if form.recording_links_enabled.value %} checked{% endif %}>
+      <label class="form-check-label" for="id_recording_links_enabled">{{ form.recording_links_enabled.label }}</label>
+      <div class="form-text">Off by default. Only a link to a recording the provider holds is kept; Clientst0r never
+        stores audio. Recording laws differ by place (some require every party's consent): announce recording on the
+        provider or PBX before turning this on.</div></div>
+    {% if not acknowledged %}
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="id_recording_notice_acknowledged" name="recording_notice_acknowledged">
+      <label class="form-check-label" for="id_recording_notice_acknowledged">{{ form.recording_notice_acknowledged.label }}</label>
+      {% for e in form.recording_notice_acknowledged.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% else %}<p class="small text-muted">Recording notice confirmed {{ row.recording_notice_acknowledged_at|date:"Y-m-d" }} by {{ row.recording_notice_acknowledged_by|default:"—" }}.</p>{% endif %}
+    <div class="mt-2 col-md-4 px-0"><label class="form-label" for="id_c2c">{{ form.click_to_call_per_minute.label }}</label>
+      <input class="form-control" type="number" min="1" max="30" id="id_c2c" name="click_to_call_per_minute" value="{{ form.click_to_call_per_minute.value }}">
+      {% for e in form.click_to_call_per_minute.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary">Save settings</button></div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h5 mb-0">Connections</h2>
+  <a class="btn btn-primary btn-sm" href="{% url 'telephony:connection_new' %}"><i class="fas fa-plus" aria-hidden="true"></i> Add connection</a>
+</div>
+{% for c in connections %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><strong>{{ c.name }}</strong> · {{ c.get_provider_display }}
+      {% if c.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+      {% if c.click_to_call_enabled %}<span class="badge text-bg-info">Click-to-call</span>{% endif %}</span>
+    <span class="d-flex gap-2">
+      {% if c.provider == 'signed' %}<form method="post" action="{% url 'telephony:connection_rotate_secret' c.pk %}">{% csrf_token %}<button class="btn btn-outline-warning btn-sm">Rotate signing secret</button></form>{% endif %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'telephony:connection_edit' c.pk %}">Edit</a>
+    </span>
+  </div>
+  <div class="card-body small">
+    <dl class="row mb-2">
+      <dt class="col-sm-3">Webhook URL</dt><dd class="col-sm-9"><code class="user-select-all">{{ c.webhook_url }}</code>
+        {% if c.provider == 'twilio' %}<div class="form-text">Set it as the status callback (call progress events) on your numbers or in your call flow's &lt;Number statusCallback&gt;. Requests are verified with the account's auth token signature.</div>{% endif %}</dd>
+      <dt class="col-sm-3">Last event</dt><dd class="col-sm-9">{{ c.last_event_at|default:"Never" }} · {{ c.received_count }} received · {{ c.refused_count }} refused</dd>
+      {% if c.last_refusal %}<dt class="col-sm-3">Last refusal</dt><dd class="col-sm-9 text-danger">{{ c.last_refusal }}</dd>{% endif %}
+    </dl>
+    <h3 class="h6">Extensions</h3>
+    <ul class="list-unstyled mb-2">
+      {% for e in c.extensions.all %}
+      <li class="d-flex align-items-center gap-2 mb-1"><code>{{ e.address }}</code> → {{ e.user.get_full_name|default:e.user.username }}{% if e.label %} ({{ e.label }}){% endif %}
+        <form method="post" action="{% url 'telephony:extension_delete' c.pk e.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm text-danger p-0" aria-label="Remove extension {{ e.address }}">Remove</button></form></li>
+      {% empty %}<li class="text-muted">No extensions mapped: nobody gets popups or click-to-call on this connection.</li>{% endfor %}
+    </ul>
+    <form method="post" action="{% url 'telephony:extension_add' c.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-md-4"><label class="form-label" for="ext-user-{{ c.pk }}">Technician</label>
+        <select class="form-select form-select-sm" id="ext-user-{{ c.pk }}" name="user" required>{% for u in staff %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label" for="ext-addr-{{ c.pk }}">Address the provider rings</label>
+        <input class="form-control form-control-sm" id="ext-addr-{{ c.pk }}" name="address" required maxlength="120" placeholder="+15555550101, 201, sip:… or client:…"></div>
+      <div class="col-md-2"><label class="form-label" for="ext-label-{{ c.pk }}">Label</label>
+        <input class="form-control form-control-sm" id="ext-label-{{ c.pk }}" name="label" maxlength="80"></div>
+      <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100">Map</button></div>
+    </form>
+  </div>
+</div>
+{% empty %}
+<p class="text-muted">No connections yet.</p>
+{% endfor %}
+{% endblock %}

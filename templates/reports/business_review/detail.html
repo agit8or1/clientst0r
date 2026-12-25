@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ review.title }}{% endblock %}
+{% block content %}
+<div class="container-fluid mt-4">
+<p class="small d-print-none"><a href="{% url 'reports:business_review_list' organization.pk %}">All business reviews</a>
+ · Status: <strong>{{ review.get_status_display }}</strong> (version {{ review.version }})
+ {% if can_export %} · <a href="{% url 'reports:business_review_pdf' organization.pk review.pk %}">PDF</a>{% endif %}
+ · <a href="#" data-print>Print</a></p>
+{% if can_manage %}<div class="d-print-none mb-3">
+{% if not review.is_frozen %}
+<form method="post" class="card card-body mb-2">{% csrf_token %}
+  <label class="form-label" for="br-t">Title</label><input class="form-control mb-2" id="br-t" name="title" value="{{ review.title }}" maxlength="200">
+  <label class="form-label" for="br-sum">Summary (shown to the customer)</label><textarea class="form-control mb-2" id="br-sum" name="summary" rows="5">{{ review.summary }}</textarea>
+  <label class="form-label" for="br-rec">Recommendations (shown to the customer)</label><textarea class="form-control mb-2" id="br-rec" name="recommendations" rows="5">{{ review.recommendations }}</textarea>
+  <div><button class="btn btn-primary" type="submit">Save draft</button></div>
+</form>
+<form method="post" action="{% url 'reports:business_review_publish' organization.pk review.pk %}" data-confirm="Publish and share with the customer? A published review cannot be changed.">{% csrf_token %}<button class="btn btn-success" type="submit">Publish to the customer portal</button></form>
+<p class="small text-muted">The preview below is built now; publishing freezes the figures as of that moment.</p>
+{% else %}
+<form method="post" action="{% url 'reports:business_review_new_version' organization.pk review.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-primary" type="submit">Start a new version</button></form>
+{% if review.status == 'published' %}<form method="post" action="{% url 'reports:business_review_withdraw' organization.pk review.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Withdraw from the portal</button></form>{% endif %}
+{% endif %}
+</div>{% endif %}
+{% include "threat_exposure/reports/_content.html" %}
+</div>
+{% endblock %}

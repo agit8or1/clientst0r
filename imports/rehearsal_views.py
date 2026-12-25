@@ -89,7 +89,9 @@ def _audit(request, action, plan_or_org, description, extra=None, success=True):
 
 class RehearsalForm(forms.Form):
     source_type = forms.ChoiceField(choices=[('itglue', 'IT Glue'), ('hudu', 'Hudu'), ('atera', 'Atera'),
-                                             ('superops', 'SuperOps')],
+                                             ('superops', 'SuperOps'), ('connectwise', 'ConnectWise PSA'),
+                                             ('autotask', 'Autotask PSA'), ('halo', 'HaloPSA'),
+                                             ('syncro', 'Syncro')],
                                     widget=forms.Select(attrs={'class': 'form-select'}))
     source_url = forms.URLField(required=False, widget=forms.URLInput(attrs={
         'class': 'form-control', 'placeholder': 'https://api.itglue.com or https://yourco.huducloud.com'}),
@@ -100,6 +102,12 @@ class RehearsalForm(forms.Form):
     customer_subdomain = forms.CharField(
         required=False, max_length=100, widget=forms.TextInput(attrs={'class': 'form-control'}),
         help_text='SuperOps only: the subdomain of your SuperOps account (yourco in yourco.superops.ai).')
+    client_id = forms.CharField(
+        required=False, max_length=100, widget=forms.TextInput(attrs={'class': 'form-control'}),
+        help_text='ConnectWise PSA only: the clientId of your integration (not a secret).')
+    integration_code = forms.CharField(
+        required=False, max_length=100, widget=forms.TextInput(attrs={'class': 'form-control'}),
+        help_text='Autotask only: the API integration code (tracking identifier) of the API user.')
     source_account = forms.CharField(
         required=False, max_length=255, widget=forms.TextInput(attrs={'class': 'form-control'}),
         help_text='Optional. Distinguishes two accounts on the same host; defaults to the API host.')
@@ -110,7 +118,11 @@ class RehearsalForm(forms.Form):
         queryset=Organization.objects.none(), widget=forms.Select(attrs={'class': 'form-select'}),
         help_text='The Clientst0r customer the records go to.')
 
-    DEFAULT_URLS = {'atera': 'https://app.atera.com', 'superops': 'https://api.superops.ai'}
+    DEFAULT_URLS = {'atera': 'https://app.atera.com', 'superops': 'https://api.superops.ai',
+                    'connectwise': 'https://api-na.myconnectwise.net/v4_6_release/apis/3.0'}
+    # Extra non-secret setting each source needs, stored with the job (95.3).
+    EXTRA_SETTINGS = {'connectwise': ('client_id', 'Enter the clientId of the ConnectWise integration.'),
+                      'autotask': ('integration_code', 'Enter the Autotask API integration code.')}
 
     def __init__(self, *args, orgs=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -130,6 +142,11 @@ class RehearsalForm(forms.Form):
             if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}', sub):
                 self.add_error('customer_subdomain', 'Enter the SuperOps account subdomain (letters, digits, -).')
         d['customer_subdomain'] = sub if source == 'superops' else ''
+        extra = self.EXTRA_SETTINGS.get(source)
+        if extra and not (d.get(extra[0]) or '').strip():
+            self.add_error(extra[0], extra[1])
+        for name, _msg in self.EXTRA_SETTINGS.values():
+            d[name] = (d.get(name) or '').strip() if extra and extra[0] == name else ''
         return d
 
 
@@ -151,7 +168,7 @@ def rehearsal_create(request):
             source_type=d['source_type'], source_url=d['source_url'], source_api_key=d['source_api_key'],
             target_organization=d['target_organization'], started_by=request.user, dry_run=True,
             use_fuzzy_matching=False, skip_duplicates=True,
-            field_mappings={'customer_subdomain': d['customer_subdomain']} if d['customer_subdomain'] else {},
+            field_mappings={k: d[k] for k in ('customer_subdomain', 'client_id', 'integration_code') if d[k]},
             import_contacts=True, import_locations=True, import_networks=True)
         plan = MigrationPlan.objects.create(import_job=job, source_account=account,
                                             source_organization_id=d['source_organization_id'].strip())
@@ -208,7 +225,7 @@ def rehearsal_detail(request, pk):
 
 
 # Sources with a value-mapping page, and sources read from an uploaded file.
-VALUE_MAPPING_SYSTEMS = ('itflow', 'atera', 'superops', 'json')
+VALUE_MAPPING_SYSTEMS = ('itflow', 'atera', 'superops', 'json', 'connectwise', 'autotask', 'halo', 'syncro')
 FILE_SOURCES = ('itflow', 'json')
 
 

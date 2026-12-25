@@ -174,6 +174,7 @@ INSTALLED_APPS = [
     'health_score.apps.HealthScoreConfig',
     'threat_exposure.apps.ThreatExposureConfig',  # Phase 118 Threat & Exposure Assessment
     'onboarding.apps.OnboardingConfig',
+    'telephony.apps.TelephonyConfig',  # Phase 99 phone system integration (off by default)
 ]
 
 # Optional apps - only add if installed (allows updates without dependencies).

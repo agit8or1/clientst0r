@@ -21,6 +21,8 @@ Mapping (one connection per Comet Management Server; several allowed):
                    missed, other 7xxx failed
   * restores    <- the same job list, classification 4002: counted and the
                    latest listed under the connection's capabilities
+  * recovery    <- successful backup jobs' SnapshotID in the same job list
+    points         (job history: pruning is not visible to this provider)
   * server info <- ``meta/version`` and ``meta/stats`` (licensing / usage
                    counts), plus per-connection user / device / item counts
 
@@ -33,7 +35,7 @@ from typing import List, Optional
 from urllib.parse import quote
 
 from . import _http
-from .base import BaseBackupProvider, JobInfo, ProviderError, RepositoryInfo, RunInfo
+from .base import BaseBackupProvider, JobInfo, ProviderError, RecoveryPointInfo, RecoveryPointList, RepositoryInfo, RunInfo
 
 LABEL = 'Comet'
 
@@ -186,7 +188,21 @@ class CometBackupProvider(BaseBackupProvider):
         start = since or end - timedelta(days=30)
         jobs = self._jobs(start, end)
         self._restores = [j for j in jobs if _int(j.get('Classification')) == CLASSIFICATION_RESTORE]
+        self._job_list = jobs
         return self.runs_from(jobs)
+
+    def list_recovery_points(self) -> RecoveryPointList | None:
+        """Snapshots named by successful backup jobs (BackupJobDetail
+        SnapshotID) in the job history this poll read. The admin API lists a
+        vault's snapshots only through a live device (dispatcher), which this
+        read-only provider never uses, so pruning by retention is not visible:
+        the points are labelled as taken from job history. None when the
+        job history was not read in this poll."""
+        jobs = getattr(self, '_job_list', None)
+        if jobs is None:
+            return None
+        points = [p for p in (_point_from_job(j) for j in jobs) if p is not None]
+        return RecoveryPointList(points=points, complete=False, source='job_history')
 
     def runs_from(self, jobs) -> List[RunInfo]:
         out = []
@@ -246,6 +262,21 @@ class CometBackupProvider(BaseBackupProvider):
                             'started': _iso(_ts(j.get('StartTime')))} for j in restores[:10]],
             }
         return info
+
+
+def _point_from_job(j):
+    """The snapshot a successful backup job produced, or None."""
+    if _int(j.get('Classification')) != CLASSIFICATION_BACKUP or job_status(j.get('Status')) not in (
+            'success', 'warning'):
+        return None
+    snap, when, user = j.get('SnapshotID'), _ts(j.get('EndTime')) or _ts(j.get('StartTime')), j.get('Username')
+    if not snap or when is None or not j.get('SourceGUID'):
+        return None
+    return RecoveryPointInfo(
+        external_id=f"{user}:{j.get('DestinationGUID') or ''}:{snap}"[:255], point_at=when,
+        job_external_id=f"{user}:{j['SourceGUID']}",
+        system_external_id=f"{user}:{j['DeviceID']}" if j.get('DeviceID') else '',
+        label=str(snap)[:255], kind='snapshot', size_bytes=_int(j.get('TotalSize')))
 
 
 def _iso(moment):

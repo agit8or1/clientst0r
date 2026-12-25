@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Usage Count{% endblock %}
+{% block content %}
+{% page_header title="Usage count" icon="fas fa-gauge" %}
+{% ph_subtitle %}{{ snap.meter.name }} · {{ snap.client_org.name }} · period from {{ snap.period_start|date:"Y-m-d" }}{% end_ph_subtitle %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_usage' %}">Usage counts</a>
+{% endpage_header %}
+
+<section class="card mb-3" aria-labelledby="h-count">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-count">Count</h2></div>
+    <div class="card-body">
+        <dl class="row mb-0 small">
+            <dt class="col-sm-3">Counted</dt><dd class="col-sm-9" data-observed>{% if snap.observed_quantity is None %}Nothing could be counted{% else %}{{ snap.observed_quantity|floatformat:-2 }} {{ snap.meter.get_unit_display }}{% endif %}</dd>
+            <dt class="col-sm-3">Reliable</dt><dd class="col-sm-9"><span class="badge text-bg-{% if snap.status == 'ok' %}success{% elif snap.status == 'unavailable' %}secondary{% else %}warning{% endif %}" data-status="{{ snap.status }}">{{ snap.get_status_display }}</span> {{ snap.status_note }}</dd>
+            <dt class="col-sm-3">Checked against</dt><dd class="col-sm-9">{{ snap.meter.get_count_basis_display }}</dd>
+            <dt class="col-sm-3">Taken</dt><dd class="col-sm-9">{{ snap.taken_at|date:"Y-m-d H:i" }}{% if snap.created_by %} by {{ snap.created_by.get_full_name|default:snap.created_by.username }}{% else %} by the scheduled count{% endif %}</dd>
+            <dt class="col-sm-3">Counted once</dt><dd class="col-sm-9">{{ snap.duplicates_merged }} record{{ snap.duplicates_merged|pluralize }} were the same device or seats seen by another source</dd>
+            <dt class="col-sm-3">Excluded</dt><dd class="col-sm-9">{{ snap.excluded }} by the meter's exclusions</dd>
+        </dl>
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="h-sources">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-sources">Sources</h2></div>
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Source</th><th class="text-end">Records</th><th>Last synced</th><th>State</th><th>Note</th></tr></thead>
+        <tbody>{% for s in snap.sources %}
+        <tr data-source="{{ s.source }}">
+            <td>{{ s.label }}</td>
+            <td class="text-end">{% if s.available %}{{ s.count }}{% else %}—{% endif %}</td>
+            <td class="small">{{ s.as_of|default:"Not recorded" }}</td>
+            <td>{% if not s.available %}<span class="badge text-bg-secondary">Not available</span>{% elif s.stale %}<span class="badge text-bg-warning">Stale</span>{% else %}<span class="badge text-bg-success">Current</span>{% endif %}</td>
+            <td class="small">{{ s.note }}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+</section>
+
+{% if snap.conflicts %}
+<section class="card mb-3 border-warning" aria-labelledby="h-conflicts">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-conflicts">Conflicts to resolve before this count can be used</h2></div>
+    <ul class="list-group list-group-flush small">{% for c in snap.conflicts %}<li class="list-group-item">{{ c }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="card mb-3" aria-labelledby="h-ids">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-ids">Counted ({{ identities|length }}{% if more %} of {{ identities|length|add:more }}{% endif %})</h2></div>
+    <div class="card-body small">
+        <p class="text-muted">Each device is shown by its strongest identity: linked asset, serial number, RMM device, or host name. Add an identity to the meter's exclusions to stop billing for it.</p>
+        <div class="d-flex flex-wrap gap-1">{% for i in identities %}<code class="border rounded px-1">{{ i }}</code>{% empty %}<span class="text-muted">Nothing counted.</span>{% endfor %}</div>
+    </div>
+</section>
+
+{% if requests %}
+<section class="card mb-3" aria-labelledby="h-reqs">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-reqs">Adjustment requests from this count</h2></div>
+    <ul class="list-group list-group-flush small">{% for r in requests %}<li class="list-group-item">{{ r.get_direction_display }} by {{ r.delta_quantity|floatformat:-2 }} ({{ r.amount }}) — {{ r.get_state_display }}{% if r.decision_note %}: {{ r.decision_note }}{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

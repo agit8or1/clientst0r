@@ -98,9 +98,10 @@ class DashboardRenderTests(ConnectTestCase):
             _outbound(c, 'dead', 2)
         self.assertEqual(Connection.objects.count(), 7)
         after = count()
-        # The dashboard's own queries (grouped counts over events, links, grants) do not change.
+        # The dashboard's own queries (grouped counts over events, links, grants and, since 79.74
+        # v3.17.926, open synchronization conflicts) do not change.
         mine = [x for x in self.last if 'COUNT(' in x or 'MAX(' in x]
-        self.assertEqual(len(mine), 5)
+        self.assertEqual(len(mine), 6)
         # The page chrome (navigation) adds a few queries once connections exist, but never one per connection
         # (6 connections were added).
         self.assertLess(after - before, 6, '\n'.join(self.last))

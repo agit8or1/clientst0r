@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Business reviews - {{ organization.name }}{% endblock %}
+{% block content %}
+<div class="container-fluid mt-4">
+<h1 class="h3">Business reviews: {{ organization.name }}</h1>
+<p class="text-muted">One review per period, assembled from the service desk, security reviews, IT plan, asset lifecycle, backups and agreements. A review is shared with the customer's portal users only when you publish it; a published review cannot be changed.</p>
+{% if can_manage %}
+<form method="post" action="{% url 'reports:business_review_create' organization.pk %}" class="card card-body mb-4">{% csrf_token %}
+  <div class="row g-2">
+    <div class="col-md-4"><label class="form-label" for="br-title">Title</label><input class="form-control" id="br-title" name="title" maxlength="200"></div>
+    <div class="col-md-2"><label class="form-label" for="br-start">Period start</label><input class="form-control" type="date" id="br-start" name="period_start" value="{{ default_period.0|date:'Y-m-d' }}"></div>
+    <div class="col-md-2"><label class="form-label" for="br-end">Period end</label><input class="form-control" type="date" id="br-end" name="period_end" value="{{ default_period.1|date:'Y-m-d' }}"></div>
+  </div>
+  <fieldset class="mt-2"><legend class="form-label fs-6">Sections</legend>
+    {% for key in sections %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="sections" value="{{ key }}" id="br-s-{{ key }}" checked><label class="form-check-label" for="br-s-{{ key }}">{% for k, t in titles.items %}{% if k == key %}{{ t }}{% endif %}{% endfor %}</label></div>{% endfor %}
+  </fieldset>
+  <div><button class="btn btn-primary mt-2" type="submit">Create draft</button></div>
+</form>
+{% endif %}
+<table class="table table-sm"><thead><tr><th>Review</th><th>Version</th><th>Period</th><th>Status</th><th>Published</th></tr></thead><tbody>
+{% for r in reviews %}<tr><td><a href="{% url 'reports:business_review_detail' organization.pk r.pk %}">{{ r.title }}</a></td><td>{{ r.version }}</td><td>{{ r.period_start|date:"Y-m-d" }} to {{ r.period_end|date:"Y-m-d" }}</td><td>{{ r.get_status_display }}</td><td>{{ r.published_at|date:"Y-m-d"|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">No business review yet.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

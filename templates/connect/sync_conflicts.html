@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% comment %}Synchronization conflicts of one connection. Validated data only; no tokens or keys.{% endcomment %}
+{% block title %}Conflicts — {{ conn.remote_display_name|default:app_label }}{% endblock %}
+{% block content %}
+{% include "connect/_sync_nav.html" %}
+<p class="text-muted">Data {{ app_label }} sent that was not applied: the same revision with different data, or a field changed on both sides. Nothing changes until you decide.</p>
+<p class="small">Show: <a href="?view=open"{% if view == 'open' %} class="fw-semibold" aria-current="page"{% endif %}>Open</a> · <a href="?view=resolved"{% if view == 'resolved' %} class="fw-semibold" aria-current="page"{% endif %}>Resolved</a> · <a href="?view=all"{% if view == 'all' %} class="fw-semibold" aria-current="page"{% endif %}>All</a></p>
+{% if rows %}
+<div class="table-responsive"><table class="table table-sm align-middle" data-sync-conflicts>
+<thead><tr><th scope="col">Received</th><th scope="col">Customer</th><th scope="col">What</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+<tbody>{% for c in rows %}<tr data-sync-conflict="{{ c.pk }}"><td class="small">{{ c.created_at|date:"Y-m-d H:i" }}</td><td>{{ c.organization.name }}</td>
+<td class="small"><code>{{ c.schema|default:c.event_type }}</code> {{ c.subject_id }}{% if c.field %} · field <code>{{ c.field }}</code>{% endif %}<div class="text-muted">{{ c.get_kind_display }}</div></td>
+<td>{{ c.revision }}</td>
+<td class="small">{% if c.is_open %}<span class="badge bg-warning text-dark">Open</span>{% else %}{{ c.get_resolution_display }} — {{ c.resolved_by|default:"" }} {{ c.resolved_at|date:"Y-m-d H:i" }}{% endif %}</td>
+<td><a href="{% url 'connect:sync_conflict' conn.pk c.pk %}">{% if c.is_open and can_manage %}Resolve{% else %}View{% endif %}</a></td></tr>{% endfor %}</tbody></table></div>
+{% if rows.has_other_pages %}<nav aria-label="Pages" class="small">{% if rows.has_previous %}<a href="?view={{ view }}&page={{ rows.previous_page_number }}">Previous</a>{% endif %} Page {{ rows.number }} of {{ rows.paginator.num_pages }} {% if rows.has_next %}<a href="?view={{ view }}&page={{ rows.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+{% else %}<p class="text-muted">No {% if view != 'all' %}{{ view }} {% endif %}conflicts.</p>{% endif %}
+{% endblock %}

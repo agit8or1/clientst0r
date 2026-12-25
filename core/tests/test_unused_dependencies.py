@@ -29,6 +29,7 @@ IMPORT_NAMES = {
     'cryptography': ('cryptography',),
     'pip-audit': ('pip_audit',),
     'django-two-factor-auth': ('two_factor',),
+    'phonenumbers': ('phonenumbers',),
     'qrcode': ('qrcode',),
     'pyotp': ('pyotp',),
     'gunicorn': ('gunicorn',),

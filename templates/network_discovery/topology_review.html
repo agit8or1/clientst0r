@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Review topology data — {{ location.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Review topology data</h4>
+    <a href="{% url 'network_discovery:topology_data' organization.pk location.pk %}" class="btn btn-link btn-sm">Back to topology data</a>
+</div>
+<p class="text-muted">{{ organization.name }} · {{ location.name }}. Proposed rows change nothing until approved.
+{% if preview %}<strong>Preview: nothing has been applied yet.</strong>{% endif %}</p>
+<form method="post" action="{% url 'network_discovery:topology_decide' organization.pk location.pk %}">
+{% csrf_token %}
+<div class="card mb-3">
+{% if rows %}
+<table class="table table-sm mb-0 align-middle"><thead><tr><th><span class="visually-hidden">Select</span></th><th>Kind</th><th>Reporting device</th><th>Other end</th><th>Source, data as of</th><th>Match</th>{% if preview %}<th>Would do</th>{% endif %}</tr></thead><tbody>
+{% for r in rows %}{% with p=r.proposal %}<tr>
+<td><input type="checkbox" name="ids" value="{{ p.pk }}" aria-label="Select row {{ p.row_number }} of feed {{ p.feed_id }}"{% if preview %} checked{% endif %}></td>
+<td class="small">{{ p.get_kind_display }}</td>
+<td class="small">{% if p.primary_asset %}{{ p.primary_asset.name }}{% else %}<span class="text-danger">not found</span>{% endif %} {{ p.data.local_port }}{{ p.data.port }}</td>
+<td class="small">{% if p.kind == 'link' %}{{ p.data.remote_name|default:p.data.remote_mac|default:p.data.remote_serial }} {{ p.data.remote_port }}{% else %}<span class="font-monospace">{{ p.data.mac }}</span>{% if p.peer_asset %} ({{ p.peer_asset.name }}){% endif %}{% endif %}</td>
+<td class="small text-muted">{{ p.feed.get_source_kind_display }}: {{ p.feed.source_label|default:"—" }}, {{ p.feed.as_of|date:"j M Y, H:i" }}</td>
+<td class="small">{% if not p.is_applicable %}<span class="badge bg-danger">cannot apply: device unknown</span>{% elif p.is_weak %}<span class="badge bg-warning text-dark">weak match ({{ p.primary_basis|default:p.peer_basis }}): confirm</span>{% else %}<span class="badge bg-success">{{ p.primary_basis }}</span>{% endif %}</td>
+{% if preview %}<td class="small">{% if r.ok %}{{ r.action }}{% else %}skipped: {{ r.reason }}{% endif %}</td>{% endif %}
+</tr>{% endwith %}{% endfor %}</tbody></table>
+{% else %}<div class="card-body text-muted">Nothing is waiting for review.</div>{% endif %}
+</div>
+{% if may_edit and rows %}
+<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="confirm_weak" name="confirm_weak"{% if confirm_weak %} checked{% endif %}>
+<label class="form-check-label small" for="confirm_weak">I have checked the weak (IP or name only) matches I selected and want them applied.</label></div>
+<div class="d-flex gap-2 align-items-center">
+  <button name="action" value="preview" class="btn btn-outline-primary btn-sm">Preview selected</button>
+  {% if preview %}<button name="action" value="approve" class="btn btn-primary btn-sm">Approve selected</button>{% endif %}
+  <input class="form-control form-control-sm w-auto" name="note" placeholder="Reason (reject)" maxlength="255" aria-label="Reason for rejecting">
+  <button name="action" value="reject" class="btn btn-outline-danger btn-sm">Reject selected</button>
+</div>
+{% endif %}
+</form>
+{% endblock %}

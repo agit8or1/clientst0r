@@ -9,8 +9,15 @@ An accepted, signed quote's recurring lines become a draft billing contract
   must share one billing frequency that a billing contract supports (monthly,
   quarterly, yearly) - nothing is converted between frequencies;
 * the per-period amount is the sum of the chosen lines at the accepted prices;
-* one billing contract per quote: a retry or reopened page returns the contract
-  already made (any contract with ``source_quote`` that is not cancelled);
+* one billing contract per quote and billing frequency (103.2, 2026-12-24):
+  a quote with monthly and yearly lines becomes one monthly and one yearly
+  contract (`create_contracts_by_frequency`), never one contract converting
+  between frequencies; a retry or reopened page returns the contract already
+  made for that frequency (any contract with ``source_quote`` and that
+  frequency that is not cancelled). Before this a quote had one contract,
+  and the lines of any other frequency could never be put on a contract;
+* only the lines the customer chose (103.4, QuoteLineItem.is_selected) are
+  offered or accepted;
 * the chosen lines become the contract's bundled services, billed line by line
   on each recurring invoice (70.4), with their price-book links and the price
   snapshot taken when the quote was priced; the period amount is their sum;
@@ -38,16 +45,30 @@ class QuoteContractError(Exception):
     """The quote cannot become a billing contract as asked; the message is for the user."""
 
 
-def existing_contract(quote):
+def existing_contract(quote, frequency=None):
     from .models import Contract
-    return (Contract.objects.filter(source_quote=quote).exclude(status='cancelled')
-            .order_by('pk').first())
+    qs = Contract.objects.filter(source_quote=quote).exclude(status='cancelled')
+    if frequency:
+        qs = qs.filter(billing_frequency=frequency)
+    return qs.order_by('pk').first()
+
+
+def existing_contracts(quote):
+    from .models import Contract
+    return list(Contract.objects.filter(source_quote=quote).exclude(status='cancelled').order_by('pk'))
+
+
+def open_frequencies(quote) -> list:
+    """Supported frequencies of the chosen recurring lines without a contract yet."""
+    done = {c.billing_frequency for c in existing_contracts(quote)}
+    return sorted({r['frequency'] for r in line_rows(quote) if r['supported']} - done)
 
 
 def line_rows(quote):
-    """[{line, recurring, frequency, supported, total}] in quote order."""
+    """[{line, recurring, frequency, supported, total}] in quote order (chosen lines only)."""
     rows = []
-    for li in quote.line_items.select_related('price_book_item').order_by('sort_order', 'pk'):
+    for li in (quote.line_items.filter(is_selected=True).select_related('price_book_item')
+               .order_by('sort_order', 'pk')):
         recurring = is_recurring_line(li)
         freq = li.price_book_item.billing_frequency if recurring else ''
         rows.append({'line': li, 'recurring': recurring, 'frequency': freq,
@@ -77,9 +98,6 @@ def create_contract(quote, user, line_ids, *, start_date=None, term_type='', ter
     from .contract_terms import normalize
     from .models import Contract, Quote
     quote = Quote.objects.select_for_update().select_related('organization', 'client_org').get(pk=quote.pk)
-    prior = existing_contract(quote)
-    if prior is not None:
-        return prior, False
     why = refusal(quote)
     if why:
         raise QuoteContractError(why)
@@ -96,7 +114,10 @@ def create_contract(quote, user, line_ids, *, start_date=None, term_type='', ter
     freqs = {r['frequency'] for r in rows}
     if len(freqs) != 1:
         raise QuoteContractError('The chosen lines are billed at different frequencies. A billing contract has one '
-                                 'frequency: create it from lines that share one.')
+                                 'frequency: one contract is created per frequency.')
+    prior = existing_contract(quote, next(iter(freqs)))
+    if prior is not None:
+        return prior, False
     if start_date is None:
         start_date = timezone.localdate()
     term_type, months = normalize(term_type, term_months)
@@ -142,3 +163,30 @@ def create_contract(quote, user, line_ids, *, start_date=None, term_type='', ter
     except Exception:  # noqa: BLE001 — the audit entry never blocks the contract
         pass
     return bc, True
+
+
+def _wanted_ids(line_ids) -> set:
+    try:
+        return {int(x) for x in line_ids}
+    except (TypeError, ValueError):
+        raise QuoteContractError('Choose the recurring lines to bill.') from None
+
+
+def create_contracts_by_frequency(quote, user, line_ids, **kwargs):
+    """[(contract, created)]: one draft contract per billing frequency of the
+    chosen lines (103.2). Each frequency goes through create_contract, so its
+    rules (signature, supported frequencies, one per frequency) apply."""
+    wanted = _wanted_ids(line_ids)
+    by_freq = {}
+    for r in line_rows(quote):
+        if r['line'].pk in wanted:
+            by_freq.setdefault(r['frequency'], []).append(r['line'].pk)
+    if not by_freq or sum(len(v) for v in by_freq.values()) != len(wanted):
+        raise QuoteContractError('Choose one or more recurring lines of this quote.')
+    name = kwargs.pop('name', '')
+    out = []
+    with transaction.atomic():
+        for freq, ids in sorted(by_freq.items()):
+            label = f'{name or quote.title} ({freq})' if len(by_freq) > 1 else name
+            out.append(create_contract(quote, user, ids, name=label, **kwargs))
+    return out

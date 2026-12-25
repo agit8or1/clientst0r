@@ -55,6 +55,8 @@ class RepositoryScanPolicyTests(SimpleTestCase):
             grants = dict(re.findall(r'^  ([a-z-]+):\s*(\w+)', top.group(1), re.M))
             writes = {k for k, v in grants.items() if v == 'write'}
             self.assertEqual(writes, set(), f'{wf.name}: write access belongs on the job that needs it')
+            if wf.name == 'scorecard.yml':
+                self.assertEqual(grants, {'contents': 'read'}, 'Scorecard grants belong on the analysis job')
 
     def test_codeql_covers_all_languages_and_retries_infrastructure_failures(self):
         text = (ROOT / '.github' / 'workflows' / 'codeql.yml').read_text()

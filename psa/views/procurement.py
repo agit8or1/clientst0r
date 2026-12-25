@@ -451,6 +451,9 @@ def po_detail(request, pk):
         'can_receive': user_has_perm(request.user, 'procurement_view'),
         # 73.2: distributor submissions and the connections an order can go to.
         'distributor_orders': list(item.distributor_orders.all()),
+        # 73.7: vendor bills and returns of this order.
+        'vendor_bills': list(item.vendor_bills.order_by('-bill_date', '-pk')),
+        'vendor_rmas': list(item.vendor_rmas.order_by('-created_at')),
         'distributor_connections': (list(_distributor_connections(item))
                                     if user_has_perm(request.user, 'procurement_send_po') else []),
     })
@@ -1148,7 +1151,8 @@ def quote_to_po(request, pk):
 
     # Copy line items — QuoteLineItem has description / quantity /
     # unit_price / sort_order (no sku / distributor on quote lines).
-    for i, ql in enumerate(quote.line_items.all()):
+    # 103.4: only the lines the customer chose are ordered.
+    for i, ql in enumerate(quote.line_items.filter(is_selected=True).order_by('sort_order', 'pk')):
         PurchaseOrderLineItem.objects.create(
             po=po,
             description=ql.description or '',

@@ -304,7 +304,7 @@ def _gate(request, password, event, action='reveal_password'):
             success=False,
         )
         # Stable `code` for the extension (117.93); legacy flags kept.
-        return JsonResponse(denial_body(denial, password), status=denial.status)
+        return JsonResponse(denial_body(denial, password, user=request.user), status=denial.status)
     return None
 
 
@@ -452,6 +452,10 @@ def bulk_sync(request):
         policy = resolve_policy(pw)
         if not (policy.bulk_export_allowed and policy.offline_cache_allowed):
             online_only.add(pw.pk)
+        if pw.protection == 'host_proof':
+            # 151.16: a high-security entry has no server-readable secret and
+            # is never cached by a client: online-only, opened in the web app.
+            online_only.add(pw.pk)
 
     # 151.5 (G-09): the export is audited durably before it is sent: no audit
     # row, no ciphertext (503).
@@ -497,6 +501,7 @@ def bulk_sync(request):
             'organization_id': pw.organization_id,
             'encrypted_password': None if restricted else pw.encrypted_password,
             'online_only': restricted,
+            'high_security': pw.protection == 'host_proof',
             'message': ONLINE_ONLY_MESSAGE if restricted else '',
             'password_type': pw.password_type,
             'totp_available': bool(pw.otp_secret) and not restricted,
@@ -563,7 +568,7 @@ def totp_code(request, pk):
                             reveal=lambda: _otp_or_raise(password),
                             access=_access(request, password, 'totp_code'))
     except RevealDenied as denial:
-        return no_store(JsonResponse(denial_body(denial, password), status=denial.status))
+        return no_store(JsonResponse(denial_body(denial, password, user=request.user), status=denial.status))
     except DisclosureReadError as e:
         msg = e.original.message if isinstance(e.original, OtpUnavailable) else 'TOTP error.'
         return JsonResponse({'error': msg}, status=400)
@@ -624,7 +629,7 @@ def reveal(request, pk):
                              reveal=password.get_password,
                              access=_access(request, password, 'reveal_password'))
     except RevealDenied as denial:
-        return no_store(JsonResponse(denial_body(denial, password), status=denial.status))
+        return no_store(JsonResponse(denial_body(denial, password, user=request.user), status=denial.status))
     except DisclosureReadError as e:
         AuditLog.log(
             user=request.user,

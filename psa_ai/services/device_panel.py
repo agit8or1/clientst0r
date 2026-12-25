@@ -50,6 +50,95 @@ def launches_for_ticket(ticket, devices) -> list[dict]:
     return out[:10]
 
 
+WARRANTY_SOON_DAYS = 30
+NOT_PROVIDED = 'not provided by this RMM'
+
+
+def _fact(value, source, as_of, stale, note=''):
+    """One shown value: what it is, where it came from and how old it is.
+    `value` None = not provided (shown as such, never as healthy)."""
+    return {'value': value, 'source': source, 'as_of': as_of, 'stale': bool(stale),
+            'note': note or ('' if value is not None else NOT_PROVIDED)}
+
+
+def warranty_fact(asset, today=None) -> dict:
+    """The asset's warranty, from Clientst0r's own asset record."""
+    today = today or timezone.localdate()
+    if asset is None or asset.warranty_expiry is None:
+        return {'state': 'unknown', 'label': 'No warranty date recorded on the asset', 'days': None,
+                'source': 'Asset record', 'as_of': getattr(asset, 'warranty_checked_at', None), 'stale': False}
+    days = (asset.warranty_expiry - today).days
+    state = 'expired' if days < 0 else 'expiring' if days <= WARRANTY_SOON_DAYS else 'active'
+    label = {'expired': f'Expired {asset.warranty_expiry:%Y-%m-%d}',
+             'expiring': f'Expires {asset.warranty_expiry:%Y-%m-%d} ({days} days)',
+             'active': f'Active until {asset.warranty_expiry:%Y-%m-%d}'}[state]
+    checked = asset.warranty_checked_at
+    return {'state': state, 'label': label, 'days': days, 'detail': asset.warranty_status or '',
+            'source': 'Vendor lookup' if checked else 'Asset record (entered by hand)', 'as_of': checked,
+            'stale': bool(checked and timezone.now() - checked > timedelta(days=90))}
+
+
+def resource_facts(device, status) -> dict:
+    """Disk, memory and CPU as the RMM last reported them. Utilisation is
+    not something any synced field carries, so it is said to be missing."""
+    from assets import device_workspace as ws
+    from integrations import rmm_fields
+    from integrations.rmm_association import device_hardware
+    source, as_of, stale = ws.provider_label(device), device.data_refreshed_at, status['state'] == 'stale'
+    facts = rmm_fields.facts(device)
+    hw = device_hardware(device)
+    disks = [dict(d) for d in (facts.get('disks') or [])[:6]]
+    disk_gap = (facts.get('unsupported') or {}).get('disks', '')
+    return {
+        'disks': _fact(disks or None, source, as_of, stale, '' if disks else (disk_gap or NOT_PROVIDED)),
+        'memory_total_gb': _fact(hw.get('ram_gb'), source, as_of, stale),
+        'cpu_model': _fact(hw.get('cpu') or None, source, as_of, stale),
+        'utilisation': _fact(None, source, as_of, stale,
+                             f'CPU and memory utilisation are {NOT_PROVIDED} to Clientst0r.'),
+    }
+
+
+def inventory_facts(device, sup, status) -> dict:
+    """Software and hardware inventory summary; the full lists are on the
+    device workspace."""
+    from assets import device_workspace as ws
+    from integrations.rmm_association import device_hardware
+    source, as_of, stale = ws.provider_label(device), device.data_refreshed_at, status['state'] == 'stale'
+    hw = device_hardware(device)
+    model = ' '.join(x for x in (hw.get('manufacturer'), hw.get('model')) if x) or None
+    if sup['software']['state'] == ws.SUPPORTED:
+        count = device.software.filter(organization_id=device.organization_id).count()
+        software = _fact(count, source, as_of, stale)
+    else:
+        software = _fact(None, source, as_of, stale, sup['software']['detail'])
+    return {'software_count': software, 'model': _fact(model, source, as_of, stale),
+            'serial': _fact(hw.get('serial_number') or None, source, as_of, stale),
+            'os': _fact(' '.join(x for x in (hw.get('os_name'), hw.get('os_version')) if x) or None, source, as_of,
+                        stale)}
+
+
+def security_facts(asset, user, cache) -> dict | None:
+    """Security findings for the asset (open security alerts, matching
+    vulnerabilities), once per asset per page. None when the user may see
+    neither; `vulns_unknown` when no software list exists to match."""
+    if asset is None:
+        return None
+    if asset.pk in cache:
+        return cache[asset.pk]
+    from assets import device_workspace as ws
+    panel = ws.security_panel(asset, user, limit=3)
+    out = None
+    if panel is not None:
+        vulns = panel.get('vulns')
+        out = {'alerts': (panel.get('alerts') or [])[:3], 'alerts_open': panel.get('alerts_open'),
+               'alerts_visible': panel.get('alerts') is not None,
+               'vulns': (vulns or [])[:3], 'vulns_count': len(vulns) if vulns is not None else None,
+               'vulns_unknown': vulns is not None and not panel.get('software_known'),
+               'as_of': timezone.now()}
+    cache[asset.pk] = out
+    return out
+
+
 def _device_extras(device, ticket, requests, now) -> dict:
     from assets import device_workspace as ws
     from integrations.rmm_association import device_status
@@ -75,6 +164,7 @@ def _device_extras(device, ticket, requests, now) -> dict:
         'changes_support': sup['software'],
         'history': [r for r in requests if r.device_id == device.pk][:10],
         'patches': ws.patch_status(device, sup),
+        'support': sup,
     }
 
 
@@ -88,10 +178,15 @@ def enrich(data: dict, user, ticket, assets, recent_requests=None) -> None:
         requests = list(RMMRequest.objects.filter(ticket=ticket).select_related('actor', 'connection')
                         .order_by('-created_at')[:50])
     target_pks = {row['device'].pk for row in data['targets']}
+    security_cache = {}
     for row in data['targets']:
         row.update(_device_extras(row['device'], ticket, requests, now))
         row['asset'] = row['device'].linked_asset
         row['console'] = summary(row['device'], now)
+        row['warranty'] = warranty_fact(row['asset'])
+        row['resources'] = resource_facts(row['device'], row['status'])
+        row['inventory'] = inventory_facts(row['device'], row['support'], row['status'])
+        row['security'] = security_facts(row['asset'], user, security_cache)
     # Devices on the ticket that no paired RMM reaches: still listed, with
     # their RMM status if any RMM reports them, and why nothing can be done.
     devices = []

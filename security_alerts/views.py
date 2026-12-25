@@ -338,12 +338,43 @@ def connection_list(request):
     )
     from .provider_screens import SECURITY
     can_manage = user_has_perm(request.user, 'security_alerts_manage_connections')
+    conns = list(conns)
+    _attach_poll_state(conns)
     return render(request, 'security_alerts/connection_list.html', {
         'connections': conns,
         'can_manage': can_manage,
         'category': SECURITY,
         'provider_tiles': SECURITY.tiles(list(conns)) if can_manage else [],
     })
+
+
+def _attach_poll_state(conns):
+    """84.1/84.5: each connection's last successful API poll and whether
+    that is stale, from the monitoring health record (one query)."""
+    from datetime import timedelta
+
+    from django.contrib.contenttypes.models import ContentType
+
+    from events.source_health_store import default_stale_minutes
+    from integrations.models import IntegrationSyncHealth
+    if not conns:
+        return
+    ct = ContentType.objects.get_for_model(SecurityVendorConnection)
+    rows = {r.object_id: r for r in IntegrationSyncHealth.objects.filter(
+        content_type=ct, kind='security', object_id__in=[c.pk for c in conns])}
+    now = timezone.now()
+    for c in conns:
+        row = rows.get(c.pk)
+        c.last_success_at = row.last_success_at if row else None
+        minutes = (row.stale_after_minutes if row else None) or default_stale_minutes(c, 'security')
+        c.poll_stale = _poll_is_stale(c, now - timedelta(minutes=minutes))
+
+
+def _poll_is_stale(conn, cutoff):
+    """An API poll that is switched on and has not succeeded since ``cutoff``."""
+    if not (conn.polls_api and conn.api_polling_enabled and conn.is_active):
+        return False
+    return conn.last_success_at is None or conn.last_success_at < cutoff
 
 
 @login_required
@@ -840,7 +871,118 @@ def incident_detail(request, pk):
         'can_acknowledge': user_has_perm(request.user, 'security_alerts_acknowledge'),
         'related': related_devices(request, incident),
         'suggested_playbook': find_matching_playbook(incident) if incident.is_open else None,
+        **_endpoint_actions(request.user, incident),
     })
+
+
+def _playbook_run_summary(playbook, results):
+    """A tag counts as done (it is a label); an isolation request is only
+    waiting for its own approval, so it is named apart."""
+    statuses = [status for _, status, _ in results]
+    done = sum(1 for st in statuses if st in ('ok', 'tagged'))
+    text = (f'Playbook "{playbook.name}" ran: {done} of {len(results)} step(s) completed. '
+            f'See the timeline for each step.')
+    waiting = statuses.count('requested')
+    if waiting:
+        text += f' {waiting} isolation request(s) await approval below; nothing is isolated yet.'
+    return text
+
+
+def _may_act(user, incident, perm):
+    return _by_customer(SecurityIncident.objects.filter(pk=incident.pk), user, perm).exists()
+
+
+def _endpoint_actions(user, incident):
+    """86.2: isolation requests with their true state, and the assets that
+    only carry the quarantine tag (a label, shown apart)."""
+    from .isolation import find_target
+    requests_ = list(incident.isolation_requests.select_related(
+        'connection', 'requested_by', 'decided_by').order_by('-requested_at', '-pk')[:50])
+    tagged = []
+    if incident.asset_hint:
+        from django.db.models import Q
+
+        from assets.models import Asset
+        tagged = list(Asset.objects.filter(
+            Q(name__iexact=incident.asset_hint) | Q(hostname__iexact=incident.asset_hint),
+            organization=incident.organization, tags__slug='security-quarantine').only('id', 'name')[:5])
+    conn, _device, _name, why = find_target(incident)
+    return {
+        'isolation_requests': requests_,
+        'quarantine_tagged_assets': tagged,
+        'isolation_target': conn,
+        'isolation_unavailable_reason': why,
+        'can_request_isolation': incident.is_open and _may_act(user, incident, 'security_alerts_acknowledge'),
+        'can_approve_isolation': _may_act(user, incident, 'security_alerts_manage_connections'),
+    }
+
+
+@login_required
+@require_perm('security_alerts_acknowledge')
+@require_POST
+def incident_request_isolation(request, pk):
+    """86.2: record a request to isolate (or release) the incident's
+    endpoint. Nothing is sent until it is approved."""
+    from .isolation import create_request
+    incident = get_object_or_404(
+        _by_customer(SecurityIncident.objects.all(), request.user, 'security_alerts_acknowledge'), pk=pk)
+    action = request.POST.get('action') or 'isolate'
+    if action not in ('isolate', 'release'):
+        messages.error(request, 'Unknown endpoint action.')
+    elif not incident.is_open:
+        messages.error(request, 'Endpoint actions can only be requested on open incidents.')
+    else:
+        req, created = create_request(incident, action=action, user=request.user, via='manual',
+                                      reason=(request.POST.get('reason') or '').strip())
+        if req.state == 'unavailable':
+            messages.warning(request, f'Not available, nothing was sent: {req.detail}')
+        elif created:
+            messages.success(request, 'Request recorded; it waits for approval. Nothing has been sent.')
+        else:
+            messages.info(request, 'A request for this device is already open.')
+    return redirect('security_alerts:incident_detail', pk=incident.pk)
+
+
+@login_required
+@require_perm('security_alerts_manage_connections')
+@require_POST
+def isolation_decide(request, pk):
+    """86.2: approve (and send) or reject an isolation request. Needs
+    security_alerts_manage_connections in the incident's own customer."""
+    from .isolation import NotAllowed, approve, reject
+    from .models import EndpointIsolationRequest
+    req = get_object_or_404(
+        _by_customer(EndpointIsolationRequest.objects.select_related('incident', 'connection'), request.user,
+                     'security_alerts_manage_connections'), pk=pk)
+    decision = request.POST.get('decision')
+    try:
+        if decision == 'approve':
+            req = approve(req, request.user)
+            level = messages.success if req.state in ('acknowledged', 'sent') else messages.warning
+            level(request, f'Approved. Request state: {req.get_state_display()}.')
+        elif decision == 'reject':
+            reject(req, request.user, (request.POST.get('note') or '').strip())
+            messages.info(request, 'Request rejected; nothing was sent.')
+        else:
+            messages.error(request, 'Unknown decision.')
+    except NotAllowed as exc:
+        messages.error(request, str(exc))
+    return redirect('security_alerts:incident_detail', pk=req.incident_id)
+
+
+@login_required
+@require_perm('security_alerts_acknowledge')
+@require_POST
+def isolation_refresh(request, pk):
+    """86.2: read the device state back from the vendor now."""
+    from .isolation import refresh
+    from .models import EndpointIsolationRequest
+    req = get_object_or_404(
+        _by_customer(EndpointIsolationRequest.objects.select_related('incident', 'connection'), request.user,
+                     'security_alerts_acknowledge'), pk=pk)
+    req = refresh(req, request.user)
+    messages.info(request, f'Request state: {req.get_state_display()}.')
+    return redirect('security_alerts:incident_detail', pk=req.incident_id)
 
 
 @login_required
@@ -914,12 +1056,7 @@ def incident_run_playbook(request, pk):
         messages.error(request, 'Playbooks can only run on open incidents.')
     else:
         results = execute_playbook(playbook, incident, approved_by=request.user)
-        done = sum(1 for _, status, _ in results if status == 'ok')
-        messages.success(
-            request,
-            f'Playbook "{playbook.name}" ran: {done} of {len(results)} step(s) '
-            f'completed. See the timeline for each step.',
-        )
+        messages.success(request, _playbook_run_summary(playbook, results))
     return redirect('security_alerts:incident_detail', pk=incident.pk)
 
 

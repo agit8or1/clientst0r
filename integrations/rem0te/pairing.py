@@ -62,7 +62,7 @@ from typing import Any
 
 import logging
 
-from . import client, identity, protocol, schema
+from . import client, identity, protocol, revision4, schema
 
 logger = logging.getLogger('integrations.rem0te')
 
@@ -324,8 +324,18 @@ def diagnostics(connection) -> list[dict]:
 
 
 def proposable_actions(connection) -> list[dict]:
-    feats = last_check(connection).get('features') or {}
-    return [dict(KNOWN_ACTIONS[a], key=a) for a in (feats.get('actions') or []) if a in KNOWN_ACTIONS]
+    """The catalog actions Rem0te advertises that Clientst0r defines
+    (catalog.offered: data-driven, unknown actions never offered)."""
+    from . import catalog
+    return catalog.offered(connection)
+
+
+def kinds_not_sent(connection) -> tuple:
+    """REM0TE_KINDS_NOT_SENT less the kinds this Rem0te sends under an
+    active revision 4 (monitor_kinds; none while revision 4 is inactive)."""
+    from . import monitor_kinds
+    sent = monitor_kinds.sent_by_peer(connection)
+    return tuple((k, label) for k, label in REM0TE_KINDS_NOT_SENT if k not in sent)
 
 
 def offered_profiles(connection) -> list[str]:
@@ -557,7 +567,7 @@ def check(connection) -> dict:
                 for k in ('features', 'model_profiles', 'limits', 'rem0te_version', 'signing_keys',
                           'org_mapped', 'fetched_at', 'contract_revision', 'validated_revision', 'organization',
                           'negotiated_revision', 'peer_capabilities', 'peer_diagnostics',
-                          'business_binding', 'technicians'):
+                          'business_binding', 'technicians', 'peer_additions'):
                     if k in previous:
                         doc[k] = previous[k]
                 doc['compatible'] = True
@@ -612,6 +622,7 @@ def check(connection) -> dict:
              'description': client.safe_text(d.get('description'), 300),
              'device_classes': [client.safe_text(c, 20) for c in (d.get('device_classes') or [])][:10]}
             for d in (cap.get('diagnostics') or [])[:50] if isinstance(d, dict) and d.get('key')]
+    _record_additions(doc, cap)
     if isinstance(r.clock_skew_s, int) and abs(r.clock_skew_s) > 60:
         warnings.append(f'Rem0te\'s clock is {r.clock_skew_s:+d} s from Clientst0r\'s; requests fail beyond ±120 s.')
     if isinstance(cap.get('organizations'), list):
@@ -653,6 +664,17 @@ def check(connection) -> dict:
         warnings.append('Rem0te does not offer these Clientst0r model profiles to this peer: '
                         + ', '.join(missing_profiles) + '. Add them to modelProfiles in the peers file.')
     return done()
+
+
+def _record_additions(doc, cap):
+    """Revision 4 is Clientst0r's proposal (CR-CS4), not agreed: what a
+    newer Rem0te advertises is recorded for the connection page and used
+    only once revision4.ACTIVE (never before agreement)."""
+    if doc.get('contract_revision', 1) < revision4.PROPOSED_REVISION:
+        return
+    additions = revision4.parse_additions(cap)
+    if additions:
+        doc['peer_additions'] = additions
 
 
 def usable_profile_slugs(connection) -> list[str]:
@@ -709,7 +731,7 @@ def status(connection) -> dict[str, Any]:
         'peer_entry': identity.peer_entry_json(connection, usable_profile_slugs(connection)),
         'organization_id': organization_id(connection),
         'proposable_actions': proposable_actions(connection),
-        'kinds_not_sent': REM0TE_KINDS_NOT_SENT,
+        'kinds_not_sent': kinds_not_sent(connection),
         'pin': pin(),
         'steps': [
             "Generate Clientst0r's Rem0te keys (below) and set Clientst0r's audience and the address Rem0te "

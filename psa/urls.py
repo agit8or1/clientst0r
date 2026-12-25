@@ -1,8 +1,9 @@
 from django.urls import path
 
-from . import billing_integrity_views, billing_queue_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
+from . import billing_integrity_views, billing_queue_views, billing_usage_views, quote_cash_views, dispatch_views, workflow_charge_views, workflow_pending_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 from . import field_views
+from .views import vendor_bills as _vb
 from . import attention_views as _attention_views
 from . import bulk_tickets as _bulk
 from . import desk_views as _desk
@@ -97,6 +98,8 @@ urlpatterns = [
     path('t/<str:ticket_number>/kb-link/', views.ticket_kb_link, name='ticket_kb_link'),
     path('t/<str:ticket_number>/kb-unlink/<int:link_pk>/', views.ticket_kb_unlink, name='ticket_kb_unlink'),
     path('t/<str:ticket_number>/workflow/launch/', views.ticket_launch_workflow, name='ticket_launch_workflow'),
+    path('t/<str:ticket_number>/vendor-follow-up/', workflow_pending_views.ticket_vendor_follow_up,
+         name='ticket_vendor_follow_up'),
     # Phase 7: outsourcing
     path('t/<str:ticket_number>/share/', views.ticket_share, name='ticket_share'),
     path('partners/webhook/<int:share_pk>/', views.ticket_partner_webhook, name='ticket_partner_webhook'),
@@ -150,6 +153,9 @@ urlpatterns = [
     path('contracts/new/', views.contract_form, name='contract_create'),
     path('contracts/<int:pk>/', views.contract_detail, name='contract_detail'),
     path('contracts/<int:pk>/edit/', views.contract_form, name='contract_edit'),
+    path('contracts/<int:pk>/meters/new/', billing_usage_views.contract_meter_form, name='contract_meter_create'),
+    path('contracts/<int:pk>/meters/<int:meter_id>/edit/', billing_usage_views.contract_meter_form,
+         name='contract_meter_edit'),
     path('contracts/<int:pk>/ledger/', ledger_views.contract_ledger, name='contract_ledger'),
     path('contracts/<int:pk>/ledger/adjust/', ledger_views.contract_ledger_adjust, name='contract_ledger_adjust'),
     path('contracts/<int:pk>/ledger/block/', ledger_views.contract_ledger_block, name='contract_ledger_block'),
@@ -171,6 +177,24 @@ urlpatterns = [
     path('quotes/<int:pk>/edit/', views.quote_form, name='quote_edit'),
     path('quotes/<int:pk>/accept/', views.quote_accept, name='quote_accept'),
     path('quotes/<int:pk>/to-po/', views.quote_to_po, name='quote_to_po'),
+    # Roadmap 103.2-103.7: options, approval gate, revisions, templates, signing, quote to cash.
+    path('quotes/<int:pk>/options/', quote_cash_views.quote_options, name='quote_options'),
+    path('quotes/<int:pk>/selection/', quote_cash_views.quote_selection, name='quote_selection'),
+    path('quotes/<int:pk>/send-approval/', quote_cash_views.quote_request_send_approval,
+         name='quote_request_send_approval'),
+    path('quotes/<int:pk>/revise/', quote_cash_views.quote_revise, name='quote_revise'),
+    path('quotes/<int:pk>/save-template/', quote_cash_views.quote_save_template, name='quote_save_template'),
+    path('quotes/<int:pk>/signing-document/', quote_cash_views.quote_signing_document,
+         name='quote_signing_document'),
+    path('quotes/templates/', quote_cash_views.quote_templates, name='quote_templates'),
+    path('quotes/to-cash/', quote_cash_views.quote_to_cash, name='quote_to_cash'),
+    # Roadmap 104.2 / 104.3: payment schedules, deposits and change orders.
+    path('billing/schedule/<str:kind>/<int:pk>/add/', quote_cash_views.schedule_add, name='schedule_add'),
+    path('billing/schedule/item/<int:pk>/<str:action>/', quote_cash_views.schedule_action, name='schedule_action'),
+    path('projects/<int:pk>/billing/', quote_cash_views.project_billing, name='project_billing'),
+    path('change-orders/new/<str:kind>/<int:pk>/', quote_cash_views.change_order_create,
+         name='change_order_create'),
+    path('change-orders/<int:pk>/<str:action>/', quote_cash_views.change_order_action, name='change_order_action'),
     # Phase 20 v4 (v3.17.270): quote approval routing.
     path('quotes/<int:pk>/send-for-approval/', views.quote_send_for_approval,
          name='quote_send_for_approval'),
@@ -185,6 +209,13 @@ urlpatterns = [
     path('rules/<int:pk>/flow/', views.workflow_rule_flow, name='workflow_rule_flow'),
     path('rules/<int:pk>/dry-run/', views.workflow_rule_dry_run, name='workflow_rule_dry_run'),
     path('rules/flow/', views.workflow_rule_flow, name='workflow_rule_map'),
+    # Roadmap 91.2 / 91.6–91.8: versions, per-customer overrides, waiting steps
+    path('rules/<int:pk>/versions/', workflow_pending_views.workflow_rule_versions,
+         name='workflow_rule_versions'),
+    path('rules/<int:pk>/overrides/', workflow_pending_views.workflow_rule_overrides,
+         name='workflow_rule_overrides'),
+    path('rules/pending/<int:pk>/', workflow_pending_views.workflow_pending_action,
+         name='workflow_pending_action'),
     # Roadmap 91.4: workflow charges above a rule's automatic limit
     path('rules/charge-approvals/', workflow_charge_views.workflow_charge_approvals,
          name='workflow_charge_approvals'),
@@ -222,6 +253,13 @@ urlpatterns = [
     path('billing/recurring/', billing_queue_views.recurring_billing, name='recurring_billing'),
     # Phase 102.12-102.16: the before-posting review, stale counts, sync failures and reconciliation.
     path('billing/integrity/', billing_integrity_views.billing_integrity, name='billing_integrity'),
+    # 92.2-92.4: usage counted independently of the invoice, and reviewed adjustments.
+    path('billing/usage/', billing_usage_views.billing_usage, name='billing_usage'),
+    path('billing/usage/snapshot/<int:pk>/', billing_usage_views.billing_usage_snapshot,
+         name='billing_usage_snapshot'),
+    path('billing/usage/count/<int:meter_id>/', billing_usage_views.billing_usage_count, name='billing_usage_count'),
+    path('billing/usage/requests/<int:pk>/decide/', billing_usage_views.billing_usage_decide,
+         name='billing_usage_decide'),
     path('billing/recurring/action/', billing_queue_views.recurring_billing_action,
          name='recurring_billing_action'),
     path('billing-review/invoices/<int:pk>/decide/', views.billing_review_decide,
@@ -311,6 +349,21 @@ urlpatterns = [
     path('back-orders/', views.back_order_list, name='back_order_list'),
     path('back-orders/<int:pk>/cancel/', views.back_order_cancel, name='back_order_cancel'),
 
+    # 73.7 — Vendor bills, three-way match, returns (RMA), received goods billed to the customer
+    path('vendor-bills/', _vb.vendor_bill_list, name='vendor_bill_list'),
+    path('vendor-bills/<int:pk>/', _vb.vendor_bill_detail, name='vendor_bill_detail'),
+    path('vendor-bills/<int:pk>/edit/', _vb.vendor_bill_edit, name='vendor_bill_edit'),
+    path('vendor-bills/<int:pk>/approve/', _vb.vendor_bill_approve, name='vendor_bill_approve'),
+    path('vendor-bills/<int:pk>/void/', _vb.vendor_bill_void, name='vendor_bill_void'),
+    path('vendor-bills/<int:pk>/push/', _vb.vendor_bill_push, name='vendor_bill_push'),
+    path('vendor-bills/<int:pk>/apply-credit/', _vb.vendor_bill_apply_credit, name='vendor_bill_apply_credit'),
+    path('purchase-orders/<int:po_pk>/bills/new/', _vb.vendor_bill_new, name='vendor_bill_new'),
+    path('purchase-orders/<int:po_pk>/bills/import/', _vb.vendor_bill_import, name='vendor_bill_import'),
+    path('purchase-orders/<int:po_pk>/returns/new/', _vb.vendor_rma_new, name='vendor_rma_new'),
+    path('purchase-orders/<int:po_pk>/bill-customer/', _vb.po_bill_customer, name='po_bill_customer'),
+    path('vendor-returns/<int:pk>/', _vb.vendor_rma_detail, name='vendor_rma_detail'),
+    path('vendor-returns/<int:pk>/status/', _vb.vendor_rma_status, name='vendor_rma_status'),
+
     # Procurement (Phase 4.3) — Vendors
     path('vendors/', views.vendor_list, name='vendor_list'),
     path('vendors/new/', views.vendor_form, name='vendor_create'),
@@ -383,11 +436,13 @@ gate_patterns(urlpatterns, 'projects_enabled', only={
     'project_template_list', 'project_template_create', 'project_template_detail',
     'project_apply_template', 'project_task_update', 'project_task_delete',
     'project_generate_invoice', 'project_timeline', 'project_task_reschedule',
-    'project_task_dependency', 'project_task_to_ticket',
+    'project_task_dependency', 'project_task_to_ticket', 'project_billing',
 })
 gate_patterns(urlpatterns, 'quotes_enabled', only={
     'quote_list', 'quote_create', 'quote_detail', 'quote_invoice', 'quote_contract', 'quote_edit', 'quote_accept', 'quote_to_po',
     'quote_send_for_approval', 'quote_pdf', 'quote_email', 'quote_signature_evidence',
+    'quote_options', 'quote_selection', 'quote_request_send_approval', 'quote_revise', 'quote_save_template',
+    'quote_signing_document', 'quote_templates', 'quote_to_cash',
 })
 gate_patterns(urlpatterns, 'change_management_enabled', only={
     'change_request_list', 'change_request_detail', 'change_request_form', 'change_request_submit',

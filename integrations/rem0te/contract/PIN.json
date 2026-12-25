@@ -61,7 +61,8 @@
     "peer-capabilities (P12)",
     "timeline inference (P11)",
     "ticket.create_request / ticket_create_request_v1 (P16)",
-    "security.snapshot / security_findings_v1 (P17, revision 7)"
+    "security.snapshot / security_findings_v1 (P17, revision 7)",
+    "CR-CS4 (Clientst0r's proposal, proposed/cs-r4-*.schema.json, INTEGRATION_COORDINATION.md section 18): catalog actions with parameter schemas, six monitor kinds, remote session confirmation events; inactive (integrations/rem0te/revision4.py ACTIVE = False)"
   ],
   "revision_3_used": {
     "used": [

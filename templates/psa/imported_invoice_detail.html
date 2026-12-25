@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ item.import_source_number|default:item.invoice_number }} — Imported invoice{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:invoice_list' %}">Invoices</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ item.import_source_number|default:item.invoice_number }}</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-2">{{ item.title }} <span class="badge text-bg-secondary">Imported history</span></h1>
+<div class="alert alert-info" role="note">
+    <i class="fas fa-box-archive" aria-hidden="true"></i>
+    This invoice was imported from {{ item.import_source }} on {{ item.imported_at|date:"Y-m-d" }} as read-only history.
+    It cannot be edited, sent, reminded, paid, credited, voided or pushed to accounting here, and it is not counted
+    in revenue, balances or aging.
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card"><div class="card-body">
+            <dl class="row mb-0 small">
+                <dt class="col-5">Customer</dt><dd class="col-7">{{ item.client_org.name }}</dd>
+                <dt class="col-5">Source number</dt><dd class="col-7">{{ item.import_source_number|default:"—" }}</dd>
+                <dt class="col-5">Source id</dt><dd class="col-7">{{ item.import_source }} #{{ item.import_source_id }}</dd>
+                <dt class="col-5">Source status</dt><dd class="col-7">{{ item.import_source_status|default:"—" }}</dd>
+                <dt class="col-5">Clientst0r reference</dt><dd class="col-7"><code>{{ item.invoice_number }}</code></dd>
+                <dt class="col-5">Invoice date</dt><dd class="col-7">{{ item.invoice_date }}</dd>
+                <dt class="col-5">Due date</dt><dd class="col-7">{{ item.due_date|default:"—" }}</dd>
+            </dl>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card"><div class="card-body">
+            <dl class="row mb-0 small">
+                <dt class="col-5">Subtotal</dt><dd class="col-7">{{ item.subtotal }} {{ item.currency }}</dd>
+                <dt class="col-5">Tax</dt><dd class="col-7">{{ item.tax_amount }} {{ item.currency }}</dd>
+                <dt class="col-5">Total</dt><dd class="col-7"><strong>{{ item.total }} {{ item.currency }}</strong></dd>
+                <dt class="col-5">Paid in the source</dt><dd class="col-7">{{ item.amount_paid }} {{ item.currency }}</dd>
+            </dl>
+        </div></div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Lines (as the source reported them)</h2></div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th scope="col">Description</th><th scope="col" class="text-end">Quantity</th><th scope="col" class="text-end">Unit price</th><th scope="col" class="text-end">Total</th></tr></thead>
+        <tbody>
+        {% for l in lines %}
+            <tr><td>{{ l.description|default:"—" }}</td><td class="text-end">{{ l.quantity }}</td><td class="text-end">{{ l.unit_price }}</td><td class="text-end">{{ l.total }}</td></tr>
+        {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-3">The source did not provide lines for this invoice.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Payments (as the source reported them)</h2></div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th scope="col">Date</th><th scope="col" class="text-end">Amount</th><th scope="col">Method</th><th scope="col">Reference</th></tr></thead>
+        <tbody>
+        {% for p in payments %}
+            <tr><td>{{ p.date|default:"—" }}</td><td class="text-end">{{ p.amount }} {{ item.currency }}</td><td>{{ p.method|default:"—" }}</td><td>{{ p.reference|default:"—" }}</td></tr>
+        {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-3">The source did not list payments for this invoice.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

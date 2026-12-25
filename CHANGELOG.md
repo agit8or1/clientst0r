@@ -5,6 +5,72 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.926] - 2026-12-24
+
+Usage counts, workflow timers, quoting and deposits, vendor bills, PSA migration, backup recovery points, outage
+impact, Microsoft 365 tenant administration, a phone system integration and more. Every new integration and
+automatic action is off until an administrator turns it on.
+
+### Added
+- **Usage counts and billing reconciliation** (92.2–92.7): usage meters say what they are checked against (RMM, MDM,
+  backup, Microsoft 365, Google Workspace or Pax8 licence counts) and are counted from that inventory, one device
+  counted once across sources. A difference from what is billed becomes an adjustment request that a person approves;
+  nothing changes a meter or an invoice on its own. Billing integrity and the leakage report compare against the
+  independent count, and usage that could not be counted is marked so instead of being called correct.
+- **Workflow timers** (91.2, 91.6–91.8, 14.10–14.13): "No reply within a time" (business hours on the ticket's SLA
+  calendar), "On a schedule" and vendor follow-up triggers, wait steps, an approval step that holds the rest of a
+  branch, an e-mail step, retries for transient failures, per-customer overrides and rule version history.
+- **Quoting** (103.3–103.7): quote options, optional lines, bundles and dependencies, quote templates, revisions with
+  frozen earlier versions, the signed document, a quote-to-cash page, and one contract per billing frequency when a
+  quote mixes frequencies.
+- **Deposits, payment schedules and change orders** (104.2, 104.3) on projects and agreements, with the customer's
+  approval in the portal.
+- **Vendor bills** (73.7): bills linked to purchase order lines and receipts, three-way match with tolerances, vendor
+  returns, and a push to QuickBooks Online. Ingram Micro calls follow the connection's API environment (73.3);
+  existing Ingram connections stay on Sandbox until changed.
+- **PSA migration** (95.3, 95.8, 95.9): ConnectWise PSA, Autotask, HaloPSA and Syncro as migration sources, a
+  whole-export run with dry run, replay and rollback. Imported invoices are read-only history, never sent, reminded,
+  pushed to accounting or counted as revenue. These sources were built from vendor documentation and tested with
+  sample data only, not with live accounts.
+- **Backup recovery** (74.11, 77.8): recovery points from PBS, Veeam and Comet with stale labels, retention against a
+  per-customer policy, restore requests decided by a second person with the new "approve backup restore" permission
+  (given to the Owner and Organization Administrator roles), restore test evidence, and an optional portal recovery
+  report. Clientst0r never starts a restore at the provider, and a successful backup never counts as a verified
+  restore.
+- **Outage impact** (88.2): impact walk over asset and service relationships, probable cause, optional dependency
+  correlation (one ticket per outage), maintenance window impact preview.
+- **Microsoft 365 and Intune** (109.1–109.3, 106.4): tenant users, groups, licences and history; onboarding and
+  offboarding proposals that a second person approves before anything is written; Intune lock and retire with
+  approval and step-up. Not yet run against a live tenant.
+- **Security integrations** (84.5, 86.2): Microsoft Defender for Endpoint polling connector and endpoint isolation
+  requests with their own states. A quarantine tag is shown separately from confirmed isolation, and a skipped
+  action never shows as done. Polling and endpoint actions are off on every connection.
+- **Rem0te ticket integration** (63.12–63.16, 63.35): device facts on the ticket, the action catalog, newer alert
+  kinds, automatic result notes, and an optional daily warranty-ticket task (off by default). Clientst0r requests;
+  Rem0te authorizes and runs.
+- **Agit8or Connect sync review** (79.71–79.77): conflict review, asset and backup links confirmed by an
+  administrator, certificate expiry and compatibility, reconciliation report, one ticket per incident across both
+  channels. Disconnecting keeps every local record.
+- **Documents and assets** (107.1–107.3): document attachments, expiring share links (optional password, view limit,
+  revocation), per-asset field history, compare and bulk edit.
+- **Business reviews and portal** (89.2, 77.1, 77.3): consolidated business review per customer and period, a portal
+  home page, and location limits for portal members (a member always sees the tickets they opened).
+- **CRM assessments** (97.1–97.5, 98.2–98.5): versioned templates, assessments on opportunities with answer
+  provenance and evidence, priced estimates, and a draft quote from selected lines.
+- **Offline field evidence and vault guidance** (21.16, 151.16): photos and files taken offline wait on the device
+  and upload later; refused vault reveals on the API, extension and mobile API say what the user can do next.
+- **Topology from supplied data** (108.5): upload and API feeds with a review queue, move history and a module switch.
+  Installations that already have topology data keep the module on.
+- **Phone system integration** (99.1, 99.3–99.6, 99.10, 99.11): Twilio and a signed format for a PBX bridge, caller
+  matching by exact number only, a pop-up for the ringing technician, call log, click-to-call, draft time entries a
+  technician submits, and recording links after a consent notice. Off by default. Tested with mocked providers only,
+  not with a live account.
+
+### Changed
+- Cross-feature checks after merging: document share link token and password hashes are registered as hashed
+  secrets; the share page redirects by URL name; print and confirm buttons on the new pages work under the content
+  security policy; shared helpers replace copied step-up, approval and cancel code.
+
 ## [3.17.925] - 2026-12-23
 
 Settings → AI & LLM is stored in the database, with every API key encrypted.

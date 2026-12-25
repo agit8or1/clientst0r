@@ -147,7 +147,9 @@ def fix(request, ticket_number):
             request.user, ticket, request.POST.get('device'), request.POST.get('idempotency_key', ''),
             risk=request.POST.get('risk', 'low'), title=request.POST.get('title', ''),
             description=request.POST.get('description', ''), suggestion_ref=request.POST.get('suggestion', ''),
-            request=request, action_key=request.POST.get('action', ''))
+            request=request, action_key=request.POST.get('action', ''),
+            params={k[len('param_'):]: v for k, v in request.POST.items() if k.startswith('param_')},
+            starts_in_minutes=request.POST.get('starts_in_minutes'), window_hours=request.POST.get('window_hours'))
     except ActionRefused as e:
         return _refused(request, ticket, e)
     _report(request, req, repeat, 'Fix referral')

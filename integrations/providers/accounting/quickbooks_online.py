@@ -1034,3 +1034,70 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             'status': 'paid' if _D(str(balance)) == 0 else 'open',
             'error': None,
         }
+
+    # ---- 73.7: vendor bills (accounts payable) -------------------------------
+
+    def _ensure_vendor(self, name: str) -> str:
+        """The QBO Vendor for `name`: an exact DisplayName match, else a new one."""
+        safe = _qbo_literal(name[:100])
+        resp = self._api('GET', '/query?query=' + quote(f"select * from Vendor where DisplayName = '{safe}'"))
+        if resp.status_code == 200:
+            rows = (resp.json().get('QueryResponse') or {}).get('Vendor') or []
+            if rows:
+                return str(rows[0]['Id'])
+        resp = self._api('POST', '/vendor', json={'DisplayName': name[:100]})
+        if resp.status_code not in (200, 201):
+            raise AccountingProviderError(f'QBO create-vendor failed: {resp.status_code} {resp.text[:200]}')
+        return str(resp.json()['Vendor']['Id'])
+
+    def _vendor_bill_body(self, bill, rows, vendor_id, idempotency_key):
+        body = {
+            'VendorRef': {'value': vendor_id},
+            'Line': [{'DetailType': 'AccountBasedExpenseLineDetail', 'Amount': float(r['amount']),
+                      'Description': r['description'],
+                      'AccountBasedExpenseLineDetail': {'AccountRef': {'value': str(r['account'])}}}
+                     for r in rows],
+            'TxnDate': bill.bill_date.isoformat() if bill.bill_date else None,
+            'DueDate': bill.due_date.isoformat() if bill.due_date else None,
+            'DocNumber': (bill.vendor_invoice_number or '')[:21] or None,
+            'PrivateNote': f'{push_key_note(idempotency_key)} {bill.po.po_number}'[:4000],
+        }
+        return {k: v for k, v in body.items() if v is not None}
+
+    def push_vendor_bill(self, bill, *, idempotency_key, request_id) -> dict[str, Any]:
+        """An approved vendor bill as a QBO Bill (AccountBasedExpenseLineDetail
+        lines). DocNumber carries the vendor's invoice number, PrivateNote the
+        push key find_vendor_bill_by_key searches for before a retry."""
+        if bill.accounting_external_id:
+            return {'success': True, 'skipped': True, 'external_id': bill.accounting_external_id,
+                    'note': 'already pushed'}
+        try:
+            rows = self.vendor_bill_rows(bill)
+            vendor_id = self._ensure_vendor(bill.vendor_name)
+        except AccountingPreflightError as exc:
+            return {'success': False, 'preflight': True, 'error': str(exc)}
+        except AccountingProviderError as exc:
+            return {'success': False, 'error': str(exc)}
+        result, _data = self._write(
+            'push_vendor_bill', '/bill', self._vendor_bill_body(bill, rows, vendor_id, idempotency_key),
+            resource_type='vendor_bill', resource_id=bill.pk, entity='Bill', request_id=request_id,
+            summary=f'vendor bill={bill.vendor_invoice_number} po={bill.po.po_number} key={idempotency_key}')
+        if result.get('success') and not result.get('external_id'):
+            return {'success': False, 'ambiguous': True, 'error': 'QBO returned no Bill Id'}
+        return result
+
+    def find_vendor_bill_by_key(self, bill, key: str) -> dict[str, Any]:
+        if not bill.vendor_invoice_number:
+            return {'status': 'error', 'external_id': '', 'data': {}, 'error': 'no number to search by'}
+        doc = _qbo_literal(bill.vendor_invoice_number[:21])
+        try:
+            resp = self._api('GET', '/query?query=' + quote(f"select * from Bill where DocNumber = '{doc}'"))
+        except AccountingProviderError as exc:
+            return {'status': 'error', 'external_id': '', 'data': {}, 'error': str(exc)}
+        if resp.status_code != 200:
+            return {'status': 'error', 'external_id': '', 'data': {},
+                    'error': f'HTTP {resp.status_code}: {resp.text[:200]}'}
+        for row in (resp.json().get('QueryResponse') or {}).get('Bill') or []:
+            if key in str(row.get('PrivateNote') or ''):
+                return {'status': 'found', 'external_id': str(row.get('Id') or ''), 'data': row, 'error': ''}
+        return {'status': 'absent', 'external_id': '', 'data': {}, 'error': ''}

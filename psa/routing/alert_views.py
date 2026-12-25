@@ -14,7 +14,8 @@ from psa.feature_flags import require_psa_enabled
 
 from .models import (
     AFTER_HOURS_CHOICES, ALERT_ACTION_CHOICES, ALERT_CATEGORY_CHOICES, ALERT_MODE_CHOICES, ALERT_SEVERITY_CHOICES,
-    ASSIGN_CHOICES, ASSIGN_TECHNICIAN, MAINT_AFTER_CHOICES, RECOVERY_CHOICES, AlertMaintenanceWindow,
+    ASSIGN_CHOICES, ASSIGN_TECHNICIAN, MAINT_AFTER_CHOICES, OUTAGE_NOTICE_CHOICES, RECOVERY_CHOICES,
+    AlertMaintenanceWindow,
     AlertPolicyRule, AlertPolicySettings, AlertTicketLink,
 )
 from .permissions import PERM_MANAGE, require_routing_org, require_routing_perm
@@ -42,6 +43,7 @@ def _lookups():
         'category_choices': ALERT_CATEGORY_CHOICES, 'severity_choices': ALERT_SEVERITY_CHOICES,
         'assign_choices': ASSIGN_CHOICES, 'after_hours_choices': AFTER_HOURS_CHOICES,
         'recovery_choices': RECOVERY_CHOICES, 'maint_after_choices': MAINT_AFTER_CHOICES,
+        'notice_choices': OUTAGE_NOTICE_CHOICES,
     }
 
 
@@ -79,10 +81,16 @@ def alerts(request):
         s.site_outage_threshold = _int(request.POST.get('site_outage_threshold'), 5, 0, 1000)
         s.site_outage_window_minutes = _int(request.POST.get('site_outage_window_minutes'), 15, 1, 240)
         s.post_recovery_notes = request.POST.get('post_recovery_notes') == 'on'
+        s.dependency_correlation = request.POST.get('dependency_correlation') == 'on'
+        s.dependency_depth = _int(request.POST.get('dependency_depth'), 4, 1, 10)
+        notice = request.POST.get('outage_customer_notice')
+        s.outage_customer_notice = notice if notice in dict(OUTAGE_NOTICE_CHOICES) else s.outage_customer_notice
         s.updated_by = request.user
         s.save()
         _audit(request, 'update', 'ticket_routing.AlertPolicySettings', 1, 'Alert policy settings',
-               f'Alert policy settings saved (mode {s.mode}, RMM sync {s.include_rmm_sync}; was {before}).')
+               f'Alert policy settings saved (mode {s.mode}, RMM sync {s.include_rmm_sync}; was {before}; '
+               f'dependency correlation {s.dependency_correlation}, depth {s.dependency_depth}, '
+               f'customer notice {s.outage_customer_notice}).')
         messages.success(request, 'Alert policy saved.')
         return redirect('ticket_routing:alerts')
     ctx = _lookups()
@@ -153,41 +161,64 @@ def alert_rule_form(request, pk=None):
     return render(request, 'ticket_routing/alert_rule_form.html', ctx)
 
 
+def _cancel_window(request):
+    w = _in_reach(request, AlertMaintenanceWindow.objects.filter(
+        pk=_int(request.POST.get('cancel'), 0, 0, 10 ** 12))).first()
+    if w is not None:
+        w.is_cancelled = True
+        w.save(update_fields=['is_cancelled'])
+        _audit(request, 'update', 'ticket_routing.AlertMaintenanceWindow', w.pk, str(w),
+               f'Maintenance window cancelled: {w}', org=w.organization)
+
+
+def _window_form(request):
+    """The posted window, validated and authorized, or None (message set)."""
+    from core.models import Organization
+    p = request.POST
+    org = _fk(Organization, p.get('organization'), is_active=True)
+    starts, ends = _dt(p.get('starts_at')), _dt(p.get('ends_at'))
+    if org is None or starts is None or ends is None or ends <= starts:
+        messages.error(request, 'Pick a customer and a start before the end.')
+        return None
+    require_routing_org(request.user, org, PERM_MANAGE)
+    return {'organization': org, 'site_name': (p.get('site_name') or '').strip()[:255],
+            'categories': _pick(p, 'categories', CATEGORY_KEYS), 'starts_at': starts, 'ends_at': ends,
+            'reason': (p.get('reason') or '')[:300],
+            'after_window': p.get('after_window') if p.get('after_window') in dict(MAINT_AFTER_CHOICES)
+            else 'ticket_if_open'}
+
+
+def _maintenance_page(request, preview=None, form=None):
+    ctx = _lookups()
+    ctx.update({'windows': _in_reach(request, AlertMaintenanceWindow.objects.filter(
+                    ends_at__gt=timezone.now() - timedelta(days=7)).select_related('organization', 'device')),
+                'now': timezone.now(), 'preview': preview, 'form': form or {}})
+    return render(request, 'ticket_routing/alert_maintenance.html', ctx)
+
+
 @login_required
 @require_psa_enabled
 @require_routing_perm(PERM_MANAGE)
 @require_http_methods(['GET', 'POST'])
 def alert_maintenance(request):
-    from core.models import Organization
-    if request.method == 'POST':
-        if request.POST.get('cancel'):
-            w = _in_reach(request, AlertMaintenanceWindow.objects.filter(
-                pk=_int(request.POST.get('cancel'), 0, 0, 10 ** 12))).first()
-            if w is not None:
-                w.is_cancelled = True
-                w.save(update_fields=['is_cancelled'])
-                _audit(request, 'update', 'ticket_routing.AlertMaintenanceWindow', w.pk, str(w),
-                       f'Maintenance window cancelled: {w}', org=w.organization)
-            return redirect('ticket_routing:alert_maintenance')
-        org = _fk(Organization, request.POST.get('organization'), is_active=True)
-        starts, ends = _dt(request.POST.get('starts_at')), _dt(request.POST.get('ends_at'))
-        if org is None or starts is None or ends is None or ends <= starts:
-            messages.error(request, 'Pick a customer and a start before the end.')
-            return redirect('ticket_routing:alert_maintenance')
-        require_routing_org(request.user, org, PERM_MANAGE)
-        w = AlertMaintenanceWindow.objects.create(
-            organization=org, site_name=(request.POST.get('site_name') or '').strip()[:255],
-            categories=_pick(request.POST, 'categories', CATEGORY_KEYS), starts_at=starts, ends_at=ends,
-            reason=(request.POST.get('reason') or '')[:300],
-            after_window=(request.POST.get('after_window') if request.POST.get('after_window')
-                          in dict(MAINT_AFTER_CHOICES) else 'ticket_if_open'),
-            created_by=request.user)
-        _audit(request, 'create', 'ticket_routing.AlertMaintenanceWindow', w.pk, str(w),
-               f'Maintenance window: {w}', org=org)
-        messages.success(request, 'Maintenance window added.')
+    """Maintenance windows. "Preview" (88.2) shows what the window would
+    suppress and what depends on it, and saves nothing."""
+    if request.method != 'POST':
+        return _maintenance_page(request)
+    if request.POST.get('cancel'):
+        _cancel_window(request)
         return redirect('ticket_routing:alert_maintenance')
-    ctx = _lookups()
-    ctx.update({'windows': _in_reach(request, AlertMaintenanceWindow.objects.filter(
-                    ends_at__gt=timezone.now() - timedelta(days=7)).select_related('organization', 'device')),
-                'now': timezone.now()})
-    return render(request, 'ticket_routing/alert_maintenance.html', ctx)
+    form = _window_form(request)
+    if form is None:
+        return redirect('ticket_routing:alert_maintenance')
+    if request.POST.get('preview'):
+        from .maintenance_preview import preview
+        data = preview(form['organization'], site_name=form['site_name'], categories=form['categories'],
+                       starts=form['starts_at'], ends=form['ends_at'])
+        posted = dict(form, starts_raw=request.POST.get('starts_at', ''), ends_raw=request.POST.get('ends_at', ''))
+        return _maintenance_page(request, preview=data, form=posted)
+    w = AlertMaintenanceWindow.objects.create(created_by=request.user, **form)
+    _audit(request, 'create', 'ticket_routing.AlertMaintenanceWindow', w.pk, str(w),
+           f'Maintenance window: {w}', org=w.organization)
+    messages.success(request, 'Maintenance window added.')
+    return redirect('ticket_routing:alert_maintenance')

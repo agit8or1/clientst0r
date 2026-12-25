@@ -585,6 +585,8 @@ def portal_access(request):
         return _deny(request, 'org_manage_members', org)
     from psa.visibility import is_msp_staff
     from .scope import portal_sees_org_tickets
+    from portal import locations as portal_locations
+    location_choices = list(portal_locations.choices_for(org))
     rows = []
     for m in (Membership.objects.filter(organization=org).select_related('user', 'role_template')
               .prefetch_related('additional_roles').order_by('user__username')):
@@ -596,7 +598,8 @@ def portal_access(request):
                      'review': bool(getattr(perms, 'portal_contract_review', False)),
                      'sign': bool(getattr(perms, 'portal_contract_sign', False)),
                      'approve': bool(getattr(perms, 'portal_approve_requests', False)),
-                     'internal': registry.non_customer_keys(perms)})
+                     'internal': registry.non_customer_keys(perms),
+                     'limited_to': sorted(portal_locations.allowed_location_ids(m) or [])})
     portal_enabled = None
     try:
         from psa.models import ClientPSASettings
@@ -608,7 +611,7 @@ def portal_access(request):
                                                  audience='customer', is_archived=False).order_by('name')
     return render(request, 'accounts/roles/portal_access.html', {
         'current_organization': org, 'rows': rows, 'portal_enabled': portal_enabled,
-        'customer_roles': customer_roles,
+        'customer_roles': customer_roles, 'location_choices': location_choices,
         'can_manage': user_has_org_perm(request.user, org, 'org_manage_members'),
     })
 
@@ -692,3 +695,51 @@ def member_role_assign(request, user_id):
         'current_extra_ids': set(user_membership.additional_roles.values_list('pk', flat=True)),
         'scope_choices': Membership.RECORD_SCOPE_CHOICES,
     })
+
+
+# --- portal location scope (77.3) ----------------------------------------------------------------
+
+def _save_location_scope(model, membership, user, picked):
+    """Store `picked` location ids as the member's limit; returns the ids before."""
+    scope = model.objects.filter(membership=membership).first()
+    before = sorted(str(i) for i in scope.locations.values_list('pk', flat=True)) if scope else []
+    scope = scope or model(membership=membership)
+    scope.updated_by = user
+    scope.save()
+    scope.locations.set([int(v) for v in picked])
+    return before
+
+
+@login_required
+@require_POST
+def portal_member_locations(request, membership_id):
+    """Limit a customer portal member to some of the customer's locations (or
+    clear the limit). Same permission and delegation rule as other changes to
+    a member (org_manage_members, accounts.delegation.can_manage_member); the
+    locations must be the customer's own or shared with it; audited."""
+    from . import role_audit
+    from .delegation import DelegationError, can_manage_member, check_or_raise
+    from portal import locations as portal_locations
+    from portal.models import PortalLocationScope
+    from psa.visibility import is_msp_staff
+    m = get_object_or_404(Membership.objects.select_related('user', 'organization'), pk=membership_id)
+    org = m.organization
+    try:
+        check_or_raise(can_manage_member(request.user, org, m), request=request,
+                       what='portal location limit', organization=org, target=m)
+    except DelegationError as exc:
+        messages.error(request, str(exc))
+        return redirect('accounts:portal_access')
+    if is_msp_staff(m.user):
+        messages.error(request, 'Location limits apply to customer users only.')
+        return redirect('accounts:portal_access')
+    allowed = {str(p) for p in portal_locations.choices_for(org).values_list('pk', flat=True)}
+    picked = sorted({v for v in request.POST.getlist('locations') if v in allowed}, key=int)
+    before = _save_location_scope(PortalLocationScope, m, request.user, picked)
+    if before != picked:
+        role_audit.record('membership.portal_locations_changed', target_type='accounts.Membership', target_id=m.pk,
+                          target_repr=f'{m.user.username} at {org.name}', organization=org,
+                          before={'locations': before}, after={'locations': picked}, request=request)
+    messages.success(request, f'Locations saved for {m.user.username}: '
+                              + ('every location' if not picked else f'{len(picked)} selected') + '.')
+    return redirect('accounts:portal_access')

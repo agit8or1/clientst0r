@@ -1,0 +1,6 @@
+{% if moves %}<table class="table table-sm mb-0 align-middle"><thead><tr><th>Device</th><th>From</th><th>To</th><th>Moved (data as of)</th><th>Source</th></tr></thead><tbody>
+{% for m in moves %}<tr>
+<td class="small">{% if m.device_asset %}<a href="/assets/{{ m.device_asset.pk }}/">{{ m.device_asset.name }}</a>{% else %}<span class="font-monospace">{{ m.mac_address }}</span>{% endif %}</td>
+<td class="small">{{ m.from_switch.name|default:"?" }} {{ m.from_port }}</td><td class="small">{{ m.to_switch.name|default:"?" }} {{ m.to_port }}</td>
+<td class="small">{{ m.moved_at|date:"j M Y, H:i" }}</td><td class="small text-muted">{{ m.source_label|default:"—" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="card-body text-muted small">No moves recorded. A move is recorded when approved data shows a device on a different switch or port than before.</div>{% endif %}

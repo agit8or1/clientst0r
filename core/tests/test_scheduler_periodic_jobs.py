@@ -41,6 +41,7 @@ PERIODIC_COMMANDS = {
     'auto_document_field_visits',
     'psa_advance_subscription_lifecycle',
     'psa_apply_late_fees',
+    'psa_count_usage',
     'prune_technician_locations',
     'check_incident_sla_breaches',
     'recompute_exposure_scores',
@@ -57,6 +58,7 @@ PERIODIC_COMMANDS = {
     'psa_send_outbound',
     'psa_auto_renew_contracts',
     'psa_auto_replenish_suggestions',
+    'rmm_warranty_tickets',
     'sync_distributors',
     'run_scheduled_reports',
     'poll_security_alerts',
@@ -141,6 +143,12 @@ class RegistryTests(TestCase):
 
     def test_late_fees_are_opt_in(self):
         self.assertFalse(_defaults_by_type()['psa_apply_late_fees']['enabled'])
+
+    def test_warranty_tickets_are_opt_in(self):
+        # 63.35, owner decision 2026-12-24: scheduled daily, off until turned on.
+        d = _defaults_by_type()['rmm_warranty_tickets']
+        self.assertFalse(d['enabled'])
+        self.assertEqual(d['interval_minutes'], 1440)
 
     def test_the_scheduler_bills_without_catch_up(self):
         command, args = COMMAND_TASKS['psa_generate_recurring_invoices']

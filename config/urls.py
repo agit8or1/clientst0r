@@ -89,6 +89,7 @@ urlpatterns = [
     path('onboarding/', include('onboarding.urls')),
     # Public, account-less contract signing pages (opaque tokens; see contracts/public_views.py).
     path('sign/', include('contracts.public_urls')),
+    path('shared/', include('docs.share_urls')),  # 107.2 document share links (public, token)
     path('integrations/', include('integrations.urls')),
     path('tax/', include('tax.urls')),
     path('audit/', include('audit.urls')),
@@ -128,6 +129,7 @@ urlpatterns = [
     path('client-health/', include('health_score.urls')),
     # Threat & Exposure Assessment (Phase 118): staff pages, off by default.
     path('threat-exposure/', include('threat_exposure.urls')),
+    path('telephony/', include('telephony.urls')),  # Phase 99 phone system integration
     path('security/events/', include('events.urls')),  # shared event layer (Phase 82)
     path('security/', include('security_alerts.urls')),
     path('backup-monitoring/', include('backup_monitoring.urls')),
@@ -162,6 +164,8 @@ urlpatterns = [
     # Quick Connect: the other application's administrator's browser lands here.
     path('agit8or-connect/', include('connect.urls_qc')),
 
+    # Network topology data API (supplied data staged for review; API keys limited to the topology resource)
+    path('api/topology/v1/', include('network_discovery.urls_api')),
     # Threat intelligence ingestion API (119.22, versioned; API keys limited to the threat_intel resource)
     path('api/threat-intel/v1/', include('threat_exposure.urls_api_ingest')),
     # API

@@ -398,8 +398,8 @@
   ]
  },
  "asset_detail:images": {
-  "sha256": "fed78dd00a5885af5afac8a1d1050108057b815dabffa53f344a4a862be9919f",
-  "tokens": 487,
+  "sha256": "baeb67b84616b1600e934dd16d32a2f4f6853f6494c3243a8fb24e50bc112f83",
+  "tokens": 492,
   "headings": [
    "Srv <1>",
    "Identity",
@@ -436,6 +436,7 @@
    "imageViewerImg"
   ],
   "links": [
+   "/__url__/assets:asset_history/1/",
    "/__url__/assets:asset_edit/1/",
    "/__url__/assets:asset_delete/1/",
    "/__url__/assets:asset_list//",
@@ -444,8 +445,8 @@
   ]
  },
  "asset_detail:none": {
-  "sha256": "84bf8760cbc4729a6961265ce5f0be4d1691aa45fdd92a64ccb7cc8743cee700",
-  "tokens": 409,
+  "sha256": "9912483059c62d05e0a6bb47fe95060be9a091677b9701a62421ac47c56670e3",
+  "tokens": 414,
   "headings": [
    "Srv <1>",
    "Identity",
@@ -481,6 +482,7 @@
    "imageViewerImg"
   ],
   "links": [
+   "/__url__/assets:asset_history/1/",
    "/__url__/assets:asset_edit/1/",
    "/__url__/assets:asset_delete/1/",
    "/__url__/assets:asset_list//",

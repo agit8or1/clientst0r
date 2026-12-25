@@ -6,7 +6,7 @@ from vault.secret_fields import SECRET_PLACEHOLDER
 from core.credential_destination import DestinationBoundSecretsMixin
 from integrations.forms import ProviderScreenMixin
 
-from .models import (BackupAlertPolicy, BackupConnection, ProtectedSystem, RestoreTest)
+from .models import (BackupAlertPolicy, BackupConnection, ProtectedSystem, RestoreRequest, RestoreTest)
 from .providers import is_push_provider
 
 
@@ -116,10 +116,16 @@ class BackupConnectionForm(ProviderScreenMixin, DestinationBoundSecretsMixin, fo
 
 
 class RestoreTestForm(forms.ModelForm):
+    evidence = forms.FileField(
+        required=False, label='Evidence file',
+        help_text='Optional: a screenshot, log or report of the restore (PDF, image, text, office file; 25 MB max). '
+                  'Notes or a file are required.')
+
     class Meta:
         model = RestoreTest
         fields = ['organization', 'system', 'system_name', 'tested_on', 'result', 'verified_by_name', 'notes']
         widgets = {'tested_on': forms.DateInput(attrs={'type': 'date'}), 'notes': forms.Textarea(attrs={'rows': 4})}
+        labels = {'notes': 'Evidence notes (what was restored, where, and how it was checked)'}
 
     def __init__(self, *args, orgs=None, systems=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -137,6 +143,47 @@ class RestoreTestForm(forms.ModelForm):
             self.add_error('system', 'Choose a monitored system or type its name.')
         if data.get('tested_on') and data['tested_on'] > timezone.localdate():
             self.add_error('tested_on', 'A restore test cannot be dated in the future.')
+        self._clean_evidence(data)
+        return data
+
+    def _clean_evidence(self, data):
+        upload = data.get('evidence')
+        if not (data.get('notes') or '').strip() and not upload:
+            self.add_error('notes', 'Record the evidence: notes, a file, or both.')
+        if upload:
+            from files.upload_rules import check_file
+            content = upload.read()
+            upload.seek(0)
+            why = check_file(upload.name or 'evidence', content, getattr(upload, 'content_type', '') or '')
+            if why:
+                self.add_error('evidence', f'The file was refused: {why}.')
+
+
+class RestoreRequestForm(forms.Form):
+    system = forms.ModelChoiceField(queryset=None, label='System to restore')
+    recovery_point = forms.ModelChoiceField(
+        queryset=None, required=False, label='Recovery point',
+        empty_label='Newest good point at the time of the restore')
+    scope = forms.ChoiceField(choices=RestoreRequest.SCOPE_CHOICES)
+    target = forms.ChoiceField(choices=RestoreRequest.TARGET_CHOICES, initial='alternate')
+    details = forms.CharField(widget=forms.Textarea(attrs={'rows': 4}), max_length=8000,
+                              label='What to restore, and where',
+                              help_text='e.g. the folder path, mailbox or database, and the date you need it from.')
+
+    def __init__(self, *args, systems=None, points=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['system'].queryset = systems
+        self.fields['recovery_point'].queryset = points
+        self.fields['recovery_point'].label_from_instance = (
+            lambda p: f'{p.point_at:%Y-%m-%d %H:%M} UTC  {p.label or ""}'.strip())
+
+    def clean(self):
+        data = super().clean()
+        system, point = data.get('system'), data.get('recovery_point')
+        if system and point:
+            owner = point.system_id or (point.job.system_id if point.job_id else None)
+            if owner != system.pk:
+                self.add_error('recovery_point', 'That recovery point belongs to a different system.')
         return data
 
 

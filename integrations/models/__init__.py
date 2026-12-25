@@ -32,6 +32,10 @@ from .network import (
 from .microsoft365 import (
     M365Connection, M365DocsGrant, M365AllowedLocation, LinkedCloudDocument, M365EditSession,
 )
+from .m365_tenant import (
+    M365TenantSnapshot, M365TenantUser, M365TenantGroup, M365GroupMembership, M365TenantChange,
+    M365AdminProposal, M365AdminStep,
+)
 from .commerce import (
     DistributorConnection, DistributorWebhookEvent, AccountingConnection, AccountingAuditLog,
     AccountingCustomerLink, AccountingItemMapping, InvoicePushAttempt, AccountingSyncJob,

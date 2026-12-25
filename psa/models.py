@@ -463,6 +463,9 @@ class Ticket(models.Model):
     waiting_on_vendor = models.BooleanField(default=False)
     vendor_ticket_number = models.CharField(max_length=100, blank=True)
     vendor_contact = models.CharField(max_length=200, blank=True)
+    # Roadmap 91.6: when to chase the vendor next. Workflow rules on the
+    # "Vendor follow-up due" trigger run once for each value once it passes.
+    vendor_follow_up_at = models.DateTimeField(null=True, blank=True)
 
     # Phase 10.1: cache of the most recent inbound email Message-ID, used by
     # outbound replies (Phase 10.4) to set the In-Reply-To header so the
@@ -796,7 +799,16 @@ class TicketAttachment(models.Model):
     size_bytes = models.PositiveBigIntegerField(default=0)
     is_internal = models.BooleanField(default=False)
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)  # when the server received it (uploaded at)
+    # 21.1 offline field evidence (psa/offline_sync.py ticket_offline_attach):
+    # when the photo or file was captured on the device (within the offline
+    # window, else null), the device's idempotency key (a replay of the same
+    # key by the same user never creates a second attachment: the
+    # FieldSyncReceipt (user, client_id) unique row is claimed first) and an optional
+    # note typed with it.
+    captured_at = models.DateTimeField(null=True, blank=True)
+    client_id = models.CharField(max_length=64, blank=True, default='')
+    note = models.CharField(max_length=500, blank=True, default='')
 
     class Meta:
         db_table = 'psa_ticket_attachments'
@@ -2003,55 +2015,75 @@ class Project(models.Model):
             lock_customer(client)
             return self._generate_invoice_locked(client, created_by=created_by, invoice_date=invoice_date)
 
-    def _generate_invoice_locked(self, client, *, created_by=None, invoice_date=None):
+    def _fixed_fee_lines(self, change_lines):
+        """(lines, milestones, error) for a fixed-fee project."""
         from decimal import Decimal
+        from psa.billing import deposits as _deposits
+        if not self.fixed_fee_amount:
+            return None, [], 'This project has no fixed fee amount set.'
+        lines = list(change_lines)
+        if not self.already_fixed_fee_invoiced():
+            # 104.2: scheduled installments already billed part of the fee.
+            fee = Decimal(str(self.fixed_fee_amount))
+            remaining = fee - _deposits.billed_installments(self)
+            if remaining > 0:
+                note = ' (remaining after scheduled installments)' if remaining != fee else ''
+                lines.insert(0, {
+                    'description': f'{self.name} — fixed fee{note}',
+                    'quantity': Decimal(1),
+                    'unit_price': remaining,
+                    'source': 'manual',
+                    'source_id': f'fixed_fee:{self.pk}',
+                })
+        if not lines:
+            return None, [], 'The fixed fee for this project has already been invoiced.'
+        return lines, [], ''
 
-        if self.billing_type == self.BILLING_FIXED_FEE:
-            if not self.fixed_fee_amount:
-                return None, 'This project has no fixed fee amount set.'
-            if self.already_fixed_fee_invoiced():
-                return None, 'The fixed fee for this project has already been invoiced.'
-            lines = [{
-                'description': f'{self.name} — fixed fee',
-                'quantity': Decimal('1'),
-                'unit_price': Decimal(str(self.fixed_fee_amount)),
-                'source': 'manual',
-                'source_id': f'fixed_fee:{self.pk}',
-            }]
-            milestones = []
+    def _milestone_lines(self, change_lines):
+        from decimal import Decimal
+        milestones = self.billable_milestones()
+        if not milestones and not change_lines:
+            return None, [], 'No completed, priced milestones are waiting to be billed.'
+        lines = [{
+            'description': f'{self.name} — {m.title}',
+            'quantity': Decimal(1),
+            'unit_price': Decimal(str(m.billing_amount)),
+            'source': 'manual',
+            'source_id': f'milestone:{m.pk}',
+        } for m in milestones] + change_lines
+        return lines, milestones, ''
 
-        elif self.billing_type == self.BILLING_MILESTONE:
-            milestones = self.billable_milestones()
-            if not milestones:
-                return None, 'No completed, priced milestones are waiting to be billed.'
-            lines = [{
-                'description': f'{self.name} — {m.title}',
-                'quantity': Decimal('1'),
-                'unit_price': Decimal(str(m.billing_amount)),
-                'source': 'manual',
-                'source_id': f'milestone:{m.pk}',
-            } for m in milestones]
+    def _time_lines(self, change_lines):
+        from decimal import Decimal
+        entries = self.uninvoiced_time_entries()
+        if not entries and not change_lines:
+            return None, [], 'No unbilled billable time on this project.'
+        rate = self.billing_rate()
+        if rate is None and entries:
+            return None, [], (
+                "No hourly rate on this client's active contract, so this "
+                'time cannot be priced. Set a contract rate first.')
+        lines = [{
+            'description': (
+                f'{e.started_at:%Y-%m-%d} — {e.ticket.ticket_number}: '
+                f'{(e.notes or e.ticket.subject)[:200]}'),
+            'quantity': (Decimal(e.duration_minutes) / Decimal(60)
+                         ).quantize(Decimal('0.01')),
+            'unit_price': Decimal(str(rate)),
+            'source': 'time',
+            'source_id': str(e.pk),
+        } for e in entries] + change_lines
+        return lines, [], ''
 
-        else:
-            entries = self.uninvoiced_time_entries()
-            if not entries:
-                return None, 'No unbilled billable time on this project.'
-            rate = self.billing_rate()
-            if rate is None:
-                return None, (
-                    "No hourly rate on this client's active contract, so this "
-                    'time cannot be priced. Set a contract rate first.')
-            lines = [{
-                'description': (
-                    f'{e.started_at:%Y-%m-%d} — {e.ticket.ticket_number}: '
-                    f'{(e.notes or e.ticket.subject)[:200]}'),
-                'quantity': (Decimal(e.duration_minutes) / Decimal(60)
-                             ).quantize(Decimal('0.01')),
-                'unit_price': Decimal(str(rate)),
-                'source': 'time',
-                'source_id': str(e.pk),
-            } for e in entries]
-            milestones = []
+    def _generate_invoice_locked(self, client, *, created_by=None, invoice_date=None):
+        # 104.3: approved change orders not billed yet go on the next project invoice.
+        from psa.billing import deposits as _deposits
+        change_lines = _deposits.change_order_lines(self)
+        build = {self.BILLING_FIXED_FEE: self._fixed_fee_lines,
+                 self.BILLING_MILESTONE: self._milestone_lines}.get(self.billing_type, self._time_lines)
+        lines, milestones, error = build(change_lines)
+        if error:
+            return None, error
 
         invoice = Invoice.objects.create(
             organization=self.organization,
@@ -2066,6 +2098,13 @@ class Project(models.Model):
                 invoice=invoice, sort_order=position, **line)
         invoice.recompute_totals()
         invoice.save()
+        from psa.billing.billed import assert_billed_once
+        assert_billed_once(invoice)
+        # 104.2: the fixed-fee invoice is the final one: paid deposits are
+        # applied to it as credit lines (each at most once).
+        if self.billing_type == self.BILLING_FIXED_FEE and any(
+                ln.get('source_id') == f'fixed_fee:{self.pk}' for ln in lines):
+            _deposits.apply_project_deposits(self, invoice, created_by)
 
         # Stamp the milestones only after the invoice exists, so a failure
         # above cannot mark work billed that was never put on a bill.
@@ -3302,12 +3341,16 @@ class Contract(models.Model):
         from decimal import Decimal as _D
         out = []
         for meter in self.meters.filter(is_active=True):
-            qty = _D(str(meter.current_quantity or 0))
+            counted = _D(str(meter.current_quantity or 0))
+            qty = meter.billable_quantity(counted)
             if qty <= 0:
                 continue
+            terms = ''
+            if qty != counted:
+                terms = f' (counted {counted:g}; {meter.included_quantity:g} included, minimum {meter.minimum_quantity:g})'
             out.append({
                 'description': f'{meter.name} ({meter.get_unit_display()}) — '
-                               f'{qty:g} × ${meter.unit_price}',
+                               f'{qty:g} × ${meter.unit_price}{terms}',
                 'quantity': qty,
                 'unit_price': meter.unit_price,
                 'meter_id': meter.pk,
@@ -3612,13 +3655,40 @@ class ContractMeter(models.Model):
         max_length=20, default='manual',
         choices=[('manual', 'Entered by hand'), ('rmm', 'RMM device sync'), ('mdm', 'MDM device sync'),
                  ('psa', 'PSA sync'), ('directory', 'Directory / user sync'), ('import', 'Import'),
-                 ('api', 'API')],
+                 ('api', 'API'), ('backup', 'Backup system sync'), ('license', 'Licence sync'),
+                 ('inventory', 'Endpoint inventory (RMM, MDM and backup)')],
         help_text='Where the count comes from.')
     count_as_of = models.DateTimeField(
         null=True, blank=True, help_text='When the count was last read from its source (or entered).')
     is_active = models.BooleanField(default=True)
     last_billed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    # 92.2/92.4: what the count is checked against. 'manual' meters are
+    # counted by hand as before; every other basis is counted independently
+    # from the customer's synced inventory (psa.billing.usage) into a
+    # UsageSnapshot. A snapshot never changes the meter: a difference becomes
+    # an adjustment request a person approves (owner decision 2026-12-10).
+    COUNT_BASIS_CHOICES = [
+        ('manual', 'Entered by hand (not checked)'),
+        ('endpoints', 'Managed endpoints (RMM, MDM and backup, each device once)'),
+        ('rmm_devices', 'RMM devices'),
+        ('mdm_devices', 'MDM-managed devices'),
+        ('backup_systems', 'Backup-protected systems'),
+        ('license_consumed', 'Licence seats in use (Microsoft 365, Google Workspace, Pax8)'),
+        ('license_purchased', 'Licence seats purchased (Microsoft 365, Google Workspace, Pax8)'),
+    ]
+    count_basis = models.CharField(max_length=20, choices=COUNT_BASIS_CHOICES, default='manual',
+                                   help_text='Where the count is independently checked from.')
+    count_filter = models.JSONField(
+        default=dict, blank=True,
+        help_text='Narrows the count: {"product_ids": [..]} for licences, {"device_types": [..]} for RMM, '
+                  '{"exclude": ["serial:..", "asset:.."]} for devices the customer is not billed for.')
+    included_quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text='Units included in the agreement fee; only units above this are billed.')
+    minimum_quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text='Minimum commitment: at least this many units are billed.')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -3631,6 +3701,15 @@ class ContractMeter(models.Model):
 
     def __str__(self):
         return f'{self.contract.name} — {self.name} ({self.get_unit_display()})'
+
+    def billable_quantity(self, counted):
+        """Units billed for `counted` units: at least the minimum
+        commitment, less the units included in the agreement fee, never
+        below zero (92.2)."""
+        from decimal import Decimal as _D
+        counted = _D(str(counted or 0))
+        floor = max(counted, _D(str(self.minimum_quantity or 0)))
+        return max(floor - _D(str(self.included_quantity or 0)), _D(0))
 
     def increment(self, amount):
         """Add `amount` units to `current_quantity` atomically."""
@@ -4045,6 +4124,10 @@ class SignedQuoteLocked(ValueError):
     """An edit would change the content of a quote the customer signed."""
 
 
+class QuoteSendBlocked(ValueError):
+    """The quote needs an internal approval before it can be sent (103.5 / 103.6)."""
+
+
 class Quote(models.Model):
     """
     Sales quote / estimate. Goes through draft → sent → accepted/rejected,
@@ -4059,6 +4142,8 @@ class Quote(models.Model):
         ('accepted', 'Accepted'),
         ('rejected', 'Rejected'),
         ('expired', 'Expired'),
+        # 103.5: replaced by a later revision before it was accepted.
+        ('superseded', 'Superseded by a revision'),
     ]
 
     quote_number = models.CharField(max_length=32, unique=True, db_index=True, blank=True)
@@ -4119,6 +4204,32 @@ class Quote(models.Model):
     last_viewed_at = models.DateTimeField(null=True, blank=True, editable=False)
     view_count = models.PositiveIntegerField(default=0, editable=False)
 
+    # 103.5: revisions. A revision is a new quote linked to the one it
+    # replaces; the replaced one is frozen (frozen_content_hash) and, unless it
+    # was accepted, marked superseded.
+    revision = models.PositiveIntegerField(default=1)
+    previous_revision = models.OneToOneField(
+        'self', on_delete=models.PROTECT, null=True, blank=True, related_name='next_revision')
+    superseded_at = models.DateTimeField(null=True, blank=True)
+    frozen_content_hash = models.CharField(max_length=64, blank=True, default='', editable=False)
+    # 103.3: the template version this quote was created from.
+    template_version = models.ForeignKey('psa.QuoteTemplateVersion', on_delete=models.SET_NULL,
+                                         null=True, blank=True, related_name='quotes')
+    # 103.4: who recorded the customer's choice of packages and options.
+    selection_recorded_at = models.DateTimeField(null=True, blank=True)
+    selection_recorded_by = models.CharField(max_length=255, blank=True, default='')
+    # 103.5 / 103.6: the internal approval a send needs (low margin, a revision
+    # of a signed quote), bound to what was approved (psa.quote_options.fingerprint).
+    send_approval = models.ForeignKey('psa.PSAApproval', on_delete=models.SET_NULL, null=True, blank=True,
+                                      related_name='+')
+    send_approval_fingerprint = models.CharField(max_length=64, blank=True, default='')
+    # 103.5: multi-party signing through a contract document (contracts app):
+    # sequential client signers and the MSP countersignature.
+    signing_document = models.ForeignKey('contracts.ContractDocument', on_delete=models.SET_NULL,
+                                         null=True, blank=True, related_name='quotes')
+    signing_content_hash = models.CharField(max_length=64, blank=True, default='')
+    expiry_reminder_sent_at = models.DateTimeField(null=True, blank=True)
+
     created_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='created_psa_quotes',
@@ -4148,13 +4259,27 @@ class Quote(models.Model):
                                            | {'customer_token', 'customer_token_hash'})
         if self.pk:
             self._refuse_signed_content_change()
-            # Every quote is accepted by the customer's e-signature
-            # (portal sign page); staff cannot move one to accepted without it.
-            # A quote created already accepted (an import of history) is left
-            # alone; mark_accepted / convert_to_project refuse it too.
-            if self.status == 'accepted' and not type(self).objects.filter(pk=self.pk, status='accepted').exists():
-                self.require_esign('accepted')
+            self._check_status_move()
         super().save(*args, **kwargs)
+
+    def _moves_to(self, status) -> bool:
+        return self.status == status and not type(self).objects.filter(pk=self.pk, status=status).exists()
+
+    def _check_status_move(self):
+        # Every quote is accepted by the customer's e-signature
+        # (portal sign page); staff cannot move one to accepted without it.
+        # A quote created already accepted (an import of history) is left
+        # alone; mark_accepted / convert_to_project refuse it too.
+        if self._moves_to('accepted'):
+            self.require_esign('accepted')
+        # 103.5 / 103.6: a quote that needs internal approval (margin below
+        # the minimum, a revision of a signed quote) is not sent until the
+        # approval of exactly this content is recorded.
+        if self._moves_to('sent'):
+            from .quote_options import send_refusal
+            why = send_refusal(self)
+            if why:
+                raise QuoteSendBlocked(why)
 
     # --- e-signature acceptance ---------------------------------------------
 
@@ -4162,6 +4287,8 @@ class Quote(models.Model):
         """{satisfied, signature, message}: accepted only by a customer
         e-signature (QuoteSignature, made on the portal sign page) that is
         bound to the current content (or predates binding)."""
+        if self.signing_document_id:
+            return self._document_esign_status()
         sig = QuoteSignature.objects.filter(quote_id=self.pk).first() if self.pk else None
         if sig is None:
             return {'satisfied': False, 'signature': None,
@@ -4171,6 +4298,20 @@ class Quote(models.Model):
             return {'satisfied': False, 'signature': sig,
                     'message': 'The quote changed after it was signed; a new signature is required.'}
         return {'satisfied': True, 'signature': sig, 'message': ''}
+
+    def _document_esign_status(self) -> dict:
+        """103.5: a quote signed through a contract document (sequential
+        signers and the countersignature, contracts app) is accepted once every
+        party signed it and the quote still has the content that was sent."""
+        doc = self.signing_document
+        if doc.status != 'signed':
+            return {'satisfied': False, 'signature': None,
+                    'message': f'Waiting for every signer and the countersignature on agreement {doc.reference} '
+                               f'({doc.get_status_display()}).'}
+        if self.signing_content_hash != self.content_hash():
+            return {'satisfied': False, 'signature': None,
+                    'message': 'The quote changed after it was sent for signing; a new signature is required.'}
+        return {'satisfied': True, 'signature': None, 'message': ''}
 
     def require_esign(self, action='accepted'):
         st = self.esign_status()
@@ -4213,6 +4354,10 @@ class Quote(models.Model):
                        'is_taxable': bool(li.is_taxable), 'line_total': money(li.line_total)}
                       for li in lines],
         }
+        # 103.4: packages, optional lines and the customer's choice are part
+        # of what is signed. Added only on quotes that have options, so the
+        # hash of every other quote is unchanged.
+        self._add_option_snapshot(snap, lines)
         # Added only when set, so quotes signed before these existed keep
         # their content hash.
         terms = self.normalized_contract_terms()
@@ -4222,6 +4367,12 @@ class Quote(models.Model):
             # The id only: renaming the plan later must not void a signature.
             snap['service_plan'] = {'id': self.service_plan_id}
         return snap
+
+    @staticmethod
+    def _add_option_snapshot(snap, lines):
+        if any(li.group_name or li.is_optional for li in lines):
+            for row, li in zip(snap['lines'], lines):
+                row.update(li.option_snapshot())
 
     CONTRACT_TERM_MONEY = ('included_hours', 'hourly_rate', 'overage_rate')
     CONTRACT_TERM_TEXT = ('inclusions', 'exclusions')
@@ -4266,6 +4417,14 @@ class Quote(models.Model):
         or signed before binding)."""
         if not self.pk:
             return ''
+        if self.signing_document_id and self.signing_content_hash:
+            # 103.5: once any party signed the contract document, the quote is
+            # bound to the content that was sent for signing.
+            from contracts.models import ContractDocument
+            status = (ContractDocument.objects.filter(pk=self.signing_document_id)
+                      .values_list('status', flat=True).first())
+            if status in (ContractDocument.PARTIALLY_SIGNED, ContractDocument.SIGNED):
+                return self.signing_content_hash
         return (QuoteSignature.objects.filter(quote_id=self.pk).values_list('content_hash', flat=True)
                 .first() or '')
 
@@ -4279,6 +4438,9 @@ class Quote(models.Model):
             raise SignedQuoteLocked(
                 f'Quote {self.quote_number} was signed; its content cannot change. '
                 f'Create a new quote instead.')
+        if self.frozen_content_hash and self.content_hash() != self.frozen_content_hash:
+            raise SignedQuoteLocked(
+                f'Quote {self.quote_number} was replaced by a revision; its content cannot change.')
 
     CUSTOMER_TOKEN_PURPOSE = 'psa.quote.sign'
 
@@ -4314,7 +4476,9 @@ class Quote(models.Model):
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
         sub = Decimal('0')
         taxable_sub = Decimal('0')
-        for li in self.line_items.all():
+        # 103.4: only the selected lines count (lines not chosen from a
+        # package, optional lines not opted into).
+        for li in self.line_items.filter(is_selected=True):
             lt = li.line_total
             sub += lt
             if li.is_taxable:
@@ -4405,9 +4569,10 @@ class Quote(models.Model):
             return list(existing_open.order_by('stage_index'))
 
         if stages is None:
+            from core.money import money
             crosses = (default_threshold_total is not None
                        and self.total is not None
-                       and float(self.total) >= float(default_threshold_total))
+                       and money(self.total) >= money(default_threshold_total))
             stages = [{'request_comment': f'Manager approval for {self.quote_number}'}]
             if crosses:
                 stages.append({
@@ -4446,7 +4611,7 @@ class Quote(models.Model):
             status='planning',
             owner=user,
         )
-        for li in self.line_items.all().order_by('sort_order', 'pk'):
+        for li in self.line_items.filter(is_selected=True).order_by('sort_order', 'pk'):
             ProjectTask.objects.create(
                 project=project,
                 title=li.description[:300],
@@ -4458,6 +4623,8 @@ class Quote(models.Model):
         self.converted_project = project
         if save:
             self.save(update_fields=['converted_project'])
+        # 104.2: deposits and installments agreed on the quote follow it to the project.
+        BillingScheduleItem.objects.filter(quote=self, project__isnull=True).update(project=project)
         return project
 
 
@@ -4484,14 +4651,35 @@ class QuoteLineItem(models.Model):
         help_text='How the price was resolved, e.g. pricing:price_book.')
     price_resolved_at = models.DateTimeField(null=True, blank=True)
 
+    # 103.4: packages and options. Lines sharing `group_name` form a group:
+    # package = the customer picks exactly one (Good / Better / Best),
+    # exclusive = at most one, bundle = all or none together. An ungrouped
+    # optional line is opted into. `requires`: this line needs that one.
+    # `is_selected` is the current choice (defaults until the customer
+    # chooses); only selected lines count in totals and flow to contracts,
+    # invoices, purchase orders and projects (psa.quote_options).
+    GROUP_KINDS = (('', 'None'), ('package', 'Package: choose one'), ('exclusive', 'Choose at most one'),
+                   ('bundle', 'Bundle: all or none'))
+    group_name = models.CharField(max_length=80, blank=True, default='')
+    group_kind = models.CharField(max_length=10, choices=GROUP_KINDS, blank=True, default='')
+    is_optional = models.BooleanField(default=False)
+    is_selected = models.BooleanField(default=True)
+    requires = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='required_by')
+
     class Meta:
         db_table = 'psa_quote_line_items'
         ordering = ['sort_order', 'pk']
 
     def _refuse_if_signed(self):
-        if self.quote_id and QuoteSignature.objects.filter(quote_id=self.quote_id).exclude(
-                content_hash='').exists():
+        if not self.quote_id:
+            return
+        if QuoteSignature.objects.filter(quote_id=self.quote_id).exclude(content_hash='').exists():
             raise SignedQuoteLocked('This quote was signed; its lines cannot change. Create a new quote instead.')
+        q = Quote.objects.filter(pk=self.quote_id).only(
+            'pk', 'frozen_content_hash', 'signing_document', 'signing_content_hash').first()
+        if q is not None and (q.frozen_content_hash or (q.signing_document_id and q.signed_content_hash())):
+            raise SignedQuoteLocked('This quote was signed or replaced by a revision; its lines cannot change.')
 
     def save(self, *args, **kwargs):
         self._refuse_if_signed()
@@ -4506,6 +4694,22 @@ class QuoteLineItem(models.Model):
         # Half-up to the cent, shared with the other line (core.money, 153.30).
         from core.money import line_total
         return line_total(self.quantity, self.unit_price)
+
+    def option_snapshot(self) -> dict:
+        """103.4: the option fields that are part of the signed content."""
+        req = self.requires
+        return {'group': self.group_name, 'group_kind': self.group_kind, 'optional': bool(self.is_optional),
+                'selected': bool(self.is_selected), 'requires': req.sort_order if req is not None else None}
+
+    @property
+    def option_label(self) -> str:
+        if self.group_kind == 'package':
+            return f'Package option: {self.group_name}'
+        if self.group_kind == 'exclusive':
+            return f'Choose at most one: {self.group_name}'
+        if self.group_kind == 'bundle':
+            return f'Bundle: {self.group_name}' + (' (optional)' if self.is_optional else '')
+        return 'Optional' if self.is_optional else ''
 
     def __str__(self):
         return f'{self.description} ({self.quantity} × {self.unit_price})'
@@ -5134,7 +5338,13 @@ class WorkflowRule(models.Model):
         # SLA percentage crosses a threshold. Use with the
         # `sla_pct_at_least` condition.
         ('sla_threshold_crossed', 'SLA threshold crossed'),
+        # Roadmap 91.6: time-based triggers, evaluated by the same tick
+        # (psa.workflow_timers). Their settings live in ``timer_config``.
+        ('no_response', 'No reply within a time'),
+        ('scheduled', 'On a schedule'),
+        ('vendor_follow_up_due', 'Vendor follow-up due'),
     ]
+    TIMER_TRIGGERS = ('no_response', 'scheduled', 'vendor_follow_up_due')
 
     organization = models.ForeignKey(
         'core.Organization', on_delete=models.CASCADE,
@@ -5190,6 +5400,14 @@ class WorkflowRule(models.Model):
         max_digits=12, decimal_places=2, null=True, blank=True,
         help_text='Charges up to this amount are created automatically; larger ones (and every '
                   'charge when blank) wait for billing approval.')
+
+    # Roadmap 91.6: settings of a time-based trigger. no_response:
+    # {"after": "4 business hours", "party": "customer|vendor|tech|any"};
+    # scheduled: {"every": "1 day"}. Other triggers ignore it.
+    timer_config = models.JSONField(default=dict, blank=True)
+    # The last schedule slot a "scheduled" rule ran in (claimed with a
+    # conditional UPDATE, so two ticks never run one slot twice).
+    timer_last_slot = models.BigIntegerField(null=True, blank=True, editable=False)
 
     created_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -5409,6 +5627,12 @@ class WorkflowRuleRun(models.Model):
         ('loop_guard', 'Stopped by the loop guard'),
         ('budget', 'Stopped by the action budget'),
         ('rate_limited', 'Cut off by the firing limit'),
+        # Roadmap 91.6 / 91.7: the run stopped at a wait step (the rest is a
+        # WorkflowPendingAction), a step was cancelled at run time, or a
+        # transient failure was scheduled for another attempt.
+        ('waiting', 'Waiting (rest scheduled)'),
+        ('cancelled', 'Cancelled'),
+        ('retrying', 'Failed, retry scheduled'),
     ]
     ACTOR_CHOICES = [('user', 'User'), ('system', 'System'), ('scheduler', 'Scheduler')]
 
@@ -5437,6 +5661,15 @@ class WorkflowRuleRun(models.Model):
     # Roadmap 91.9: further firings cut off by the same limit soon after this
     # one, counted here instead of one row each (a storm cannot flood the log).
     suppressed_count = models.PositiveIntegerField(default=0)
+    # Roadmap 91.2 / 91.6 / 91.7: the rule version that ran, the firing this
+    # run belongs to (shared by its delayed and retried continuations), the
+    # pending step it continued, and which attempt it was.
+    rule_version = models.ForeignKey('WorkflowRuleVersion', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='runs')
+    run_key = models.CharField(max_length=32, blank=True, db_index=True)
+    pending_action = models.ForeignKey('WorkflowPendingAction', on_delete=models.SET_NULL, null=True,
+                                       blank=True, related_name='runs')
+    attempt = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         db_table = 'psa_workflow_rule_runs'
@@ -5490,9 +5723,155 @@ class WorkflowCharge(models.Model):
         return f'rule {self.rule_id} -> ticket {self.ticket_id}'
 
 
+class WorkflowRuleVersion(models.Model):
+    """Immutable snapshot of a workflow rule's definition (roadmap 91.2): one
+    per create and per change (psa.workflow_versions). Runs and pending steps
+    point at the version that made them."""
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='versions')
+    number = models.PositiveIntegerField()
+    fingerprint = models.CharField(max_length=16, blank=True)
+    definition = models.JSONField(default=dict, blank=True)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'psa_workflow_rule_versions'
+        ordering = ['rule', '-number']
+        constraints = [models.UniqueConstraint(fields=['rule', 'number'], name='psa_wf_rule_version_once')]
+
+    def __str__(self):
+        return f'{self.definition.get("name") or self.rule_id} v{self.number}'
+
+
+class WorkflowRuleOverride(models.Model):
+    """One customer's adjustment of an MSP-wide rule (roadmap 91.8): switch it
+    off for that customer, or change its timer settings there. Never affects
+    any other customer."""
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='overrides')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    is_disabled = models.BooleanField(default=False)
+    timer_config = models.JSONField(default=dict, blank=True,
+                                    help_text='Replaces these keys of the rule\'s timer settings for this customer.')
+    note = models.CharField(max_length=300, blank=True)
+    updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_workflow_rule_overrides'
+        constraints = [models.UniqueConstraint(fields=['rule', 'organization'],
+                                               name='psa_wf_override_once')]
+
+    def __str__(self):
+        return f'rule {self.rule_id} at org {self.organization_id}'
+
+
+class WorkflowPendingAction(models.Model):
+    """The rest of a workflow rule's branch, waiting (roadmap 91.6 / 91.7):
+    after a delay, until a condition holds, for an approval, or for another
+    attempt after a transient failure. Run by psa.workflow_pending from the
+    SLA workflow tick; claimed with a lease so a restart or two workers never
+    run one twice. ``actions`` are the steps still to run; ``progress`` counts
+    those already done (committed with each step)."""
+    KIND_DELAY, KIND_WAIT, KIND_APPROVAL, KIND_RETRY = 'delay', 'wait_until', 'approval', 'retry'
+    KIND_CHOICES = [(KIND_DELAY, 'Delay'), (KIND_WAIT, 'Wait until'), (KIND_APPROVAL, 'Approval'),
+                    (KIND_RETRY, 'Retry')]
+    STATE_PENDING, STATE_RUNNING, STATE_APPROVAL = 'pending', 'running', 'awaiting_approval'
+    STATE_DONE, STATE_CANCELLED, STATE_FAILED = 'done', 'cancelled', 'failed'
+    STATE_CHOICES = [(STATE_PENDING, 'Waiting'), (STATE_RUNNING, 'Running'),
+                     (STATE_APPROVAL, 'Awaiting approval'), (STATE_DONE, 'Done'),
+                     (STATE_CANCELLED, 'Cancelled'), (STATE_FAILED, 'Failed')]
+    OPEN_STATES = (STATE_PENDING, STATE_RUNNING, STATE_APPROVAL)
+
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='pending_actions')
+    rule_version = models.ForeignKey('WorkflowRuleVersion', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+')
+    ticket = models.ForeignKey('Ticket', on_delete=models.CASCADE, related_name='workflow_pending_actions')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES)
+    trigger = models.CharField(max_length=30, blank=True)
+    branch = models.CharField(max_length=8, default='then')
+    run_key = models.CharField(max_length=32)
+    step_index = models.PositiveIntegerField()
+    resume_index = models.PositiveIntegerField(default=0)
+    step = models.JSONField(default=dict, blank=True)
+    actions = models.JSONField(default=list, blank=True)
+    progress = models.PositiveIntegerField(default=0)
+    state = models.CharField(max_length=20, choices=STATE_CHOICES, default=STATE_PENDING)
+    due_at = models.DateTimeField()
+    deadline_at = models.DateTimeField(null=True, blank=True)
+    wait_started_at = models.DateTimeField(default=timezone.now)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=1)
+    attempt_log = models.JSONField(default=list, blank=True)
+    lease_until = models.DateTimeField(null=True, blank=True)
+    lease_owner = models.CharField(max_length=32, blank=True)
+    last_error = models.TextField(blank=True)
+    decided_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'psa_workflow_pending_actions'
+        ordering = ['due_at', 'pk']
+        constraints = [models.UniqueConstraint(fields=['run_key', 'step_index'], name='psa_wf_pending_step_once')]
+        indexes = [
+            models.Index(fields=['state', 'due_at'], name='psa_wfpend_state_due'),
+            models.Index(fields=['rule', 'state'], name='psa_wfpend_rule_state'),
+            models.Index(fields=['ticket', 'state'], name='psa_wfpend_ticket_state'),
+        ]
+
+    def __str__(self):
+        return f'{self.kind} of rule {self.rule_id} on ticket {self.ticket_id} ({self.state})'
+
+
+class WorkflowTimerMark(models.Model):
+    """A time-based trigger already ran for this rule, ticket and occasion
+    (roadmap 91.6): the waiting period of a "no reply" rule, or one vendor
+    follow-up time. Unique, so two ticks never fire one occasion twice."""
+    rule = models.ForeignKey('WorkflowRule', on_delete=models.CASCADE, related_name='timer_marks')
+    ticket = models.ForeignKey('Ticket', on_delete=models.CASCADE, related_name='+')
+    key = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'psa_workflow_timer_marks'
+        constraints = [models.UniqueConstraint(fields=['rule', 'ticket', 'key'], name='psa_wf_timer_mark_once')]
+
+
 # ---------------------------------------------------------------------------
 # Billing — invoices + payments (Workstream 5 expansion)
 # ---------------------------------------------------------------------------
+
+class InvoiceQuerySet(models.QuerySet):
+    def live(self):
+        """Invoices created in Clientst0r (roadmap 95.8)."""
+        return self.filter(origin='native')
+
+    def imported_history(self):
+        return self.filter(origin='imported')
+
+
+class InvoiceManager(models.Manager.from_queryset(InvoiceQuerySet)):
+    """Default manager: only invoices created in Clientst0r. Imported history
+    (roadmap 95.8, psa.billing.imported) is invisible to every send,
+    reminder, accounting, report and dashboard query that uses it."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(origin='native')
+
+
+class ImportedInvoiceManager(models.Manager.from_queryset(InvoiceQuerySet)):
+    """Only imported history invoices (roadmap 95.8), read-only."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(origin='imported')
+
 
 class Invoice(models.Model):
     """
@@ -5514,13 +5893,37 @@ class Invoice(models.Model):
         'core.Organization', on_delete=models.CASCADE,
         related_name='psa_invoices',
     )
+
+    # Roadmap 95.8 (owner decision 2026-12-24): invoices imported from another
+    # PSA are read-only history (psa.billing.imported). The default manager
+    # hides them; Invoice.history lists them; guards refuse every write.
+    ORIGIN_CHOICES = (('native', 'Created in Clientst0r'), ('imported', 'Imported history'))
+    origin = models.CharField(max_length=10, choices=ORIGIN_CHOICES, default='native', editable=False)
+    import_source = models.CharField(max_length=40, blank=True, default='', editable=False,
+                                     help_text='Imported history: the source system (e.g. connectwise).')
+    import_source_id = models.CharField(max_length=120, blank=True, default='', editable=False,
+                                        help_text="Imported history: the invoice's id in the source system.")
+    import_source_number = models.CharField(max_length=80, blank=True, default='', editable=False,
+                                            help_text="Imported history: the source's invoice number.")
+    import_source_status = models.CharField(max_length=80, blank=True, default='', editable=False,
+                                            help_text='Imported history: the status the source reported.')
+    import_detail = models.JSONField(default=dict, blank=True, editable=False,
+                                     help_text='Imported history: lines and payments as the source reported them.')
+    imported_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # "<customer>:<source system>:<source id>"; NULL on every native invoice.
+    # A plain unique index on a nullable column (works on MariaDB too), so a
+    # replayed import can never create the same invoice twice.
+    import_key = models.CharField(max_length=190, null=True, blank=True, unique=True, editable=False)
     client_org = models.ForeignKey(
         'core.Organization', on_delete=models.CASCADE,
         related_name='psa_client_invoices',
     )
     title = models.CharField(max_length=300)
     description = models.TextField(blank=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    # STATUS_CHOICES are the statuses a Clientst0r invoice moves through (the
+    # forms offer exactly these); 'imported' is only ever set by the importer.
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES + [('imported', 'Imported history')],
+                              default='draft')
 
     invoice_date = models.DateField()
     due_date = models.DateField(null=True, blank=True)
@@ -5687,8 +6090,13 @@ class Invoice(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = InvoiceManager()
+    history = ImportedInvoiceManager()
+    all_objects = models.Manager.from_queryset(InvoiceQuerySet)()
+
     class Meta:
         db_table = 'psa_invoices'
+        base_manager_name = 'all_objects'
         ordering = ['-invoice_date', '-created_at']
         indexes = [
             models.Index(fields=['organization', 'status', '-invoice_date']),
@@ -5717,6 +6125,14 @@ class Invoice(models.Model):
                 condition=models.Q(billing_period_start__isnull=False,
                                    is_credit_memo=False),
                 name='uniq_invoice_per_contract_period'),
+            # Roadmap 95.8: imported history is never sent, pushed or a credit
+            # memo, and only imported history has the 'imported' status.
+            models.CheckConstraint(
+                condition=(models.Q(origin='native') & ~models.Q(status='imported'))
+                | models.Q(origin='imported', status='imported', accounting_external_id='',
+                           pushed_to_accounting_at__isnull=True, sent_at__isnull=True,
+                           is_credit_memo=False, import_key__isnull=False),
+                name='psa_invoice_imported_is_history'),
         ]
 
     def __str__(self):
@@ -5762,7 +6178,27 @@ class Invoice(models.Model):
             return f'{self.source_contract_id}:{self.billing_period_start.isoformat()}'
         return None
 
+    @property
+    def is_imported(self):
+        return self.origin == 'imported'
+
+    def _refuse_imported(self, action):
+        from psa.billing.imported import refuse_if_imported, writes_allowed
+        if not writes_allowed():
+            refuse_if_imported(self, action)
+
+    def delete(self, *args, **kwargs):
+        self._refuse_imported('deleted')
+        return super().delete(*args, **kwargs)
+
     def save(self, *args, **kwargs):
+        if self.origin == 'imported':
+            # Imported history is written only by the importer (bulk insert)
+            # and never through save(): refuse edits, voids and payments.
+            from psa.billing.imported import ImportedInvoiceError
+            raise ImportedInvoiceError(
+                f'Invoice {self.import_source_number or self.invoice_number} is imported history: '
+                f'it cannot be edited, sent, voided or paid in Clientst0r.')
         if self.status != 'draft' and not self.presentation:
             # Leaving draft freezes the layout the invoice would render with.
             from psa.billing.presentation import resolve_layout
@@ -5842,6 +6278,7 @@ class Invoice(models.Model):
 
     def approve(self, *, user):
         """v3.17.228: clear the approval gate. Sets approved_by + approved_at."""
+        self._refuse_imported('approved')
         self.requires_approval = False
         self.approved_by = user
         self.approved_at = timezone.now()
@@ -5861,6 +6298,7 @@ class Invoice(models.Model):
         return f'{prefix}{n + 1:05d}'
 
     def recompute_totals(self):
+        self._refuse_imported('recalculated')
         from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
         sub = Decimal('0')
         taxable_sub = Decimal('0')
@@ -5950,6 +6388,8 @@ class Invoice(models.Model):
             so credit memos sort separately from regular invoices.
         """
         from decimal import Decimal as _D, InvalidOperation, ROUND_HALF_UP
+        from psa.billing.imported import refuse_if_imported
+        refuse_if_imported(self, 'credited')
         if self.is_credit_memo:
             raise ValueError('Cannot issue a credit memo against another credit memo.')
         if amount is not None:
@@ -6062,6 +6502,12 @@ class InvoiceLineItem(models.Model):
         ('fee', 'Billing-rule fee'),
         # Phase 102.1: an account charge (psa.Charge) bundled into an invoice.
         ('charge', 'Account charge'),
+        # 104.2 / 104.3: a deposit or scheduled installment billed, a deposit
+        # applied to a later invoice (negative), an approved change order.
+        ('deposit', 'Deposit'),
+        ('installment', 'Scheduled installment'),
+        ('deposit_applied', 'Deposit applied'),
+        ('change_order', 'Change order'),
     ]
 
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='line_items')
@@ -6155,6 +6601,16 @@ class InvoiceLineItem(models.Model):
     def __str__(self):
         return f'{self.description} ({self.quantity} × {self.unit_price})'
 
+    def save(self, *args, **kwargs):
+        # Roadmap 95.8: imported history has no editable lines.
+        from psa.billing.imported import refuse_if_imported
+        inv = self._state.fields_cache.get('invoice')  # no extra query when the invoice is loaded
+        if inv is None:
+            inv = Invoice.all_objects.filter(pk=self.invoice_id).only(
+                'origin', 'import_source', 'import_source_number', 'invoice_number').first()
+        refuse_if_imported(inv, 'given lines')
+        super().save(*args, **kwargs)
+
 
 class Payment(models.Model):
     """A payment received against an Invoice."""
@@ -6225,6 +6681,9 @@ class Payment(models.Model):
         return f'{self.amount} on {self.paid_on} ({self.get_method_display()})'
 
     def save(self, *args, **kwargs):
+        # Roadmap 95.8: imported history is never paid in Clientst0r.
+        from psa.billing.imported import refuse_if_imported
+        refuse_if_imported(self.invoice, 'paid')
         super().save(*args, **kwargs)
         # Refresh the parent invoice's amount_paid + status
         try:
@@ -6387,6 +6846,8 @@ class InvoiceViewLink(models.Model):
         """(link, raw token). The raw token is not stored."""
         import secrets as _secrets
         from datetime import timedelta as _td
+        from psa.billing.imported import refuse_if_imported
+        refuse_if_imported(invoice, 'sent')
         raw = _secrets.token_urlsafe(32)
         now = timezone.now()
         link = cls.objects.create(invoice=invoice, email=email[:254], token_hash=cls.hash_token(raw),
@@ -7257,6 +7718,11 @@ class POReceiptLine(models.Model):
     )
     assets = models.ManyToManyField('assets.Asset', blank=True, related_name='po_receipt_lines',
                                     help_text='Assets created or completed from this line\'s serials.')
+    # 73.7: the account charge that billed these units to the customer (Ready
+    # for Billing). One-to-one, so a received line is billed at most once.
+    customer_charge = models.OneToOneField(
+        'psa.Charge', on_delete=models.SET_NULL, null=True, blank=True, related_name='po_receipt_line',
+        help_text='The customer charge these received units were billed through.')
 
     class Meta:
         db_table = 'psa_po_receipt_lines'
@@ -7340,6 +7806,243 @@ class DistributorOrder(models.Model):
 
     def __str__(self):
         return f'{self.po.po_number} -> {self.connection_name} {self.external_order_id or self.state}'
+
+
+# ---------------------------------------------------------------------------
+# 73.7 — Vendor bills, three-way match, vendor returns (RMA) and credits
+# ---------------------------------------------------------------------------
+
+class VendorBill(models.Model):
+    """73.7: a vendor's invoice for goods ordered on a purchase order.
+
+    Entered by hand or imported from a distributor's invoice data. Its lines
+    point at the purchase order lines (and, optionally, the receipt lines)
+    they charge for; psa.vendor_bills checks them against what was ordered
+    and received (three-way match) before the bill can be approved, and
+    pushes an approved bill to the accounting system once, through the
+    accounting outbox (integrations.AccountingSyncJob, kind push_vendor_bill).
+
+    Money is Decimal: subtotal = sum of line totals, total = subtotal + tax +
+    shipping - vendor credit applied (VendorCreditApplication)."""
+    STATUS_CHOICES = [
+        ('draft', 'Draft'),
+        ('approved', 'Approved'),
+        ('void', 'Void'),
+    ]
+    MATCH_CHOICES = [
+        ('unchecked', 'Not checked'),
+        ('matched', 'Matched'),
+        ('mismatch', 'Mismatch'),
+    ]
+    SOURCE_CHOICES = [
+        ('manual', 'Entered by hand'),
+        ('distributor', 'Distributor invoice'),
+    ]
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='psa_vendor_bills')
+    po = models.ForeignKey(PurchaseOrder, on_delete=models.RESTRICT, related_name='vendor_bills')
+    vendor = models.ForeignKey('assets.Vendor', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='vendor_bills')
+    vendor_name = models.CharField(max_length=200)
+    vendor_invoice_number = models.CharField(max_length=80,
+                                             help_text="The vendor's own invoice number.")
+    bill_date = models.DateField()
+    due_date = models.DateField(null=True, blank=True)
+    currency = models.CharField(max_length=8, default='USD')
+
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    shipping_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    credit_applied = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='draft')
+    match_status = models.CharField(max_length=12, choices=MATCH_CHOICES, default='unchecked')
+    match_problems = models.JSONField(default=list, blank=True,
+                                      help_text='The last three-way match: [{line, kind, message}].')
+    match_checked_at = models.DateTimeField(null=True, blank=True)
+    source = models.CharField(max_length=12, choices=SOURCE_CHOICES, default='manual')
+    distributor_order = models.ForeignKey(DistributorOrder, on_delete=models.SET_NULL, null=True, blank=True,
+                                          related_name='vendor_bills')
+
+    override_reason = models.TextField(blank=True,
+                                       help_text='Why a bill that did not match was approved anyway.')
+    approved_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, blank=True, related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    accounting_provider = models.CharField(max_length=50, blank=True)
+    accounting_external_id = models.CharField(max_length=120, blank=True)
+    last_push_error = models.CharField(max_length=500, blank=True)
+
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_vendor_bills'
+        ordering = ['-bill_date', '-pk']
+        indexes = [
+            models.Index(fields=['organization', 'status', '-bill_date']),
+            models.Index(fields=['po', 'status']),
+        ]
+
+    def __str__(self):
+        return f'{self.vendor_name} {self.vendor_invoice_number} ({self.po.po_number})'
+
+    def recompute_totals(self):
+        from decimal import Decimal
+
+        from core.money import money
+        subtotal = Decimal('0.00')
+        for li in self.lines.all():
+            subtotal += li.line_total
+        credit = Decimal('0.00')
+        for app in self.credit_applications.all():
+            credit += app.amount
+        self.subtotal = money(subtotal)
+        self.credit_applied = money(credit)
+        self.total = money(self.subtotal + (self.tax_amount or Decimal(0))
+                           + (self.shipping_amount or Decimal(0)) - self.credit_applied)
+        return self.total
+
+
+class VendorBillLine(models.Model):
+    bill = models.ForeignKey(VendorBill, on_delete=models.CASCADE, related_name='lines')
+    po_line = models.ForeignKey(PurchaseOrderLineItem, on_delete=models.RESTRICT, null=True, blank=True,
+                                related_name='bill_lines',
+                                help_text='Blank = a charge that is not on the purchase order (fails the match).')
+    receipt_line = models.ForeignKey(POReceiptLine, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='bill_lines')
+    description = models.CharField(max_length=300)
+    sku = models.CharField(max_length=80, blank=True)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    gl_account_code = models.CharField(max_length=40, blank=True,
+                                       help_text='Expense account for the accounting push; blank uses the '
+                                                 "connection's bill expense account.")
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = 'psa_vendor_bill_lines'
+        ordering = ['sort_order', 'pk']
+
+    def __str__(self):
+        return f'{self.description} x{self.quantity}'
+
+    @property
+    def line_total(self):
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_price)
+
+
+class VendorRMA(models.Model):
+    """73.7: a return to the vendor of goods received on a purchase order.
+
+    Lines name the receipt lines being returned (never more than was received
+    less what other open returns already take back). `credit_expected` is
+    what the vendor should credit; `credit_received` is the credit the vendor
+    confirmed, which can then be applied to a later bill from the same vendor
+    (VendorCreditApplication) until it is used up."""
+    STATUS_CHOICES = [
+        ('requested', 'Requested'),
+        ('authorized', 'Authorized by vendor'),
+        ('shipped', 'Shipped back'),
+        ('credited', 'Credit received'),
+        ('closed', 'Closed'),
+        ('rejected', 'Rejected by vendor'),
+        ('cancelled', 'Cancelled'),
+    ]
+    INACTIVE_STATES = ('rejected', 'cancelled')
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='psa_vendor_rmas')
+    po = models.ForeignKey(PurchaseOrder, on_delete=models.RESTRICT, related_name='vendor_rmas')
+    rma_number = models.CharField(max_length=30, unique=True)  # RMA-YYYY-NNNNN
+    vendor_reference = models.CharField(max_length=80, blank=True,
+                                        help_text="The vendor's return authorization number.")
+    vendor_name = models.CharField(max_length=200)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='requested')
+    reason = models.TextField()
+    credit_expected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    credit_received = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_vendor_rmas'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organization', 'status'])]
+
+    def __str__(self):
+        return f'{self.rma_number} ({self.po.po_number})'
+
+    def save(self, *args, **kwargs):
+        if not self.rma_number:
+            self.rma_number = self.next_number()
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def next_number(cls):
+        from django.db.models import Max
+        from django.utils import timezone
+        prefix = f'RMA-{timezone.localdate().year}-'
+        last = cls.objects.filter(rma_number__startswith=prefix).aggregate(Max('rma_number'))['rma_number__max']
+        try:
+            n = int(last.split('-')[-1]) if last else 0
+        except (ValueError, IndexError):
+            n = 0
+        return f'{prefix}{n + 1:05d}'
+
+    @property
+    def credit_applied(self):
+        from decimal import Decimal
+        return sum((a.amount for a in self.credit_applications.all()), Decimal('0.00'))
+
+    @property
+    def credit_available(self):
+        return (self.credit_received or 0) - self.credit_applied
+
+
+class VendorRMALine(models.Model):
+    rma = models.ForeignKey(VendorRMA, on_delete=models.CASCADE, related_name='lines')
+    receipt_line = models.ForeignKey(POReceiptLine, on_delete=models.RESTRICT, related_name='rma_lines')
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit_credit = models.DecimalField(max_digits=12, decimal_places=2)
+    serial_numbers = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = 'psa_vendor_rma_lines'
+
+    def __str__(self):
+        return f'{self.rma.rma_number}: {self.quantity}'
+
+    @property
+    def line_total(self):
+        from core.money import line_total
+        return line_total(self.quantity, self.unit_credit)
+
+
+class VendorCreditApplication(models.Model):
+    """73.7: part (or all) of a vendor's RMA credit used against a later bill."""
+    rma = models.ForeignKey(VendorRMA, on_delete=models.RESTRICT, related_name='credit_applications')
+    bill = models.ForeignKey(VendorBill, on_delete=models.CASCADE, related_name='credit_applications')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    applied_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    applied_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'psa_vendor_credit_applications'
+        constraints = [models.UniqueConstraint(fields=['rma', 'bill'], name='psa_one_credit_per_rma_bill')]
+
+    def __str__(self):
+        return f'{self.rma.rma_number} -> {self.bill.vendor_invoice_number}: {self.amount}'
 
 
 # ---------------------------------------------------------------------------
@@ -9509,3 +10212,16 @@ class ContractSLACoverage(models.Model):
 
     def __str__(self):
         return f'{self.contract} {self.priority.code}: {self.calendar}'
+
+
+# 92.2-92.4: independently counted usage and the adjustments it proposes.
+from psa.models_usage import UsageAdjustmentRequest, UsageSnapshot  # noqa: F401
+# Roadmap 103 / 104: quote templates, payment schedules, deposits and change
+# orders live in their own module; importing it here registers the models.
+from .models_quote_cash import (  # noqa: F401
+    BillingScheduleItem,
+    ChangeOrder,
+    DepositApplication,
+    QuoteTemplate,
+    QuoteTemplateVersion,
+)

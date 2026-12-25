@@ -470,11 +470,15 @@ def vault_reveal_view(request, pk: int):
         return Response({'detail': 'Failed to decrypt password.'},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except ApprovalAlreadyUsedError:
+        from vault.refusal import guidance
         return no_store(Response({'detail': 'This credential requires approval before reveal.',
                                   'code': 'approval_required', 'requires_approval': True,
-                                  'request_url': _request_url(password)}, status=status.HTTP_403_FORBIDDEN))
+                                  'request_url': _request_url(password),
+                                  'refusal': guidance('approval_already_used', password, request.user)},
+                                 status=status.HTTP_403_FORBIDDEN))
     except DisclosureDenied as denial:  # 151.7: refused by the entry's classification policy
-        return no_store(Response(denial_body(denial, password, message_key='detail'), status=denial.status))
+        return no_store(Response(denial_body(denial, password, message_key='detail', user=request.user),
+                                 status=denial.status))
     except DisclosureAuditError:
         logger.error('Mobile reveal: audit entry for %s could not be written; not revealing', password.pk)
         return Response({'detail': 'This reveal could not be recorded, so it was not shown. Try again shortly.'},
@@ -509,7 +513,7 @@ def _reveal_refusal(request, password, denial, ip='', ua=''):
         extra_data={'channel': 'mobile', 'code': denial.code},
         success=False,
     )
-    body = denial_body(denial, password, message_key='detail')
+    body = denial_body(denial, password, message_key='detail', user=request.user)
     if denial.requires_approval:
         body['request_url'] = _request_url(password)
     return no_store(Response(body, status=denial.status))
@@ -527,6 +531,7 @@ def _approval_refusal(request, password, action):
         object_repr=(password.title or '')[:255],
         description='Mobile secret change blocked (approval_required)',
         extra_data={'channel': 'mobile', 'code': denial.code, 'action': action}, success=False)
+    from vault.refusal import guidance
     body = {'detail': denial.detail, 'code': denial.code, 'requires_approval': True,
-            'request_url': _request_url(password)}
+            'request_url': _request_url(password), 'refusal': guidance(denial.code, password, request.user)}
     return no_store(Response(body, status=status.HTTP_403_FORBIDDEN))

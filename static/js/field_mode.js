@@ -9,7 +9,11 @@
  *                device reconnects (online event, page load, service worker
  *                sync). The server de-duplicates by client_id. Ticket
  *                replies / internal notes typed offline join the same
- *                queue (static/js/ticket_offline_reply.js). Only when
+ *                queue (static/js/ticket_offline_reply.js), and so do
+ *                photos and files captured offline (an item with a `blob`,
+ *                sent as multipart; static/js/ticket_offline_evidence.js).
+ *                A failed delivery (no connection, server error) is retried
+ *                with backoff while the device is online. Only when
  *                offline access is on for this browser
  *                (<meta name="clientst0r-offline">, core/offline_pages.py).
  *                Each item carries its owner (user key), the sign-in it
@@ -120,6 +124,18 @@
     });
   }
   var flushing = false;
+  // Backoff for deliveries that failed for lack of a connection or a server
+  // error: 15 s, 30 s, 1 min … up to 10 min, while the device is online.
+  var RETRY_BASE_MS = 15000, RETRY_MAX_MS = 600000;
+  function retryDelay(attempts) {
+    return Math.min(RETRY_MAX_MS, RETRY_BASE_MS * Math.pow(2, Math.max(0, (attempts || 1) - 1)));
+  }
+  var retryAttempt = 0, retryTimer = null;
+  function scheduleRetry() {
+    if (retryTimer || navigator.onLine === false) return;
+    retryAttempt += 1;
+    retryTimer = setTimeout(function () { retryTimer = null; FieldQueue.flush(); }, retryDelay(retryAttempt));
+  }
   var FieldQueue = {
     list: function () { return tx('readonly', function (s) { return s.getAll(); }).catch(function () { return []; }); },
     add: function (item) { return tx('readwrite', function (s) { s.put(item); }); },
@@ -160,16 +176,26 @@
       });
     },
     _send: function (item, replay) {
-      var body = item.body;
+      var params = new URLSearchParams(item.body);
       if (replay) {
-        body += '&offline_replay=1&offline_binding=' + encodeURIComponent(item.binding || '');
-        if (replay === 'confirm') body += '&offline_confirm=1';
+        params.set('offline_replay', '1');
+        params.set('offline_binding', item.binding || '');
+        if (replay === 'confirm') params.set('offline_confirm', '1');
+      }
+      var headers = { 'Accept': 'application/json', 'X-Requested-With': 'fetch',
+                      'X-CSRFToken': csrfFrom() || item.csrf };
+      var body;
+      if (item.blob) {
+        // A photo or file captured offline: multipart, the browser sets the boundary.
+        body = new FormData();
+        params.forEach(function (v, k) { body.append(k, v); });
+        body.append('file', item.blob, item.filename || 'photo.jpg');
+      } else {
+        body = params.toString();
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
       }
       return fetch(item.url, {
-        method: 'POST', credentials: 'same-origin', body: body,
-        headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch',
-                   'Content-Type': 'application/x-www-form-urlencoded',
-                   'X-CSRFToken': csrfFrom() || item.csrf }
+        method: 'POST', credentials: 'same-origin', body: body, headers: headers
       }).then(function (resp) {
         if (resp.status >= 500) return { network: true };
         // An answer that is not the endpoint's JSON (an expired CSRF token,
@@ -223,7 +249,11 @@
         items.forEach(function (item) {
           chain = chain.then(function () {
             return FieldQueue._send(item, true).then(function (r) {
-              if (r.network) throw new Error('offline');
+              if (r.network) {
+                item.attempts = (item.attempts || 0) + 1;
+                item.next_try_at = new Date(Date.now() + retryDelay(item.attempts)).toISOString();
+                return FieldQueue.add(item).then(function () { throw new Error('offline'); });
+              }
               var msg = (r.data && r.data.message) || '';
               // Signed in again since this page loaded: the item waits for
               // Send by hand (it shows as from an earlier sign-in).
@@ -241,7 +271,7 @@
             });
           });
         });
-        return chain.catch(function () {});
+        return chain.then(function () { retryAttempt = 0; }, function () { scheduleRetry(); });
       }).then(function () {
         flushing = false;
         renderQueue();
@@ -270,6 +300,22 @@
       q.className = 'text-muted text-break';
       q.textContent = it.preview;
       li.appendChild(q);
+    }
+    if (!it.conflict && it.attempts && it.next_try_at) {
+      var retry = document.createElement('div');
+      retry.className = 'text-muted';
+      retry.textContent = 'Not delivered yet; trying again after ' + new Date(it.next_try_at).toLocaleTimeString() + '.';
+      li.appendChild(retry);
+    }
+    if (it.kind === 'evidence' && !it.conflict && !review) {
+      // A queued photo or file can be discarded before it is sent.
+      var discard = document.createElement('button');
+      discard.type = 'button';
+      discard.className = 'btn btn-sm btn-outline-danger py-0 ms-1';
+      discard.setAttribute('data-field-queue-dismiss', it.id);
+      discard.setAttribute('aria-label', 'Discard ' + (it.filename || 'this file') + ' from this device');
+      discard.textContent = 'Discard';
+      li.appendChild(discard);
     }
     if (it.conflict || review) {
       var why = document.createElement('div');
@@ -321,7 +367,11 @@
       var items = all.filter(mine);
       var filter = function (list) {
         var only = list.getAttribute('data-field-queue-list');
-        return only ? items.filter(function (it) { return it.ticket === only; }) : items;
+        var shown = only ? items.filter(function (it) { return it.ticket === only; }) : items;
+        // data-field-queue-kind="evidence" lists only that kind, "!evidence" all but it.
+        var kind = list.getAttribute('data-field-queue-kind') || '';
+        if (kind.charAt(0) === '!') return shown.filter(function (it) { return it.kind !== kind.slice(1); });
+        return kind ? shown.filter(function (it) { return it.kind === kind; }) : shown;
       };
       summaries.forEach(function (summary) {
         var only = summary.getAttribute('data-field-queue-summary');

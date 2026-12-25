@@ -142,3 +142,30 @@ class CoManagedAccess(models.Model):
 
     def __str__(self):
         return f'Co-managed access for {self.organization} ({"on" if self.enabled else "off"})'
+
+
+class PortalLocationScope(models.Model):
+    """Which of the customer's locations a portal member may see (roadmap 77.3).
+
+    No row, or a row with no location selected, means every location: the
+    member sees the customer as before. With one or more locations selected,
+    the member sees only records that belong to those locations (a ticket's
+    site, an asset placed at a location); a record with no location is shown
+    only to members who are not restricted (portal/locations.py). Admins set
+    it on Roles -> Portal access.
+    """
+    membership = models.OneToOneField(
+        'accounts.Membership', on_delete=models.CASCADE, related_name='portal_location_scope')
+    locations = models.ManyToManyField(
+        'locations.Location', blank=True, related_name='+',
+        help_text="The customer's own or shared locations this member may see. Empty: every location.")
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'portal location scope'
+        verbose_name_plural = 'portal location scopes'
+
+    def __str__(self):
+        return f'Location scope of {self.membership}'

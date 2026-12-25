@@ -24,6 +24,11 @@
             <i class="fas fa-file-signature"></i> Agreement
         </a>
         {% endif %}
+        {% if can_share_doc %}
+        <a href="{% url 'docs:document_shares' document.pk %}" class="btn btn-outline-primary" title="Time-limited, read-only links for people without an account">
+            <i class="fas fa-share-nodes"></i> Share
+        </a>
+        {% endif %}
         {% if has_write_permission %}
         <a href="{% url 'docs:document_edit' document.slug %}" class="btn btn-secondary">
             <i class="fas fa-edit"></i> Edit
@@ -95,6 +100,8 @@
         {% endif %}
     </div>
 </div>
+
+{% include "docs/_attachments_panel.html" %}
 
 {% if versions %}
 <div class="d-flex justify-content-between align-items-center mt-4 mb-2 no-print">

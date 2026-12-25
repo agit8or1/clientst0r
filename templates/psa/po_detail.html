@@ -205,6 +205,45 @@
         </div>
         {% endif %}
 
+        {# 73.7: vendor bills, returns and billing received goods to the customer #}
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong><i class="fas fa-file-invoice"></i> Vendor bills and returns</strong>
+                <div class="btn-group btn-group-sm flex-wrap">
+                    {% if can_edit_po and item.status != 'draft' and item.status != 'cancelled' and item.status != 'void' %}
+                    <a href="{% url 'psa:vendor_bill_new' item.pk %}" class="btn btn-outline-primary"><i class="fas fa-plus"></i> Enter vendor bill</a>
+                    {% if receipts %}<a href="{% url 'psa:vendor_rma_new' item.pk %}" class="btn btn-outline-secondary"><i class="fas fa-rotate-left"></i> Return to vendor</a>{% endif %}
+                    {% endif %}
+                    {% if receipts and item.client_org %}<a href="{% url 'psa:po_bill_customer' item.pk %}" class="btn btn-outline-success"><i class="fas fa-file-invoice-dollar"></i> Bill received items to customer</a>{% endif %}
+                </div>
+            </div>
+            <table class="table table-sm mb-0">
+                <caption class="visually-hidden">Vendor bills and returns for {{ item.po_number }}</caption>
+                <thead class="table-light"><tr><th scope="col">Document</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col" class="text-end">Amount</th></tr></thead>
+                <tbody>
+                {% for b in vendor_bills %}
+                    <tr>
+                        <td><a href="{% url 'psa:vendor_bill_detail' b.pk %}">Bill {{ b.vendor_invoice_number }}</a></td>
+                        <td>{{ b.bill_date|date:'Y-m-d' }}</td>
+                        <td>{{ b.get_status_display }} · {{ b.get_match_status_display }}</td>
+                        <td class="text-end">{{ b.total }} {{ b.currency }}</td>
+                    </tr>
+                {% endfor %}
+                {% for r in vendor_rmas %}
+                    <tr>
+                        <td><a href="{% url 'psa:vendor_rma_detail' r.pk %}">Return {{ r.rma_number }}</a></td>
+                        <td>{{ r.created_at|date:'Y-m-d' }}</td>
+                        <td>{{ r.get_status_display }}</td>
+                        <td class="text-end">credit {{ r.credit_received|default:r.credit_expected }}</td>
+                    </tr>
+                {% endfor %}
+                {% if not vendor_bills and not vendor_rmas %}
+                    <tr><td colspan="4" class="text-muted">No vendor bills or returns yet.</td></tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+
         {% if open_back_orders %}
         <div class="card mb-3 border-warning">
             <div class="card-header bg-warning-subtle"><strong><i class="fas fa-hourglass-half"></i> Open back-orders</strong></div>

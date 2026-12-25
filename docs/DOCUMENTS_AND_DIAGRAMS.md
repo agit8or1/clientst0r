@@ -358,3 +358,18 @@ but see the limits below.
 - Diagram earlier-version history is stored but has no page.
 - A document's version history does not cover replaced files.
 - Slugs are fixed when a document, template or diagram is created; renaming does not change its address.
+
+## Attachments and share links
+
+**Attachments.** A customer document keeps files in the Attachments panel under its text: upload, download and remove.
+Files follow the same rules as every attachment (25 MB, allowed types, content checked against the extension, stored
+privately) and need the `files_upload`, `files_view` and `files_delete` permissions for that document; uploads and
+removals are written to the audit log.
+
+**Share links.** *Share* on a document (staff who may edit it) creates a read-only link for people without an account.
+Choose how long it works (1 hour to 90 days), whether it shows the current document or one earlier version, an
+optional password and an optional view limit. The address is shown once; only a hash of it is kept. A link stops when
+it expires, when you revoke it, when its views are used up, after ten wrong passwords, or when the document is
+unpublished or archived. The shared page removes internal-only blocks, hides credential-like text and links into the
+vault, and never lists attachments. Creating, revoking, each view and each wrong password are audited. Global
+knowledge-base articles, templates and uploaded files are not shared by link.

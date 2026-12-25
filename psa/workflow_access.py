@@ -18,7 +18,7 @@ Changing rules (create, edit, delete, templates)
 
 What a rule refers to
   A restricted technician's rule may only name people who can work that
-  customer's tickets (assign_to) or watch them (add_watcher), checked with the
+  customer's tickets (assign_to, notify_user) or watch them (add_watcher), checked with the
   engine's own SR-03 checks. ``fire_rule`` targets are already limited to the
   customer's and MSP-wide rules by workflow_graph.validate.
 """
@@ -122,6 +122,28 @@ def editable_rule_ids(user, rules: Iterable) -> Set[int]:
 
 # --- what a rule refers to -------------------------------------------------------
 
+_NAMED_PEOPLE = ('assign_to', 'add_watcher', 'notify_user')
+
+
+def _may_be_named(atype, username, stand_in) -> bool:
+    """Whether the active user `username` may be named by an `atype` step on
+    this customer's tickets (the engine's own SR-03 checks)."""
+    from django.contrib.auth.models import User
+
+    from .routing.engine import assignment_problem
+    from .workflow_engine import ActionSkipped, _check_watcher
+    target = User.objects.filter(username=username, is_active=True).first() if username else None
+    if target is None:
+        return False
+    if atype != 'add_watcher':
+        return assignment_problem(target, stand_in) is None
+    try:
+        _check_watcher(stand_in, target)
+    except ActionSkipped:
+        return False
+    return True
+
+
 def reference_problems(user, organization, *action_lists) -> List[str]:
     """Errors for actions of a rule scoped to `organization` that name people
     outside that customer. Applied to restricted technicians (unrestricted
@@ -130,31 +152,17 @@ def reference_problems(user, organization, *action_lists) -> List[str]:
     cannot be used to discover other customers' accounts."""
     if organization is None or not is_restricted(user):
         return []
-    from django.contrib.auth.models import User
-    from .routing.engine import assignment_problem
-    from .workflow_engine import ActionSkipped, _check_watcher
     stand_in = SimpleNamespace(organization=organization, organization_id=organization.pk)
     errors = []
     for actions in action_lists:
         for n, action in enumerate(actions or [], 1):
-            if not isinstance(action, dict):
-                continue
-            atype = action.get('type')
-            if atype not in ('assign_to', 'add_watcher'):
+            atype = action.get('type') if isinstance(action, dict) else None
+            if atype not in _NAMED_PEOPLE:
                 continue
             username = (action.get('username') or '').strip()
-            target = User.objects.filter(username=username, is_active=True).first() if username else None
-            ok = False
-            if target is not None:
-                if atype == 'assign_to':
-                    ok = assignment_problem(target, stand_in) is None
-                else:
-                    try:
-                        _check_watcher(stand_in, target)
-                        ok = True
-                    except ActionSkipped:
-                        ok = False
-            if not ok:
+            if atype == 'notify_user' and username == '@assignee':
+                continue  # the ticket's own technician, checked when it runs
+            if not _may_be_named(atype, username, stand_in):
                 errors.append(f'Step {n} ({atype}): "{username}" cannot work on {organization.name} tickets.')
     return errors
 

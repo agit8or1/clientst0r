@@ -42,6 +42,8 @@ RESOURCES = (
     ('leads', 'Sales leads', 'Inbound lead capture'),
     ('billing', 'Billing and invoices', 'Invoices, quotes and billing records'),
     ('vault', 'Password vault', 'Stored credentials; off unless ticked'),
+    ('topology', 'Network topology data',
+     'Push neighbour and switch-port tables for review (supplied data only; nothing is collected)'),
     ('threat_intel', 'Threat intelligence ingestion',
      'Push inventory observations, advisories, news and threat records (119.22)'),
 )

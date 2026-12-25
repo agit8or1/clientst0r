@@ -28,12 +28,21 @@ from threat_exposure import views_reports as _te_reports  # noqa: E402
 from threat_exposure import views_ti_workflows as _te_wf  # noqa: E402  (119.28)
 # Co-managed IT pages (77.10): 404 unless co-managed access is on for the customer.
 from . import comanaged_views as _cm_views  # noqa: E402
+# 89.2: published consolidated business reviews; 77.1: the portal dashboard.
+from reports import business_review_views as _br_views  # noqa: E402
+from . import dashboard as _dashboard  # noqa: E402
+from backup_monitoring import portal_views as _bm_portal
 
 urlpatterns = [
     path('files/<int:pk>/open/', _office_views.office_open, name='office_open'),
     path('files/edit/<uuid:session_id>/', _office_views.office_editor, name='office_editor'),
     path('files/edit/<uuid:session_id>/close/', _office_views.office_close, name='office_close'),
     path('', views.ticket_list, name='ticket_list'),
+    path('home/', views.portal_required(_dashboard.home), name='home'),
+    path('business-reviews/', views.portal_required(_br_views.portal_reviews), name='business_reviews'),
+    path('business-reviews/<int:pk>/', views.portal_required(_br_views.portal_review), name='business_review'),
+    path('business-reviews/<int:pk>/pdf/', views.portal_required(_br_views.portal_review_pdf),
+         name='business_review_pdf'),
     path('status/', views.portal_required(_status_view), name='status'),
     # Roadmap 78.6: the customer's own health summary (404 unless switched on).
     path('health/', views.portal_required(_health_view), name='health'),
@@ -52,6 +61,8 @@ urlpatterns = [
     # Customer-facing quote signing — public, opaque token, no login required.
     path('quote/<str:token>/sign/', views.quote_sign, name='quote_sign'),
     path('quote/<str:token>/seen/', views.quote_seen, name='quote_seen'),
+    # 104.3: change orders (approve on the Approvals page, dispute here).
+    path('change-orders/', views.change_orders, name='change_orders'),
     path('invoice/<str:token>/', views.invoice_public, name='invoice_public'),
     path('invoice/<str:token>/pdf/', views.invoice_public_pdf, name='invoice_public_pdf'),
     path('invoice/<str:token>/seen/', views.invoice_public_seen, name='invoice_public_seen'),
@@ -134,6 +145,10 @@ urlpatterns = [
     path('co-managed/docs/new/', _cm_views.doc_create, name='comanaged_doc_create'),
     path('co-managed/docs/<int:pk>/', _cm_views.doc_detail, name='comanaged_doc_detail'),
     path('co-managed/docs/<int:pk>/edit/', _cm_views.doc_edit, name='comanaged_doc_edit'),
+    # 74.11 / 77.8: recovery report and restore requests (off unless switched on per customer).
+    path('backups/', views.portal_required(_bm_portal.portal_recovery_report), name='backup_recovery'),
+    path('backups/restore/', views.portal_required(_bm_portal.portal_restore_request),
+         name='backup_restore_request'),
     # Customer switcher for users who belong to several customers.
     path('switch/', views.switch_customer, name='switch_customer'),
 ]

@@ -256,6 +256,27 @@ def _org_index():
     return orgs, by_lower, by_norm
 
 
+def _earlier_links(conn) -> dict:
+    """remote id -> organization id linked on an EARLIER connection to the same
+    installation (after a disconnect and a new pairing). A suggestion only."""
+    from .models import CustomerLink
+    out = {}
+    for remote_id, org_id in (CustomerLink.objects.filter(peer_installation=conn.remote_installation_id)
+                              .exclude(connection=conn).order_by('created_at')
+                              .values_list('remote_id', 'organization_id')):
+        out.setdefault(remote_id, org_id)
+    return out
+
+
+def _with_earlier(row, org_id, orgs, linked):
+    if org_id is None or org_id in linked or org_id not in orgs:
+        return
+    row['suggestions'] = [s for s in row['suggestions'] if s['org_id'] != org_id]
+    row['suggestions'].insert(0, {'org_id': org_id, 'name': orgs[org_id], 'confidence': 'mapped',
+                                  'why': 'linked to this id on an earlier connection to the same installation'})
+    row['suggestions'] = row['suggestions'][:5]
+
+
 def build_rows(conn, response, scopes) -> list:
     """SDK preview plus what the administrator needs to decide each row."""
     from .models import TenantGrant
@@ -266,6 +287,7 @@ def build_rows(conn, response, scopes) -> list:
     grants = dict(TenantGrant.objects.filter(connection=conn, active=True)
                   .values_list('remote_tenant_id', 'organization_id'))
     linked = {link.organization_id for link in links.values()}
+    earlier = _earlier_links(conn)
     seen_ids, rows = set(), []
     for p in plan:
         link = links.get(p['key'])
@@ -277,6 +299,7 @@ def build_rows(conn, response, scopes) -> list:
         seen_ids.add(p['id'])
         if p['action'] == 'new':
             row['suggestions'] = _suggestions(p['label'], p['id'], conn, orgs, by_lower, by_norm, grants, linked)
+            _with_earlier(row, earlier.get(p['id']), orgs, linked)
             row['name_taken'] = bool(by_lower.get(p['label'].casefold()))
         elif p['action'] in ('rename', 'conflict') and link and link.acknowledged_label == p['label']:
             row['action'], row['attention'] = 'kept', False   # an administrator already chose the local name

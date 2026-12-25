@@ -118,7 +118,7 @@ def _dialect():
 def receive(conn, env, eid) -> tuple:
     """(status, body) for a verified profile event."""
     from agit8or_connect.tenants import authorize
-    from .models import Connection, InboundEvent, SyncConflict, TenantGrant
+    from .models import Connection, InboundEvent, TenantGrant
     grant = authorize(store.tenant_resolver, str(conn.pk), env.get('tenant', ''), 'events:publish',
                       conn.inbound_scopes).local_tenant
     change = sdk_sync.prepare(profile_catalog(), binding(conn, grant), env)
@@ -135,9 +135,7 @@ def receive(conn, env, eid) -> tuple:
                 outcome = sdk_sync.apply_change(cur, change, lambda ch: apply_domain(locked, g, ch),
                                                 dialect=_dialect())
             if outcome == 'conflict':
-                SyncConflict.objects.create(connection=locked, organization_id=g.organization_id,
-                                            subject_key=change['subject_key'], event_key=change['event_key'],
-                                            event_type=env['type'], revision=change['revision'])
+                _record_conflict(locked, g, env['type'], change)
     except IntegrityError:
         return 200, {'status': 'duplicate', 'id': eid}
     audit_log.record('event.received', 'ok' if outcome != 'conflict' else 'conflict', connection=conn,
@@ -146,6 +144,18 @@ def receive(conn, env, eid) -> tuple:
                      detail={'type': env['type'], 'event': eid, 'profile': change['profile'], 'outcome': outcome})
     Connection.objects.filter(pk=conn.pk).update(last_success_at=timezone.now())
     return 200, {'status': 'accepted', 'id': eid, 'outcome': outcome}
+
+
+def _record_conflict(conn, grant, event_type, change):
+    """Equal revision, different data: nothing applied; the validated data is
+    kept for an administrator's decision (connect/sync_review.py)."""
+    from .models import SyncConflict
+    data = change['data']
+    SyncConflict.objects.create(connection=conn, organization_id=grant.organization_id,
+                                subject_key=change['subject_key'], event_key=change['event_key'],
+                                event_type=event_type, revision=change['revision'],
+                                schema=str(data.get('schema') or '')[:64], subject_id=_subject(data),
+                                payload_hash=change['payload_hash'], peer_data=data)
 
 
 # --- domain writes (inside apply_change, same transaction) ---------------------------------------
@@ -252,6 +262,52 @@ def _update_incident(inc, f, data, revision):
                    'automatically.')
 
 
+# --- one incident, one ticket, across channels and connections ------------------------------------
+#
+# Rem0te reports the same alert through two independent channels: the Rem0te
+# ticket integration (ticket-rmm-v1, integrations/rem0te, Rem0teAlertTicket
+# keyed by ``alert_id``) and the rem0te-clientst0r/1 profile here
+# (ProfileIncident keyed by ``incident_id``). For Rem0te the two identifiers
+# are the same value: ``incident_id`` of a rem0te.alert/1 event IS the
+# ``alert_id`` of the ticket-rmm-v1 alert, within the same organization. Each
+# channel looks the other up by that value before it opens a ticket
+# (``rem0te_alert_ticket`` here, ``connect_ticket_for_alert`` for the ticket
+# integration), so one Rem0te alert gets one ticket whichever channel is
+# first, and a replayed event on either channel changes nothing.
+
+def rem0te_alert_ticket(organization_id, alert_id):
+    """Ticket id the Rem0te ticket integration opened for this alert id, or None."""
+    from psa_ai.models import Rem0teAlertTicket
+    return Rem0teAlertTicket.objects.filter(organization_id=organization_id, alert_id=alert_id,
+                                            ticket__isnull=False).values_list('ticket_id', flat=True).first()
+
+
+def connect_ticket_for_alert(organization_id, alert_id):
+    """Ticket id a rem0te-clientst0r/1 incident with this id (= the ticket-rmm-v1
+    alert id) already has in this organization, or None."""
+    from .models import ProfileIncident
+    return (ProfileIncident.objects.filter(organization_id=organization_id, incident_id=str(alert_id)[:128],
+                                           connection__remote_app_type__iexact='rem0te', ticket__isnull=False)
+            .order_by('created_at').values_list('ticket_id', flat=True).first())
+
+
+def _earlier_connection_ticket(conn, inc) -> bool:
+    """After a disconnect and a new pairing with the SAME installation, the
+    incident keeps the ticket it had on the earlier connection (no second
+    ticket for the same incident id)."""
+    from .models import ProfileIncident
+    earlier = (ProfileIncident.objects.filter(organization_id=inc.organization_id, incident_id=inc.incident_id,
+                                              connection__remote_installation_id=conn.remote_installation_id,
+                                              ticket__isnull=False)
+               .exclude(pk=inc.pk).order_by('created_at').values_list('ticket_id', flat=True).first())
+    if not earlier:
+        return False
+    inc.ticket_id = earlier
+    inc.ticket_note = 'Linked to the ticket opened for this incident on an earlier connection to this application.'
+    inc.save(update_fields=['ticket', 'ticket_note'])
+    return True
+
+
 def _rem0te_ticket_integration_handles(conn, inc) -> bool:
     """With the existing Rem0te ticket integration (ticket-rmm-v1) on for this
     organization, that integration owns ticket creation: Connect links to its
@@ -259,9 +315,7 @@ def _rem0te_ticket_integration_handles(conn, inc) -> bool:
     if peer_app(conn) != 'rem0te':
         return False
     from integrations.models import RMMConnection
-    from psa_ai.models import Rem0teAlertTicket
-    existing = Rem0teAlertTicket.objects.filter(organization_id=inc.organization_id, alert_id=inc.incident_id,
-                                                ticket__isnull=False).values_list('ticket_id', flat=True).first()
+    existing = rem0te_alert_ticket(inc.organization_id, inc.incident_id)
     if existing:
         inc.ticket_id = existing
         inc.ticket_note = 'Linked to the ticket of the Rem0te ticket integration.'
@@ -276,7 +330,8 @@ def _rem0te_ticket_integration_handles(conn, inc) -> bool:
 
 
 def _maybe_ticket(conn, inc):
-    if not conn.profile_tickets or _rem0te_ticket_integration_handles(conn, inc):
+    if not conn.profile_tickets or _earlier_connection_ticket(conn, inc) \
+            or _rem0te_ticket_integration_handles(conn, inc):
         return
     if inc.severity in ('info', 'low'):
         return

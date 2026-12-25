@@ -151,6 +151,13 @@ def _distributor_form(request, pk, spec=None):
             item.name = name
         if spec.uses('base_url'):
             item.base_url = base_url
+        if spec.uses('api_environment'):
+            env = (post.get('api_environment') or '').strip()
+            if env and env not in dict(DistributorConnection.ENVIRONMENT_CHOICES):
+                messages.error(request, 'API environment: choose Production or Sandbox.')
+                return redirect_to_current_path(request)
+            if env:  # not posted: the stored choice (new: production) stays
+                item.api_environment = env
         item.is_active = is_active
         item.sync_enabled = sync_enabled
 
@@ -185,7 +192,8 @@ def _distributor_form(request, pk, spec=None):
             organization=org,
             object_type='integrations.DistributorConnection', object_id=item.pk,
             object_repr=item.name,
-            description=f'{"Updated" if pk else "Created"} distributor connection {item.name} ({provider_type})',
+            description=(f'{"Updated" if pk else "Created"} distributor connection {item.name} ({provider_type})'
+                         + (f', environment {item.api_environment}' if spec.uses('api_environment') else '')),
             path=request.path,
         )
         audit_destination_change(request, item, moved, 'integrations.DistributorConnection', organization=org)

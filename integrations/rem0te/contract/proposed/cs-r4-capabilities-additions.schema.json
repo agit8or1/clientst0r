@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clientst0r:proposed:ticket-rmm-v1:r4:capabilities-additions",
+  "title": "ticket-rmm-v1 revision 4 (proposed, inactive): additions to GET /capabilities (CR-CS4)",
+  "description": "Proposed by Clientst0r, not agreed. Optional fields a revision-4 Rem0te adds to its capabilities document. Absent = not offered. Clientst0r uses none of them until both sides record agreement in INTEGRATION_COORDINATION.md and a tested release speaks revision 4.",
+  "type": "object",
+  "properties": {
+    "action_catalog": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 70,
+            "pattern": "^[a-z0-9.]+@[0-9]{1,4}$"
+          },
+          "params_schema_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "high"
+            ]
+          },
+          "approvals_required": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "needs_window": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "params_schema_sha256",
+          "risk",
+          "approvals_required",
+          "needs_window"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "alert_kinds": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "enum": [
+          "AGENT_SILENT",
+          "DRIVE_FREE",
+          "UPTIME_LONG",
+          "UPDATES_MISSING",
+          "UPDATE_FAILED",
+          "WARRANTY_EXPIRING"
+        ]
+      }
+    },
+    "session_events": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

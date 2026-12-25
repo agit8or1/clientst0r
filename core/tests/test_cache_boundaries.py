@@ -105,6 +105,8 @@ SHARED_SITES = {
     'psa/workflow_runs.py::prune_if_due': (G, 'once-an-hour prune flag'),
     'security_alerts/adapters/base.py::_note_cap_reached': (G, 'once-an-hour audit flag per alert source '
                                                                '(connection or SIEM endpoint)'),
+    'telephony/models.py::TelephonySettings.enabled_for_pages': (G, 'install-wide telephony on/off flag; no data'),
+    'telephony/models.py::TelephonySettings.save': (G, 'invalidation of the install-wide telephony flag'),
     'threat_exposure/ti_cache.py::cached': (C, 'dashboard aggregates per exact customer set of the viewer'),
     'vault/breach_checker.py::PasswordBreachChecker.check_password': (G, 'public HIBP range for a 5-character '
                                                                          'hash prefix; never a password'),
@@ -145,6 +147,8 @@ LRU = {
     'core/authz_inventory/detector.py::_customer_owned': 'whether a model is customer-owned (schema)',
     'core/authz_inventory/detector.py::_module_ast': 'AST of a source file',
     'core/authz_inventory/detector.py::_project_packages': 'package list',
+    'connect/msp_contracts.py::draft_schema': 'bundled draft contract schema per record kind (no request, user or customer)',
+    'integrations/rem0te/revision4.py::load': 'bundled proposed revision 4 protocol schema file',
     'connect/profiles.py::profile_catalog': 'the pinned, digest-verified profile catalog (no request, user or customer)',
     'core/offline_pages.py::_sw_source': 'service worker source',
     'core/roadmap_stats.py::dashboard_module': 'the roadmap generator module',

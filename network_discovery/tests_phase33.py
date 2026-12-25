@@ -33,6 +33,14 @@ CONFIG_URL = '/network-discovery/collector/config/'
 RESULTS_URL = '/network-discovery/collector/results/'
 
 
+def _enable_topology():
+    from core.models import SystemSetting
+    row = SystemSetting.get_settings()
+    row.topology_ingest_enabled = True
+    row.save()
+    SystemSetting.forget_request_copy()
+
+
 class _SiteCase(TestCase):
     def setUp(self):
         self.org = Organization.objects.create(name='SiteCo', slug='site-co')
@@ -527,6 +535,7 @@ class SiteManagementViewTests(_SiteCase):
         self.assertFalse(self.site.scan_pending)
 
     def test_topology_page_renders(self):
+        _enable_topology()
         self.client.force_login(self.admin)
         resp = self.client.get(
             f'/network-discovery/orgs/{self.org.pk}/'
@@ -534,6 +543,7 @@ class SiteManagementViewTests(_SiteCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_port_map_search_by_mac_finds_the_entry(self):
+        _enable_topology()
         self.client.force_login(self.admin)
         Asset.objects.create(organization=self.org, name='core-sw',
                              mac_address='AA-BB-CC-00-00-01')

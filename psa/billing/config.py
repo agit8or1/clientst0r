@@ -66,6 +66,17 @@ SPECS = (
     Spec('quote_approval_threshold_total', 'Quote approval threshold',
          'A quote whose total reaches this amount is routed for internal approval. 0 turns it off.',
          'money', 'Invoice approval', False, Decimal('9999999999.99'), '$'),
+    Spec('quote_min_margin_pct', 'Minimum quote margin',
+         'A quote with any line, or the chosen total, below this margin (from the cost snapshot of its lines) '
+         'needs internal approval before it is sent or signed. Margin is never shown to customers. 0 turns it '
+         'off.', 'percent', 'Quotes', False, Decimal(100), '%'),
+    Spec('quote_expiry_reminder_days', 'Quote expiry reminder',
+         'Days before a sent quote expires that the customer is e-mailed one reminder with a sign link. '
+         '0 turns reminders off.', 'int', 'Quotes', False, 365, 'days'),
+    Spec('deposit_liability_account_code', 'Deposit liability account',
+         'Accounting account code that deposit invoice lines and applied-deposit credit lines carry when pushed '
+         'to accounting, so a deposit is recorded as a liability until it is applied. Blank uses the connection '
+         'default account (the deposit then posts as ordinary income there).', 'text', 'Deposits', False, 40),
     Spec('contracts_esign_exempt_month_to_month', 'Month-to-month contracts without e-signature',
          'Contracts whose term is not month-to-month, and every quote, must be accepted by the customer\'s '
          'e-signature before they are activated, converted or billed. On: month-to-month contracts are '
@@ -97,6 +108,19 @@ SPECS = (
          'A draft agreement invoice whose total before tax differs from the previous invoice of the same agreement '
          'by this percent or more is flagged for review. 0 turns it off.', 'int', 'Review before posting', False,
          1000, '%'),
+    Spec('vendor_bill_price_tolerance_pct', 'Vendor bill price tolerance (percent)',
+         'Three-way match: a vendor bill\'s unit price may differ from the purchase order price by this percent '
+         '(or the amount below, whichever is larger) and still match. 0 requires the exact price.', 'percent',
+         'Vendor bills', False, Decimal(100), '%'),
+    Spec('vendor_bill_price_tolerance_amount', 'Vendor bill price tolerance (amount)',
+         'Three-way match: a vendor bill\'s unit price may differ from the purchase order price by this amount '
+         'per unit (or the percent above, whichever is larger). 0 requires the exact price.', 'money',
+         'Vendor bills', False, Decimal('9999999999.99'), '$'),
+    Spec('vendor_bill_qty_tolerance_pct', 'Vendor bill quantity tolerance',
+         'Three-way match: the quantity billed for a purchase order line may exceed the quantity received by '
+         'this percent and still match. 0 means never more than was received. A bill that does not match can '
+         'only be approved with a reason by someone allowed to approve invoices.', 'percent', 'Vendor bills',
+         False, Decimal(100), '%'),
     Spec('psa_auto_push_recurring_invoices', 'Push recurring invoices to accounting automatically',
          'The recurring-invoice job pushes each new agreement invoice to the connected accounting system. '
          'Invoices held for approval are never pushed until approved.', 'bool', 'Accounting'),

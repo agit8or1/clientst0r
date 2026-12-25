@@ -69,6 +69,9 @@ class AuditLoggingMiddleware(MiddlewareMixin):
         # Public contract signing pages: the path carries a signing token or
         # invitation id. contracts.events writes its own audit entries.
         '/sign/',
+        # Document share links: the path is the link's bearer token. docs.share
+        # writes its own audit entries (without the token).
+        '/shared/',
         # Secret links: the path is the link's bearer token, and the message
         # is shown once. securenotes_views writes SecureNoteAccessLog rows.
         '/core/secret/',

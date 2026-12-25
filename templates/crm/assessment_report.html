@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Report - {{ a.title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="d-print-none"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'crm:assessment_detail' a.pk %}">{{ a.title|truncatechars:50 }}</a></li>
+  <li class="breadcrumb-item active">Staff report</li></ol></nav>
+<div class="d-print-none mb-2"><button class="btn btn-outline-secondary btn-sm" data-print>Print</button></div>
+<h1 class="h4">{{ a.title }} - staff report</h1>
+<p>{{ a.opportunity.client_org.name }} · {{ a.template }} · internal, not for the customer</p>
+{% for sec in sections %}<h2 class="h5">{{ sec.title }}</h2>
+<table class="table table-sm"><thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Supplied by</th><th scope="col">Source</th><th scope="col">Verification</th><th scope="col">Notes</th></tr></thead><tbody>
+{% for row in sec.questions %}<tr><td>{{ row.q.label }}</td><td>{{ row.answer.value|default:"Not asked" }}</td>
+<td>{{ row.answer.answered_by_name }}</td><td>{{ row.answer.get_source_display }}</td><td>{{ row.answer.get_verification_display }}</td><td>{{ row.answer.notes }}</td></tr>{% endfor %}
+</tbody></table>{% endfor %}
+<h2 class="h5">Findings</h2>
+<ul>{% for f in findings %}<li><strong>{{ f.get_severity_display }}</strong> {{ f.title }} - {{ f.recommendation }}{% if f.internal_notes %} <em>(internal: {{ f.internal_notes }})</em>{% endif %}</li>{% empty %}<li>None.</li>{% endfor %}</ul>
+{% if est %}<h2 class="h5">Latest estimate</h2>
+<table class="table table-sm"><thead><tr><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Unit</th><th scope="col">Total</th>{% if show_cost %}<th scope="col">Unit cost</th>{% endif %}</tr></thead><tbody>
+{% for l in lines %}<tr><td>{{ l.description }}</td><td>{{ l.quantity }}</td><td>{{ l.unit_price|default:"Unpriced" }}</td><td>{{ l.line_total|default:"-" }}</td>{% if show_cost %}<td>{{ l.unit_cost|default:"Unknown" }}</td>{% endif %}</tr>{% endfor %}
+</tbody></table><p>Priced total {{ est.total }}{% if est.unpriced_count %} ({{ est.unpriced_count }} unpriced){% endif %}</p>{% endif %}
+{% endblock %}

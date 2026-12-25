@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ rma.rma_number }} — Return to {{ rma.vendor_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_list' %}">Purchase Orders</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_detail' rma.po_id %}">{{ rma.po.po_number }}</a></li>
+        <li class="breadcrumb-item active">{{ rma.rma_number }}</li>
+    </ol>
+</nav>
+<h1 class="h3">{{ rma.rma_number }} <span class="badge text-bg-info">{{ rma.get_status_display }}</span> <small class="text-muted">{{ rma.vendor_name }}{% if rma.vendor_reference %} · vendor RMA {{ rma.vendor_reference }}{% endif %}</small></h1>
+<p>{{ rma.reason|linebreaksbr }}</p>
+<div class="row">
+<div class="col-lg-8">
+<div class="card mb-3">
+    <table class="table table-sm mb-0">
+        <caption class="visually-hidden">Returned lines</caption>
+        <thead class="table-light"><tr><th scope="col">Line</th><th scope="col" class="text-end">Qty</th><th scope="col" class="text-end">Credit / unit</th><th scope="col" class="text-end">Credit</th></tr></thead>
+        <tbody>{% for li in lines %}<tr><td>{{ li.receipt_line.po_line.description }}</td><td class="text-end">{{ li.quantity }}</td><td class="text-end">{{ li.unit_credit }}</td><td class="text-end">{{ li.line_total }}</td></tr>{% endfor %}</tbody>
+        <tfoot>
+            <tr><th scope="row" colspan="3" class="text-end">Credit expected</th><td class="text-end">{{ rma.credit_expected }}</td></tr>
+            <tr><th scope="row" colspan="3" class="text-end">Credit received</th><td class="text-end">{{ rma.credit_received }}</td></tr>
+            <tr><th scope="row" colspan="3" class="text-end">Left to apply</th><td class="text-end">{{ rma.credit_available }}</td></tr>
+        </tfoot>
+    </table>
+</div>
+{% if applications %}<div class="card mb-3"><div class="card-header"><strong>Credit applied</strong></div><ul class="list-group list-group-flush">{% for a in applications %}<li class="list-group-item"><a href="{% url 'psa:vendor_bill_detail' a.bill_id %}">Bill {{ a.bill.vendor_invoice_number }}</a>: {{ a.amount }} on {{ a.applied_at|date:'Y-m-d' }}</li>{% endfor %}</ul></div>{% endif %}
+</div>
+<div class="col-lg-4">
+{% if can_edit and next_states %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Update status</strong></div>
+    <div class="card-body">
+        <form method="post" action="{% url 'psa:vendor_rma_status' rma.pk %}">
+            {% csrf_token %}
+            <label class="form-label" for="rma-status">New status</label>
+            <select id="rma-status" name="status" class="form-select mb-2">{% for k, label in next_states %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+            <label class="form-label" for="rma-credit">Credit received (when marking credited)</label>
+            <input id="rma-credit" type="text" inputmode="decimal" name="credit_received" class="form-control mb-2" value="{{ rma.credit_expected }}">
+            <label class="form-label" for="rma-ref">Vendor RMA number</label>
+            <input id="rma-ref" type="text" name="vendor_reference" class="form-control mb-2" maxlength="80" value="{{ rma.vendor_reference }}">
+            <button type="submit" class="btn btn-primary btn-sm">Update</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

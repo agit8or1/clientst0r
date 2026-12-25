@@ -355,7 +355,14 @@ class RestoreTest(models.Model):
     verified_by_name = models.CharField(max_length=150, blank=True)
     notes = models.TextField(blank=True)
     source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='manual')
+    # The restore request this test was recorded from, if any. A completed
+    # request is not a verified restore by itself; this record (by a person,
+    # with evidence) is.
+    restore_request = models.ForeignKey('RestoreRequest', on_delete=models.SET_NULL, null=True, blank=True,
+                                        related_name='restore_tests')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    EVIDENCE_ENTITY = 'restore_test'   # files.Attachment entity type of evidence files
 
     class Meta:
         ordering = ['-tested_on', '-pk']
@@ -366,6 +373,118 @@ class RestoreTest(models.Model):
     @property
     def label(self):
         return self.system.name if self.system_id else self.system_name
+
+    def evidence_files(self):
+        from files.models import Attachment
+        return Attachment.objects.filter(organization_id=self.organization_id, entity_type=self.EVIDENCE_ENTITY,
+                                         entity_id=self.pk)
+
+
+POINT_SOURCE_INVENTORY, POINT_SOURCE_HISTORY = 'inventory', 'job_history'
+POINT_SOURCE_CHOICES = [(POINT_SOURCE_INVENTORY, 'Listed by the backup server'),
+                        (POINT_SOURCE_HISTORY, 'From job history (pruning not visible)')]
+
+
+class RecoveryPoint(models.Model):
+    """A restore point / snapshot a provider reports. Read-only mirror:
+    Clientst0r never creates, prunes or restores points in the product.
+
+    `last_seen_at` is the as-of time: when the provider last listed it.
+    Providers that list their full inventory (PBS snapshots, Veeam restore
+    points) replace the connection's points on each poll, so a pruned point
+    disappears; points taken from job history (Comet) are only added, and
+    are labelled as such because pruning is not visible."""
+    connection = models.ForeignKey(BackupConnection, on_delete=models.CASCADE, related_name='recovery_points')
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='backup_recovery_points',
+                                     help_text='The customer whose data the point holds (empty = unmapped).')
+    system = models.ForeignKey(ProtectedSystem, on_delete=models.CASCADE, null=True, blank=True,
+                               related_name='recovery_points')
+    job = models.ForeignKey(BackupJob, on_delete=models.CASCADE, null=True, blank=True,
+                            related_name='recovery_points')
+    external_id = models.CharField(max_length=255)
+    point_at = models.DateTimeField(help_text='When the point was taken.')
+    label = models.CharField(max_length=255, blank=True)
+    kind = models.CharField(max_length=30, blank=True, help_text='e.g. snapshot, full, incremental.')
+    size_bytes = models.BigIntegerField(null=True, blank=True)
+    verification_state = models.CharField(max_length=10, blank=True, help_text='ok / failed / empty = not reported')
+    protected = models.BooleanField(default=False, help_text='Pinned against pruning in the backup product.')
+    source = models.CharField(max_length=12, choices=POINT_SOURCE_CHOICES, default=POINT_SOURCE_INVENTORY)
+    first_seen_at = models.DateTimeField(default=timezone.now)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-point_at']
+        constraints = [models.UniqueConstraint(fields=['connection', 'external_id'], name='uniq_bm_recovery_point')]
+        indexes = [models.Index(fields=['system', '-point_at']), models.Index(fields=['organization', '-point_at']),
+                   models.Index(fields=['job', '-point_at'])]
+
+    def __str__(self):
+        return f'{self.label or self.external_id} {self.point_at:%Y-%m-%d %H:%M}'
+
+
+RR_PENDING, RR_APPROVED, RR_DENIED, RR_IN_PROGRESS, RR_COMPLETED, RR_FAILED, RR_CANCELLED = (
+    'pending', 'approved', 'denied', 'in_progress', 'completed', 'failed', 'cancelled')
+RR_STATUS_CHOICES = [(RR_PENDING, 'Awaiting approval'), (RR_APPROVED, 'Approved'), (RR_DENIED, 'Denied'),
+                     (RR_IN_PROGRESS, 'In progress'), (RR_COMPLETED, 'Completed'), (RR_FAILED, 'Failed'),
+                     (RR_CANCELLED, 'Cancelled')]
+RR_OPEN = (RR_PENDING, RR_APPROVED, RR_IN_PROGRESS)
+
+
+class RestoreRequest(models.Model):
+    """A request to restore a system from a recovery point (74.11).
+
+    Clientst0r records and routes the request (approval + ticket); the restore
+    itself is carried out by a technician in the backup product. No provider
+    is called on any step of this record's life."""
+    SCOPE_CHOICES = [('system', 'Whole system / VM'), ('files', 'Files or folders'),
+                     ('application', 'Application data (database, mailbox ...)'), ('other', 'Other')]
+    TARGET_CHOICES = [('original', 'Original location (overwrite)'), ('alternate', 'Alternate location')]
+    VIA_CHOICES = [('staff', 'Technician'), ('portal', 'Customer portal')]
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='backup_restore_requests')
+    system = models.ForeignKey(ProtectedSystem, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='restore_requests')
+    system_name = models.CharField(max_length=255)
+    recovery_point = models.ForeignKey(RecoveryPoint, on_delete=models.SET_NULL, null=True, blank=True,
+                                       related_name='restore_requests')
+    # Copy of the chosen point, kept when the provider prunes it.
+    point_at = models.DateTimeField(null=True, blank=True)
+    point_label = models.CharField(max_length=255, blank=True,
+                                   help_text='Empty = the newest good point at the time of the restore.')
+    scope = models.CharField(max_length=15, choices=SCOPE_CHOICES, default='files')
+    target = models.CharField(max_length=10, choices=TARGET_CHOICES, default='alternate')
+    details = models.TextField(help_text='What to restore and where.')
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+')
+    requested_via = models.CharField(max_length=10, choices=VIA_CHOICES, default='staff')
+    status = models.CharField(max_length=12, choices=RR_STATUS_CHOICES, default=RR_PENDING)
+    approval = models.ForeignKey('psa.PSAApproval', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='+')
+    ticket = models.ForeignKey('psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=1000, blank=True)
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+')
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    outcome_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organization', 'status'])]
+
+    def __str__(self):
+        return f'Restore request #{self.pk}: {self.system_name}'
+
+    @property
+    def is_open(self):
+        return self.status in RR_OPEN
 
 
 class BackupAlertPolicy(models.Model):
@@ -393,12 +512,31 @@ class BackupAlertPolicy(models.Model):
         help_text='Alert for assets an administrator confirmed no backup covers.')
     alert_restore_failures = models.BooleanField(default=True,
         help_text='Alert when the latest restore test of a system failed.')
+    # Retention compliance (recovery points the providers list). Empty = not
+    # assessed; points are never judged against a policy nobody set.
+    retention_min_points = models.PositiveIntegerField(null=True, blank=True,
+        help_text='Each protected system should have at least this many recovery points. Empty = not checked.')
+    retention_min_days = models.PositiveIntegerField(null=True, blank=True,
+        help_text='The oldest recovery point should reach back at least this many days. Empty = not checked.')
+    # Scheduled restore test reminders: a "restore test due" alert (and a
+    # ticket when auto-ticketing is on) once a system's latest restore test is
+    # older than restore_test_max_age_days or it was never tested. Off by default.
+    restore_test_reminders = models.BooleanField(default=False,
+        help_text='Remind (alert) when a protected system is due a restore test.')
+    # Customer portal. Both off by default.
+    portal_recovery_report = models.BooleanField(default=False,
+        help_text="Customer portal: show the customer's recovery report (protection, last backup, last "
+                  'verified restore, recovery points, open restore requests).')
+    portal_restore_requests = models.BooleanField(default=False,
+        help_text='Customer portal: portal users who may file tickets can request a restore. Requests are '
+                  'approved by MSP staff; Clientst0r never starts a restore in the backup product.')
     updated_at = models.DateTimeField(auto_now=True)
 
     DEFAULTS = dict(missed_threshold_hours=26, consecutive_failures=2, capacity_pct=85,
                     alert_missing_protected_device=True, restore_test_max_age_days=180, auto_ticket=False,
                     rpo_hours=None, replication_lag_hours=24, alert_unprotected_assets=True,
-                    alert_restore_failures=True)
+                    alert_restore_failures=True, retention_min_points=None, retention_min_days=None,
+                    restore_test_reminders=False, portal_recovery_report=False, portal_restore_requests=False)
 
     class Meta:
         verbose_name_plural = 'backup alert policies'
@@ -427,6 +565,7 @@ ALERT_KINDS = [
     ('replication_lag', 'Replication lagging'),
     ('unprotected', 'Device not protected'),
     ('restore_failed', 'Restore test failed'),
+    ('restore_due', 'Restore test due'),
 ]
 # Alerts about one backup job: cleared by a later successful backup.
 JOB_ALERT_KINDS = ('missed', 'failed', 'repeated_failures', 'rpo')

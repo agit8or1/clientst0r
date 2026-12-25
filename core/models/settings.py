@@ -381,6 +381,13 @@ class SystemSetting(models.Model):
         help_text='The https address other applications reach this installation at, '
                   'for example https://psa.example.com')
 
+    # Network topology from supplied data (network_discovery, roadmap 33.5/108.5):
+    # off by default, switched in Settings -> Integrations -> Network topology
+    # data. Off hides the topology pages, refuses the API and uploads, and
+    # nothing is staged; turning it off keeps every stored record.
+    topology_ingest_enabled = models.BooleanField(
+        default=False, help_text='Network topology from uploaded or pushed data (off by default)')
+
     # Settings -> AI & LLM (59.25). Stored here instead of .env; the keys are
     # encrypted with the master key. Blank model / provider / address fields
     # mean the built-in default (core.ai_config.DEFAULTS).
@@ -463,6 +470,19 @@ class SystemSetting(models.Model):
         help_text='Auto-create a PSAApproval chain when a Quote\'s total '
                   '>= this dollar amount. 0 = disabled.',
     )
+    # Roadmap 103.6: a quote with a line or a selected total below this
+    # margin needs internal approval before it is sent. 0 = off.
+    quote_min_margin_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text='Minimum quote margin in percent; below it sending needs approval. 0 = off.')
+    # Roadmap 103.5: days before a sent quote expires that the customer is reminded. 0 = off.
+    quote_expiry_reminder_days = models.PositiveIntegerField(
+        default=3, help_text='Days before a sent quote expires that one reminder is e-mailed. 0 = off.')
+    # Roadmap 104.2: the liability account deposit lines post to (accounting
+    # push, per-line account code). Blank = the connection default.
+    deposit_liability_account_code = models.CharField(
+        max_length=40, blank=True, default='',
+        help_text='Accounting account code for customer deposits (a liability until applied).')
     # E-signature rule (psa.contract_terms): contracts that are not
     # month-to-month, and every quote, need the customer's e-signature before
     # activation / conversion / billing. Month-to-month is exempt by default.
@@ -490,6 +510,19 @@ class SystemSetting(models.Model):
         default=7,
         help_text='A device or seat count read longer ago than this many days is flagged as stale before billing.',
     )
+    # 73.7: three-way match tolerances for vendor bills (Settings → Billing).
+    # A billed unit price may differ from the purchase order price by the
+    # larger of the percent and the amount; billed quantity may exceed the
+    # received quantity by the percent. 0 = exact match required.
+    vendor_bill_price_tolerance_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text='Vendor bill unit price may differ from the PO price by this percent.')
+    vendor_bill_price_tolerance_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text='Vendor bill unit price may differ from the PO price by this amount.')
+    vendor_bill_qty_tolerance_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text='Billed quantity may exceed the received quantity by this percent.')
     billing_unusual_change_pct = models.PositiveIntegerField(
         default=25,
         help_text='An agreement invoice whose total changed by this percent or more against the previous '

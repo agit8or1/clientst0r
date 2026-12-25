@@ -66,7 +66,10 @@ def portal_tickets(request):
     the client, and either the whole organization's or only their own,
     depending on the role (psa.visibility.customer_ticket_q)."""
     from psa.visibility import customer_ticket_q
-    return Ticket.objects.filter(customer_ticket_q(request.user, [request.portal_membership]))
+    from .locations import restrict_tickets
+    qs = Ticket.objects.filter(customer_ticket_q(request.user, [request.portal_membership]))
+    # 77.3: a member limited to some locations sees those locations' tickets only.
+    return restrict_tickets(qs, request.portal_membership)
 
 
 def _portal_memberships(user):
@@ -630,6 +633,19 @@ def _client_ip_qs(request):
     return get_client_ip(request)
 
 
+def _quote_revision_refusal(quote):
+    """103.5 / 103.6: a replaced revision, a quote signed through its
+    agreement document, or one whose internal approval is missing."""
+    from psa.quote_options import send_refusal
+    if quote.status == 'superseded' or quote.frozen_content_hash:
+        return 'This quote was replaced by a newer revision. Please use the latest link we sent you.'
+    if quote.signing_document_id:
+        return 'This quote is signed through the agreement we sent to each signer by e-mail.'
+    if send_refusal(quote):
+        return 'This quote is still being reviewed by our team. Please try again later.'
+    return ''
+
+
 def _quote_sign_refusal(quote):
     """Why this quote can't be signed now, or ''.
 
@@ -641,6 +657,9 @@ def _quote_sign_refusal(quote):
     if quote.status == 'expired' or (
             quote.valid_until and quote.valid_until < timezone.localdate()):
         return 'This quote has expired. Please ask us for an updated quote.'
+    why = _quote_revision_refusal(quote)
+    if why:
+        return why
     chain = PSAApproval.objects.filter(object_type='psa.Quote', object_id=quote.pk)
     if chain.exclude(status__in=['approved', 'denied', 'cancelled']).exists():
         return 'This quote is still being reviewed by our team. Please try again later.'
@@ -701,6 +720,8 @@ def quote_sign(request, token):
                 'organization': quote.client_org,
                 'already': True,
             })
+        if request.POST.get('action') in ('select', 'decline'):
+            return _quote_sign_action(request, quote, recipient_link)
 
         refusal = _quote_sign_refusal(quote)
         if refusal:
@@ -798,10 +819,45 @@ def quote_sign(request, token):
         'quote': quote,
         'organization': quote.client_org,
         'line_items': quote.line_items.all(),
+        **_quote_sign_options(quote),
         'content_hash': quote.content_hash(),
         'view_nonce': doc_views.nonce('quote', quote.pk),
         'sign_token': token,
     })
+
+
+def _quote_sign_options(quote) -> dict:
+    """103.2 / 103.4: totals and options for the sign page; customer prices
+    only, never cost or margin."""
+    from psa import quote_options as _qo
+    rows = _qo.lines(quote)
+    return {'totals': _qo.totals(quote, rows), 'has_options': _qo.has_options(quote, rows), 'option_rows': rows,
+            'can_choose': not _qo.selection_refusal(quote) and not _quote_sign_refusal(quote)}
+
+
+def _quote_sign_action(request, quote, recipient_link):
+    """103.4 / 103.5: the customer chooses packages and options, or declines
+    with a reason, from the sign page (before signing)."""
+    from psa import quote_lifecycle, quote_options
+    refusal = _quote_sign_refusal(quote)
+    if refusal:
+        messages.error(request, refusal)
+        return redirect_to_current_path(request)
+    name = (request.POST.get('name') or '').strip()[:200]
+    email = (request.POST.get('email') or '').strip()[:254]
+    try:
+        if request.POST.get('action') == 'decline':
+            quote_lifecycle.decline(quote, reason=request.POST.get('reason', ''), name=name, email=email,
+                                    ip=_client_ip_qs(request), recipient_link=recipient_link)
+            messages.success(request, 'Thank you. We have recorded that you declined this quote.')
+        else:
+            who = name or (recipient_link.email if recipient_link else 'the link holder')
+            quote_options.apply_selection(quote, request.POST.getlist('line'), recorded_by=f'{who} (sign page)',
+                                          via='portal')
+            messages.success(request, 'Your choice is saved. Review the totals, then sign below.')
+    except (quote_options.SelectionError, quote_lifecycle.DeclineError) as exc:
+        messages.error(request, str(exc))
+    return redirect_to_current_path(request)
 
 
 @require_http_methods(['POST'])
@@ -1307,8 +1363,9 @@ def _visible_approvals_q(request):
     organization's tickets — approvals not tied to a ticket."""
     from psa.visibility import portal_sees_org_tickets
     q = Q(requested_by=request.user) | Q(related_ticket__in=portal_tickets(request).values('pk'))
-    if portal_sees_org_tickets(request.portal_membership):
-        q |= Q(related_ticket__isnull=True)
+    from .locations import is_restricted
+    if portal_sees_org_tickets(request.portal_membership) and not is_restricted(request.portal_membership):
+        q |= Q(related_ticket__isnull=True)  # 77.3: unplaced approvals only for unrestricted members
     return q
 
 
@@ -1410,6 +1467,49 @@ def approvals_list(request):
     })
 
 
+def _service_request_decided(approval, user, approved, comment):
+    from psa.service_requests import on_approval_decided
+    on_approval_decided(approval, user, approved)
+
+
+def _roadmap_item_decided(approval, user, approved, comment):
+    # 116.20: the customer's decision on a technology roadmap item.
+    from customer360.roadmap_conversions import on_approval_decided
+    on_approval_decided(approval, user, approved)
+
+
+def _change_order_decided(approval, user, approved, comment):
+    # 104.3: the customer's decision on a change order (project or agreement).
+    from psa.billing import change_orders
+    change_orders.on_approval_decided(approval, user, approved, comment)
+
+
+def _extra_work_decided(approval, user, approved, comment):
+    # Phase 102.9: the customer's decision on extra work; its time and items bill only once approved.
+    from psa.billing.extra_work import on_approval_decided
+    on_approval_decided(approval, user, approved, comment)
+
+
+# Client approval object type -> (label for the log, follow-up run by the feature that asked).
+APPROVAL_FOLLOW_UPS = {
+    SERVICE_REQUEST_APPROVAL_TYPE: ('service request', _service_request_decided),
+    'customer360.TechnologyRoadmapItem': ('roadmap', _roadmap_item_decided),
+    'psa.ChangeOrder': ('change order', _change_order_decided),
+    'psa.ExtraWorkRequest': ('extra work', _extra_work_decided),
+}
+
+
+def _approval_follow_up(approval, user, approved, comment):
+    """The decision is recorded already; a failing follow-up is logged and never undoes it."""
+    label, hook = APPROVAL_FOLLOW_UPS.get(approval.object_type, (None, None))
+    if hook is None:
+        return
+    try:
+        hook(approval, user, approved, comment)
+    except Exception:
+        logger.exception('%s approval follow-up failed for #%s', label, approval.pk)
+
+
 @portal_psa_required
 @require_http_methods(['POST'])
 def approval_decide(request, pk):
@@ -1446,27 +1546,7 @@ def approval_decide(request, pk):
     except ValueError as exc:
         messages.error(request, str(exc))
         return redirect('portal:approvals_list')
-    if approval.object_type == SERVICE_REQUEST_APPROVAL_TYPE:
-        try:
-            from psa.service_requests import on_approval_decided
-            on_approval_decided(approval, request.user, decision == 'approve')
-        except Exception:
-            logger.exception('service request approval follow-up failed for #%s', approval.pk)
-    if approval.object_type == 'customer360.TechnologyRoadmapItem':
-        # 116.20: the customer's decision on a technology roadmap item.
-        try:
-            from customer360.roadmap_conversions import on_approval_decided as roadmap_decided
-            roadmap_decided(approval, request.user, decision == 'approve')
-        except Exception:
-            logger.exception('roadmap approval follow-up failed for #%s', approval.pk)
-    if approval.object_type == 'psa.ExtraWorkRequest':
-        # Phase 102.9: the customer's decision on extra work; its time and
-        # items bill only once approved.
-        try:
-            from psa.billing.extra_work import on_approval_decided as extra_work_decided
-            extra_work_decided(approval, request.user, decision == 'approve', comment)
-        except Exception:
-            logger.exception('extra work approval follow-up failed for #%s', approval.pk)
+    _approval_follow_up(approval, request.user, decision == 'approve', comment)
     if (approval.object_type == SERVICE_REQUEST_APPROVAL_TYPE
             and approval.related_ticket_id):
         # Put the decision on the request's timeline where the requester
@@ -1486,3 +1566,24 @@ def approval_decide(request, pk):
         f'Approval marked as {"Approved" if decision == "approve" else "Denied"}.',
     )
     return redirect('portal:approvals_list')
+
+
+@portal_psa_required
+@require_http_methods(['GET', 'POST'])
+def change_orders(request):
+    """104.3: the customer's change orders (no cost or margin); dispute one
+    with a reason. Approving or declining is on the Approvals page."""
+    from psa.billing import change_orders as svc
+    from psa.models import ChangeOrder
+    m = request.portal_membership
+    if request.method == 'POST':
+        co = get_object_or_404(ChangeOrder, pk=request.POST.get('change_order') or 0, client_org=m.organization)
+        try:
+            svc.dispute(co, request.user, request.POST.get('reason', ''))
+        except svc.ChangeOrderError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, f'Your dispute of {co.number} is recorded; we will be in touch.')
+        return redirect('portal:change_orders')
+    return render(request, 'portal/change_orders.html', {
+        'organization': m.organization, 'change_orders': svc.for_portal(m.organization)})

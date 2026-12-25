@@ -1,0 +1,9 @@
+/* Phone system screen pop (telephony app). Uses theme variables, so it follows light and dark themes. */
+.telephony-popup {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 1080; width: min(22rem, calc(100vw - 2rem));
+  background: var(--bs-body-bg); color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow); padding: .75rem;
+}
+.telephony-popup .tp-call + .tp-call { border-top: 1px solid var(--bs-border-color); margin-top: .5rem; padding-top: .5rem; }
+@media (prefers-reduced-motion: no-preference) { .telephony-popup { transition: opacity .2s ease; } }

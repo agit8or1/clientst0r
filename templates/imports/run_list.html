@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Whole-MSP migrations - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h1><i class="fas fa-people-arrows" aria-hidden="true"></i> Whole-MSP migrations</h1>
+            <p class="text-muted mb-0">Move every selected customer of one PSA in one run: map customers, review one dry run report, apply and reconcile per customer. A customer is never matched to an existing one by name alone.</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'imports:rehearsal_list' %}" class="btn btn-outline-secondary">One-customer migrations</a>
+            <a href="{% url 'imports:run_create' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> New run</a>
+        </div>
+    </div>
+    <div class="card"><div class="card-body">
+        {% if runs %}
+        <div class="table-responsive"><table class="table table-hover align-middle">
+            <thead><tr><th scope="col">Run</th><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Created</th></tr></thead>
+            <tbody>{% for run in runs %}
+            <tr><td><a href="{% url 'imports:run_detail' run.pk %}">{{ run.name }}</a></td>
+                <td>{{ run.get_source_type_display }} <span class="text-muted small">{{ run.source_account }}</span></td>
+                <td><span class="badge bg-secondary">{{ run.get_status_display }}</span></td>
+                <td>{{ run.created_at|date:"Y-m-d H:i" }}</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+        {% else %}<p class="text-muted mb-0">No runs yet.</p>{% endif %}
+    </div></div>
+</div>
+{% endblock %}

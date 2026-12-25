@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Summary - {{ a.title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="d-print-none"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'crm:assessment_detail' a.pk %}">{{ a.title|truncatechars:50 }}</a></li>
+  <li class="breadcrumb-item active">Customer summary</li></ol></nav>
+<div class="d-print-none mb-2 d-flex gap-2"><button class="btn btn-outline-secondary btn-sm" data-print>Print</button>
+<a class="btn btn-outline-secondary btn-sm" href="{% url 'crm:assessment_summary_pdf' a.pk %}">PDF</a></div>
+<h1 class="h4">{{ s.title }}</h1><p>Prepared for {{ s.client }}</p>
+<h2 class="h5">Findings and recommendations</h2>
+{% for f in s.findings %}<div class="mb-2"><strong>{{ f.severity|upper }}: {{ f.title }}</strong>
+{% if f.detail %}<div>{{ f.detail }}</div>{% endif %}{% if f.recommendation %}<div>{{ f.recommendation }}</div>{% endif %}</div>
+{% empty %}<p>No findings.</p>{% endfor %}
+{% if s.lines %}<h2 class="h5">Proposed services</h2>
+<table class="table table-sm"><thead><tr><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Total</th></tr></thead><tbody>
+{% for l in s.lines %}<tr><td>{{ l.description }}</td><td>{{ l.quantity }}</td><td>{{ l.unit_price|default:"" }}</td><td>{{ l.line_total|default:"To be quoted" }}</td></tr>{% endfor %}
+</tbody></table><p>Estimated total: {{ s.total }}</p>{% endif %}
+{% endblock %}

@@ -150,12 +150,23 @@ def _quote_replace_lines(request, item, rows, f, client_org):
     new_lines = []
     for i, (d, qd, pd, ref, lid) in enumerate(rows):
         li = QuoteLineItem(quote=item, sort_order=i, description=d, quantity=qd, unit_price=pd)
+        prior = old_lines.get(lid)
+        if prior is not None:
+            # 103.4: the editor posts no option fields; a kept line keeps them.
+            li.group_name, li.group_kind = prior.group_name, prior.group_kind
+            li.is_optional, li.is_selected = prior.is_optional, prior.is_selected
         if ref:
-            _quote_link_line(request, li, ref, old_lines.get(lid), pd, f, client_org)
-        new_lines.append(li)
+            _quote_link_line(request, li, ref, prior, pd, f, client_org)
+        new_lines.append((li, prior))
     item.line_items.all().delete()
-    for li in new_lines:
+    new_by_old = {}
+    for li, prior in new_lines:
         li.save()
+        if prior is not None:
+            new_by_old[prior.pk] = li
+    for li, prior in new_lines:
+        if prior is not None and prior.requires_id in new_by_old:
+            QuoteLineItem.objects.filter(pk=li.pk).update(requires=new_by_old[prior.requires_id])
 
 
 def _quote_link_line(request, li, ref, prior, pd, f, client_org):
@@ -180,12 +191,28 @@ def _quote_send(request, item, gate_send):
     if _blocking:
         messages.warning(request, blocking_message(_blocking))
         messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
+    elif _send_approval_missing(request, item):
+        messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
     elif gate_send(item, request):
         item.status = 'sent'
         item.sent_at = item.sent_at or timezone.now()
         item.save(update_fields=['status', 'sent_at', 'updated_at'])
     else:
         messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
+
+
+def _send_approval_missing(request, item):
+    """103.5 / 103.6: True (with a message) while the quote needs an internal
+    approval of this content before it is sent; the approval is requested."""
+    from .. import quote_options as qo
+    why = qo.send_refusal(item)
+    if not why:
+        return False
+    if qo.send_state(item)['state'] == 'missing':
+        qo.request_send_approval(item, request.user)
+        why += ' Approval has been requested.'
+    messages.warning(request, why)
+    return True
 
 
 @login_required
@@ -200,7 +227,7 @@ def quote_form(request, pk=None):
         org = item.organization
         _require_org_perm(request, item.organization_id, 'crm_manage_pipeline')
         _require_org_perm(request, item.organization_id, 'quotes_edit')  # 64.8
-        if item.is_signature_locked:
+        if item.is_signature_locked or item.frozen_content_hash:
             # The signature is bound to this exact content (lines, totals,
             # terms): changing it would make the signature describe a quote
             # the customer never saw.
@@ -401,19 +428,14 @@ def quote_send_for_approval(request, pk):
     _require_org_perm(request, item.organization_id, 'crm_manage_pipeline')
     _require_org_perm(request, item.organization_id, 'quotes_edit')  # 64.8
 
-    threshold_raw = (request.POST.get('threshold') or '').strip()
-    threshold = None
-    if threshold_raw:
-        try:
-            threshold = float(threshold_raw)
-        except (TypeError, ValueError):
-            threshold = None
+    from core.money import money, parse_amount
+    threshold = parse_amount(request.POST.get('threshold'))
     if threshold is None or threshold <= 0:
         # Fall back to SystemSetting.invoice_approval_threshold_total
         # which the org already configured for invoice gating.
         try:
             ss = SystemSetting.get_settings()
-            threshold = float(ss.invoice_approval_threshold_total or 0) or None
+            threshold = money(ss.invoice_approval_threshold_total or 0) or None
         except Exception:
             threshold = None
 
@@ -448,14 +470,17 @@ def quote_detail(request, pk):
     from core import workflow_links
     from customer360.standards import document_context as _standards_context
     from ..quote_invoicing import existing_invoice
-    from ..quote_contracting import existing_contract
+    from ..quote_contracting import existing_contract, existing_contracts
     line_items = list(item.line_items.select_related('price_book_item'))
+    from ..quote_cash_views import quote_detail_context
     return render(request, 'psa/quote_detail.html', {
+        **quote_detail_context(request, item, line_items),
         # 116.7: technology standards warnings for the quote's customer.
         **_standards_context(request, 'quote', item, line_items),
         'item': item,
         'quote_invoice': existing_invoice(item) if item.status == 'accepted' else None,
         'quote_contract': existing_contract(item) if item.status == 'accepted' else None,
+        'quote_contracts': existing_contracts(item) if item.status == 'accepted' else [],
         'client_url': workflow_links.client_url(request, item.client_org_id),
         'opportunity_links': workflow_links.opportunity_links(request, item),
         'line_items': line_items,
@@ -503,6 +528,32 @@ def quote_invoice(request, pk):
         'page_title': f'Create an invoice from quote {quote.quote_number}'})
 
 
+def _quote_contract_post(request, quote):
+    """POST of quote_contract: one draft contract per billing frequency."""
+    from datetime import date as _date
+
+    from .. import quote_contracting as qc
+    try:
+        start = _date.fromisoformat(request.POST.get('start_date') or '')
+    except ValueError:
+        messages.error(request, 'Enter a start date.')
+        return redirect('psa:quote_contract', pk=quote.pk)
+    try:
+        made = qc.create_contracts_by_frequency(
+            quote, request.user, request.POST.getlist('line'), start_date=start,
+            term_type=request.POST.get('term_type', ''), term_months=request.POST.get('term_months'),
+            auto_renew=request.POST.get('auto_renew') == 'on', name=request.POST.get('name', ''))
+    except qc.QuoteContractError as exc:
+        messages.error(request, str(exc))
+        return redirect('psa:quote_contract', pk=quote.pk)
+    for bc, created in made:
+        if created:
+            messages.success(request, f'Draft {bc.billing_frequency} billing contract "{bc.name}" created from '
+                                      f'quote {quote.quote_number}. Review it; activating it needs the signed '
+                                      'contract document.')
+    return redirect('psa:contract_detail', pk=made[0][0].pk)
+
+
 @login_required
 @require_form_write('billing_send_invoices')  # 117.42
 @require_psa_enabled
@@ -511,7 +562,6 @@ def quote_contract(request, pk):
     """Roadmap 70.1: review and create a draft billing contract from an
     accepted, signed quote's recurring lines (psa.quote_contracting). MSP
     staff with billing_send_invoices for the customer; one per quote."""
-    from datetime import date as _date
     from accounts.permission_utils import has_perm_for_org
     from ..contract_terms import TERM_TYPES
     from .. import quote_contracting as qc
@@ -523,27 +573,13 @@ def quote_contract(request, pk):
     if not has_perm_for_org(request.user, quote.client_org_id, 'billing_send_invoices'):
         raise PermissionDenied("You don't have the 'billing_send_invoices' permission for this customer.")
     prior = qc.existing_contract(quote)
-    if prior is not None:
+    if prior is not None and not qc.open_frequencies(quote):
         messages.info(request, f'Billing contract "{prior.name}" was already created from this quote.')
         return redirect('psa:contract_detail', pk=prior.pk)
     if request.method == 'POST':
-        try:
-            start = _date.fromisoformat(request.POST.get('start_date') or '')
-        except ValueError:
-            messages.error(request, 'Enter a start date.')
-            return redirect('psa:quote_contract', pk=quote.pk)
-        try:
-            bc, created = qc.create_contract(
-                quote, request.user, request.POST.getlist('line'), start_date=start,
-                term_type=request.POST.get('term_type', ''), term_months=request.POST.get('term_months'),
-                auto_renew=request.POST.get('auto_renew') == 'on', name=request.POST.get('name', ''))
-        except qc.QuoteContractError as exc:
-            messages.error(request, str(exc))
-            return redirect('psa:quote_contract', pk=quote.pk)
-        if created:
-            messages.success(request, f'Draft billing contract "{bc.name}" created from quote {quote.quote_number}. '
-                                      'Review it; activating it needs the signed contract document.')
-        return redirect('psa:contract_detail', pk=bc.pk)
+        return _quote_contract_post(request, quote)
+    done = {c.billing_frequency for c in qc.existing_contracts(quote)}
     return render(request, 'psa/quote_contract.html', {
-        'quote': quote, 'rows': qc.line_rows(quote), 'refusal': qc.refusal(quote), 'term_types': TERM_TYPES,
+        'quote': quote, 'rows': [r for r in qc.line_rows(quote) if r['frequency'] not in done],
+        'existing_contracts': qc.existing_contracts(quote), 'refusal': qc.refusal(quote), 'term_types': TERM_TYPES,
         'today': timezone.localdate(), 'page_title': f'Create a billing contract from quote {quote.quote_number}'})

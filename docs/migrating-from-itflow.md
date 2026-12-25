@@ -36,7 +36,7 @@ sandbox run.
 | Ticket replies | Ticket comments | Internal replies stay internal; client replies keep the sender's name and address |
 | Time worked on replies | Time entries | Excluded from billing in the Ready for Billing queue (it was billed in ITFlow); someone with the billing permission can include an entry again |
 | Ticket attachments | Ticket attachments | Same file checks as an upload; files attached to an internal reply stay internal |
-| Invoices and payments | Not imported | Listed per invoice with the reason; amounts appear in the money totals so you can reconcile them |
+| Invoices and payments | Imported history (read-only) | Each invoice keeps its ITFlow number, status, lines and payments. It is shown as "Imported history" in its own section of the invoice list and the customer account, and is never sent, reminded, paid, credited, voided, edited, pushed to accounting or counted in revenue, balances or aging. Amounts appear in the money totals so you can reconcile them |
 | Client-level files | Not imported | Listed with the reason (Clientst0r keeps files on a record) |
 | Archived records | Not imported by default | Switch "Archived records" to import on the mapping page |
 
@@ -143,8 +143,8 @@ Open **Verify what came over** on the migration:
   and how many are found in Clientst0r right now through their source IDs. A type is
   marked complete when nothing failed and everything expected is found.
 - **Time and money totals**: minutes of worked time in the export, imported and in
-  Clientst0r now; invoice amounts and payments received (not imported, for your own
-  reconciliation).
+  Clientst0r now; invoice amounts and payments received, in the export and in the imported
+  history (never counted as revenue or receivables).
 - **Spot checks**: a sample of records per type, each with its ITFlow ID and a link to
   the record it became. Open a few of each and compare them with ITFlow.
 - **Not imported**: every record that did not come over, with the reason (archived,
@@ -168,6 +168,6 @@ checks open the right records with the right contact, asset, comments and attach
 ## Limits
 
 - One client per migration; a whole-export run across all clients is planned (95.9).
-- Invoices and payments stay in ITFlow (95.8).
+- Invoices and payments come over as read-only history only (95.8): to bill again, create a new invoice in Clientst0r.
 - Imported open tickets have no SLA due dates (they were not running in Clientst0r).
 - Technicians are matched by e-mail address only; customer (portal) users are never matched.

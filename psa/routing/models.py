@@ -385,6 +385,16 @@ RECOVERY_CHOICES = [
 ]
 
 
+OUTAGE_NOTICE_OFF = 'off'
+OUTAGE_NOTICE_DRAFT = 'draft'
+OUTAGE_NOTICE_PUBLISH = 'publish'
+OUTAGE_NOTICE_CHOICES = [
+    (OUTAGE_NOTICE_OFF, 'Off — no customer notice'),
+    (OUTAGE_NOTICE_DRAFT, "Draft an incident on the customer's status page for staff to publish"),
+    (OUTAGE_NOTICE_PUBLISH, "Publish an incident on the customer's status page"),
+]
+
+
 class AlertPolicySettings(models.Model):
     """MSP-wide alert policy settings. One row (pk=1); reading never creates it."""
     mode = models.CharField(max_length=10, choices=ALERT_MODE_CHOICES, default=ALERT_MODE_LEGACY)
@@ -403,6 +413,15 @@ class AlertPolicySettings(models.Model):
     site_outage_window_minutes = models.PositiveSmallIntegerField(default=15)
     post_recovery_notes = models.BooleanField(
         default=True, help_text='Add a staff-only note to the ticket when its alert recovers.')
+    # 88.2: correlation along the asset dependency graph (assets.Relationship).
+    dependency_correlation = models.BooleanField(
+        default=False, help_text='Group alerts along recorded dependencies: an alert on a device that depends '
+                                 'on a device already down joins that outage\'s ticket instead of opening one.')
+    dependency_depth = models.PositiveSmallIntegerField(
+        default=4, help_text='How many dependency steps to follow for impact and correlation (1–10).')
+    outage_customer_notice = models.CharField(
+        max_length=10, choices=OUTAGE_NOTICE_CHOICES, default=OUTAGE_NOTICE_OFF,
+        help_text="Customer notice for a correlated or site outage, through the customer's own status page only.")
     updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name='+')
     updated_at = models.DateTimeField(auto_now=True)
@@ -516,11 +535,32 @@ class AlertMaintenanceWindow(models.Model):
             raise ValidationError({'ends_at': 'The window must end after it starts.'})
 
 
+INCIDENT_SITE = 'site'
+INCIDENT_DEPENDENCY = 'dependency'
+INCIDENT_KIND_CHOICES = [(INCIDENT_SITE, 'Site outage'), (INCIDENT_DEPENDENCY, 'Dependency outage')]
+
+
 class AlertIncident(models.Model):
-    """A site outage: several computers at one site offline together. One
-    parent ticket; the member alerts are recorded against it instead of each
-    opening a ticket."""
+    """A correlated outage with one parent ticket; the member alerts are
+    recorded against it instead of each opening a ticket.
+
+    kind `site`:       several computers at one site offline together.
+    kind `dependency`: (88.2) a device down and the devices that depend on it
+                       (assets.Relationship) alerting with it; `root_asset`
+                       is the probable cause, `site_key` is `dep:<asset pk>`.
+    `impact` is the affected-items snapshot (psa.routing.impact), refreshed
+    as members join."""
     organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    kind = models.CharField(max_length=12, choices=INCIDENT_KIND_CHOICES, default=INCIDENT_SITE)
+    root_asset = models.ForeignKey('assets.Asset', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+', help_text='Probable cause of a dependency outage.')
+    probable_cause = models.JSONField(default=dict, blank=True,
+                                      help_text='Why the root asset is the probable cause, with the path.')
+    impact = models.JSONField(default=dict, blank=True, help_text='Affected assets, services and contacts.')
+    impact_at = models.DateTimeField(null=True, blank=True)
+    status_incident = models.ForeignKey('statuspage.StatusPageIncident', on_delete=models.SET_NULL, null=True,
+                                        blank=True, related_name='+',
+                                        help_text='Customer notice posted for this outage, when enabled.')
     site_key = models.CharField(max_length=300)
     site_name = models.CharField(max_length=255, blank=True)
     ticket = models.ForeignKey('psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True,
@@ -539,6 +579,8 @@ class AlertIncident(models.Model):
         indexes = [models.Index(fields=['organization', 'site_key', 'status'])]
 
     def __str__(self):
+        if self.kind == INCIDENT_DEPENDENCY:
+            return f'Dependency outage {self.site_name or self.site_key} ({self.status})'
         return f'Site outage {self.site_name or self.site_key} ({self.status})'
 
 
@@ -552,7 +594,7 @@ DISP_UNMATCHED = 'unmatched'
 DISPOSITION_CHOICES = [
     (DISP_CREATED, 'Opened a ticket'),
     (DISP_ATTACHED, 'Joined an existing ticket'),
-    (DISP_OUTAGE, 'Part of a site outage'),
+    (DISP_OUTAGE, 'Part of an outage'),
     (DISP_HELD, 'Held'),
     (DISP_SUPPRESSED, 'Suppressed by maintenance'),
     (DISP_IGNORED, 'Ignored by policy'),

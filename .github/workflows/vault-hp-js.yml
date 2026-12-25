@@ -11,11 +11,19 @@ on:
     paths:
       - 'static/vault/hp/**'
       - 'vault/tests_js/**'
+      - 'clientst0r-extension/src/**'
+      - 'static/js/field_mode.js'
+      - 'static/js/ticket_offline_evidence.js'
+      - 'psa/tests_js/**'
       - '.github/workflows/vault-hp-js.yml'
   pull_request:
     paths:
       - 'static/vault/hp/**'
       - 'vault/tests_js/**'
+      - 'clientst0r-extension/src/**'
+      - 'static/js/field_mode.js'
+      - 'static/js/ticket_offline_evidence.js'
+      - 'psa/tests_js/**'
   workflow_dispatch:
 
 permissions:
@@ -36,3 +44,10 @@ jobs:
           node --check static/vault/hp/hpcrypto.js
           node --check static/vault/hp/hpui.js
           node --test vault/tests_js/hpcrypto.test.js
+      # 151.16 extension refusal guidance and 21.1 offline field evidence (plain node:test, no packages).
+      - name: node --test (extension refusal, offline evidence)
+        run: |
+          for f in clientst0r-extension/src/background/*.js clientst0r-extension/src/popup/popup.js \
+                   clientst0r-extension/src/content/content.js static/js/field_mode.js \
+                   static/js/ticket_offline_evidence.js; do node --check "$f"; done
+          node --test vault/tests_js/extension_refusal.test.js psa/tests_js/offline_evidence.test.js

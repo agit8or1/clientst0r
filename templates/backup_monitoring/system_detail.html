@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ system.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'backup_monitoring:dashboard' %}">Backup Monitoring</a></li>
+<li class="breadcrumb-item"><a href="{% url 'backup_monitoring:customer_detail' system.customer_id|default:0 %}">{{ system.customer.name|default:"Unmapped" }}</a></li><li class="breadcrumb-item active">{{ system.name }}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+<h2>{{ system.name }}</h2>
+<div class="d-flex gap-2">
+{% if can_request %}<a class="btn btn-sm btn-primary" href="{% url 'backup_monitoring:restore_request_create' %}?system={{ system.pk }}">Request restore</a>{% endif %}
+{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:restore_test_create' %}?system={{ system.pk }}">Record restore test</a>{% endif %}
+</div></div>
+<dl class="row small">
+  <dt class="col-sm-3">Source</dt><dd class="col-sm-9">{{ system.connection.name }} ({{ system.connection.get_provider_display }})</dd>
+  <dt class="col-sm-3">Asset</dt><dd class="col-sm-9">{% if system.asset %}<a href="{% url 'assets:asset_detail' system.asset.pk %}">{{ system.asset.name }}</a>{% else %}Not matched to an asset{% endif %}</dd>
+  <dt class="col-sm-3">Last verified restore</dt><dd class="col-sm-9">{% if last_verified %}{{ last_verified.tested_on }} (passed restore test){% else %}<span class="badge bg-secondary">Never verified</span> <span class="text-muted">A successful backup is not a verified restore.</span>{% endif %}</dd>
+</dl>
+
+<div class="card mb-3"><div class="card-header d-flex flex-wrap justify-content-between gap-2">
+  <span>Recovery points</span>
+  <span><span class="badge bg-{{ summary.badge }}" data-state="{{ summary.state }}">{{ summary.label }}</span>
+  <span class="small text-muted ms-2">as of {% if summary.as_of %}{{ summary.as_of|date:"Y-m-d H:i" }} UTC ({{ summary.as_of_age }}){% else %}never{% endif %}</span></span>
+</div><div class="card-body p-0">
+{% if summary.stale %}<div class="alert alert-warning small m-2" role="status">Stale data: the backup server has not reported recently. The points below may no longer exist and are not assessed against the retention policy.</div>{% endif %}
+{% if summary.reasons and not summary.stale %}<div class="small px-3 pt-2 text-muted">{{ summary.reasons|join:"; " }}</div>{% endif %}
+{% if summary.from_history %}<div class="small px-3 pt-2 text-muted">Points taken from job history: pruning by the backup product's retention is not visible, so some may already be gone.</div>{% endif %}
+{% if summary.error %}<div class="small px-3 pt-2 text-danger">Last listing failed: {{ summary.error }}</div>{% endif %}
+<div class="small px-3 pt-2 text-muted">Policy: {% if policy.retention_min_points %}at least {{ policy.retention_min_points }} points{% endif %}{% if policy.retention_min_points and policy.retention_min_days %}, {% endif %}{% if policy.retention_min_days %}reaching back {{ policy.retention_min_days }} days{% endif %}{% if not policy.retention_min_points and not policy.retention_min_days %}none set{% endif %}.</div>
+<table class="table table-sm mb-0 small"><caption class="visually-hidden">Recovery points</caption><thead class="table-light"><tr><th scope="col">Taken (UTC)</th><th scope="col">Point</th><th scope="col">Type</th><th scope="col">Size</th><th scope="col">Integrity check</th><th scope="col">Pinned</th></tr></thead><tbody>
+{% for p in points %}<tr><td>{{ p.point_at|date:"Y-m-d H:i" }}</td><td>{{ p.label|default:p.external_id }}</td><td>{{ p.kind|default:"&mdash;" }}</td>
+<td>{% if p.size_bytes is not None %}{{ p.size_bytes|filesizeformat }}{% else %}&mdash;{% endif %}</td>
+<td>{% if p.verification_state == 'ok' %}<span class="badge bg-success">Verified</span>{% elif p.verification_state == 'failed' %}<span class="badge bg-danger">Failed</span>{% else %}<span class="text-muted">Not reported</span>{% endif %}</td>
+<td>{% if p.protected %}Yes{% else %}&mdash;{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% if summary.state == 'not_reported' %}This provider does not list recovery points.{% else %}No recovery points listed.{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-header">Restore tests</div><div class="card-body p-0">
+<table class="table table-sm mb-0 small"><thead class="table-light"><tr><th scope="col">Date</th><th scope="col">Result</th><th scope="col">Verified by</th></tr></thead><tbody>
+{% for t in tests %}<tr><td>{{ t.tested_on }}</td><td><span class="badge bg-{% if t.result == 'passed' %}success{% elif t.result == 'partial' %}warning text-dark{% else %}danger{% endif %}">{{ t.get_result_display }}</span></td><td>{{ t.verified_by_name }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-center text-muted py-3">Never restore-tested.</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Restore requests</div><div class="card-body p-0">
+<table class="table table-sm mb-0 small"><thead class="table-light"><tr><th scope="col">#</th><th scope="col">Requested</th><th scope="col">Status</th></tr></thead><tbody>
+{% for r in requests %}<tr><td><a href="{% url 'backup_monitoring:restore_request_detail' r.pk %}">#{{ r.pk }}</a></td><td>{{ r.created_at|date:"Y-m-d H:i" }}</td><td>{{ r.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-center text-muted py-3">No restore requests.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

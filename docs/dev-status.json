@@ -1,7 +1,7 @@
 {
   "areas": [
     {
-      "active": 2,
+      "active": 4,
       "completed": 8,
       "counts": {
         "awaiting_verification": 1,
@@ -19,17 +19,17 @@
       "total": 14
     },
     {
-      "active": 2,
+      "active": 3,
       "completed": 8,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 8,
         "deferred": 0,
-        "in_progress": 2,
+        "in_progress": 3,
         "operational": 0,
         "partial": 0,
-        "planned": 1
+        "planned": 0
       },
       "key": "ticketing",
       "label": "Ticketing",
@@ -37,17 +37,17 @@
       "total": 11
     },
     {
-      "active": 0,
+      "active": 3,
       "completed": 6,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 6,
         "deferred": 0,
-        "in_progress": 7,
+        "in_progress": 8,
         "operational": 0,
-        "partial": 0,
-        "planned": 2
+        "partial": 1,
+        "planned": 0
       },
       "key": "billing",
       "label": "Billing",
@@ -55,17 +55,17 @@
       "total": 15
     },
     {
-      "active": 0,
+      "active": 3,
       "completed": 2,
       "counts": {
         "awaiting_verification": 1,
         "blocked": 0,
         "completed": 2,
         "deferred": 0,
-        "in_progress": 0,
+        "in_progress": 1,
         "operational": 0,
         "partial": 0,
-        "planned": 4
+        "planned": 3
       },
       "key": "crm",
       "label": "CRM",
@@ -73,7 +73,7 @@
       "total": 7
     },
     {
-      "active": 2,
+      "active": 5,
       "completed": 12,
       "counts": {
         "awaiting_verification": 0,
@@ -82,8 +82,8 @@
         "deferred": 0,
         "in_progress": 4,
         "operational": 0,
-        "partial": 1,
-        "planned": 2
+        "partial": 2,
+        "planned": 1
       },
       "key": "documentation",
       "label": "Documentation",
@@ -91,7 +91,7 @@
       "total": 19
     },
     {
-      "active": 5,
+      "active": 7,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
@@ -109,17 +109,17 @@
       "total": 23
     },
     {
-      "active": 4,
+      "active": 11,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 1,
         "deferred": 1,
-        "in_progress": 7,
+        "in_progress": 10,
         "operational": 0,
         "partial": 1,
-        "planned": 5
+        "planned": 2
       },
       "key": "integrations",
       "label": "Integrations",
@@ -127,7 +127,7 @@
       "total": 15
     },
     {
-      "active": 0,
+      "active": 1,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -200,137 +200,137 @@
   "features": {
     "areas": [
       {
-        "development_pct": 100.0,
-        "features": 150,
+        "development_pct": 97.7,
+        "features": 162,
         "implementation": {
-          "complete": 150,
+          "complete": 157,
           "early": 0,
-          "not_started": 0,
-          "partial": 0,
-          "substantial": 0
+          "not_started": 3,
+          "partial": 1,
+          "substantial": 1
         },
         "implemented_untested": 3,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 86.7,
-        "ready": 130,
-        "tested": 147,
-        "tested_share_of_implemented_pct": 98.0,
-        "testing_pct": 98.0
+        "readiness_pct": 82.7,
+        "ready": 134,
+        "tested": 156,
+        "tested_share_of_implemented_pct": 98.1,
+        "testing_pct": 96.3
       },
       {
-        "development_pct": 100.0,
-        "features": 116,
+        "development_pct": 92.3,
+        "features": 130,
         "implementation": {
-          "complete": 116,
+          "complete": 117,
           "early": 0,
-          "not_started": 0,
-          "partial": 0,
+          "not_started": 7,
+          "partial": 6,
           "substantial": 0
         },
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 91.4,
+        "readiness_pct": 81.5,
         "ready": 106,
-        "tested": 116,
+        "tested": 123,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 100.0
+        "testing_pct": 94.6
       },
       {
-        "development_pct": 100.0,
-        "features": 106,
+        "development_pct": 99.3,
+        "features": 113,
         "implementation": {
-          "complete": 106,
+          "complete": 111,
           "early": 0,
           "not_started": 0,
-          "partial": 0,
-          "substantial": 0
+          "partial": 1,
+          "substantial": 1
         },
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 76.4,
-        "ready": 81,
-        "tested": 106,
+        "readiness_pct": 76.1,
+        "ready": 86,
+        "tested": 113,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
       {
-        "development_pct": 100.0,
-        "features": 17,
+        "development_pct": 91.3,
+        "features": 23,
         "implementation": {
-          "complete": 17,
+          "complete": 19,
           "early": 0,
           "not_started": 0,
-          "partial": 0,
+          "partial": 4,
           "substantial": 0
         },
         "implemented_untested": 0,
         "key": "crm",
         "label": "CRM",
-        "readiness_pct": 58.8,
-        "ready": 10,
-        "tested": 17,
+        "readiness_pct": 52.2,
+        "ready": 12,
+        "tested": 23,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
       {
-        "development_pct": 99.9,
-        "features": 187,
+        "development_pct": 98.4,
+        "features": 197,
         "implementation": {
-          "complete": 186,
+          "complete": 191,
           "early": 0,
-          "not_started": 0,
-          "partial": 0,
-          "substantial": 1
+          "not_started": 2,
+          "partial": 1,
+          "substantial": 3
         },
         "implemented_untested": 0,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 86.6,
+        "readiness_pct": 82.2,
         "ready": 162,
-        "tested": 187,
+        "tested": 195,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 100.0
+        "testing_pct": 99.0
       },
       {
-        "development_pct": 98.3,
-        "features": 431,
+        "development_pct": 98.0,
+        "features": 432,
         "implementation": {
           "complete": 411,
           "early": 0,
-          "not_started": 2,
+          "not_started": 3,
           "partial": 4,
           "substantial": 14
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.7,
+        "readiness_pct": 65.5,
         "ready": 283,
         "tested": 425,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 98.6
+        "testing_pct": 98.4
       },
       {
-        "development_pct": 97.0,
-        "features": 135,
+        "development_pct": 89.8,
+        "features": 159,
         "implementation": {
-          "complete": 125,
+          "complete": 132,
           "early": 0,
-          "not_started": 1,
-          "partial": 3,
-          "substantial": 6
+          "not_started": 9,
+          "partial": 11,
+          "substantial": 7
         },
         "implemented_untested": 1,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 53.3,
-        "ready": 72,
-        "tested": 133,
+        "readiness_pct": 45.9,
+        "ready": 73,
+        "tested": 149,
         "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 98.5
+        "testing_pct": 93.7
       },
       {
         "development_pct": 100.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.7,
-      "features": 1346,
+      "development_pct": 97.1,
+      "features": 1406,
       "implementation": {
-        "complete": 1308,
+        "complete": 1334,
         "early": 0,
-        "not_started": 9,
-        "partial": 7,
-        "substantial": 22
+        "not_started": 23,
+        "partial": 22,
+        "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 75.1,
-      "ready": 1011,
+      "readiness_pct": 72.8,
+      "ready": 1023,
       "scope": {
-        "current": 1346,
-        "future": 148,
+        "current": 1406,
+        "future": 126,
         "withdrawn": 5
       },
-      "tested": 1329,
+      "tested": 1375,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.7,
-      "total": 1499
+      "testing_pct": 97.8,
+      "total": 1537
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
-      "inactive": 25,
-      "not_started": 17
+      "active": 39,
+      "inactive": 18,
+      "not_started": 4
     },
     "completed": 56,
     "counts": {
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 36,
+      "in_progress": 41,
       "operational": 0,
-      "partial": 6,
-      "planned": 18
+      "partial": 8,
+      "planned": 11
     },
     "percent_complete": 47.1,
     "total": 119
@@ -585,12 +585,12 @@
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "partial",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.926",
       "number": "14",
       "title": "Visual Workflow Automation Engine",
       "workstream": "A"
@@ -1096,7 +1096,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.914",
+      "last_activity_version": "3.17.926",
       "number": "63",
       "title": "RMM integration and technician workspace",
       "workstream": "D"
@@ -1201,23 +1201,23 @@
       "workstream": "B"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.926",
       "number": "73",
       "title": "Procurement, distributors, licensing and warranty lifecycle",
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.926",
       "number": "74",
       "title": "Backup monitoring, backup management and endpoint health",
       "workstream": "D"
@@ -1250,7 +1250,7 @@
         "psa"
       ],
       "category": "planned",
-      "last_activity_version": "3.17.915",
+      "last_activity_version": "3.17.926",
       "number": "77",
       "title": "Customer command center portal",
       "workstream": "G"
@@ -1272,7 +1272,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.921",
+      "last_activity_version": "3.17.926",
       "number": "79",
       "title": "Agit8or Connect: secure application-to-application integration",
       "workstream": "D"
@@ -1322,13 +1322,13 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security",
         "integrations"
       ],
       "category": "planned",
-      "last_activity_version": "3.17.898",
+      "last_activity_version": "3.17.926",
       "number": "84",
       "title": "Security connector framework and vendor integrations",
       "workstream": "D"
@@ -1345,45 +1345,45 @@
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "security"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "86",
       "title": "SOAR Lite: approval-driven security automation",
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "87",
       "title": "Alert routing, on-call and escalation",
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.926",
       "number": "88",
       "title": "Service dependency and impact mapping",
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "reporting"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "89",
       "title": "Security posture scorecards and customer service reviews",
       "workstream": "H"
@@ -1400,23 +1400,23 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.926",
       "number": "91",
       "title": "Workflow automation safety",
       "workstream": "A"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "billing"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "partial",
+      "last_activity_version": "3.17.926",
       "number": "92",
       "title": "Verified usage and recurring billing",
       "workstream": "B"
@@ -1449,7 +1449,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.915",
+      "last_activity_version": "3.17.926",
       "number": "95",
       "title": "PSA migration importers",
       "workstream": "C"
@@ -1466,35 +1466,35 @@
       "workstream": "I"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "crm"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "97",
       "title": "Prospect IT assessment and CRM enhancements",
       "workstream": "E"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "crm"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "98",
       "title": "Service estimator and forecast accuracy",
       "workstream": "E"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "ticketing",
         "integrations"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.926",
       "number": "99",
       "title": "Phone system integration and call-to-ticket",
       "workstream": "G"
@@ -1522,34 +1522,34 @@
       "workstream": "B"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.890",
+      "last_activity_version": "3.17.926",
       "number": "102",
       "title": "Ready for Billing queue and invoice integrity",
       "workstream": "B"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "crm"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.926",
       "number": "103",
       "title": "Quote builder, options and price-book selection",
       "workstream": "E"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "billing"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.926",
       "number": "104",
       "title": "Customer approvals, deposits, change orders and portal billing",
       "workstream": "B"
@@ -1566,45 +1566,45 @@
       "workstream": "E"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.926",
       "number": "106",
       "title": "Device management (MDM) integrations",
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "documentation"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "partial",
+      "last_activity_version": "3.17.926",
       "number": "107",
       "title": "Documentation search, attachments, sharing and asset history",
       "workstream": "C"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "documentation"
       ],
       "category": "planned",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.926",
       "number": "108",
       "title": "Discovery scope approval and suggested-device staging",
       "workstream": "C"
     },
     {
-      "activity": "not_started",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
-      "category": "planned",
-      "last_activity_version": null,
+      "category": "in_progress",
+      "last_activity_version": "3.17.926",
       "number": "109",
       "title": "Microsoft 365 administration",
       "workstream": "D"
@@ -1726,7 +1726,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.914",
+      "last_activity_version": "3.17.926",
       "number": "151",
       "title": "Vault security hardening and host-proof encryption",
       "workstream": "F"
@@ -1754,7 +1754,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.925",
+  "reference_version": "3.17.926",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

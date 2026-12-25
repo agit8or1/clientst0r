@@ -223,6 +223,21 @@ def _fire_ticket_workflow(sender, instance, created, **kwargs):
         logger.exception('PSA portal SMS notify hook failed')
 
 
+def _record_workflow_rule_version(sender, instance, created, **kwargs):
+    """Roadmap 91.2: a version for every create and change of a rule."""
+    from .workflow_versions import on_rule_saved
+    on_rule_saved(sender, instance, created, **kwargs)
+
+
+def _connect_workflow_versions():
+    from .models import WorkflowRule
+    post_save.connect(_record_workflow_rule_version, sender=WorkflowRule,
+                      dispatch_uid='psa_workflow_rule_version')
+
+
+_connect_workflow_versions()
+
+
 @receiver(post_save, sender=TicketComment)
 def _fire_comment_workflow(sender, instance, created, **kwargs):
     if not created:
@@ -463,10 +478,11 @@ def _auto_route_quote_for_approval(sender, instance, created, **kwargs):
         ss = SystemSetting.get_settings()
     except Exception:
         return
-    threshold = float(ss.quote_approval_threshold_total or 0)
+    from core.money import money
+    threshold = money(ss.quote_approval_threshold_total or 0)
     if threshold <= 0:
         return  # disabled
-    if not instance.total or float(instance.total) < threshold:
+    if not instance.total or money(instance.total) < threshold:
         return  # below threshold — no auto-route
     # Skip if any open chain already exists for this quote
     open_qs = PSAApproval.objects.filter(

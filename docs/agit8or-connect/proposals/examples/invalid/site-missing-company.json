@@ -1,0 +1,12 @@
+{
+  "description": "company_id is required",
+  "type": "msp.site.snapshot",
+  "data": {
+    "schema": "msp.site/1",
+    "revision": 1,
+    "observed_at": 1767225600,
+    "site_id": "site-3",
+    "name": "HQ",
+    "status": "active"
+  }
+}

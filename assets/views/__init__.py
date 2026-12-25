@@ -26,7 +26,7 @@ from core.tenancy import is_cross_tenant_user
 
 from .asset_pages import (
     _field_filters, _custom_field_choices, asset_list, asset_detail, asset_create, asset_edit, asset_delete,
-    asset_api_detail, equipment_model_api, equipment_models_by_vendor_api,
+    asset_api_detail, equipment_model_api, equipment_models_by_vendor_api, _connect_subjects,
 )
 from .contacts import (
     contact_list, contact_detail, contact_add_rating, contact_add_note, contact_delete_note, contact_create,
@@ -46,4 +46,8 @@ from .network_scan import (
 )
 from .rma import (
     rma_list, rma_create, rma_detail, rma_transition, serial_search, asset_serial_event_add,
+)
+from .history_pages import (  # noqa: E402  (107.3)
+    _viewable_asset, _parse_moment, asset_history, asset_compare, _is_staff, asset_bulk_edit, _bulk_values,
+    _bulk_step,
 )

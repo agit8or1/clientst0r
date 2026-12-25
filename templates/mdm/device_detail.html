@@ -48,6 +48,12 @@
 {% endif %}
 </div></div>
 {% if alerts %}<div class="card mt-3"><div class="card-body"><h5 class="card-title">Open alerts</h5><ul class="small mb-0">{% for a in alerts %}<li>{{ a.title }}{% if a.ticket %} · <a href="{% url 'psa:ticket_detail' a.ticket.ticket_number %}">{{ a.ticket.ticket_number }}</a>{% endif %}</li>{% endfor %}</ul></div></div>{% endif %}
-<p class="small text-muted mt-3">Device actions (lock, retire, wipe) are not sent from Clientst0r; use the provider's console.</p>
+<div class="card mt-3"><div class="card-body"><h5 class="card-title">Device actions</h5>
+{% if d.connection.provider == 'intune' and can_manage_here and d.removed_at is None %}
+<p class="small">Lock or retire through Intune: a second person approves, you confirm with your password, and Intune is read back to confirm. Wipe is not offered.</p>
+<a class="btn btn-sm btn-outline-danger" href="{% url 'mdm:device_action_new' d.pk %}">Request lock or retire</a>
+{% else %}<p class="small text-muted mb-0">Lock and retire requests are offered for current Intune devices of a customer you manage; other actions (and wipe) are done in the provider's console.</p>{% endif %}
+{% for a in d.actions.all|slice:":10" %}<p class="small mb-0 mt-2"><a href="{% url 'mdm:device_action' a.pk %}">#{{ a.pk }} {{ a.get_action_display }}</a> — {{ a.get_status_display }}</p>{% endfor %}
+</div></div>
 </div></div>
 {% endblock %}

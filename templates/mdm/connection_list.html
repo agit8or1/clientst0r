@@ -14,7 +14,7 @@
 <div class="text-muted">Last sync {{ r.age }}{% if c.last_sync_count is not None %} ({{ c.last_sync_count }} devices){% endif %}
 {% if r.freshness == 'fresh' %}<span class="badge bg-success">Current</span>{% elif r.freshness == 'never' %}<span class="badge bg-secondary">Not synced yet</span>{% elif r.freshness == 'stale' %}<span class="badge bg-warning text-dark">Stale</span>{% endif %}
 {% if c.last_sync_status == 'error' %}<div class="text-danger">{{ c.last_sync_error }}</div>{% endif %}</div></div>
-<div class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mdm:connection_edit' c.pk %}">Edit / rotate</a>
+<div class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mdm:connection_edit' c.pk %}">Edit / rotate</a>{% if c.provider == 'intune' %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'mdm:actions_access' c.pk %}">Device actions{% if c.actions_enabled %} (on){% endif %}</a>{% endif %}
 {% if not r.unavailable %}<form method="post" class="d-inline" action="{% url 'mdm:connection_test' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-info">Test</button></form>
 <form method="post" class="d-inline" action="{% url 'mdm:connection_sync' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Sync now</button></form>{% endif %}
 <form method="post" class="d-inline" action="{% url 'mdm:connection_delete' c.pk %}" data-confirm="Delete this connection and the device data it collected? Assets, tickets and audit records are kept.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form></div></div>

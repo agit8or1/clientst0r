@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Restore request #{{ rr.pk }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'backup_monitoring:restore_request_list' %}">Restore requests</a></li><li class="breadcrumb-item active">#{{ rr.pk }}</li></ol></nav>
+<h2>Restore request #{{ rr.pk }} <span class="badge bg-secondary fs-6" data-state="{{ rr.status }}">{{ rr.get_status_display }}</span></h2>
+<dl class="row small">
+  <dt class="col-sm-3">Customer</dt><dd class="col-sm-9">{{ rr.organization.name }}</dd>
+  <dt class="col-sm-3">System</dt><dd class="col-sm-9">{% if rr.system %}<a href="{% url 'backup_monitoring:system_detail' rr.system.pk %}">{{ rr.system_name }}</a>{% else %}{{ rr.system_name }}{% endif %}</dd>
+  <dt class="col-sm-3">Recovery point</dt><dd class="col-sm-9">{% if rr.point_at %}{{ rr.point_at|date:"Y-m-d H:i" }} UTC {{ rr.point_label }}{% if not rr.recovery_point %} <span class="text-muted">(no longer listed by the backup server)</span>{% endif %}{% else %}Newest good point at the time of the restore{% endif %}</dd>
+  <dt class="col-sm-3">Scope / target</dt><dd class="col-sm-9">{{ rr.get_scope_display }}; {{ rr.get_target_display }}</dd>
+  <dt class="col-sm-3">Details</dt><dd class="col-sm-9">{{ rr.details|linebreaksbr }}</dd>
+  <dt class="col-sm-3">Requested</dt><dd class="col-sm-9">{{ rr.created_at|date:"Y-m-d H:i" }} by {{ rr.requested_by|default:"&mdash;" }} ({{ rr.get_requested_via_display }})</dd>
+  <dt class="col-sm-3">Ticket</dt><dd class="col-sm-9">{% if rr.ticket %}<a href="{% url 'psa:ticket_detail' rr.ticket.ticket_number %}">{{ rr.ticket.ticket_number }}</a>{% else %}&mdash;{% endif %}</dd>
+  {% if rr.decided_at %}<dt class="col-sm-3">Decision</dt><dd class="col-sm-9">{{ rr.get_status_display }}: {{ rr.decided_by }} at {{ rr.decided_at|date:"Y-m-d H:i" }}{% if rr.decision_note %} &mdash; {{ rr.decision_note }}{% endif %}</dd>{% endif %}
+  {% if rr.started_at %}<dt class="col-sm-3">Performed by</dt><dd class="col-sm-9">{{ rr.performed_by }} from {{ rr.started_at|date:"Y-m-d H:i" }}{% if rr.finished_at %} to {{ rr.finished_at|date:"Y-m-d H:i" }}{% endif %}</dd>{% endif %}
+  {% if rr.outcome_notes %}<dt class="col-sm-3">Outcome</dt><dd class="col-sm-9">{{ rr.outcome_notes|linebreaksbr }}</dd>{% endif %}
+</dl>
+<p class="small text-muted">Clientst0r records this request; the restore is carried out in the backup product. A completed request is not a verified restore: record a restore test with evidence for that.</p>
+
+{% if rr.status == 'pending' %}
+<div class="card mb-3 u-maxw-640px"><div class="card-header">Approval</div><div class="card-body">
+{% if decide_problem %}<p class="small text-muted mb-0">{{ decide_problem }}</p>{% else %}
+<form method="post" action="{% url 'backup_monitoring:restore_request_decide' rr.pk %}">{% csrf_token %}
+<div class="mb-2"><label class="form-label small" for="rr-note">Note</label><input id="rr-note" class="form-control form-control-sm" name="note" maxlength="1000"></div>
+<div class="row g-2 mb-2"><div class="col"><label class="form-label small" for="rr-pw">Confirm your password</label><input id="rr-pw" type="password" class="form-control form-control-sm" name="confirm_password" autocomplete="current-password"></div>
+<div class="col"><label class="form-label small" for="rr-otp">Authenticator code (if enabled)</label><input id="rr-otp" class="form-control form-control-sm" name="confirm_otp" autocomplete="one-time-code" inputmode="numeric"></div></div>
+<button class="btn btn-sm btn-success" name="decision" value="approve">Approve</button>
+<button class="btn btn-sm btn-outline-danger" name="decision" value="deny">Deny</button>
+</form>{% endif %}</div></div>
+{% endif %}
+
+{% if rr.status == 'approved' or rr.status == 'in_progress' or rr.status == 'pending' %}
+<div class="card mb-3 u-maxw-640px"><div class="card-header">Progress</div><div class="card-body">
+<form method="post" action="{% url 'backup_monitoring:restore_request_advance' rr.pk %}">{% csrf_token %}
+{% if can_progress and rr.status == 'in_progress' %}<div class="mb-2"><label class="form-label small" for="rr-notes">What was restored, or what went wrong</label><textarea id="rr-notes" class="form-control form-control-sm" name="notes" rows="3"></textarea></div>{% endif %}
+{% if can_progress and rr.status == 'approved' %}<button class="btn btn-sm btn-primary" name="action" value="start">Mark in progress</button>{% endif %}
+{% if can_progress and rr.status == 'in_progress' %}<button class="btn btn-sm btn-success" name="action" value="complete">Completed</button> <button class="btn btn-sm btn-outline-danger" name="action" value="fail">Failed</button>{% endif %}
+{% if rr.status != 'in_progress' %}{% if can_progress or rr.requested_by_id == request.user.pk %}<button class="btn btn-sm btn-outline-secondary" name="action" value="cancel">Cancel request</button>{% endif %}{% endif %}
+</form></div></div>
+{% endif %}
+
+{% if can_manage and rr.status == 'completed' or can_manage and rr.status == 'failed' %}
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:restore_test_create' %}?request={{ rr.pk }}">Record as restore test (with evidence)</a>
+{% endif %}
+{% for t in tests %}<div class="small mt-2">Restore test {{ t.tested_on }}: {{ t.get_result_display }} ({{ t.verified_by_name }})</div>{% endfor %}
+{% endblock %}

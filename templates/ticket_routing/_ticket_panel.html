@@ -17,6 +17,23 @@
     </ul>
 </div>
 {% endif %}
+{% if show and outage %}
+<div class="card mt-3" id="outage-impact">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="fas fa-diagram-project me-1" aria-hidden="true"></i>Outage impact</strong>
+        <small class="text-muted">{% if outage.incident %}{{ outage.incident.get_kind_display }} · {{ outage.incident.member_count }} alert(s){% if outage.incident.impact_at %} · as of {{ outage.incident.impact_at|date:"Y-m-d H:i" }}{% endif %}{% else %}From recorded relationships{% endif %}</small>
+    </div>
+    <div class="card-body small">
+        {% for c in outage.cause.causes %}
+        <div class="mb-2"><strong>Probable cause: {{ c.name }}</strong> — {{ c.why }}
+            <ul class="mb-0">{% for e in c.explains %}<li>{{ e.name }}: {{ e.path|join:" → " }}</li>{% endfor %}</ul>
+            <div class="text-muted">A suggestion from recorded dependencies, not a diagnosis. Alerts close only when monitoring reports their recovery.</div></div>
+        {% endfor %}
+        {% if outage.cause.circular %}<p class="text-muted">No single cause: the recorded dependencies of {% for c in outage.cause.circular %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %} form a loop.</p>{% endif %}
+        {% include "ticket_routing/_impact_lists.html" with impact=outage.impact %}
+    </div>
+</div>
+{% endif %}
 {% if show and decisions %}
 <div class="card mt-3" id="routing-history">
     <div class="card-header d-flex justify-content-between align-items-center">

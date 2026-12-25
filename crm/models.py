@@ -415,3 +415,11 @@ class SalesActivity(models.Model):
         if targets != 1:
             raise ValidationError('SalesActivity must reference exactly one of '
                                    'lead / opportunity / client_org.')
+
+
+# Assessments and estimates (97/98) live in their own module; imported here so
+# Django registers them with the app.
+from .models_assessment import (  # noqa: E402,F401
+    Assessment, AssessmentAnswer, AssessmentEstimate, AssessmentEstimateLine,
+    AssessmentFinding, AssessmentRule, AssessmentServiceMap, AssessmentTemplate,
+)

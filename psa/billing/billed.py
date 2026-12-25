@@ -33,7 +33,8 @@ from django.db.models.functions import Cast
 from django.utils import timezone
 
 # Sources whose `source_id` points at exactly one billable record.
-SINGLE_SOURCES = ('time', 'expense', 'fee', 'charge')
+# 104.2 / 104.3: deposits, installments, applied deposits and change orders bill once too.
+SINGLE_SOURCES = ('time', 'expense', 'fee', 'charge', 'deposit', 'installment', 'deposit_applied', 'change_order')
 
 
 class DoubleBilling(RuntimeError):

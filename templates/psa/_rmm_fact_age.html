@@ -1,0 +1,1 @@
+{# One fact's source and age (psa_ai.services.device_panel._fact): f = {value, source, as_of, stale, note}. #}<span class="text-muted">— {{ f.source }}{% if f.as_of %}, as of {{ f.as_of|date:"Y-m-d H:i" }}{% else %}, never refreshed{% endif %}</span>{% if f.stale %} <span class="badge bg-warning text-dark" data-rmm-stale>stale</span>{% endif %}

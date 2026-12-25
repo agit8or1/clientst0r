@@ -38,6 +38,7 @@ Backup success, replication, integrity checks and restore tests are separate col
   <td>{% if r.alerts %}<a href="{% url 'backup_monitoring:alert_list' %}"><span class="badge bg-danger">{{ r.alerts|length }}</span></a>{% endif %}
     {% for t in r.tickets %}<a href="{% url 'psa:ticket_detail' t.ticket_number %}">{{ t.ticket_number }}</a> {% endfor %}</td>
   <td class="text-nowrap">{% if r.console_link %}<a class="btn btn-sm btn-outline-secondary" href="{{ r.console_link }}" target="_blank" rel="noopener noreferrer" title="Open in the provider console">Console</a>{% endif %}
+    {% if r.system %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:system_detail' r.system.pk %}" title="Recovery points, restore tests and restore requests">Recovery</a>{% endif %}
     {% if r.system and can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:system_edit' r.system.pk %}" title="Map to a customer or asset">Map</a>{% endif %}
     {% if r.can_decide %}<form method="post" action="{% url 'backup_monitoring:asset_coverage' r.asset.pk %}" class="d-inline-flex gap-1">{% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">

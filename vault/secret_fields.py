@@ -667,6 +667,9 @@ HASHED_SECRET_FIELDS = [
     # last accepted challenge (replay check).
     ('accounts', 'PasskeyCredential', 'credential_hash', 'hex64'),
     ('accounts', 'PasskeyCredential', 'last_challenge_hash', 'hex64'),
+    # Document share links (107.2): SHA-256 of the link token; optional password.
+    ('docs', 'DocumentShareLink', 'token_hash', 'hex64'),
+    ('docs', 'DocumentShareLink', 'password_hash', 'django_password'),
 ]
 
 # Columns encrypted by their model with vault.encryption_v2 and a per-row AAD

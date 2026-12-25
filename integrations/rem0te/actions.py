@@ -4,9 +4,10 @@ POST /action-proposals, GET /action-proposals/{job_id}).
 
 A proposal authorizes nothing. Clientst0r proposes one of the catalog
 actions Rem0te advertised in its capabilities (`features.actions`, e.g.
-`windows.service.start@1`) with fixed parameters from Clientst0r's own table
-(`pairing.KNOWN_ACTIONS`) — there is no field for a command, script, path or
-URL. Rem0te checks the delegated technician's live access to the computer,
+`windows.service.start@1`) that Clientst0r defines itself (catalog.py: fixed
+parameters, or — revision 4, proposed and inactive — parameters validated
+against the action's agreed schema) — there is no field for a command,
+script, path or URL. Rem0te checks the delegated technician's live access to the computer,
 answers `awaiting_approval` with an `approval_url`, and approval happens
 there, by passkey, by Rem0te's approvers. Clientst0r shows the link and
 Rem0te's status; it never marks anything approved and nothing here can close
@@ -46,6 +47,21 @@ STATUS_MAP = {
     'expired': 'expired',
 }
 OPEN_REMOTE = {'awaiting_approval', 'approved', 'dispatched'}
+# Outcomes that let Rem0te's 'succeeded' stand. Any other reported outcome
+# (failed, refused, not_executed, uncertain) is recorded as failed: an
+# unsuccessful or unknown result is never recorded as success.
+SUCCESS_OUTCOMES = (None, 'succeeded', 'already_running')
+
+
+def local_status(data, note='') -> tuple[str, str]:
+    """(RMMRequest.status, status note) for Rem0te's proposal status and outcome."""
+    status = STATUS_MAP.get(data.get('status'), 'failed')
+    outcome = data.get('outcome')
+    if status == 'succeeded' and outcome not in SUCCESS_OUTCOMES:
+        why = (f'Rem0te reported the job finished with outcome "{client.safe_text(outcome, 20)}"; '
+               'Clientst0r does not record that as a success.')
+        return 'failed', (note + ' ' if note else '') + why
+    return status, note
 
 REFUSAL_TEXT = {
     'ACTION_NOT_IN_CATALOG': 'Rem0te does not offer that action.',
@@ -84,11 +100,15 @@ DIRECT_MODE_ACTION = ('A Rem0te administrator switches the business back to sign
                       'or the technician requests the action in the Rem0te portal.')
 
 
-def proposal_body(*, connection, user, ticket, device_external_id, action_key, reason, origin, key) -> dict:
+def proposal_body(*, connection, user, ticket, device_external_id, action_key, reason, origin, key, params=None,
+                  starts_in_minutes=0, window_hours=4) -> dict:
     """The canonical proposal, every default explicit (req_sha256 covers the
-    body after defaults)."""
+    body after defaults). `params` are the validated parameters of a catalog
+    action that takes them (catalog.coerce_params); otherwise the action's
+    fixed parameters."""
+    from .catalog import DEFINITIONS
     from .jobs import ticket_ext_id
-    action = pairing.KNOWN_ACTIONS[action_key]
+    action = DEFINITIONS[action_key]
     body = {
         'contract': protocol.CONTRACT,
         'idempotency_key': f'cs-{user.pk}-{key}'[:128],
@@ -96,12 +116,12 @@ def proposal_body(*, connection, user, ticket, device_external_id, action_key, r
         'technician_id': pairing.technician_id(user),
         'rem0te_endpoint_id': device_external_id,
         'action': {'id': action['id'], 'version': action['version']},
-        'params': dict(action['params']),
+        'params': dict(params if params is not None else action['params']),
         'reason': reason[:500],
         'origin': origin,
         'ticket_ref': ticket_ext_id(ticket),
-        'starts_in_minutes': 0,
-        'window_hours': 4,
+        'starts_in_minutes': int(starts_in_minutes),
+        'window_hours': int(window_hours),
     }
     schema.validate('action-proposal-request', body)
     return body
@@ -125,13 +145,14 @@ def _apply_proposal(req, data) -> bool:
     if isinstance(observed, dict):
         note = (note + ' ' if note else '') + 'Observed: ' + ', '.join(
             f'{client.safe_text(k, 20)}={client.safe_text(v, 30)}' for k, v in list(observed.items())[:6])
+    status, note = local_status(data, note)
     window = data.get('window') if isinstance(data.get('window'), dict) else {}
     try:
         not_after = parse_datetime(str(window.get('not_after') or ''))
     except ValueError:
         not_after = None
     _update(req, remote_id=str(data['job_id'])[:100], remote_status=data['status'][:40],
-            status=STATUS_MAP.get(data['status'], 'failed'), status_note=note[:500], error='',
+            status=status, status_note=note[:500], error='',
             approval_url=approval[:500] if approval.startswith('https://') else '',
             confirmed_at=req.confirmed_at or timezone.now(),
             approvals_required=max(0, min(int(data.get('approvals_required') or 0), 100)),
@@ -140,6 +161,8 @@ def _apply_proposal(req, data) -> bool:
             remote_outcome=client.safe_text(data.get('outcome') or '', 20),
             observed=({client.safe_text(k, 20): client.safe_text(v, 60) for k, v in list(observed.items())[:6]}
                       if isinstance(observed, dict) else {}))
+    from psa_ai.services import rmm_outcomes
+    rmm_outcomes.record(req)
     return True
 
 
@@ -256,6 +279,8 @@ def refresh(req, force=False) -> str:
             # nothing can be approved any more, so stop showing it as open.
             _update(req, status='expired', remote_status='expired',
                     status_note='The approval window ended (Rem0te could not be reached to confirm).')
+            from psa_ai.services import rmm_outcomes
+            rmm_outcomes.record(req)
     return req.status
 
 

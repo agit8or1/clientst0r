@@ -268,6 +268,9 @@ def _files_attachment(user, att):
         # details at the customer; the module switch is part of it).
         from threat_exposure import access as threat_access
         return threat_access.has_perm(user, att.organization_id, 'threat_view_details')
+    if att.entity_type == 'restore_test':
+        # 74.11 restore test evidence: MSP staff who see backup status at the customer.
+        return is_msp_staff(user) and _has_perm_for_org(user, att.organization_id, 'view_backup_status')
     if att.entity_type == 'location':
         # 116.13 site photos: the site sheet's rule (MSP staff, assets_view).
         return is_msp_staff(user) and _has_perm_for_org(user, att.organization_id, 'assets_view')
@@ -410,6 +413,9 @@ MEDIA_REGISTRY = (
     MediaRule('office.OfficeFile', 'file', _office_file, ('office/files/',),
               filename_attr='name'),
     MediaRule('office.QuarantinedSave', 'file', _never, ('office/quarantine/',)),
+    # CRM assessment evidence (115.4): served only by crm.views_assessment.evidence_download,
+    # which checks crm_view and the opportunity's customer scope.
+    MediaRule('crm.AssessmentAnswer', 'evidence', _never, ('crm_assessments/',)),
 )
 
 

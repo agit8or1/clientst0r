@@ -101,6 +101,8 @@ def enqueue(kind, connection, *, event_key, invoice=None, payment=None, source=N
             user=None, payload=None):
     """Queue one billing event. Returns (job, created). The same `event_key`
     twice returns the existing job and counts a refused duplicate."""
+    from psa.billing.imported import refuse_if_imported
+    refuse_if_imported(invoice, 'pushed to accounting')  # roadmap 95.8
     Job = _job_model()
     src_type, src_id = '', ''
     if source is not None:
@@ -197,6 +199,18 @@ def enqueue_invoice_push(invoice, conn, *, user=None):
     Job = _job_model()
     job, _ = enqueue(Job.KIND_PUSH_INVOICE, conn, invoice=invoice, user=user,
                      event_key=f'push:{invoice.pk}:{conn.pk}')
+    return job
+
+
+def enqueue_vendor_bill_push(bill, conn, *, user=None):
+    """73.7: queue the push of an approved vendor bill. One job per bill and
+    connection (the event key), so a second click or a replay returns the
+    existing job; the push key in the payload lets a retry find a bill an
+    earlier attempt created before it creates anything."""
+    Job = _job_model()
+    job, _ = enqueue(Job.KIND_PUSH_VENDOR_BILL, conn, user=user, source=bill,
+                     event_key=f'vendor_bill:{bill.pk}:{conn.pk}',
+                     payload={'key': f'CS-VB-{bill.pk}-{secrets.token_hex(4)}'})
     return job
 
 
@@ -371,6 +385,8 @@ def _after_dead(job):
         record = _source_record(job)
         if record is not None:
             mark_failed(record, job.last_error)
+    if job.kind == Job.KIND_PUSH_VENDOR_BILL:
+        _vendor_bill_dead(job)
     if job.invoice_id and job.kind in (Job.KIND_UPDATE_INVOICE, Job.KIND_VOID_INVOICE,
                                        Job.KIND_PUSH_CREDIT_MEMO):
         from psa.models import Invoice
@@ -426,6 +442,7 @@ def _dispatch(job):
         Job.KIND_POST_PAYMENT: _run_post_payment,
         Job.KIND_POST_REFUND: _run_post_refund,
         Job.KIND_WEBHOOK_REFRESH: _run_webhook_refresh,
+        Job.KIND_PUSH_VENDOR_BILL: _run_vendor_bill,
     }.get(job.kind)
     if handler is None:
         return {'success': False, 'error': f'unknown job kind {job.kind}', 'retry': False}
@@ -493,6 +510,65 @@ def _run_credit_memo(job, provider):
     out = classify(provider.push_credit_memo(memo, idempotency_key=key,
                                              request_id=job.request_id))
     out['payload'] = payload
+    return out
+
+
+def _vendor_bill_dead(job):
+    from psa.models import VendorBill
+    if job.source_type == 'psa.VendorBill' and job.source_id:
+        VendorBill.objects.filter(pk=job.source_id).update(
+            last_push_error=f'Push vendor bill needs review: {job.last_error}'[:500])
+
+
+def _adopt_vendor_bill(bill, provider, ext):
+    from psa.models import VendorBill
+    VendorBill.objects.filter(pk=bill.pk).update(
+        accounting_provider=provider.provider_type, accounting_external_id=str(ext)[:120], last_push_error='')
+
+
+def _vendor_bill_precheck(bill):
+    if bill is None:
+        return {'success': False, 'error': 'vendor bill deleted', 'cancel': True}
+    if bill.accounting_external_id:
+        return {'success': True, 'external_id': bill.accounting_external_id,
+                'note': 'already in the accounting system'}
+    if bill.status != 'approved':
+        return {'success': False, 'retry': False, 'error': f'the bill is {bill.status}, not approved'}
+    return None
+
+
+def _reconcile_vendor_bill(bill, provider, key, payload):
+    """After an earlier attempt: adopt the bill it created, or None to create."""
+    found = provider.find_vendor_bill_by_key(bill, key)
+    if found.get('status') == 'found' and found.get('external_id'):
+        _adopt_vendor_bill(bill, provider, found['external_id'])
+        return {'success': True, 'external_id': found['external_id'], 'payload': payload,
+                'note': 'adopted the bill created by an earlier attempt'}
+    if found.get('status') != 'absent':
+        return {'success': False, 'retry': True, 'payload': payload,
+                'error': f'could not confirm whether an earlier attempt created it: {found.get("error")}'}
+    return None
+
+
+def _run_vendor_bill(job, provider):
+    """73.7: push one approved vendor bill. Reconciles before creating
+    whenever an earlier attempt was made, so a retry never books it twice."""
+    bill = _source_record(job)
+    pre = _vendor_bill_precheck(bill)
+    if pre is not None:
+        return pre
+    payload = dict(job.payload or {})
+    key = payload.setdefault('key', f'CS-VB-{bill.pk}-{secrets.token_hex(4)}')
+    if payload.get('tried'):
+        done = _reconcile_vendor_bill(bill, provider, key, payload)
+        if done is not None:
+            return done
+    payload['tried'] = True
+    _job_model().objects.filter(pk=job.pk).update(payload=payload)
+    out = classify(provider.push_vendor_bill(bill, idempotency_key=key, request_id=job.request_id))
+    out['payload'] = payload
+    if out.get('success') and out.get('external_id'):
+        _adopt_vendor_bill(bill, provider, out['external_id'])
     return out
 
 

@@ -183,6 +183,7 @@ def asset_list(request):
         'has_rmm': has_rmm,
         'rmm_rows': lf.rmm_rows(rows, request.user) if staff_filters and has_rmm else {},
         'in_global_view': in_global_view,
+        'can_bulk_edit': bool(staff_filters and org and rows),
         'health_enabled': health_enabled,
         'asset_age_enabled': sys_settings.asset_age_warnings_enabled,
         'firmware_enabled': sys_settings.firmware_checks_enabled,
@@ -320,7 +321,17 @@ def asset_detail(request, pk):
         # 73.5: the one warranty lookup path, started from the asset.
         'can_check_warranty': can_act_on_record(request.user, asset, 'assets_edit'),
         'asset_age_status': asset_age_status,
+        # 79.77: what connected applications report for this asset (confirmed links only).
+        'connect_subjects': _connect_subjects(request.user, asset),
     })
+
+
+def _connect_subjects(user, asset):
+    try:
+        from connect.sync_review import asset_panel
+    except ImportError:  # pragma: no cover - the app is always installed
+        return []
+    return asset_panel(user, asset)
 
 
 @login_required

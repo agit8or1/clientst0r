@@ -71,6 +71,13 @@ def approval_decide(request, pk):
     if decision not in {'approve', 'deny'}:
         messages.error(request, 'Pick approve or deny.')
         return redirect('psa:approval_list')
+    if approval.object_type == 'backup_monitoring.RestoreRequest':
+        # 74.11: a restore is approved on the request's own page, where its
+        # permission (approve_backup_restore), the second-person rule and the
+        # step-up confirmation apply.
+        messages.error(request, 'Approve or deny restore requests on the restore request page '
+                                '(Backup Monitoring -> Restore requests); it asks you to confirm your password.')
+        return redirect('psa:approval_list')
     if approval.object_type == 'customer360.DocumentationProposal':
         # 116.24: the proposal's own reviewer rule (the record's edit
         # permission, no self-approval) applies here too, and the proposal

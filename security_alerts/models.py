@@ -99,6 +99,16 @@ class SecurityVendorConnection(models.Model):
     poll_interval_minutes = models.PositiveIntegerField(default=5)
     is_active = models.BooleanField(default=True)
     sync_enabled = models.BooleanField(default=True)
+    # 84.5: scheduled polling of the vendor's API (only for a vendor with a
+    # working adapter) is off until an administrator switches it on, so every
+    # existing connection stays webhook only after the upgrade.
+    api_polling_enabled = models.BooleanField(default=False,
+        help_text='Poll the vendor API on schedule (needs API credentials). Off by default.')
+    # 86.2: isolation requests through this connection are off until an
+    # administrator allows them; every request still needs an approval.
+    endpoint_actions_enabled = models.BooleanField(default=False,
+        help_text='Allow approved isolation / release requests to be sent to the vendor through this '
+                  'connection. Each request still needs an approval; the vendor executes it.')
     last_sync_at = models.DateTimeField(null=True, blank=True)
     last_sync_status = models.CharField(max_length=40, blank=True,
         help_text='ok / error / running.')
@@ -142,6 +152,26 @@ class SecurityVendorConnection(models.Model):
         """True only when a working API adapter exists for this vendor."""
         from .capabilities import polls_api
         return polls_api(self.provider)
+
+    def get_credentials(self):
+        """The API credentials as a dict: the stored JSON object, or
+        {'api_key': text} for a plain value. Used by adapters and by
+        integrations.health to scrub the values from error text."""
+        import json
+        raw = (self.credentials_encrypted or '').strip()
+        if not raw:
+            return {}
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            return {'api_key': raw}
+        return data if isinstance(data, dict) else {'api_key': raw}
+
+    @property
+    def supports_isolation(self):
+        from .capabilities import api_adapter
+        adapter = api_adapter(self.provider)
+        return bool(adapter is not None and getattr(adapter, 'supports_isolation', False))
 
     @classmethod
     def hash_webhook_token(cls, raw):
@@ -568,6 +598,7 @@ class SecurityIncidentEvent(models.Model):
         ('playbook_suggested', 'Playbook suggested'),
         ('sla_breach', 'SLA breach'),
         ('delivered_late', 'Delivered late'),
+        ('endpoint_action', 'Endpoint action'),
     ]
 
     incident = models.ForeignKey(
@@ -722,7 +753,7 @@ class RemediationPlaybook(models.Model):
     conditions (severity-min + optional client_org). Each playbook
     has an ordered list of `RemediationPlaybookStep` actions
     (create_ticket / send_email / quarantine_asset_flag /
-    run_workflow_rule). Playbook execution is recorded in the
+    run_workflow_rule / request_isolation). Playbook execution is recorded in the
     incident timeline as `playbook_action` events.
     """
 
@@ -783,8 +814,11 @@ class RemediationPlaybookStep(models.Model):
     ACTION_CHOICES = [
         ('create_ticket', 'Create PSA ticket'),
         ('send_email', 'Send email'),
-        ('quarantine_asset_flag', 'Flag asset for quarantine'),
+        # A label on the asset only: it isolates nothing (see request_isolation).
+        ('quarantine_asset_flag', 'Tag asset "security-quarantine" (label only, no isolation)'),
         ('run_workflow_rule', 'Run PSA workflow rule'),
+        # 86.2: records an isolation request that waits for its own approval.
+        ('request_isolation', 'Request endpoint isolation (needs approval)'),
     ]
 
     playbook = models.ForeignKey(
@@ -805,6 +839,83 @@ class RemediationPlaybookStep(models.Model):
 
     def __str__(self):
         return f'{self.playbook.name} #{self.order} {self.action}'
+
+
+class EndpointIsolationRequest(models.Model):
+    """Roadmap 86.2: a request to isolate an endpoint (or release it) through
+    a security vendor, with its true state.
+
+    Clientst0r requests and records; the vendor authorizes and executes.
+    The lifecycle is requested -> approved -> sent -> acknowledged ->
+    confirmed_isolated / released, or failed, rejected or unavailable. Only
+    the two confirmed states are a success, and they are set only from the
+    vendor's read-back of the device (``state_source`` / ``state_as_of``
+    say where and when). A "security-quarantine" asset tag is a label and
+    never one of these states.
+    """
+
+    ACTION_CHOICES = (('isolate', 'Isolate endpoint'), ('release', 'Release from isolation'))
+    STATE_CHOICES = (
+        ('requested', 'Requested — awaiting approval'),
+        ('approved', 'Approved — not sent yet'),
+        ('sent', 'Sent — no vendor answer yet'),
+        ('acknowledged', 'Vendor acknowledged — not confirmed'),
+        ('confirmed_isolated', 'Confirmed isolated (vendor read-back)'),
+        ('released', 'Released (vendor read-back)'),
+        ('failed', 'Failed'),
+        ('rejected', 'Rejected — not sent'),
+        ('unavailable', 'Not available — nothing sent'),
+    )
+    SUCCESS_STATES = ('confirmed_isolated', 'released')
+    TERMINAL_STATES = SUCCESS_STATES + ('failed', 'rejected', 'unavailable')
+    IN_FLIGHT_STATES = ('sent', 'acknowledged')
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='endpoint_isolation_requests')
+    client_org = models.ForeignKey('core.Organization', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='endpoint_isolation_requests_for_client')
+    incident = models.ForeignKey(SecurityIncident, on_delete=models.CASCADE, related_name='isolation_requests')
+    connection = models.ForeignKey(SecurityVendorConnection, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='isolation_requests')
+    action = models.CharField(max_length=10, choices=ACTION_CHOICES, default='isolate')
+    device_id = models.CharField(max_length=120, blank=True, help_text="The vendor's device id.")
+    device_name = models.CharField(max_length=200, blank=True)
+    state = models.CharField(max_length=20, choices=STATE_CHOICES, default='requested', db_index=True)
+    reason = models.TextField(blank=True, help_text='Why the request was made.')
+    detail = models.TextField(blank=True, help_text='Why the request is in its state (failure, unavailability).')
+    requested_via = models.CharField(max_length=20, default='manual', help_text='manual or playbook.')
+    requested_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                     blank=True, related_name='+')
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                   blank=True, related_name='+', help_text='Who approved or rejected it.')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    vendor_action_id = models.CharField(max_length=120, blank=True)
+    vendor_status = models.CharField(max_length=60, blank=True, help_text="The vendor's last word on the action.")
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True, help_text='Last read-back attempt.')
+    state_source = models.CharField(max_length=120, blank=True, help_text='Where the current state came from.')
+    state_as_of = models.DateTimeField(null=True, blank=True, help_text='The source\'s time for the state.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'security_endpoint_isolation_requests'
+        ordering = ['-requested_at', '-pk']  # noqa: RUF012 - Django Meta option
+        indexes = [models.Index(fields=['state', 'last_checked_at']),  # noqa: RUF012 - Django Meta option
+                   models.Index(fields=['connection', 'device_id', 'action'])]
+
+    def __str__(self):
+        return f'{self.get_action_display()} {self.device_name or self.device_id} ({self.state})'
+
+    @property
+    def is_success(self):
+        return self.state in self.SUCCESS_STATES
+
+    @property
+    def is_open(self):
+        return self.state not in self.TERMINAL_STATES
 
 
 _SEVERITY_RANK = {'info': 0, 'low': 1, 'medium': 2, 'high': 3, 'critical': 4}
@@ -843,8 +954,11 @@ def execute_playbook(playbook, incident, *, dry_run=False, approved_by=None):
 
     `approved_by` (SR-37) is the user who approved a manual run; the run is
     recorded in the timeline under their name. Step statuses: ok (the
-    action happened), skip (nothing done, with the reason), refused (the
-    step was not allowed for this incident), error, dry.
+    action happened), tagged (a quarantine label was put on the asset; the
+    endpoint is not isolated), requested (an isolation request was recorded
+    and waits for its own approval), unavailable (nothing could be sent),
+    skip (nothing done, with the reason), refused (the step was not allowed
+    for this incident), error, dry.
     """
     results = []
     if not dry_run:
@@ -860,7 +974,7 @@ def execute_playbook(playbook, incident, *, dry_run=False, approved_by=None):
                 msg = f'[dry] would run {step.action} with {step.config}'
                 status = 'dry'
             else:
-                status, msg = _run_playbook_step(step, incident)
+                status, msg = _run_playbook_step(step, incident, approved_by=approved_by)
         except Exception as exc:
             status = 'error'
             msg = f'{step.action} raised: {exc}'
@@ -873,7 +987,7 @@ def execute_playbook(playbook, incident, *, dry_run=False, approved_by=None):
     return results
 
 
-def _run_playbook_step(step, incident):
+def _run_playbook_step(step, incident, approved_by=None):
     """Inner step dispatcher. Returns (status, message)."""
     cfg = step.config or {}
     action = step.action
@@ -919,30 +1033,10 @@ def _run_playbook_step(step, incident):
             return ('error', f'mail to {recipient} was not accepted by the mail backend')
         return ('ok', f'email sent to {recipient}')
     elif action == 'quarantine_asset_flag':
-        # Best-effort: stamp a tag onto the asset matched by asset_hint.
-        if not incident.asset_hint:
-            return ('skip', 'no asset_hint on incident')
-        try:
-            from assets.models import Asset
-            asset = Asset.objects.filter(
-                organization=incident.organization,
-                name__iexact=incident.asset_hint,
-            ).first() or Asset.objects.filter(
-                organization=incident.organization,
-                hostname__iexact=incident.asset_hint,
-            ).first()
-            if not asset:
-                return ('skip', f'no asset matched "{incident.asset_hint}"')
-            from core.models import Tag
-            tag, _ = Tag.objects.get_or_create(
-                organization=incident.organization,
-                slug='security-quarantine',
-                defaults={'name': 'security-quarantine'},
-            )
-            asset.tags.add(tag)
-            return ('ok', f'asset {asset.pk} flagged for quarantine')
-        except Exception as exc:
-            return ('error', f'asset flag failed: {exc}')
+        return _tag_asset_quarantine(incident)
+    elif action == 'request_isolation':
+        from .isolation import playbook_request
+        return playbook_request(incident, step, user=approved_by)
     elif action == 'run_workflow_rule':
         # SR-37: this step never ran anything; it used to report 'ok'. It
         # now checks the rule belongs to the incident's customer (or is a
@@ -965,6 +1059,38 @@ def _run_playbook_step(step, incident):
         return ('skip', f'not supported: playbooks cannot run workflow rule '
                         f'"{rule.name}"; workflow rules fire on ticket events')
     return ('skip', f'unknown action {action}')
+
+
+def _tag_asset_quarantine(incident):
+    """The tag step: put the "security-quarantine" label on the incident's
+    asset. A label, not containment (see EndpointIsolationRequest)."""
+    # Best-effort: stamp a tag onto the asset matched by asset_hint.
+    if not incident.asset_hint:
+        return ('skip', 'no asset_hint on incident')
+    try:
+        from assets.models import Asset
+        asset = Asset.objects.filter(
+            organization=incident.organization,
+            name__iexact=incident.asset_hint,
+        ).first() or Asset.objects.filter(
+            organization=incident.organization,
+            hostname__iexact=incident.asset_hint,
+        ).first()
+        if not asset:
+            return ('skip', f'no asset matched "{incident.asset_hint}"')
+        from core.models import Tag
+        tag, _ = Tag.objects.get_or_create(
+            organization=incident.organization,
+            slug='security-quarantine',
+            defaults={'name': 'security-quarantine'},
+        )
+        asset.tags.add(tag)
+        # A label, not containment: the status and the text keep it apart
+        # from a confirmed endpoint isolation (EndpointIsolationRequest).
+        return ('tagged', (f'asset {asset.pk} tagged "security-quarantine" (a label only: the endpoint '
+                           f'is not isolated; isolation is a separate request confirmed by the vendor)'))
+    except Exception as exc:
+        return ('error', f'asset tag failed: {exc}')
 
 
 def _correlate_alert_to_incident(alert, *, window_minutes=60):

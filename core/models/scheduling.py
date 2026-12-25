@@ -46,6 +46,7 @@ class ScheduledTask(models.Model):
         ('psa_generate_recurring_invoices', 'PSA Recurring Invoices (current period only)'),
         ('psa_advance_subscription_lifecycle', 'PSA Contract Lifecycle (resume / cancel / expire)'),
         ('psa_auto_renew_contracts', 'PSA Contract Auto-Renewal'),
+        ('rmm_warranty_tickets', 'Warranty-Expiring Tickets'),
         ('psa_sla_workflow_tick', 'PSA SLA Workflow Tick'),
         ('psa_escalate_idle_approvals', 'PSA Idle Approval Escalation'),
         ('psa_run_recurring_purchases', 'PSA Recurring Purchase Requisitions'),
@@ -55,6 +56,7 @@ class ScheduledTask(models.Model):
         ('psa_send_outbound', 'PSA Outbound Email Retry Worker'),
         ('psa_auto_replenish_suggestions', 'Stock Minimum Scan'),
         ('psa_apply_late_fees', 'PSA Late Fees'),
+        ('psa_count_usage', 'PSA Usage Counts (checked against inventory)'),
         ('kb_review_reminders', 'KB Review Reminders'),
         ('auto_document_field_visits', 'Field Visit Auto-Documentation (GPS)'),
         ('prune_technician_locations', 'Prune Technician Location History'),
@@ -181,6 +183,8 @@ class ScheduledTask(models.Model):
         # 59.19: stored push and vault incident notifications; queued Snyk scans.
         ('delivery_outbox', 'Push and Vault Notification Outbox Delivery'),
         ('snyk_scan_queue', 'Queued Snyk Scans (started from the browser)'),
+        # 103.5: quote expiry, expiry reminders, acceptance after multi-party signing.
+        ('psa_quote_lifecycle', 'Quote Expiry, Reminders and Signed-Document Acceptance'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -582,6 +586,14 @@ class ScheduledTask(models.Model):
             'enabled': True,
         },
         {
+            # 63.35: opt-in (owner decision 2026-12-24).
+            'task_type': 'rmm_warranty_tickets',
+            'description': 'Open one staff ticket per asset whose warranty expires within 30 days, '
+                           'shared with Rem0te warranty alerts so each asset gets one ticket',
+            'interval_minutes': 1440,
+            'enabled': False,
+        },
+        {
             'task_type': 'psa_sla_workflow_tick',
             'description': 'Fire SLA-threshold workflow rules against open tickets',
             'interval_minutes': 5,
@@ -624,6 +636,13 @@ class ScheduledTask(models.Model):
             'enabled': True,
         },
         {
+            'task_type': 'psa_quote_lifecycle',
+            'description': 'Expire sent quotes past their date, queue expiry reminder e-mails and accept '
+                           'quotes signed by every party',
+            'interval_minutes': 60,
+            'enabled': True,
+        },
+        {
             'task_type': 'psa_auto_replenish_suggestions',
             'description': 'Log inventory items at or below their minimum stock level',
             'interval_minutes': 1440,
@@ -638,6 +657,13 @@ class ScheduledTask(models.Model):
                            'charges every invoice already past the threshold)',
             'interval_minutes': 1440,
             'enabled': False,
+        },
+        {
+            'task_type': 'psa_count_usage',
+            'description': 'Count usage meters from the synced RMM, MDM, backup and licence inventory; '
+                           'a difference from billing opens an adjustment request for review (never billed automatically)',
+            'interval_minutes': 1440,
+            'enabled': True,
         },
         {
             # Weekly: the command has no per-article de-duplication, so it

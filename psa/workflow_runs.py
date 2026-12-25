@@ -38,6 +38,8 @@ MAX_ENTRIES = 120
 _SECRET_HINTS = ('secret', 'password', 'passwd', 'token', 'key', 'credential', 'auth')
 
 _state = threading.local()
+# Triggers fired by the tick rather than by a person's change.
+SCHEDULED_TRIGGERS = ('sla_threshold_crossed', 'no_response', 'scheduled', 'vendor_follow_up_due')
 
 
 def _stack():
@@ -55,6 +57,9 @@ def fingerprint(rule) -> str:
             'conditions': rule.conditions or {}, 'actions': rule.actions or [],
             'else_actions': rule.else_actions or [],
             'fire_once_per_ticket': bool(getattr(rule, 'fire_once_per_ticket', False)),
+            # Only when set, so rules without timer settings keep the hash
+            # they had before roadmap 91.6.
+            **({'timer_config': rule.timer_config} if getattr(rule, 'timer_config', None) else {}),
         }, sort_keys=True, default=str)
         return hashlib.sha256(body.encode()).hexdigest()[:12]
     except Exception:
@@ -81,7 +86,8 @@ def summarize(action) -> str:
 
 
 class _Recorder:
-    def __init__(self, rule, ticket, trigger, branch, chain, branch_name):
+    def __init__(self, rule, ticket, trigger, branch, chain, branch_name, ctx=None):
+        self.ctx = ctx
         self.rule = rule
         self.ticket = ticket
         self.trigger = trigger
@@ -96,9 +102,9 @@ class _Recorder:
         self.done = False
 
 
-def begin(rule, ticket, trigger, branch, chain, branch_name='then'):
+def begin(rule, ticket, trigger, branch, chain, branch_name='then', ctx=None):
     try:
-        rec = _Recorder(rule, ticket, trigger, branch, chain, branch_name)
+        rec = _Recorder(rule, ticket, trigger, branch, chain, branch_name, ctx)
         _stack().append(rec)
         return rec
     except Exception:
@@ -156,6 +162,8 @@ def _outcome(rec, error):
         if isinstance(error, LoopRefused):
             return 'loop_guard'
         return 'error'
+    if rec.ctx is not None and rec.ctx.outcome:
+        return rec.ctx.outcome
     if any(e['result'] in ('refused', 'error') for e in rec.entries):
         return 'partial'
     return 'ok'
@@ -200,16 +208,19 @@ def _actor():
         return None
 
 
+def _actor_label(rec, actor_id):
+    if actor_id:
+        return 'user'
+    if rec.trigger in SCHEDULED_TRIGGERS or getattr(rec.ctx, 'pending', None) is not None:
+        return 'scheduler'
+    return 'system'
+
+
 def _write(rec, error):
     from django.db import transaction
     from .models import WorkflowRuleRun
     actor_id = _actor()
-    if actor_id:
-        label = 'user'
-    elif rec.trigger == 'sla_threshold_crossed':
-        label = 'scheduler'
-    else:
-        label = 'system'
+    label = _actor_label(rec, actor_id)
     via = ''
     if rec.via_rule_id:
         from .models import WorkflowRule
@@ -232,10 +243,42 @@ def _write(rec, error):
             finished_at=timezone.now(),
             duration_ms=max(0, int((time.monotonic() - rec.t0) * 1000)),
             outcome=_outcome(rec, error),
-            message=(str(error) if error is not None else '')[:1000],
+            message=(str(error) if error is not None else _ctx_message(rec))[:1000],
             actions=rec.entries,
             reentry_blocked=rec.reentry_blocked,
+            **_ctx_fields(rec.ctx),
         )
+
+
+def _ctx_message(rec):
+    return getattr(rec.ctx, 'message', '') or ''
+
+
+def _ctx_fields(ctx):
+    """Run-record fields from an engine RunContext (roadmap 91.2 / 91.6 / 91.7)."""
+    if ctx is None:
+        return {}
+    return {'rule_version_id': ctx.version_id, 'run_key': ctx.run_key or '',
+            'pending_action_id': getattr(ctx.pending, 'pk', None), 'attempt': ctx.attempt or 0}
+
+
+def record_event(row, outcome, message, actor_id=None):
+    """A run-log row for something that happened to a pending step without
+    running it (cancelled at run time or by a person, given up). Best-effort."""
+    try:
+        from .models import WorkflowRuleRun
+        now = timezone.now()
+        ticket = row.ticket
+        WorkflowRuleRun.objects.create(
+            rule_id=row.rule_id, rule_name=(row.rule.name or '')[:200], rule_fingerprint=fingerprint(row.rule),
+            branch=row.branch, ticket=ticket, ticket_number=(ticket.ticket_number or '')[:32],
+            organization_id=row.organization_id, trigger=(row.trigger or '')[:30], actor_id=actor_id,
+            actor_label='user' if actor_id else 'scheduler', started_at=now, finished_at=now, duration_ms=0,
+            outcome=outcome, message=str(message)[:1000], actions=[],
+            rule_version_id=row.rule_version_id, run_key=row.run_key, pending_action_id=row.pk,
+            attempt=row.attempts or 0)
+    except Exception:
+        logger.exception('workflow run log: could not record an event for pending step %s', getattr(row, 'pk', None))
 
 
 # Roadmap 91.9: a cut-off within this many seconds of the last one for the

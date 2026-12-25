@@ -89,7 +89,7 @@ _V2_CANDIDATE = re.compile(r'(?<![A-Za-z0-9+/])A[g-v][A-Za-z0-9+/]{36,}={0,2}(?!
 _V2_MIN_BYTES = 1 + 12 + 16
 
 # Apps whose sealed columns hold integration / service credentials.
-INTEGRATION_CREDENTIAL_APPS = frozenset({'integrations', 'connect', 'mdm', 'backup_monitoring', 'licensing'})
+INTEGRATION_CREDENTIAL_APPS = frozenset({'integrations', 'connect', 'mdm', 'backup_monitoring', 'licensing', 'telephony'})
 _MAX_DEPTH = 40
 
 _SCOPE: contextvars.ContextVar[str] = contextvars.ContextVar('vault_ai_boundary', default='')

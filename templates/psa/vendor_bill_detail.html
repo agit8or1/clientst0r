@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Bill {{ bill.vendor_invoice_number }} — {{ bill.vendor_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:vendor_bill_list' %}">Vendor bills</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:po_detail' bill.po_id %}">{{ bill.po.po_number }}</a></li>
+        <li class="breadcrumb-item active">{{ bill.vendor_invoice_number }}</li>
+    </ol>
+</nav>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">{{ bill.vendor_name }} bill {{ bill.vendor_invoice_number }}
+        <span class="badge text-bg-{% if bill.status == 'approved' %}success{% elif bill.status == 'void' %}secondary{% else %}info{% endif %}">{{ bill.get_status_display }}</span>
+        <span class="badge text-bg-{% if bill.match_status == 'matched' %}success{% elif bill.match_status == 'mismatch' %}danger{% else %}secondary{% endif %}">{{ bill.get_match_status_display }}</span>
+    </h1>
+    {% if can_edit and bill.status == 'draft' %}<a href="{% url 'psa:vendor_bill_edit' bill.pk %}" class="btn btn-outline-secondary"><i class="fas fa-pen"></i> Edit</a>{% endif %}
+</div>
+
+{% if bill.match_problems %}
+<div class="alert alert-danger" role="alert">
+    <strong>Three-way match: {{ bill.match_problems|length }} problem{{ bill.match_problems|length|pluralize }}</strong>
+    <ul class="mb-0">{% for p in bill.match_problems %}<li>{{ p.message }}</li>{% endfor %}</ul>
+</div>
+{% elif bill.match_status == 'matched' %}
+<div class="alert alert-success" role="status">Matches the purchase order prices and the quantities received (within the tolerances in Settings → Billing).</div>
+{% endif %}
+{% if bill.override_reason %}<div class="alert alert-warning" role="status"><strong>Approved despite the mismatch</strong> by {{ bill.approved_by.username|default:'—' }} on {{ bill.approved_at|date:'Y-m-d H:i' }}: {{ bill.override_reason }}</div>{% endif %}
+
+<div class="row">
+<div class="col-lg-8">
+<div class="card mb-3">
+    <table class="table table-sm mb-0">
+        <caption class="visually-hidden">Bill lines</caption>
+        <thead class="table-light"><tr><th scope="col">Description</th><th scope="col">PO line</th><th scope="col" class="text-end">Qty</th><th scope="col" class="text-end">Unit</th><th scope="col" class="text-end">PO unit</th><th scope="col" class="text-end">Received</th><th scope="col" class="text-end">Total</th></tr></thead>
+        <tbody>
+        {% for li in lines %}
+            <tr>
+                <td>{{ li.description }}{% if li.gl_account_code %} <span class="text-muted small">GL {{ li.gl_account_code }}</span>{% endif %}</td>
+                <td>{% if li.po_line %}{{ li.po_line.description|truncatechars:30 }}{% else %}<span class="text-danger">not on the PO</span>{% endif %}</td>
+                <td class="text-end">{{ li.quantity }}</td>
+                <td class="text-end">{{ li.unit_price }}</td>
+                <td class="text-end">{{ li.po_line.unit_price|default:'—' }}</td>
+                <td class="text-end">{{ li.po_line.received_quantity|default:'—' }}</td>
+                <td class="text-end">{{ li.line_total }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><th scope="row" colspan="6" class="text-end">Subtotal</th><td class="text-end">{{ bill.subtotal }}</td></tr>
+            <tr><th scope="row" colspan="6" class="text-end">Tax</th><td class="text-end">{{ bill.tax_amount }}</td></tr>
+            <tr><th scope="row" colspan="6" class="text-end">Shipping</th><td class="text-end">{{ bill.shipping_amount }}</td></tr>
+            {% for c in credits %}<tr><th scope="row" colspan="6" class="text-end">Vendor credit {{ c.rma.rma_number }}</th><td class="text-end">-{{ c.amount }}</td></tr>{% endfor %}
+            <tr><th scope="row" colspan="6" class="text-end">Total</th><td class="text-end"><strong>{{ bill.total }} {{ bill.currency }}</strong></td></tr>
+        </tfoot>
+    </table>
+</div>
+{% if bill.notes %}<div class="card mb-3"><div class="card-body small">{{ bill.notes|linebreaksbr }}</div></div>{% endif %}
+</div>
+
+<div class="col-lg-4">
+{% if bill.status == 'draft' and can_approve %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Approve</strong></div>
+    <div class="card-body">
+        <form method="post" action="{% url 'psa:vendor_bill_approve' bill.pk %}">
+            {% csrf_token %}
+            {% if bill.match_status != 'matched' %}
+            <label class="form-label" for="approve-reason">Reason to approve despite the mismatch</label>
+            <textarea id="approve-reason" name="reason" rows="2" class="form-control mb-2" {% if not can_override %}disabled{% endif %}></textarea>
+            {% if not can_override %}<p class="form-text">Only someone allowed to approve invoices can approve a bill that does not match.</p>{% endif %}
+            {% endif %}
+            <button type="submit" class="btn btn-success" {% if bill.match_status != 'matched' and not can_override %}disabled{% endif %}>Approve bill</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if bill.status == 'approved' %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Accounting</strong></div>
+    <div class="card-body small">
+        {% if bill.accounting_external_id %}
+            <p class="mb-0">In {{ bill.accounting_provider }} as {{ bill.accounting_external_id }}.</p>
+        {% elif push_job %}
+            <p class="mb-1">Push {{ push_job.get_state_display|lower }}{% if push_job.last_error %}: {{ push_job.last_error|truncatechars:200 }}{% endif %}.</p>
+            <a href="{% url 'integrations:accounting_queue' %}">Accounting queue</a> (retry there).
+        {% elif can_approve %}
+            <form method="post" action="{% url 'psa:vendor_bill_push' bill.pk %}">
+                {% csrf_token %}
+                <p>Sends the bill once to the connected accounting system.</p>
+                <button type="submit" class="btn btn-primary btn-sm">Send to accounting</button>
+            </form>
+        {% endif %}
+        {% if bill.last_push_error %}<p class="text-danger mt-2 mb-0">{{ bill.last_push_error }}</p>{% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if bill.status == 'draft' and can_edit and available_credit %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Apply vendor credit</strong></div>
+    <div class="card-body">
+        <form method="post" action="{% url 'psa:vendor_bill_apply_credit' bill.pk %}">
+            {% csrf_token %}
+            <label class="form-label" for="credit-rma">Return</label>
+            <select id="credit-rma" name="rma" class="form-select mb-2">
+                {% for r in available_credit %}<option value="{{ r.pk }}">{{ r.rma_number }} — {{ r.credit_available }} left</option>{% endfor %}
+            </select>
+            <label class="form-label" for="credit-amount">Amount</label>
+            <input id="credit-amount" type="text" inputmode="decimal" name="amount" class="form-control mb-2" required>
+            <button type="submit" class="btn btn-outline-primary btn-sm">Apply credit</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if can_edit and bill.status != 'void' and not bill.accounting_external_id and not push_job %}
+<div class="card mb-3 border-danger">
+    <div class="card-header"><strong>Void</strong></div>
+    <div class="card-body">
+        <form method="post" action="{% url 'psa:vendor_bill_void' bill.pk %}" data-confirm="Void this bill?">
+            {% csrf_token %}
+            <label class="form-label" for="void-reason">Reason</label>
+            <input id="void-reason" type="text" name="reason" class="form-control mb-2" maxlength="500" required>
+            <button type="submit" class="btn btn-outline-danger btn-sm">Void bill</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+<p class="small text-muted">Source: {{ bill.get_source_display }}{% if bill.distributor_order %} ({{ bill.distributor_order.connection_name }}){% endif %}. Entered {{ bill.created_at|date:'Y-m-d' }}.</p>
+</div>
+</div>
+{% endblock %}
