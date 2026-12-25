@@ -41,8 +41,9 @@ jobs:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     # A full Python analysis can spend substantial time exporting SARIF paths.
-    # Keep sufficient time for serial path computation on the standard runner.
-    timeout-minutes: ${{ matrix.language == 'python' && 240 || 120 }}
+    # The 10 GiB serial export reached the four-hour job timeout without OOM.
+    # Allow the standard hosted runner's six-hour maximum; keep all queries.
+    timeout-minutes: ${{ matrix.language == 'python' && 360 || 120 }}
     permissions:
       actions: read
       contents: read
