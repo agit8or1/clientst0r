@@ -114,7 +114,8 @@ class OrganizationMatcher:
         matched_org, score = self.find_best_match(source_name)
 
         if matched_org:
-            logger.info(f"Matched '{source_name}' to existing org '{matched_org.name}' (score: {score})")
+            logger.info('Matched an imported organization (source ID %s) to organization %s (score: %s)',
+                        source_id, matched_org.pk, score)
             return matched_org, False, score
 
         # No match found, create new organization

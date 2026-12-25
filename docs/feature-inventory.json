@@ -29800,6 +29800,26 @@
    "testing": "automated",
    "title": "CodeQL analyses Python in four parts on the full database"
   },
+  "117.165": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "imports/org_matcher.py",
+    "integrations/rmm_association.py",
+    "psa/management/commands/psa_generate_recurring_invoices.py",
+    "setup.py"
+   ],
+   "implementation_note": "Twelve flagged log lines and script outputs carry record IDs or fixed text instead of customer and contract names.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Two SHA-256 content checksums (psa/models.py, psa/quote_options.py) await an owner decision on a register entry; the code-scanning gate blocks until then.",
+   "reviewed": "2026-12-25 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_log_customer_names.py::LogCustomerNamesTests"
+   ],
+   "testing": "automated",
+   "title": "Review the high-severity code-scanning findings of the first full Python analysis since v3.17.926"
+  },
   "117.131": {
    "implementation": "complete",
    "implementation_evidence": [

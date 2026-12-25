@@ -459,7 +459,9 @@ def apply_hardware(asset, device):
     # is queued instead, as is any value that differs from a person's edit.
     from customer360.provenance import rmm_guard
     guard = rmm_guard(asset, device)
-    for name, value in device_hardware(device).items():
+    hardware = device_hardware(device)
+    for name in hardware:
+        value = hardware[name]
         if value in (None, ''):
             continue
         current = getattr(asset, name)

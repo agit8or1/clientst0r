@@ -38,7 +38,7 @@ def setup_organization():
     if Organization.objects.exists():
         print("✓ Organizations already exist in database")
         org = Organization.objects.first()
-        print(f"  Default organization: {org.name}")
+        print(f"  Default organization: {org.slug}")
         return org
 
     # Ask for business name (CLIENTST0R_ORG_NAME answers it for unattended
@@ -112,8 +112,7 @@ def main():
         print("\n" + "="*60)
         print("  Setup Complete!")
         print("="*60)
-        print(f"\nYour organization: {org.name}")
-        print(f"Organization slug: {org.slug}")
+        print(f"\nYour organization: {org.slug}")
         print("\nNext steps:")
         print("  1. Create a superuser: python manage.py createsuperuser")
         print("  2. Start the server: python manage.py runserver")

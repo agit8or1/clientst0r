@@ -301,16 +301,17 @@ def main(argv=None):
     User = get_user_model()
     msp = Organization.objects.get(name='Scale MSP Services')
     first = Organization.objects.exclude(pk=msp.pk).order_by('pk').first()
-    views = [
-        ('superuser, Global View', 'scale.super', None),
-        ('superuser, one client', 'scale.super', first),
-        ('technician (all clients), Global View', 'scale.tech01', None),
-        ('scoped L1 technician (10% of clients), Global View', 'scale.l1', None),
-        ('scoped L1 technician, one client', 'scale.l1', first),
+    views = [   # (label, user, one client instead of Global View)
+        ('superuser, Global View', 'scale.super', False),
+        ('superuser, one client', 'scale.super', True),
+        ('technician (all clients), Global View', 'scale.tech01', False),
+        ('scoped L1 technician (10% of clients), Global View', 'scale.l1', False),
+        ('scoped L1 technician, one client', 'scale.l1', True),
     ]
     results = []
     t0 = time.perf_counter()
-    for label, username, org in views:
+    for label, username, one_client in views:
+        org = first if one_client else None
         user = User.objects.get(username=username)
         res = bench_view(label, user, org, args.runs, args.widget_runs)
         p = res['page']

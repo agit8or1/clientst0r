@@ -655,4 +655,4 @@ if not CustomSectionRecord.objects.filter(organization=org, section=insurance).e
     CustomSectionRecord.objects.create(organization=org, section=insurance, data={
         'provider': 'Lakeshore Mutual', 'policy_type': 'Cyber', 'covers_ransom': True, 'renewal': '2027-03-01'})
 say('custom section')
-print('Customer 360 demo data ready for', org.name)
+print('Customer 360 demo data ready for Northwind Logistics')

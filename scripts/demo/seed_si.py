@@ -178,4 +178,4 @@ profile.scope_organizations.set(in_scope)
 for o in in_scope:
     Membership.objects.get_or_create(user=scoped, organization=o, defaults=dict(role=Role.EDITOR, is_active=True))
 say('scoped technician demo.cmorgan')
-print('Service Intelligence demo data ready for', org.name)
+print('Service Intelligence demo data ready for Northwind Logistics')

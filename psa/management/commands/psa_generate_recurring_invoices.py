@@ -144,8 +144,8 @@ class Command(BaseCommand):
                     rb.raise_issue(contract, 'unsigned', contract.next_billing_date, esign['message'])
                     rows.append(rb._row(contract, action='skip', kind='unsigned',
                                         period=contract.next_billing_date.isoformat(), reason=esign['message']))
-                logger.warning('Recurring invoices: contract %s (%s) not billed: %s',
-                               contract.pk, contract.name, esign['message'])
+                logger.warning('Recurring invoices: contract %s (org %s) not billed: %s',
+                               contract.pk, contract.organization_id, esign['message'])
                 self.stdout.write(self.style.WARNING(
                     f'Skipped {contract.name}: needs the customer\'s e-signature — {esign["message"]}'))
                 continue
@@ -160,10 +160,10 @@ class Command(BaseCommand):
                         rows.append(rb._row(contract, action='skip', kind='behind',
                                             period=contract.next_billing_date.isoformat(), reason=msg))
                     logger.warning(
-                        'Recurring invoices: skipped contract %s (%s, org %s): '
+                        'Recurring invoices: skipped contract %s (org %s): '
                         'next billing date %s leaves %d periods due (%d missed); '
                         'not back-billed.',
-                        contract.pk, contract.name, contract.organization_id,
+                        contract.pk, contract.organization_id,
                         contract.next_billing_date, due, due - 1)
                     self.stdout.write(self.style.WARNING(
                         f'Skipped {contract.name}: next billing date '

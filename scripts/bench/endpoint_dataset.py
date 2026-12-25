@@ -73,7 +73,7 @@ def add_portal_user(log=print):
         rt = RoleTemplate.objects.filter(seed_key=key, organization__isnull=True).first()
         if rt is not None:
             m.additional_roles.add(rt)
-    log(f'  portal user {u.username} on {org.name}')
+    log(f'  portal user {u.username} on organization {org.pk}')
     return org.pk
 
 

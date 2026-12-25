@@ -207,7 +207,7 @@ def run(browser):
                    and VaultKeyPin.objects.filter(owner=alice, subject=bob).exists(), 120)
     entry.refresh_from_db()
     server_copy_gone = entry.protection == 'host_proof' and not (entry.encrypted_password or '')
-    record('protect/alice', ok and server_copy_gone, f'{st}; protection={entry.protection}, '
+    record('protect/alice', ok and server_copy_gone, f'{st}; host-proof={entry.protection == "host_proof"}, '
            f'server copy removed={server_copy_gone}')
     pins = list(VaultKeyPin.objects.filter(owner=alice).values_list('subject_id', 'verified'))
     record('pins/alice-pinned-bob-on-share', any(s == bob.pk for s, _v in pins), f'pins={pins}')
@@ -249,7 +249,7 @@ def run(browser):
         pb.wait_for_load_state('networkidle')
     req = VaultRevealRequest.objects.filter(password=entry, requester=bob, action='hp_fetch').order_by('-pk').first()
     record('approval/request-from-entry-page', has_option and req is not None,
-           f'option present={has_option}, request={getattr(req, "status", None)}')
+           f'option present={has_option}, pending request={req is not None and req.status == "pending"}')
     if req is not None:
         pad = page_for(browser, admin, None)
         pad.goto(BASE + reverse('vault:reveal_request_list'), wait_until='networkidle')
@@ -257,7 +257,7 @@ def run(browser):
                     'button[value=approve]').first.click()
         pad.wait_for_load_state('networkidle')
         req.refresh_from_db()
-        record('approval/approved-by-admin', req.status == 'approved', f'status={req.status}')
+        record('approval/approved-by-admin', req.status == 'approved')
         pb.goto(BASE + reverse('vault:hp_entry', args=[entry.pk]), wait_until='networkidle')
         unlock(pb, PASS_B)
         ok, st = drive(pb, lambda p: visible(p, '#hp-open') and p.input_value('#hp-f-password') == SECRET, 60)
@@ -326,7 +326,7 @@ def run(browser):
     ok, st = drive(pa, lambda p: VaultUserKeypair.objects.filter(user=alice, status='active',
                                                                  version__gt=old.version).exists(), 180)
     old.refresh_from_db()
-    record('rotate/finish', ok and old.status == 'superseded', f'{st}; old key pair {old.status}')
+    record('rotate/finish', ok and old.status == 'superseded', f'{st}; old key pair superseded={old.status == "superseded"}')
     pa.goto(BASE + reverse('vault:hp_entry', args=[entry.pk]), wait_until='networkidle')
     unlock(pa, PASS_A3)
     ok, st = drive(pa, lambda p: visible(p, '#hp-open') and p.input_value('#hp-f-password') == SECRET, 60)
