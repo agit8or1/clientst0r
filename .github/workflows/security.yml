@@ -93,7 +93,7 @@ jobs:
         run: |
           set +e
           python -m unittest scripts/ci/test_pip_audit_summary.py scripts/ci/test_scan_gate.py \
-            scripts/ci/test_audit_report.py scripts/ci/test_coverage_ratchet.py scripts/ci/test_typecheck_config.py \
+            scripts/ci/test_audit_report.py scripts/ci/test_secret_scan_metadata.py scripts/ci/test_coverage_ratchet.py scripts/ci/test_typecheck_config.py \
             scripts/quality/test_code_metrics.py scripts/quality/test_quality_ratchet.py \
             scripts/bench/test_bench_profiles.py 2>&1 | tee unittest.log
           code=${PIPESTATUS[0]}
@@ -456,6 +456,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
       - name: Install Gitleaks and TruffleHog (pinned release and SHA-256)
+        id: history_tools
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p /tmp/bin
@@ -468,9 +469,13 @@ jobs:
           # Exit 1 = leaks found; any other non-zero exit is a failed scan. Both fail the step.
           /tmp/bin/gitleaks git --redact --config .gitleaks.toml --report-format json \
             --report-path gitleaks-history.json --exit-code 1 .
+      - name: Report only non-secret locations after failed full-history scan
+        if: ${{ !cancelled() && steps.gitleaks_history.outcome == 'failure' }}
+        run: python3 scripts/ci/secret_scan_metadata.py gitleaks-history.json
       - name: TruffleHog — verified live credentials in the full history (blocking)
         id: trufflehog
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        # Run independently of Gitleaks' result while keeping every failing scan blocking.
+        if: ${{ !cancelled() && steps.history_tools.outcome == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: |
           # --fail: exit 183 when a verified secret is found; other non-zero exits are scanner errors.
           /tmp/bin/trufflehog git "file://$PWD" --only-verified --no-update --fail --json > trufflehog.json
