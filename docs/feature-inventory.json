@@ -29811,7 +29811,7 @@
    "implementation_note": "Twelve flagged log lines and script outputs carry record IDs or fixed text instead of customer and contract names.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Two SHA-256 content checksums (psa/models.py, psa/quote_options.py) await an owner decision on a register entry; the code-scanning gate blocks until then.",
+   "readiness_gap": "Needs the code-scanning gate to pass on main with the fixes merged.",
    "reviewed": "2026-12-25 code review",
    "scope": "current",
    "test_evidence": [

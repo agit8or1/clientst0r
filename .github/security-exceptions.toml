@@ -1170,6 +1170,24 @@ expires = 2027-06-11
 [[finding]]
 tool = "codeql"
 rule = "py/weak-sensitive-data-hashing"
+path = "psa/models.py"
+count = 1
+reason = "Integrity digest, not password storage: SHA-256 fingerprints quote content so a change after sending or signing is detected; the flagged input is quote text CodeQL links to the vault entry model through the customer."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "psa/quote_options.py"
+count = 1
+reason = "Integrity digest, not password storage: SHA-256 fingerprints the quote content and line costs a send approval covers; the flagged input is quote text CodeQL links to the vault entry model through the customer."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
 path = "vault/breach_checker.py"
 count = 1
 reason = "The breached-password range API defines SHA-1 for its k-anonymity lookup; only a five-character prefix of the digest leaves the server and the digest is never stored or used for verification (usedforsecurity=False)."
