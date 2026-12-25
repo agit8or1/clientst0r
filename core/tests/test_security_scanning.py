@@ -240,7 +240,11 @@ class ScannerConfigurationTests(SimpleTestCase):
         # Every comment end is stripped, the --!> form of the HTML one included (CodeQL py/bad-tag-filter).
         for closer in ('#}', '-->', '--!>', '*/'):
             with self.subTest(closer=closer):
-                self.assertEqual(doc.COMMENT_CLOSE.sub('', 'a reason ' + closer).strip(), 'a reason')
+                self.assertEqual(doc.comment_reason('a reason ' + closer + ' trailing text'), 'a reason')
+
+        self.assertEqual(doc.comment_reason('  a reason  '), 'a reason')
+        self.assertEqual(doc.comment_reason('first */ second #}'), 'first')
+        self.assertEqual(doc.comment_reason('#} trailing'), '')
 
     def test_exceptions_page_is_current(self):
         import scanner_exceptions_doc as doc
