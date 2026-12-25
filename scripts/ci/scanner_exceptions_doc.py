@@ -32,8 +32,16 @@ INLINE = re.compile(r'#\s*(?P<kind>nosemgrep|nosec|noqa)\b:?\s*(?P<rest>.*)$')
 # Lines that describe the syntax rather than use it.
 DOC_ONLY = re.compile(r'<rule-id>')
 # Template, HTML (both --> and the --!> form browsers also accept) and C-style comment ends.
-COMMENT_CLOSE = re.compile(r'\s*(?:#\}|--!?>|\*/).*$')
+COMMENT_CLOSERS = ('#}', '-->', '--!>', '*/')
 FINGERPRINT = re.compile(r'^(?:[0-9a-f]{40}:)?[^:\s]+:[a-z0-9-]+:\d+$')
+
+
+def comment_reason(text: str) -> str:
+    """Extract documentation text up to the first lexical comment terminator."""
+    # This is comment parsing, not HTML sanitization. Keep the earliest literal boundary.
+    end = min((index for closer in COMMENT_CLOSERS if (index := text.find(closer)) >= 0),
+              default=len(text))
+    return text[:end].strip()
 
 
 def _cell(text) -> str:
@@ -67,7 +75,7 @@ def inline_suppressions(root: Path = ROOT):
             rule, _, reason = rest.partition('--')
             tool = {'nosemgrep': 'semgrep', 'nosec': 'bandit', 'noqa': 'ruff'}[kind]
             # A template comment ({# ... #}, <!-- ... -->) or block comment closes after the reason.
-            reason = COMMENT_CLOSE.sub('', reason.strip()).strip()
+            reason = comment_reason(reason)
             # One suppression may name several rules (`nosemgrep: rule-a, rule-b`): one row each.
             for one in [r.strip() for r in rule.split(',')] if kind == 'nosemgrep' else [rule.strip()]:
                 out.append((tool, one, f'{name}:{no}', reason))
