@@ -52,7 +52,9 @@ MAX_EXPIRY_DAYS = 366
 
 ADVISORY_FIELDS = ('id', 'package', 'reason', 'mitigation', 'owner', 'expires')
 FINDING_FIELDS = ('tool', 'rule', 'path', 'count', 'reason', 'owner', 'expires')
-TOOLS = ('semgrep', 'bandit', 'ruff', 'trivy', 'codeql', 'osv')
+TOOLS = ('semgrep', 'bandit', 'ruff', 'trivy', 'codeql', 'osv', 'scorecard')
+# OpenSSF Scorecard rates the repository, not a file: GitHub reports this text as the location of such an alert.
+SCORECARD_PATH = 'no file associated with this alert'
 DEFAULT_BASELINE = Path('scripts/ci/lint-baseline.json')
 BASELINE_TOOLS = ('shellcheck', 'hadolint')
 # Diagnostics that mean a file could not be parsed, so the rest of it was not checked.
@@ -327,7 +329,7 @@ def parse_code_scanning(data, root, args):
         blocking = RANK.get(sec, 0) >= RANK['high'] if sec else (rule.get('severity') or '').lower() == 'error'
         findings.append({'rule': rule.get('id'), 'path': loc.get('path', ''), 'line': loc.get('start_line', 0),
                          'severity': sec or rule.get('severity', ''), 'number': a.get('number'),
-                         'tool': 'codeql' if tool == 'codeql' else 'semgrep',
+                         'tool': tool if tool in ('codeql', 'scorecard') else 'semgrep',
                          'blocking': blocking and not is_test_path(loc.get('path', ''))})
     now = dt.datetime.now(dt.timezone.utc)
     for cat in args.require_category or []:

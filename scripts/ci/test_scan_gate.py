@@ -200,6 +200,25 @@ class ScanOutcomeTests(_Files):
         self.assertEqual(self.run_gate('code-scanning', {'alerts': [], 'analyses': old},
                                        require_category=['/language:python'])[0], G.PARTIAL)
 
+    def test_scorecard_alert_needs_its_own_register_entry(self):
+        now = dt.datetime.now(dt.timezone.utc).isoformat()
+        alert = {'number': 8, 'tool': {'name': 'Scorecard'},
+                 'rule': {'id': 'CodeReviewID', 'security_severity_level': 'high', 'severity': 'error'},
+                 'most_recent_instance': {'location': {'path': G.SCORECARD_PATH, 'start_line': 1}}}
+        other = dict(alert, number=9, rule=dict(alert['rule'], id='TokenPermissionsID'))
+        entry = ('[[finding]]\ntool = "{tool}"\nrule = "CodeReviewID"\npath = "' + G.SCORECARD_PATH + '"\ncount = 1\n'
+                 'reason = "reviewed"\nowner = "security"\nexpires = 2027-06-01\n')
+
+        def gate(*alerts):
+            data = {'alerts': list(alerts), 'analyses': [{'category': 'semgrep', 'created_at': now, 'error': ''}]}
+            return self.run_gate('code-scanning', data, require_category=['semgrep'])[0]
+        self.assertEqual(gate(alert), G.FINDINGS)
+        self.reg.write_text(entry.format(tool='semgrep'))
+        self.assertEqual(gate(alert), G.FINDINGS, 'an entry for another tool does not cover it')
+        self.reg.write_text(entry.format(tool='scorecard'))
+        self.assertEqual(gate(alert), G.CLEAN)
+        self.assertEqual(gate(alert, other), G.FINDINGS, 'other Scorecard checks still block')
+
 
 class RegisterTests(_Files):
     ENTRY = ('[[finding]]\ntool = "semgrep"\nrule = "python.lang.security.x"\npath = "app/views.py"\ncount = {count}\n'

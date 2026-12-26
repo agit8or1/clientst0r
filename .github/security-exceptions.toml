@@ -1726,3 +1726,25 @@ count = 1
 reason = "Restore drill (59.13): SHA-256 digests of synthetic vault entries of a disposable drill install, compared before backup and after restore to prove the restored key decrypts them; never run on real data (restore_drill_guard refuses the production path), digests are written only to the disposable drill directory and are not used for authentication or storage of secrets."
 owner = "maintainers"
 expires = 2027-06-22
+
+# ---- OpenSSF Scorecard: repository-wide checks, no file (owner decision 2026-12-26, roadmap 117.165) ----
+
+[[finding]]
+tool = "scorecard"
+rule = "VulnerabilitiesID"
+path = "no file associated with this alert"
+count = 1
+reason = "Reviewed 2026-12-26: the alert names one advisory, GHSA-rr9w-vmjp-9cg9 (Pillow), the one accepted above as CVE-2026-137940 with its mitigation and the same expiry; Pillow 13.0.0 is still the latest release, so there is no fixed version."
+owner = "security maintainers"
+expires = 2027-01-22
+note = "Scorecard keeps one alert for all advisories, so this entry would also cover a later one there. Each advisory is still blocked by itself in pip-audit, OSV-Scanner and Trivy, which do not use this entry."
+
+[[finding]]
+tool = "scorecard"
+rule = "CodeReviewID"
+path = "no file associated with this alert"
+count = 1
+reason = "Accepted risk: no recent change has an approving review. The repository has one maintainer, and GitHub does not let authors approve their own pull requests. Compensating controls: the test, CodeQL, Semgrep, dependency and secret checks run on pushes to main, and the full scans run weekly. They do not replace a second reader."
+owner = "security maintainers"
+expires = 2027-06-26
+note = "Require approvals and remove this entry once a second maintainer has write access."

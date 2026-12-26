@@ -30,7 +30,9 @@ class RepositoryScanPolicyTests(SimpleTestCase):
 
     def test_register_entries_point_at_existing_files(self):
         reg = scan_gate.load_register(ROOT / '.github' / 'security-exceptions.toml')
-        missing = [e['path'] for e in reg['findings'] if e['tool'] != 'osv' and not (ROOT / e['path']).exists()]
+        repo_wide = [e for e in reg['findings'] if e['tool'] == 'scorecard' and e['path'] == scan_gate.SCORECARD_PATH]
+        missing = [e['path'] for e in reg['findings'] if e['tool'] != 'osv' and e not in repo_wide
+                   and not (ROOT / e['path']).exists()]
         self.assertEqual(missing, [], 'remove register entries whose file is gone')
 
     def test_security_workflows_never_swallow_failures(self):

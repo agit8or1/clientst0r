@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 185 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
+Totals: 187 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -227,6 +227,13 @@ Totals: 185 code findings and 3 dependency advisories in the register, 29 in-cod
 | py/weak-sensitive-data-hashing | `vault/breach_checker.py` | 1 | The breached-password range API defines SHA-1 for its k-anonymity lookup; only a five-character prefix of the digest leaves the server and the digest is never stored or used for verification (usedforsecurity=False). | security maintainers | 2027-06-11 |
 | py/weak-sensitive-data-hashing | `vault/metadata.py` | 1 | Blind index for exact-match search on encrypted metadata: HMAC-SHA256 keyed per organization and field with a key derived from the vault key (151.17); a deterministic keyed MAC is required for equality search and nothing here is a password hash or is stored as one. | security maintainers | 2027-06-21 |
 | py/weak-sensitive-data-hashing | `vault/password_health.py` | 1 | Password reuse check: HMAC-SHA256 under a random 32-byte key created for this one check and discarded after it; digests are compared in memory only and never stored, so a slow password hash would add nothing (151.20). | security maintainers | 2027-06-21 |
+
+## Scorecard (register)
+
+| Rule | Location | Count | Reason | Owner | Expires |
+|---|---|---|---|---|---|
+| CodeReviewID | `no file associated with this alert` | 1 | Accepted risk: no recent change has an approving review. The repository has one maintainer, and GitHub does not let authors approve their own pull requests. Compensating controls: the test, CodeQL, Semgrep, dependency and secret checks run on pushes to main, and the full scans run weekly. They do not replace a second reader. Note: Require approvals and remove this entry once a second maintainer has write access. | security maintainers | 2027-06-26 |
+| VulnerabilitiesID | `no file associated with this alert` | 1 | Reviewed 2026-12-26: the alert names one advisory, GHSA-rr9w-vmjp-9cg9 (Pillow), the one accepted above as CVE-2026-137940 with its mitigation and the same expiry; Pillow 13.0.0 is still the latest release, so there is no fixed version. Note: Scorecard keeps one alert for all advisories, so this entry would also cover a later one there. Each advisory is still blocked by itself in pip-audit, OSV-Scanner and Trivy, which do not use this entry. | security maintainers | 2027-01-22 |
 
 ## In-code suppressions
 

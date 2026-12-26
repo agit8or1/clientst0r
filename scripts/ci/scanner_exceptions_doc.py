@@ -132,7 +132,7 @@ def render() -> str:
     for e in sorted(reg['advisories'] + [x for x in reg['expired'] if 'id' in x], key=lambda e: e['id']):
         lines.append(f'| {_cell(e["id"])} | {_cell(e["package"])} | {_cell(e["reason"])} | {_cell(e["mitigation"])} '
                      f'| {_cell(e["owner"])} | {e["expires"]} |')
-    for tool in ('bandit', 'ruff', 'semgrep', 'trivy', 'codeql'):
+    for tool in ('bandit', 'ruff', 'semgrep', 'trivy', 'codeql', 'scorecard'):
         rows = [e for e in findings if e.get('tool') == tool]
         if not rows:
             continue
