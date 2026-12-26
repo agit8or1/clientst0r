@@ -305,3 +305,9 @@ bbb2c3449f38aad5fe2f0491e3a41c0aab34ee15:core/tests/test_backup_restore.py:gener
 8772dd56e2368c7ca13619213de63051ecf0af6a:docs/agit8or-connect/kit/SHA256SUMS.json:generic-api-key:94
 8772dd56e2368c7ca13619213de63051ecf0af6a:docs/agit8or-connect/kit/SHA256SUMS.json:generic-api-key:95
 8772dd56e2368c7ca13619213de63051ecf0af6a:docs/agit8or-connect/kit/SHA256SUMS.json:generic-api-key:123
+
+# Refusal-guidance test in commit 013d0c4eb (reviewed 2026-12-26, owner decision): a synthetic value the test itself writes, to prove it never appears in a refusal page. No live system accepts it.
+013d0c4eb9f756ed9a082184c55136481b63f7f0:vault/tests_refusal_guidance.py:generic-api-key:32
+
+# Vendor bill test in commit de37e3c29 (reviewed 2026-12-26, owner decision): the public web address of a distributor's catalog API, flagged because the line contains "api". No credential.
+de37e3c2908c542784510b4335cdca4f663008e1:psa/tests/test_vendor_bills_73.py:generic-api-key:548

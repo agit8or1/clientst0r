@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 185 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 260 reviewed gitleaks findings.
+Totals: 185 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -287,3 +287,5 @@ Each entry is one reviewed finding in one commit; none is a credential. Owner ma
 | 2 | This file and the exceptions page in commit 7081b5766 (reviewed 2026-12-20): the comment above quoted the two synthetic test values; reworded since. No credential. |
 | 1 | 59.22 regression test in commit bbb2c3449 (reviewed 2026-12-21): a synthetic database password in a mocked settings dict; no database is contacted. No credential. |
 | 4 | 79.70 Agit8or Connect hub kit in commit 8772dd56e (reviewed 2026-12-22): SHA-256 file digests in the kit's checksum list, flagged because the listed file names contain "keys", "keystore", "tokens" or "secret". Content hashes of published files, not credentials. |
+| 1 | Refusal-guidance test in commit 013d0c4eb (reviewed 2026-12-26, owner decision): a synthetic value the test itself writes, to prove it never appears in a refusal page. No live system accepts it. |
+| 1 | Vendor bill test in commit de37e3c29 (reviewed 2026-12-26, owner decision): the public web address of a distributor's catalog API, flagged because the line contains "api". No credential. |
