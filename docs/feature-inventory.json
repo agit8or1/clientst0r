@@ -5789,11 +5789,11 @@
     "core/settings_views/snyk.py",
     "templates/monitoring/rack_detail.html"
    ],
-   "implementation_note": "shipped v3.17.890 — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
+   "implementation_note": "shipped v3.17.890 — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions selected from scan records for single and bulk installs, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.890",
+   "reviewed": "2026-12-26 v3.17.927 remediation review",
    "scope": "current",
    "test_evidence": [
     "docs/tests_web_security_117.py::DocumentDataAttributeTests",

@@ -616,6 +616,22 @@ def snyk_fix_index(recent=5):
     return index
 
 
+def _reported_requirement(index, package, version):
+    """Build pip's argument only from an exact match in completed scans."""
+    import re
+
+    if not isinstance(package, str) or not isinstance(version, str):
+        return None
+    wanted = package.lower()
+    for name, fixes in index.items():
+        if name != wanted or not re.fullmatch(r'[a-z0-9][a-z0-9_.-]*', name):
+            continue
+        for fixed in fixes:
+            if fixed == version and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', fixed):
+                return f'{name}=={fixed}'
+    return None
+
+
 @login_required
 @user_passes_test(is_superuser)
 def apply_snyk_remediation(request):
@@ -641,20 +657,21 @@ def apply_snyk_remediation(request):
         })
 
     # Validate package name (prevent command / option injection: no leading '-')
-    if not re.match(r'^[A-Za-z0-9][A-Za-z0-9_.\-]*$', package):
+    if not isinstance(package, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', package):
         return JsonResponse({
             'success': False,
             'message': 'Invalid package name'
         })
 
     # Validate version (prevent command injection)
-    if not re.match(r'^[A-Za-z0-9][A-Za-z0-9_.\-]*$', version):
+    if not isinstance(version, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', version):
         return JsonResponse({
             'success': False,
             'message': 'Invalid version format'
         })
 
-    if version not in snyk_fix_index().get(package.lower(), set()):
+    requirement = _reported_requirement(snyk_fix_index(), package, version)
+    if requirement is None:
         return JsonResponse({
             'success': False,
             'message': f'{version} is not a fix version reported for {package} by a recent Snyk scan.'
@@ -675,7 +692,7 @@ def apply_snyk_remediation(request):
             })
 
         # Run pip install with specific version
-        cmd = [pip_path, 'install', f'{package}=={version}']
+        cmd = [pip_path, 'install', '--', requirement]
 
         result = subprocess.run(
             cmd,
@@ -773,7 +790,7 @@ def fix_all_snyk_vulnerabilities(request):
             continue
 
         # Validate package name (prevent command / option injection: no leading '-')
-        if not re.match(r'^[A-Za-z0-9][A-Za-z0-9_.\-]*$', package):
+        if not isinstance(package, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', package):
             results.append({
                 'success': False,
                 'package': package,
@@ -782,7 +799,7 @@ def fix_all_snyk_vulnerabilities(request):
             continue
 
         # Validate version (prevent command injection)
-        if not re.match(r'^[A-Za-z0-9][A-Za-z0-9_.\-]*$', version):
+        if not isinstance(version, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', version):
             results.append({
                 'success': False,
                 'package': package,
@@ -790,7 +807,8 @@ def fix_all_snyk_vulnerabilities(request):
             })
             continue
 
-        if version not in fix_index.get(package.lower(), set()):
+        requirement = _reported_requirement(fix_index, package, version)
+        if requirement is None:
             results.append({
                 'success': False,
                 'package': package,
@@ -804,7 +822,7 @@ def fix_all_snyk_vulnerabilities(request):
 
         try:
             # Run pip install with specific version
-            cmd = [pip_path, 'install', f'{package}=={version}']
+            cmd = [pip_path, 'install', '--', requirement]
 
             result = subprocess.run(
                 cmd,
