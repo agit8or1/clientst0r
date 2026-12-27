@@ -36,7 +36,7 @@ def exec_scorecard(request):
 
     # --- Hero KPIs ----------------------------------------------------------
     # Only the customers this viewer's client scope reaches.
-    scope = viewer_client_scope(request.user)
+    scope = viewer_client_scope(request.user, request.msp_wide_perm)
     rev_30 = sum(r['invoiced'] for r in revenue_by_client(start_30, today, scope))
     rev_prior = sum(r['invoiced'] for r in revenue_by_client(prior_start, prior_end, scope))
     rev_trend_pct = ((rev_30 - rev_prior) / rev_prior * 100) if rev_prior else 0.0
@@ -207,7 +207,8 @@ def exec_scorecard(request):
 def psa_client_health(request):
     """Composite client-health score report. CSV via ?format=csv."""
     from ..queries import client_health_scores_all
-    rows = client_health_scores_all()
+    rows = client_health_scores_all(
+        organization_filter=viewer_client_scope(request.user, request.msp_wide_perm))
     summary = {
         'healthy': sum(1 for r in rows if r['category'] == 'healthy'),
         'at_risk': sum(1 for r in rows if r['category'] == 'at_risk'),
@@ -261,7 +262,7 @@ def crm_sales_funnel(request):
             days = 30
         days_label = str(days)
         start = today - timedelta(days=days - 1)
-    funnel = sales_funnel(start, today)
+    funnel = sales_funnel(start, today, organization=viewer_client_scope(request.user, request.msp_wide_perm))
     return render(request, 'reports/crm_sales_funnel.html', {
         'funnel': funnel,
         'days': days,
@@ -292,7 +293,8 @@ def security_alert_mtta_report(request):
     if end_date < start_date:
         start_date, end_date = end_date, start_date
 
-    rows = security_alert_mtta(start_date, end_date)
+    rows = security_alert_mtta(start_date, end_date,
+                               organization=viewer_client_scope(request.user, request.msp_wide_perm))
 
     fmt = (request.GET.get('format') or 'html').lower()
     if fmt == 'csv':

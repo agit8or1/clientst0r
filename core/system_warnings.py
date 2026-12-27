@@ -75,6 +75,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_monitoring_sources())
     warnings.extend(_warnings_from_integration_sync())
     warnings.extend(_warnings_from_break_glass())
+    warnings.extend(_warnings_from_azure_links())
     warnings.extend(_warnings_from_vault_keystore())
     warnings.extend(_warnings_from_vault_envelope())
     warnings.extend(_warnings_from_vault_rotation_jobs())
@@ -524,6 +525,15 @@ def _warnings_from_break_glass():
     """Unacknowledged uses of a break-glass account (roadmap 111.4)."""
     try:
         from accounts.break_glass import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_azure_links():
+    """Microsoft links made by e-mail match and not reviewed yet (117.171)."""
+    try:
+        from accounts.azure_link_review import system_warnings
         return system_warnings()
     except Exception:
         return []

@@ -295,10 +295,10 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 98.0,
-        "features": 434,
+        "development_pct": 98.1,
+        "features": 440,
         "implementation": {
-          "complete": 413,
+          "complete": 419,
           "early": 0,
           "not_started": 3,
           "partial": 4,
@@ -307,9 +307,9 @@
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.4,
-        "ready": 284,
-        "tested": 427,
+        "readiness_pct": 65.9,
+        "ready": 290,
+        "tested": 433,
         "tested_share_of_implemented_pct": 99.3,
         "testing_pct": 98.4
       },
@@ -352,10 +352,10 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 95.7,
-        "features": 199,
+        "development_pct": 95.8,
+        "features": 200,
         "implementation": {
-          "complete": 187,
+          "complete": 188,
           "early": 0,
           "not_started": 7,
           "partial": 1,
@@ -364,9 +364,9 @@
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 65.3,
-        "ready": 130,
-        "tested": 191,
+        "readiness_pct": 65.5,
+        "ready": 131,
+        "tested": 192,
         "tested_share_of_implemented_pct": 99.5,
         "testing_pct": 96.0
       }
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 97.1,
-      "features": 1408,
+      "features": 1415,
       "implementation": {
-        "complete": 1336,
+        "complete": 1343,
         "early": 0,
         "not_started": 23,
         "partial": 22,
         "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 72.7,
-      "ready": 1024,
+      "readiness_pct": 72.9,
+      "ready": 1031,
       "scope": {
-        "current": 1408,
+        "current": 1415,
         "future": 126,
         "withdrawn": 5
       },
-      "tested": 1377,
+      "tested": 1384,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 97.8,
-      "total": 1539
+      "total": 1546
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.926",
+      "last_activity_version": "3.17.927",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1715,7 +1715,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.914",
+      "last_activity_version": "3.17.927",
       "number": "119",
       "title": "Threat intelligence, vulnerability management and customer impact",
       "workstream": "F"
@@ -1737,7 +1737,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.914",
+      "last_activity_version": "3.17.927",
       "number": "152",
       "title": "Operations dashboard redesign",
       "workstream": "I"
@@ -1754,7 +1754,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.926",
+  "reference_version": "3.17.927",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

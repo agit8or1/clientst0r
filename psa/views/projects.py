@@ -13,6 +13,7 @@ from django.contrib import messages
 from django.utils import timezone
 from ._common import (
     _can_assign, _client_ip, _customer_orgs, _eligible_assignees, _for_customer, _may_see_margin, _require_org_perm,
+    _require_write_at,
 )
 
 
@@ -48,6 +49,7 @@ def project_form(request, pk=None):
     from core.models import Organization
     if pk:
         item = get_object_or_404(_for_customer(request, Project.objects.all()), pk=pk)
+        _require_write_at(request, item.organization_id)
         org = item.organization
     else:
         item = None
@@ -92,6 +94,10 @@ def project_form(request, pk=None):
             messages.error(request, 'Please choose a client for this project.')
             return _render()
 
+        client_org_id = request.POST.get('client_org') or ''
+        client_org = (_customer_orgs(request).filter(pk=client_org_id).first() if client_org_id else None)
+        _require_write_at(request, item_org, client_org)
+
         name = (request.POST.get('name') or '').strip()
         if not name:
             messages.error(request, 'Name is required.')
@@ -133,11 +139,7 @@ def project_form(request, pk=None):
             item.budget_warn_at_percent = max(1, min(int(warn_raw), 100)) if warn_raw else 80
         except (TypeError, ValueError):
             item.budget_warn_at_percent = 80
-        client_org_id = request.POST.get('client_org') or ''
-        if client_org_id:
-            item.client_org = _customer_orgs(request).filter(pk=client_org_id).first()
-        else:
-            item.client_org = None
+        item.client_org = client_org
         # v3.17.129 — admins can choose an owner; otherwise default to creator.
         owner_id = (request.POST.get('owner_id') or '').strip()
         if owner_id and _can_assign(request, item_org):
@@ -359,6 +361,7 @@ def project_template_detail(request, pk):
     template = get_object_or_404(qs, pk=pk)
 
     if request.method == 'POST':
+        _require_write_at(request, template.organization_id)
         action = request.POST.get('action') or 'save'
 
         if action == 'add_task':
@@ -418,6 +421,7 @@ def project_template_create(request):
 
     org = get_request_organization(request)
     if request.method == 'POST':
+        _require_write_at(request, org)
         name = (request.POST.get('name') or '').strip()[:200]
         if not name:
             messages.error(request, 'A template needs a name.')
@@ -457,6 +461,7 @@ def project_apply_template(request, pk):
 
     if request.method != 'POST':
         return redirect('psa:project_detail', pk=project.pk)
+    _require_write_at(request, project.organization_id)
 
     template = ProjectTemplate.objects.filter(
         pk=request.POST.get('template'),
@@ -670,6 +675,7 @@ def project_task_reschedule(request, task_pk):
 
     if request.method != 'POST':
         return redirect('psa:project_timeline', pk=task.project_id)
+    _require_write_at(request, task.project.organization_id)
 
     def _parse(name):
         raw = (request.POST.get(name) or '').strip()
@@ -723,6 +729,7 @@ def project_task_dependency(request, task_pk):
 
     if request.method != 'POST':
         return redirect('psa:project_timeline', pk=task.project_id)
+    _require_write_at(request, task.project.organization_id)
 
     other = ProjectTask.objects.filter(
         pk=request.POST.get('depends_on'), project=task.project).first()

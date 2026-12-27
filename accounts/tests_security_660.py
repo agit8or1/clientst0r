@@ -169,6 +169,15 @@ class PortalRevealGateTests(TestCase):
         self.assertEqual(r.status_code, 403)
         self.assertNotIn(b'correct-horse', r.content)
 
+    def test_a_stored_access_rule_applies_to_the_portal(self):
+        from vault.models import VaultAccessRule
+        VaultAccessRule.objects.create(organization=self.org, name='Office network only', effect='deny',
+                                       scope='organization', blocked_cidrs=['127.0.0.0/8'])
+        r = self._reveal()
+        self.assertEqual(r.status_code, 403)
+        self.assertNotIn(b'correct-horse', r.content)
+        self.assertTrue(AuditLog.objects.filter(action='reveal_blocked', object_id=self.pwd.pk).exists())
+
     def test_shares_the_vault_reveal_rate_limit(self):
         for _ in range(30):
             self.assertEqual(self._reveal().status_code, 200)

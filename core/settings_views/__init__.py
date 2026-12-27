@@ -60,7 +60,8 @@ from .ai import (
 from .snyk import (
     settings_snyk, check_snyk_version, upgrade_snyk_cli, install_nodejs_npm, test_snyk_connection,
     snyk_scans, snyk_scan_detail, run_snyk_scan, snyk_scan_status, run_full_scan, full_scan_status,
-    _pip_upgrade_refusal, snyk_fix_index, apply_snyk_remediation, fix_all_snyk_vulnerabilities,
+    _pip_upgrade_refusal, _remediation_input_error, _reported_requirement,
+    snyk_fix_index, apply_snyk_remediation, fix_all_snyk_vulnerabilities,
     cancel_snyk_scan, restart_application, cleanup_old_snyk_scans,
 )
 from .data import (

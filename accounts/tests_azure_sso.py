@@ -338,6 +338,30 @@ class SignInFlowTests(_AzureFlowBase):
         self.assertEqual(int(self.client.session['_auth_user_id']), alice.pk)
         self.assertNotIn('azure_auth_flow', self.client.session)
 
+    def test_disabled_account_is_refused_at_sign_in_and_mid_session(self):
+        alice = User.objects.create_user('alice', 'alice@example.com', 'pw')
+        _link(alice, self.oid)
+        _, flow = self._start()
+        self._callback(flow)
+        self.assertIn('_auth_user_id', self.client.session)
+        User.objects.filter(pk=alice.pk).update(is_active=False)
+        # The running session ends: the backend no longer returns a disabled user.
+        self.assertIsNone(azure_auth.AzureADBackend().get_user(alice.pk))
+        self.client.logout()
+        _, flow = self._start()
+        r = self._callback(flow)
+        self.assertRedirects(r, reverse('two_factor:login'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_multi_tenant_authority_without_allowlist_signs_nobody_in(self):
+        alice = User.objects.create_user('alice', 'alice@example.com', 'pw')
+        _link(alice, self.oid)
+        _configure(tenant_id='common')
+        _, flow = self._start()
+        r = self._callback(flow)
+        self.assertRedirects(r, reverse('two_factor:login'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
     def test_email_match_does_not_sign_in(self):
         User.objects.create_superuser('root', 'alice@example.com', 'pw')
         _, flow = self._start()

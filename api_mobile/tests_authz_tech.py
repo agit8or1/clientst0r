@@ -64,6 +64,22 @@ class MobileWriteScopeTests(TestCase):
         item.refresh_from_db()
         self.assertEqual(item.quantity, 5)
 
+    def test_customer_user_cannot_read_a_vehicle_by_id(self):
+        # VIN and insurance policy numbers are for MSP staff.
+        from vehicles.models import ServiceVehicle
+        van = ServiceVehicle.objects.create(name='Van', vehicle_type='van', make='Ford', model='Transit', year=2024,
+                                            license_plate='PLATE-1', vin='VIN-HIDDEN-Q7',
+                                            insurance_policy_number='POL-HIDDEN-Q7')
+        for path in ('', 'inventory/', 'fuel/', 'damage/'):
+            with self.subTest(path=path):
+                resp = _auth(self.c, 'get', f'/api/mobile/v1/vehicles/{van.pk}/{path}', self.token)
+                self.assertIn(resp.status_code, (403, 404))
+                self.assertNotIn(b'HIDDEN-Q7', resp.content)
+        self.c.force_login(self.user)
+        resp = self.c.get(f'/vehicles/vehicles/{van.pk}/')
+        self.assertIn(resp.status_code, (302, 403, 404))
+        self.assertNotIn(b'HIDDEN-Q7', resp.content)
+
     def test_customer_user_gets_no_fleet_and_no_time_entries(self):
         self.assertEqual(_auth(self.c, 'get', '/api/mobile/v1/vehicles/', self.token).status_code, 403)
         from psa.models import Ticket, TicketPriority, TicketStatus, TicketTimeEntry, TicketType, Queue

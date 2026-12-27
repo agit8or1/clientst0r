@@ -6,7 +6,7 @@ from core import csv_safe
 from django.shortcuts import render, redirect
 from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required
-from ..access import require_msp_wide_perm, scope_report_qs
+from ..access import report_scope_ids, require_msp_wide_perm, scope_report_qs
 from django.utils import timezone
 
 
@@ -385,6 +385,13 @@ def bank_reconciliation_mark(request):
     return redirect('reports:bank_reconciliation_report')
 
 
+def _ids_with_perm(user, org_ids, perm_name):
+    """The customers of `org_ids` where `user` holds `perm_name`."""
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(user, perm_name)
+    return set(org_ids) if allowed is None else set(org_ids) & allowed
+
+
 @login_required
 def multi_location_report(request):
     """
@@ -413,7 +420,11 @@ def multi_location_report(request):
 
     # Visible org universe
     if is_staff:
+        # A technician's own client scope, not every customer.
         org_qs = Organization.objects.filter(is_active=True)
+        scope = report_scope_ids(request)
+        if scope is not None:
+            org_qs = org_qs.filter(pk__in=scope)
     else:
         ids = []
         if hasattr(request.user, 'memberships'):
@@ -445,16 +456,23 @@ def multi_location_report(request):
     parent_rows = []
     for p in parents:
         from core.utils import descendant_org_ids
-        tree_ids = descendant_org_ids(p)
+        tree_ids = set(descendant_org_ids(p))
+        if is_staff and scope is not None:
+            tree_ids &= scope
+        # Each figure counts the customers where the viewer holds its
+        # permission; None (shown as a dash) when that is none of them.
+        ticket_ids = _ids_with_perm(request.user, tree_ids, 'tickets_view')
+        invoice_ids = _ids_with_perm(request.user, tree_ids, 'billing_view_invoices')
+        asset_ids = _ids_with_perm(request.user, tree_ids, 'assets_view')
         tickets_open = Ticket.objects.filter(
-            organization_id__in=tree_ids,
-        ).filter(~Q(status__is_terminal=True)).count()
+            organization_id__in=ticket_ids,
+        ).filter(~Q(status__is_terminal=True)).count() if ticket_ids else None
         inv_balance = (Invoice.objects.filter(
-            client_org_id__in=tree_ids,
+            client_org_id__in=invoice_ids,
         ).exclude(status='void').aggregate(
             balance=Sum(F('total') - F('amount_paid')),
-        )['balance'] or _D('0'))
-        asset_count = Asset.objects.filter(organization_id__in=tree_ids).count()
+        )['balance'] or _D('0')) if invoice_ids else None
+        asset_count = Asset.objects.filter(organization_id__in=asset_ids).count() if asset_ids else None
         parent_rows.append({
             'parent': p,
             'tree_size': len(tree_ids),

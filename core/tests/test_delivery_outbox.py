@@ -315,7 +315,7 @@ class WebPushKindTests(TestCase):
 
     def _notify(self, status_code=201, execute=True):
         from psa import webpush
-        with mock.patch('requests.post', return_value=mock.Mock(status_code=status_code)) as post:
+        with mock.patch('requests.Session.post', return_value=mock.Mock(status_code=status_code)) as post:
             with self.captureOnCommitCallbacks(execute=execute):
                 n = webpush.notify_user(self.user, 'Ticket T-1 assigned', 'body', url='/psa/t/T-1/', tag='t')
         return n, post
@@ -350,7 +350,7 @@ class WebPushKindTests(TestCase):
     def test_network_error_retries(self):
         import requests
         from psa import webpush
-        with mock.patch('requests.post', side_effect=requests.ConnectTimeout('slow')):
+        with mock.patch('requests.Session.post', side_effect=requests.ConnectTimeout('slow')):
             with self.captureOnCommitCallbacks(execute=True):
                 webpush.notify_user(self.user, 'x')
         row = DeliveryOutbox.objects.get()
@@ -361,7 +361,7 @@ class WebPushKindTests(TestCase):
         self._notify(execute=False)
         self.sub.is_active = False
         self.sub.save()
-        with mock.patch('requests.post') as post:
+        with mock.patch('requests.Session.post') as post:
             delivery_outbox.tick()
         post.assert_not_called()
         self.assertEqual(DeliveryOutbox.objects.get().status, 'cancelled')
@@ -518,7 +518,7 @@ class VaultIncidentKindTests(TestCase):
         from vault import notify
         p256dh, auth = _ua_keys()
         WebPushSubscription.objects.create(user=self.admin, endpoint=FCM, p256dh_key=p256dh, auth_secret=auth)
-        with mock.patch('requests.post', return_value=mock.Mock(status_code=201)) as post:
+        with mock.patch('requests.Session.post', return_value=mock.Mock(status_code=201)) as post:
             with self.captureOnCommitCallbacks(execute=True):
                 notify.incident_opened(self.incident.pk)
         kinds = sorted(DeliveryOutbox.objects.values_list('kind', 'status'))

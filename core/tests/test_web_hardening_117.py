@@ -314,6 +314,26 @@ class SnykRemediationVersionTests(TestCase):
         self.assertFalse(r2.json()['success'])
         run.assert_not_called()
 
+    def test_remediation_argument_requires_a_valid_scan_pair(self):
+        from core.settings_views.snyk import _reported_requirement
+
+        index = {'pillow': {'12.1.1'}, 'other': {'9.9.9'}}
+        self.assertEqual(_reported_requirement(index, 'Pillow', '12.1.1'), 'pillow==12.1.1')
+        self.assertIsNone(_reported_requirement(index, 'pillow', '9.9.9'))
+        for name, version in [('x\n', '1'), ('x', '1\n'), ('--help', '1'),
+                              ('x', '1 --user'), ('x', ['1']), (42, '1')]:
+            with self.subTest(name=name, version=version):
+                self.assertIsNone(_reported_requirement({str(name): [str(version)]}, name, version))
+
+    def test_remediation_field_errors_are_consistent(self):
+        from core.settings_views.snyk import _remediation_input_error
+
+        self.assertIsNone(_remediation_input_error('My_package-2', '1.0.1-rc1'))
+        for invalid in ('--help', 'name\n', 'a b', ['1'], 42, None):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(_remediation_input_error(invalid, '1'), 'Invalid package name')
+                self.assertEqual(_remediation_input_error('x', invalid), 'Invalid version format')
+
     def test_reported_fix_version_is_installed(self):
         self._scan()
         done = subprocess.CompletedProcess([], 0, 'ok', '')

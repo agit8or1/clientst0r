@@ -17,7 +17,8 @@ from ..models import Ticket, TicketTimeEntry, TicketExpense
 from django.http import Http404
 from django.urls import reverse
 from ._common import (
-    _client_ip, _customer_orgs, _for_customer, _is_msp_staff, _member_org_ids, _require_org_perm, _staff_reach, logger,
+    _client_ip, _customer_orgs, _for_customer, _is_msp_staff, _member_org_ids, _new_targets, _require_org_perm,
+    _require_perm_at, _staff_reach, logger,
 )
 
 
@@ -415,7 +416,7 @@ def invoice_form(request, pk=None):
     # Creating or editing an invoice needs `billing_send_invoices` (there is
     # no separate invoice-edit flag) for its customer; customer users reach
     # only their own customers' invoices.
-    from accounts.permission_utils import has_perm_for_org, orgs_with_perm
+    from accounts.permission_utils import orgs_with_perm
     may_bill = orgs_with_perm(request.user, 'billing_send_invoices')
     if pk:
         item = get_object_or_404(
@@ -485,9 +486,9 @@ def invoice_form(request, pk=None):
         except (Organization.DoesNotExist, ValueError, TypeError):
             messages.error(request, 'Client not found.')
             return _render(selected_org_id=item_org.pk)
-        if not (has_perm_for_org(request.user, client_org, 'billing_send_invoices')
-                or has_perm_for_org(request.user, item_org, 'billing_send_invoices')):
-            raise PermissionDenied("You don't have the 'billing_send_invoices' permission for this customer.")
+        # Both the customer billed and the one it is booked under: a right to
+        # bill one customer never addresses an invoice to another.
+        _require_perm_at(request, 'billing_send_invoices', *_new_targets(item, item_org, client_org))
 
         if item is None:
             item = Invoice(organization=item_org, client_org=client_org, title=title,

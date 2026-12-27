@@ -14,7 +14,7 @@ from functools import wraps
 
 from django.core.exceptions import PermissionDenied
 
-from core.decorators import require_admin
+from core.decorators import ADMIN_PERMS, require_admin
 from core.models import Organization
 from monitoring.models import WebsiteMonitor
 
@@ -140,11 +140,32 @@ def require_msp_staff(view_func):
     return wrapper
 
 
+def _manageable_org_ids(user):
+    """Customers whose status pages `user` manages: where one of their grants
+    holds an administrator permission (the `require_admin` rule, asked for
+    the page's customer rather than the selected one). None = every customer,
+    which MSP-wide pages (no customer) also need."""
+    from accounts.permission_utils import orgs_with_perm
+    allowed = set()
+    for perm in ADMIN_PERMS:
+        ids = orgs_with_perm(user, perm)
+        if ids is None:
+            return None
+        allowed |= ids
+    return allowed
+
+
+def _manageable_pages(user):
+    pages = StatusPage.objects.all()
+    allowed = _manageable_org_ids(user)
+    return pages if allowed is None else pages.filter(organization_id__in=allowed)
+
+
 @login_required
 @require_msp_staff
 @require_admin
 def page_list(request):
-    pages = (StatusPage.objects
+    pages = (_manageable_pages(request.user)
              .select_related('organization')
              .prefetch_related('services')
              .order_by('-is_enabled', 'title'))
@@ -155,15 +176,22 @@ def page_list(request):
 @require_msp_staff
 @require_admin
 def page_create(request):
+    allowed = _manageable_org_ids(request.user)
+    choices = Organization.objects.order_by('name')
+    if allowed is not None:
+        choices = choices.filter(pk__in=allowed)
     if request.method == 'POST':
         title = (request.POST.get('title') or '').strip()[:120]
         org_id = request.POST.get('organization') or None
         organization = None
         if org_id:
-            organization = Organization.objects.filter(pk=org_id).first()
+            organization = choices.filter(pk=org_id).first() if org_id.isdigit() else None
             if organization is None:
                 messages.error(request, 'That organization no longer exists.')
                 return redirect('statuspage:list')
+        elif allowed is not None:
+            messages.error(request, 'Choose a client. A page for every client needs access to every client.')
+            return redirect('statuspage:create')
         page = StatusPage.objects.create(
             title=title,
             organization=organization,
@@ -177,7 +205,7 @@ def page_create(request):
         return redirect('statuspage:detail', pk=page.pk)
 
     return render(request, 'statuspage/create.html', {
-        'organizations': Organization.objects.order_by('name'),
+        'organizations': choices,
     })
 
 
@@ -186,7 +214,7 @@ def page_create(request):
 @require_admin
 def page_detail(request, pk):
     page = get_object_or_404(
-        StatusPage.objects.select_related('organization'), pk=pk)
+        _manageable_pages(request.user).select_related('organization'), pk=pk)
 
     if request.method == 'POST':
         action = request.POST.get('action') or 'save'

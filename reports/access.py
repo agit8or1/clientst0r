@@ -56,7 +56,23 @@ def has_msp_wide_perm(user, perm_name, legacy='membership'):
     return user_has_perm_any_org(user, perm_name, include_groups=False)
 
 
-def viewer_client_scope(user):
+def _single_grant_scope(user, perm_name, ids):
+    """`ids` narrowed for MSP staff without a global role: their memberships
+    decide per customer, so only customers where one grant holds `perm_name`
+    count - never the permission of one membership with the customers of
+    another (117.1). With a global role, or an access group covering every
+    customer, the permission holds for the whole client scope."""
+    if ids is None or not perm_name or getattr(user, 'is_superuser', False):
+        return ids
+    from accounts.access_groups import holds_msp_wide
+    if _global_role(user)[1] is not None or holds_msp_wide(user, perm_name):
+        return ids
+    from accounts.permission_utils import orgs_with_perm
+    held = orgs_with_perm(user, perm_name)
+    return ids if held is None else set(ids) & held
+
+
+def viewer_client_scope(user, perm_name=None):
     """The customers whose figures `user` may see in an MSP-wide report:
     None for every customer of the install (superusers, staff with client
     scope 'all'), else a list of customer Organization ids (possibly empty)
@@ -66,9 +82,11 @@ def viewer_client_scope(user):
 
     The technician's own client scope: customers reached only through an
     access group are not added (a group's role is not the role that opened
-    the MSP-wide figure)."""
+    the MSP-wide figure). Pass `perm_name`, the permission that opened the
+    figure, so staff without a global role see only the customers whose
+    membership grants it."""
     from accounts.permission_utils import direct_client_org_ids
-    ids = direct_client_org_ids(user)
+    ids = _single_grant_scope(user, perm_name, direct_client_org_ids(user))
     return None if ids is None else sorted(ids)
 
 
@@ -81,6 +99,9 @@ def require_msp_wide_perm(perm_name, legacy='membership'):
                 raise PermissionDenied(
                     f"Your role does not include the '{perm_name}' permission across every customer."
                 )
+            # Which permission opened the page: the rows are limited to the
+            # customers where the viewer holds it (report_scope_ids).
+            request.msp_wide_perm = perm_name
             return view_fn(request, *args, **kwargs)
         return _wrapped
     return decorator
@@ -136,7 +157,7 @@ def report_scope_ids(request):
     if user.is_superuser:
         return None
     if getattr(request, 'is_staff_user', False):
-        scope = viewer_client_scope(user)
+        scope = viewer_client_scope(user, getattr(request, 'msp_wide_perm', None))
         return None if scope is None else set(scope)
     if not hasattr(user, 'memberships'):
         return set()

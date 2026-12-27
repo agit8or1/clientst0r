@@ -47,7 +47,8 @@ UNAPPROVED = 'destination_unapproved'
 
 _NEVER = tuple(ipaddress.ip_network(n) for n in (
     '127.0.0.0/8', '169.254.0.0/16', '0.0.0.0/8', '224.0.0.0/4', '240.0.0.0/4', '100.100.100.200/32',
-    '192.0.0.192/32', '::/128', '::1/128', 'fe80::/10', 'ff00::/8', 'fd00:ec2::254/128'))
+    '192.0.0.192/32', '::/128', '::1/128', 'fe80::/10', 'ff00::/8', 'fd00:ec2::254/128',
+    '168.63.129.16/32', 'fd20:ce::254/128'))
 
 MESSAGES = {
     'destination_changed': 'The other application\'s address changed: {host} now resolves to {seen} (approved: '

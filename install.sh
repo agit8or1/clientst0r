@@ -845,7 +845,7 @@ fi
 print_info "Step 7/10: Creating log directory..."
 sudo mkdir -p /var/log/itdocs
 sudo chown "$USER:$USER" /var/log/itdocs
-sudo chmod 755 /var/log/itdocs
+sudo chmod 750 /var/log/itdocs
 print_status "Log directory created"
 
 # Step 8: Run migrations

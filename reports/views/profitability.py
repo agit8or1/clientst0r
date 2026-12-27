@@ -78,7 +78,7 @@ def psa_profitability_by_client(request):
 
     start_date, end_date = _profitability_window(request)
     rows = profitability_by_client(start_date, end_date,
-                                   organization=viewer_client_scope(request.user))
+                                   organization=viewer_client_scope(request.user, request.msp_wide_perm))
     ctx = _profitability_context(rows, start_date, end_date)
 
     if (request.GET.get('format') or 'html').lower() == 'csv':
@@ -111,7 +111,7 @@ def psa_profitability_by_tech(request):
 
     start_date, end_date = _profitability_window(request)
     rows = profitability_by_tech(start_date, end_date,
-                                 organization=viewer_client_scope(request.user))
+                                 organization=viewer_client_scope(request.user, request.msp_wide_perm))
     ctx = _profitability_context(rows, start_date, end_date, revenue_key='attributed_revenue')
 
     if (request.GET.get('format') or 'html').lower() == 'csv':
@@ -142,7 +142,7 @@ def psa_profitability_by_contract(request):
 
     start_date, end_date = _profitability_window(request)
     rows = profitability_by_contract(start_date, end_date,
-                                     organization=viewer_client_scope(request.user))
+                                     organization=viewer_client_scope(request.user, request.msp_wide_perm))
     ctx = _profitability_context(rows, start_date, end_date)
 
     if (request.GET.get('format') or 'html').lower() == 'csv':
@@ -170,7 +170,7 @@ def psa_profitability_by_project(request):
 
     start_date, end_date = _profitability_window(request)
     rows = profitability_by_project(start_date, end_date,
-                                    organization=viewer_client_scope(request.user))
+                                    organization=viewer_client_scope(request.user, request.msp_wide_perm))
     ctx = _profitability_context(rows, start_date, end_date)
 
     if (request.GET.get('format') or 'html').lower() == 'csv':
@@ -229,7 +229,7 @@ def psa_effective_hourly_rate(request):
     if tab not in ('client', 'tech'):
         tab = 'client'
 
-    scope = viewer_client_scope(request.user)
+    scope = viewer_client_scope(request.user, request.msp_wide_perm)
     client_rows = effective_hourly_rate_by_client(start_date, end_date, organization=scope)
     tech_rows = effective_hourly_rate_by_tech(start_date, end_date, organization=scope)
 
@@ -318,7 +318,7 @@ def psa_revenue_leakage(request):
         stale_days = 30
 
     data = revenue_leakage(start_date, end_date, stale_days=stale_days,
-                          organization=viewer_client_scope(request.user))
+                          organization=viewer_client_scope(request.user, request.msp_wide_perm))
 
     fmt = (request.GET.get('format') or 'html').lower()
     if fmt == 'csv':
@@ -407,8 +407,10 @@ def psa_sla_trends(request):
     if bucket not in ('day', 'week', 'month'):
         bucket = 'week'
 
-    trend = sla_trend_by_priority(start_date, end_date, bucket=bucket)
-    top_clients = sla_trend_by_client(start_date, end_date, top_n=10)
+    # Only the customers in the viewer's client scope, as the other reports.
+    scope = viewer_client_scope(request.user, request.msp_wide_perm)
+    trend = sla_trend_by_priority(start_date, end_date, organization=scope, bucket=bucket)
+    top_clients = sla_trend_by_client(start_date, end_date, organization=scope, top_n=10)
 
     fmt = (request.GET.get('format') or 'html').lower()
     if fmt == 'csv':
@@ -506,7 +508,7 @@ def psa_margin_analytics(request):
         dimension = 'ticket_type'
 
     rows = margin_analytics_by_service_line(start_date, end_date,
-                                            organization=viewer_client_scope(request.user),
+                                            organization=viewer_client_scope(request.user, request.msp_wide_perm),
                                             dimension=dimension)
 
     from ..costing import summarize

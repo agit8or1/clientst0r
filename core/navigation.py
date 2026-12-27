@@ -1199,7 +1199,8 @@ SECTIONS = (
     Section('settings_access', 'settings', _('Users & Access'), icon='fa-users-cog',
             render_tabs=False, tabs=(
         Tab(_('Users'), 'accounts:user_list', 'fa-user', gate=_superuser,
-            keywords='accounts people staff logins', also=('accounts:user_create', 'accounts:user_detail', 'accounts:user_edit')),
+            keywords='accounts people staff logins', also=('accounts:user_create', 'accounts:user_detail', 'accounts:user_edit',
+                                                         'accounts:azure_link_review')),
         Tab(_('Members'), 'accounts:member_list', 'fa-users', gate=_members_admin,
             keywords='invite team people'),
         Tab(_('Roles'), 'accounts:role_list', 'fa-id-badge', gate=_roles_reader,

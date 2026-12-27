@@ -467,6 +467,17 @@ class RMAViewTests(TestCase):
         resp = self.client.get(f'/assets/rma/{self.cross_rma.pk}/')
         self.assertEqual(resp.status_code, 404)
 
+    def test_create_takes_only_this_customers_purchase_order(self):
+        # Another customer's purchase order is refused.
+        from assets.models import RMAReturn
+        from psa.models import PurchaseOrder
+        own = PurchaseOrder.objects.create(organization=self.org, vendor_name='ACME', title='Own')
+        foreign = PurchaseOrder.objects.create(organization=self.other, vendor_name='ACME', title='Foreign')
+        for po, expected in ((foreign, None), (own, own)):
+            resp = self.client.post('/assets/rma/create/', {'reason': f'po {po.title}', 'purchase_order': po.pk})
+            self.assertEqual(resp.status_code, 302)
+            self.assertEqual(RMAReturn.objects.get(reason=f'po {po.title}').purchase_order, expected)
+
     def test_transition_via_post(self):
         resp = self.client.post(
             f'/assets/rma/{self.rma.pk}/transition/', {'status': 'sent'},

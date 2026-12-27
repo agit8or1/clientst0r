@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from core.decorators import require_write
 from ..feature_flags import require_psa_enabled
 from django.views.decorators.http import require_http_methods
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.contrib import messages
 from audit.models import AuditLog
 from ..models import TicketComment, Ticket, TicketWatcher, TicketStatus, TicketAttachment
@@ -29,7 +29,7 @@ from .tickets import _record_ai_draft_decision
 def ticket_followup_pause(request, ticket_number):
     """Pause or resume the customer follow-up cycle for one ticket."""
     _staff_or_403(request)
-    ticket = get_object_or_404(_scoped_ticket_qs(request), ticket_number=ticket_number)
+    ticket = _scoped_ticket_for_write(request, ticket_number)
     pause = request.POST.get('pause') != '0'
     if ticket.followup_paused != pause:
         Ticket.objects.filter(pk=ticket.pk).update(followup_paused=pause)

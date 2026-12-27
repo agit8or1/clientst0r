@@ -10,7 +10,7 @@ from unittest import mock
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import requests
-from django.test import Client, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -50,6 +50,14 @@ class FakeResponse:
             raise requests.exceptions.HTTPError(f'HTTP {self.status_code}', response=self)
 
 
+def _https_authority(url):
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ''
+    return parts.netloc.lower() if parts.scheme == 'https' else ''
+
+
 class FakeGraph:
     """An in-memory tenant answering the Graph calls Clientst0r makes."""
 
@@ -86,11 +94,17 @@ class FakeGraph:
     # -- transport -----------------------------------------------------------------
     @property
     def tenant_calls(self):
-        return [c for c in self.calls if 'graph.microsoft.com' in c[1] or 'login.microsoftonline.com' in c[1]]
+        return [c for c in self.calls
+                if _https_authority(c[1]) in ('graph.microsoft.com', 'login.microsoftonline.com')]
+
+    @property
+    def token_calls(self):
+        return [c for c in self.calls if _https_authority(c[1]) == 'login.microsoftonline.com']
 
     @property
     def writes(self):
-        return [c for c in self.calls if c[0] in ('POST', 'PATCH', 'DELETE') and 'graph.microsoft.com' in c[1]]
+        return [c for c in self.calls if c[0] in ('POST', 'PATCH', 'DELETE')
+                and _https_authority(c[1]) == 'graph.microsoft.com']
 
     def start(self, test):
         p = mock.patch.multiple(requests, get=mock.DEFAULT, post=mock.DEFAULT, request=mock.DEFAULT)
@@ -103,8 +117,11 @@ class FakeGraph:
 
     def handle(self, method, url, kw):
         self.calls.append((method, url, kw.get('json'), (kw.get('data') or {}).get('client_id')))
-        if 'login.microsoftonline.com' in url:
+        authority = _https_authority(url)
+        if authority == 'login.microsoftonline.com':
             return FakeResponse(200, {'access_token': 'header.' + 'e30' + '.sig'})
+        if authority != 'graph.microsoft.com':
+            raise AssertionError('Unexpected Graph test origin')
         parts = urlsplit(url)
         path = unquote(parts.path.replace('/v1.0', '', 1))
         params = dict(kw.get('params') or {})
@@ -237,6 +254,33 @@ class FakeGraph:
                                              'startDateTime': '2026-12-24T10:00:00Z'})
             return FakeResponse(204)
         return FakeResponse(200, d)
+
+
+class GraphOriginTests(SimpleTestCase):
+    def test_rejects_impostors_without_counting_them_as_tenant_calls(self):
+        fake = FakeGraph()
+        for url in ('https://login.microsoftonline.com.example.org/token',
+                    'https://login.microsoftonline.com@example.org/token',
+                    'https://example.org/graph.microsoft.com/users',
+                    'https://example.org/?next=login.microsoftonline.com',
+                    'http://graph.microsoft.com/v1.0/users',
+                    'https://graph.microsoft.com:8443/v1.0/users'):
+            with self.subTest(url=url), self.assertRaises(AssertionError):
+                fake.handle('POST', url, {})
+        self.assertEqual(len(fake.calls), 6)
+        self.assertFalse(fake.tenant_calls)
+        self.assertFalse(fake.writes)
+        self.assertFalse(fake.token_calls)
+
+    def test_token_and_graph_routes_are_distinct(self):
+        fake = FakeGraph()
+        login = 'https://LOGIN.microsoftonline.com/tenant/token'
+        self.assertIn('access_token', fake.handle('POST', login, {}).json())
+        graph = 'https://graph.microsoft.com/v1.0/users?name=login.microsoftonline.com'
+        self.assertEqual(fake.handle('GET', graph, {}).json()['value'], [])
+        self.assertEqual(fake.token_calls, fake.calls[:1])
+        self.assertEqual(fake.tenant_calls, fake.calls)
+        self.assertFalse(fake.writes)
 
 
 # -- fixtures -------------------------------------------------------------------------
@@ -509,7 +553,7 @@ class ProposalTests(_Base):
         self.assertEqual(prop.steps.get(key='create_user').provider_confirmation['userPrincipalName'],
                          'zoe@acme.example')
         # Writes used the administrative app, never the read app.
-        token_clients = {c[3] for c in self.g.calls if 'login.microsoftonline.com' in c[1]}
+        token_clients = {c[3] for c in self.g.token_calls}
         self.assertIn('admin-app', token_clients)
         self.assertEqual(RMMApproval.objects.get(pk=prop.approval_id).status, RMMApproval.CONSUMED)
         # The temporary password is in the vault, never in the audit log or the ticket.

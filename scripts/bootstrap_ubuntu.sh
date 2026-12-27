@@ -123,6 +123,7 @@ if [ "$INSTALL_TYPE" = "fresh" ]; then
     echo "Step ${STEP_NUM}: Creating log directory..."
     sudo mkdir -p /var/log/itdocs
     sudo chown -R "$(whoami):$(whoami)" /var/log/itdocs
+    sudo chmod 750 /var/log/itdocs
 fi
 
 STEP_NUM=$( [ "$INSTALL_TYPE" = "fresh" ] && echo "7" || echo "3" )

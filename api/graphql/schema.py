@@ -174,7 +174,8 @@ from django.db.models import Q
 from graphql import GraphQLError
 
 from accounts.permission_utils import (
-    has_perm_for_org, orgs_with_perm, user_has_org_perm,
+    can_act_on_record, has_perm_for_org, navigable_org_ids, orgs_with_perm,
+    user_has_org_perm,
 )
 from api.scoping import _is_staff_user, _user_reach_ids
 
@@ -319,14 +320,28 @@ def _require_org_perm(info, organization_id, perm_name):
         raise GraphQLError('Permission denied')
 
 
+def _require_record_perm(info, record, perm_name):
+    """Edit / delete of one existing row, as on the web and in the REST API
+    (117.41): one grant must hold `perm_name`, cover the row's customer and
+    its record scope, so a grant limited to own or assigned records changes
+    only those. `_require_org_perm` answers creation, not this."""
+    if not can_act_on_record(info.context.user, record, perm_name):
+        raise GraphQLError('Permission denied')
+
+
 def _visible_users(info):
+    """Members of the customers the caller reaches. MSP staff also see their
+    staff colleagues; only staff who reach every customer see every account."""
+    # Aliased: UserType is a GraphQL type in this module.
+    from accounts.models import UserType as AccountType
     user = info.context.user
+    members = Q(memberships__organization_id__in=_org_ids(info),
+                memberships__is_active=True)
     if _is_staff_user(user):
-        return User.objects.all()
-    return User.objects.filter(
-        memberships__organization_id__in=_org_ids(info),
-        memberships__is_active=True,
-    ).distinct()
+        if user.is_superuser or navigable_org_ids(user) is None:
+            return User.objects.all()
+        members |= Q(profile__user_type=AccountType.STAFF) | Q(pk=user.pk)
+    return User.objects.filter(members).distinct()
 
 
 # ===== Queries =====
@@ -538,7 +553,7 @@ class UpdateAsset(graphene.Mutation):
         asset = _get_or_none(_visible_assets(info), id)
         if asset is None:
             return UpdateAsset(asset=None, success=False, errors=['Not found'])
-        _require_org_perm(info, asset.organization_id, 'assets_edit')
+        _require_record_perm(info, asset, 'assets_edit')
         for key, value in kwargs.items():
             if value is not None:
                 setattr(asset, key, value)
@@ -558,7 +573,7 @@ class DeleteAsset(graphene.Mutation):
         asset = _get_or_none(_visible_assets(info), id)
         if asset is None:
             return DeleteAsset(success=False, errors=['Not found'])
-        _require_org_perm(info, asset.organization_id, 'assets_delete')
+        _require_record_perm(info, asset, 'assets_delete')
         asset.delete()
         return DeleteAsset(success=True, errors=[])
 

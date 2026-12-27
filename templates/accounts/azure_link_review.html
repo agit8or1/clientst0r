@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load passkey_tags %}
+
+{% block title %}Older Microsoft links - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<h1 class="h2"><i class="fab fa-microsoft" aria-hidden="true"></i> Older Microsoft links</h1>
+<p class="text-muted">Before v3.17.688, a Microsoft account was linked to a user because the e-mail address matched.
+    Those links still work. Check with each person, or compare the object ID with the user in Microsoft Entra, then
+    confirm the link or remove it. Removing a link also signs the account out of the web and mobile apps; the person can
+    link again from My Profile.</p>
+{% if rows %}
+<form method="post" action="{% url 'accounts:azure_link_review_action' %}">{% csrf_token %}
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <thead><tr><th scope="col"><span class="visually-hidden">Select</span></th><th scope="col">Account</th><th scope="col">Linked Microsoft account</th><th scope="col">Last sign-in</th><th scope="col">Access</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+        <td>{% if not r.own %}<input class="form-check-input" type="checkbox" name="link" value="{{ r.key }}" id="link-{{ r.user.pk }}" aria-label="Select {{ r.user.username }}">{% endif %}</td>
+        <td><a href="{% url 'accounts:user_detail' r.user.pk %}">{{ r.user.username }}</a>
+            <div class="small text-muted">{{ r.user.email|default:"No e-mail" }}</div>
+            {% if not r.user.is_active %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+            {% if r.own %}<div class="small">Your account: link it again from My Profile.</div>
+            {% elif r.user.is_superuser %}<div class="small">Superuser: this link can't be used to sign in and can only be removed.</div>{% endif %}
+            {% if r.no_password %}<div class="small text-warning-emphasis">No password set: without the link this person can't sign in until you set one.</div>{% endif %}</td>
+        <td class="small">Object <code>{{ r.profile.azure_ad_oid }}</code><br>Tenant {% if r.profile.azure_ad_tid %}<code>{{ r.profile.azure_ad_tid }}</code>{% else %}not recorded (no Microsoft sign-in since v3.17.688){% endif %}
+            {% for c in r.conflicts %}<div class="text-danger-emphasis"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> A different Microsoft account used this e-mail address on {{ c.created_at|date:"Y-m-d" }} and was refused: {{ c.claimed_name|default:"no name" }}, object <code>{{ c.object_id }}</code></div>{% endfor %}</td>
+        <td class="small">{{ r.user.last_login|date:"Y-m-d H:i"|default:"Never" }}</td>
+        <td class="small">{% for m in r.memberships %}<div>{{ m.organization.name }} ({{ m.get_role_display }})</div>{% empty %}No memberships{% endfor %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% if rows|length == max_rows %}<p class="small text-muted">Showing the first {{ max_rows }}. More appear as you work through these.</p>{% endif %}
+<p class="small text-muted">Automatic sign-up before v3.17.688 could also add a membership. Open the account to check its memberships and API keys.</p>
+<div class="d-flex flex-wrap gap-2 align-items-end">
+    <div><label class="form-label small mb-1" for="alr-password">Your password (to confirm links)</label>
+        <input type="password" name="password" id="alr-password" class="form-control form-control-sm" autocomplete="current-password"></div>
+    {% if needs_otp %}<div><label class="form-label small mb-1" for="alr-otp">Your authenticator code</label>
+        <input type="text" name="otp" id="alr-otp" class="form-control form-control-sm" inputmode="numeric" autocomplete="one-time-code"></div>
+    {% passkey_confirm_link %}{% endif %}
+    <button type="submit" name="action" value="confirm" class="btn btn-sm btn-primary">Confirm selected</button>
+    <button type="submit" name="action" value="remove" class="btn btn-sm btn-outline-danger">Remove selected</button>
+</div>
+</form>
+{% else %}
+<p>No older links to review.</p>
+{% endif %}
+{% endblock %}

@@ -1789,7 +1789,7 @@ class WebPushSubscriptionTests(TestCase):
             endpoint='https://fcm.googleapis.com/fcm/send/xyz',
             p256dh_key='pub', auth_secret='auth',
         )
-        with mock.patch('requests.post') as post:
+        with mock.patch('requests.Session.post') as post:
             result = sub.send(title='Hello', body='New ticket')
         post.assert_not_called()
         self.assertFalse(result['success'])
@@ -1809,7 +1809,7 @@ class WebPushSubscriptionTests(TestCase):
         with override_settings(
             WEBPUSH_VAPID_PUBLIC_KEY='pub-key',
             WEBPUSH_VAPID_PRIVATE_KEY='priv-key',
-        ), mock.patch('requests.post') as post:
+        ), mock.patch('requests.Session.post') as post:
             result = sub.send(title='Hello')
         post.assert_not_called()
         self.assertFalse(result['success'])

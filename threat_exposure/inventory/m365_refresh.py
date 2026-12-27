@@ -69,8 +69,16 @@ def _pages(provider, path, params):
     rows.extend(data.get('value') or [])
     while data.get('@odata.nextLink'):
         link = str(data['@odata.nextLink'])
-        parts = urlsplit(link)
-        if parts.scheme != 'https' or (parts.hostname or '').lower() != GRAPH_HOST:
+        # urlsplit strips some controls. Reject ambiguous input before parsing,
+        # then match the whole authority so credentials and other ports fail.
+        if (not link.startswith('https://') or '\\' in link or '#' in link
+                or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in link)):
+            raise RefreshError('invalid Graph paging link')
+        try:
+            parts = urlsplit(link)
+        except ValueError:
+            raise RefreshError('invalid Graph paging link') from None
+        if parts.netloc.lower() not in (GRAPH_HOST, f'{GRAPH_HOST}:443'):
             raise RefreshError('a paging link left graph.microsoft.com')
         if n >= MAX_PAGES:
             raise RefreshError(f'more than {MAX_PAGES} pages')

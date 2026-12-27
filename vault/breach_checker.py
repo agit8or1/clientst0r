@@ -64,7 +64,8 @@ class PasswordBreachChecker:
             return self._check_suffix(hash_suffix, response.text)
 
         except requests.RequestException as e:
-            logger.error(f"HIBP API error: {e}")
+            # Not the message: it quotes the request URL, which ends in the password's hash prefix.
+            logger.error("HIBP API error (%s)", type(e).__name__)
             return False, 0  # Fail open - don't block on API errors
 
     def _check_suffix(self, suffix: str, response_text: str) -> tuple:

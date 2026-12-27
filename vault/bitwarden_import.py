@@ -121,7 +121,7 @@ class BitwardenImporter:
                     self._import_items(json_data['items'], update_existing)
 
         except Exception as e:
-            logger.error(f"Bitwarden import failed: {str(e)}", exc_info=True)
+            logger.error("Bitwarden import failed (%s)", type(e).__name__)
             self.stats['errors'].append(f"Import failed: {str(e)}")
 
         return self.stats
@@ -158,7 +158,7 @@ class BitwardenImporter:
                     logger.info(f"Created folder: {folder_name}")
 
             except Exception as e:
-                logger.error(f"Failed to import folder {folder_data.get('name')}: {str(e)}")
+                logger.error("Failed to import a Bitwarden folder (%s)", type(e).__name__)
                 self.stats['errors'].append(f"Folder import error: {str(e)}")
 
     def _import_items(self, items, update_existing):
@@ -189,7 +189,7 @@ class BitwardenImporter:
 
             except Exception as e:
                 item_name = item_data.get('name', 'Unknown')
-                logger.error(f"Failed to import item {item_name}: {str(e)}")
+                logger.error("Failed to import Bitwarden item %s (%s)", item_name, type(e).__name__)  # never the message: it can quote a value
                 self.stats['errors'].append(f"Item '{item_name}': {str(e)}")
 
     def _import_login_item(self, item_data, update_existing):
@@ -496,7 +496,7 @@ class BitwardenImporter:
                     logger.warning(f"otpauth:// URI missing 'secret' parameter, storing as-is")
                     return totp
             except Exception as e:
-                logger.error(f"Failed to parse otpauth:// URI: {e}, storing as-is")
+                logger.error("Failed to parse otpauth:// URI (%s), storing as-is", type(e).__name__)
                 return totp
 
         # Return raw secret as-is
@@ -543,7 +543,7 @@ def import_bitwarden_json(file_content, organization, user, folder_prefix='', up
             'errors': [f"Invalid JSON format: {str(e)}"]
         }
     except Exception as e:
-        logger.error(f"Bitwarden import error: {str(e)}", exc_info=True)
+        logger.error("Bitwarden import error (%s)", type(e).__name__)
         return {
             'folders_created': 0,
             'passwords_created': 0,

@@ -1620,6 +1620,7 @@ and only as an upgrade of a package that is already installed.
 ```
 /var/log/itdocs/
 ├── django.log              # Application logs
+├── vault.log               # Password vault log: entry IDs and error types (0640, sensitive)
 ├── gunicorn-access.log     # HTTP access logs
 ├── gunicorn-error.log      # HTTP error logs
 └── audit.log               # Security audit trail (if separate)
@@ -1634,13 +1635,30 @@ and only as an upgrade of a package that is already installed.
     compress
     delaycompress
     notifempty
-    create 0644 www-data www-data
+    create 0640 www-data www-data
     sharedscripts
     postrotate
         systemctl reload clientst0r-gunicorn
     endscript
 }
 ```
+
+In `create`, name the account the application runs as. Keep the log directory closed to other local accounts (`chmod 750 /var/log/itdocs`). The application creates
+`vault.log` as 0640 and removes wider permissions from an existing one when it starts.
+
+**Authenticator seeds in old vault logs.** v3.4.6 to v3.17.606 wrote authenticator (TOTP) seeds to `vault.log`: the
+whole seed for entries imported from Bitwarden before v3.4.3, the first and last four characters for the others.
+Updating stops this but does not clean files that already exist. If the install ever ran one of those versions:
+
+```bash
+python manage.py vault_scrub_logs           # counts affected lines and lists the entry IDs; changes nothing
+python manage.py vault_scrub_logs --apply   # overwrites the seeds in *.log and rotated copies, .gz included
+```
+
+Run it as the account the application runs as. Then replace the authenticator seed, at the service it belongs to, for
+every entry listed as "whole seed was logged", and consider it for the others. The same lines went to the console, so
+also remove old entries from the system journal (`journalctl --vacuum-time=...`) or container logs, from any log
+collector, and from backups that include the log directory. `--path` checks an exported file or another directory.
 
 ---
 

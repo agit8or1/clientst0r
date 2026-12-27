@@ -255,6 +255,10 @@ title stays in clear (lists need it). `manage.py vault_crypto_report` counts, pe
 in clear and how many legacy TOTP seeds are unencrypted (counts only, never values); `manage.py vault_fix_plaintext_totp
 --apply` encrypts those legacy seeds (dry run without `--apply`, audited per entry).
 
+**Seeds in old log files.** Versions v3.4.6 to v3.17.606 logged authenticator seeds. `manage.py vault_scrub_logs` finds
+them in the log directory and lists the entries concerned; `--apply` overwrites them. See "Log Files" in
+[SECURITY.md](../SECURITY.md) for the journal, log collectors and which seeds to replace.
+
 **Sharing, removal and re-keying** (151.19). The *Access* section of an open entry lists people who have a vault key and
 may see this customer's passwords, with their key fingerprints; compare fingerprints in person or by phone before giving
 access. Giving access wraps the item key for that person in your browser. Removing someone stops the server delivering

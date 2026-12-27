@@ -81,6 +81,8 @@ _BLOCKED_NETWORKS = tuple(ipaddress.ip_network(n) for n in (
     '172.16.0.0/12', '192.0.0.0/24', '192.0.2.0/24', '192.88.99.0/24',
     '192.168.0.0/16', '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24',
     '224.0.0.0/4', '240.0.0.0/4', '255.255.255.255/32',
+    # Azure WireServer: a public-range address that only answers the VM itself.
+    '168.63.129.16/32',
     # IPv6
     '::/128', '::1/128', '::ffff:0:0/96', '64:ff9b:1::/48', '100::/64',
     '2001::/23', '2001:db8::/32', '2002::/16', '3fff::/20', 'fc00::/7',
@@ -94,11 +96,12 @@ _LAN_NETWORKS = tuple(ipaddress.ip_network(n) for n in (
 ))
 
 # Blocked under every policy: instance-metadata / credential endpoints
-# (AWS, ECS, GCP, Azure, Oracle, Alibaba) and addresses that are not unicast.
+# (AWS, ECS, GCP, Azure and its WireServer, Oracle, Alibaba) and addresses that are not unicast.
 _ALWAYS_BLOCKED_NETWORKS = tuple(ipaddress.ip_network(n) for n in (
     '0.0.0.0/8', '169.254.169.254/32', '169.254.170.2/32', '169.254.170.23/32',
     '192.0.0.192/32', '100.100.100.200/32', '224.0.0.0/4', '240.0.0.0/4',
     '255.255.255.255/32', '::/128', 'fd00:ec2::254/128', 'ff00::/8',
+    '168.63.129.16/32', 'fd20:ce::254/128',
 ))
 _ALWAYS_BLOCKED_HOSTNAMES = frozenset({'metadata', 'metadata.google.internal', 'instance-data'})
 _LAN_SUFFIXES = ('.local', '.localdomain', '.internal', '.home.arpa', '.lan')

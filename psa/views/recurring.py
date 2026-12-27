@@ -10,7 +10,7 @@ from core.decorators import require_write
 from django.views.decorators.http import require_http_methods
 from django.contrib import messages
 from django.utils import timezone
-from ._common import _can_assign, _customer_orgs, _eligible_assignees, _for_customer
+from ._common import _can_assign, _customer_orgs, _eligible_assignees, _for_customer, _require_write_at
 
 
 @login_required
@@ -36,6 +36,7 @@ def recurring_form(request, pk=None):
     from core.models import Organization
     if pk:
         item = get_object_or_404(_for_customer(request, RecurringTicketSchedule.objects.all()), pk=pk)
+        _require_write_at(request, item.organization_id)
         org = item.organization
     else:
         item = None
@@ -81,6 +82,10 @@ def recurring_form(request, pk=None):
         if item_org is None:
             messages.error(request, 'Please choose a client for this schedule.')
             return _render()
+
+        client_org_id = request.POST.get('client_org') or ''
+        client_org = (_customer_orgs(request).filter(pk=client_org_id).first() if client_org_id else None)
+        _require_write_at(request, item_org, client_org)
 
         name = (request.POST.get('name') or '').strip()
         subject = (request.POST.get('template_subject') or '').strip()
@@ -128,11 +133,7 @@ def recurring_form(request, pk=None):
             except (TypeError, ValueError):
                 pass
 
-        client_org_id = request.POST.get('client_org') or ''
-        if client_org_id:
-            item.client_org = _customer_orgs(request).filter(pk=client_org_id).first()
-        else:
-            item.client_org = None
+        item.client_org = client_org
 
         # v3.17.129 — admins can set the default assignee for generated tickets.
         if 'assigned_to' in request.POST and _can_assign(request, item_org):

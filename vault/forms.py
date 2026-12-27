@@ -273,7 +273,7 @@ class PasswordForm(forms.ModelForm):
                 # Log error but don't block on breach check failure
                 import logging
                 logger = logging.getLogger('vault')
-                logger.warning(f"Breach check failed: {e}")
+                logger.warning("Breach check failed (%s)", type(e).__name__)
 
         return cleaned_data
 
@@ -347,7 +347,7 @@ class PasswordForm(forms.ModelForm):
                     # Log error but don't fail save
                     import logging
                     logger = logging.getLogger('vault')
-                    logger.warning(f"Could not create breach check record: {e}")
+                    logger.warning("Could not create breach check record (%s)", type(e).__name__)
 
         return password_obj
 

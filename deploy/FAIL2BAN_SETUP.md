@@ -165,7 +165,7 @@ sudo fail2ban-client -t
 
 Ensure fail2ban can read log files:
 ```bash
-sudo chmod 644 /var/log/itdocs/*.log
+sudo chmod 640 /var/log/itdocs/*.log
 ```
 
 ## Integration with Clientst0r

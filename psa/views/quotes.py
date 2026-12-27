@@ -13,7 +13,7 @@ from audit.models import AuditLog
 from django.core.exceptions import PermissionDenied
 from ._common import (
     _client_ip, _customer_orgs, _for_customer, _is_msp_staff, _quote_scope, _quotes_viewable, _require_org_perm,
-    _require_quote_writer,
+    _new_targets, _require_perm_at, _require_quote_writer,
 )
 from .invoices import _parse_line_decimal
 
@@ -291,6 +291,8 @@ def quote_form(request, pk=None):
         except (Organization.DoesNotExist, ValueError, TypeError):
             messages.error(request, 'Client not found.')
             return _render(selected_org_id=item_org.pk)
+        for flag in ('crm_manage_pipeline', 'quotes_edit'):
+            _require_perm_at(request, flag, *_new_targets(item, item_org, client_org))
 
         if item is None:
             item = Quote(organization=item_org, client_org=client_org, title=title,

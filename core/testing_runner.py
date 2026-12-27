@@ -54,6 +54,10 @@ def reset_caches():
     nav_cache.clear()
     sla_calendar.clear_cache()
     sla_forecast.clear_cache()
+    # Database rollback leaves process-local failures pending. The next test's
+    # first audit write would otherwise append a failure record from this test.
+    from audit import health
+    health.reset_for_tests()
 
 
 def _install_per_test_reset():

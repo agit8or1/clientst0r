@@ -154,6 +154,40 @@ def _require_org_perm(request, org, flag):
         raise PermissionDenied(f"Your role does not include '{flag}' for this customer.")
 
 
+def _require_write_at(request, *orgs):
+    """403 unless the user holds a write permission at every customer in
+    `orgs` (instances or ids; None is skipped). `require_write` answers for
+    the customer named in the URL or selected in the session; a view that
+    finds its record by id, or takes the customer from a form field, asks
+    again for that customer, so a role held at one customer never writes
+    another's record."""
+    from accounts.permission_utils import user_has_org_perm
+    from core.decorators import WRITE_PERMS, passes_require_write
+    for org in orgs:
+        org_id = getattr(org, 'pk', org)
+        if org_id is None or passes_require_write(request, org_id):
+            continue
+        # A membership in a parent customer covers its subsidiaries.
+        if not any(user_has_org_perm(request.user, org_id, p) for p in WRITE_PERMS):
+            raise PermissionDenied('Write permission required for this customer.')
+
+
+def _require_perm_at(request, flag, *orgs):
+    """403 unless the user holds `flag` at every customer in `orgs`
+    (None is skipped); `require_perm` asks at the selected customer only."""
+    for org in orgs:
+        if org is not None:
+            _require_org_perm(request, org, flag)
+
+
+def _new_targets(item, organization, client_org):
+    """The customers a form files a record under that are not already the
+    saved record's own (all of them for a new record). The saved ones were
+    checked when the record was opened."""
+    saved = (None, None) if item is None else (item.organization_id, item.client_org_id)
+    return [org for org, was in ((organization, saved[0]), (client_org, saved[1])) if org.pk != was]
+
+
 def _require_ticket_perm(request, ticket, flag):
     _require_org_perm(request, ticket.organization_id, flag)
 
@@ -198,9 +232,11 @@ def _client_ip(request):
 
 
 def _scoped_ticket_for_write(request, ticket_number):
-    """Resolve a ticket the user can write to (404 if outside their scope)."""
-    qs = _scoped_ticket_qs(request)
-    return get_object_or_404(qs, ticket_number=ticket_number)
+    """Resolve a ticket the user can write to: 404 if outside their scope,
+    403 if they may only read at the ticket's customer."""
+    ticket = get_object_or_404(_scoped_ticket_qs(request), ticket_number=ticket_number)
+    _require_write_at(request, ticket.organization_id)
+    return ticket
 
 
 def _can_assign(request, org):

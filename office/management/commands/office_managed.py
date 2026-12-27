@@ -21,6 +21,7 @@ import json
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
+from office.diagnostics import run_due_health_checks
 from office.managed import jobs
 from office.models import ManagedOfficeOperation, ManagedOfficeService
 
@@ -60,6 +61,9 @@ class Command(BaseCommand):
             result = jobs.run_pending()
             self.stdout.write('no managed operation queued' if result is None
                               else f'operation {result[0]}: {result[1]}')
+            checked = run_due_health_checks()
+            if checked:
+                self.stdout.write(f'checked {checked} editor(s)')
             return
         if opts['status']:
             status = jobs.refresh_status()

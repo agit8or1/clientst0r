@@ -1121,8 +1121,7 @@ def sla_trend_by_client(start_date, end_date, organization=None, top_n=10):
         created_at__date__gte=start_date,
         created_at__date__lte=end_date,
     ).select_related('organization')
-    if organization is not None:
-        qs = qs.filter(organization=organization)
+    qs = scope_to_organizations(qs, 'organization', organization)
 
     by_client = {}
     now = timezone.now()
@@ -1402,16 +1401,14 @@ def sales_funnel(start_date, end_date, organization=None):
     leads_qs = Lead.objects.filter(
         created_at__date__gte=start_date, created_at__date__lte=end_date,
     )
-    if organization is not None:
-        leads_qs = leads_qs.filter(organization=organization)
+    leads_qs = scope_to_organizations(leads_qs, 'organization', organization)
     leads_n = leads_qs.count()
     qualified_n = leads_qs.filter(status__in=['qualified', 'converted']).count()
 
     opps_qs = Opportunity.objects.filter(
         created_at__date__gte=start_date, created_at__date__lte=end_date,
     )
-    if organization is not None:
-        opps_qs = opps_qs.filter(organization=organization)
+    opps_qs = scope_to_organizations(opps_qs, 'organization', organization)
     opps_n = opps_qs.count()
     opps_value = float(sum((o.estimated_value or 0) for o in opps_qs))
 
@@ -1461,8 +1458,9 @@ def security_alert_mtta(start_date, end_date, organization=None):
         seen_at__date__gte=start_date,
         seen_at__date__lte=end_date,
     ).select_related('client_org', 'connection')
-    if organization is not None:
-        qs = qs.filter(organization=organization)
+    # The alert's customer, not the owner of the vendor connection (the MSP's
+    # own connection carries alerts of every customer).
+    qs = scope_to_organizations(qs, 'client_org', organization)
 
     out = {}
     for a in qs:

@@ -12,6 +12,7 @@ contributes one ``not_run`` check saying so.
 """
 from __future__ import annotations
 
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 from django.utils import timezone
@@ -19,6 +20,10 @@ from django.utils import timezone
 from . import net
 from .providers import (FAIL, NOT_RUN, PASS, WARN, DiagnosticCheck, NotConfigured,
                         RoundTripReport, get_provider)
+
+# Scheduled checks (run_due_health_checks); the dashboard calls 48 hours stale.
+HEALTH_EVERY = timedelta(hours=1)
+HEALTH_RETRY = timedelta(minutes=2)  # an unhealthy editor cannot be opened
 
 
 def _https_or_loopback(url, instance):
@@ -136,7 +141,8 @@ def run_diagnostics(instance, *, user=None, request=None):
     return checks
 
 
-def run_health_check(instance, *, user=None, request=None):
+def run_health_check(instance, *, user=None, request=None, scheduled=False):
+    """``scheduled`` checks are audited only when the result changes."""
     from . import audit
     from .providers import HealthResult
     try:
@@ -145,6 +151,7 @@ def run_health_check(instance, *, user=None, request=None):
         result = HealthResult(status='down', detail=str(e))
     except Exception as e:  # a connector bug must not look healthy
         result = HealthResult(status='down', detail=f'Health check failed: {type(e).__name__}')
+    before = instance.health_status
     instance.last_check_at = timezone.now()
     instance.health_status = result.status if result.status in ('ok', 'degraded', 'down') else 'down'
     instance.health_detail = (result.detail or '')[:2000]
@@ -159,11 +166,33 @@ def run_health_check(instance, *, user=None, request=None):
         instance.capabilities = result.capabilities.to_json()
         fields.append('capabilities')
     instance.save(update_fields=fields)
+    if scheduled and instance.health_status == before:
+        return result
     audit.log('health_check', user=user, request=request, object_type='office.instance',
               object_id=instance.pk, object_repr=instance.name,
               description=f'Health check of {instance.name}: {instance.health_status}',
               success=instance.health_status == 'ok')
     return result
+
+
+def run_due_health_checks(now=None):
+    """Check every enabled editor whose last check is an hour old, or two
+    minutes when it was not healthy. Called by the scheduler every minute.
+    The managed editor is left alone while an operation (install, restart,
+    update...) runs on it. Returns how many were checked."""
+    from .managed import jobs
+    from .models import EditorInstance
+    now = now or timezone.now()
+    due = EditorInstance.objects.filter(enabled=True)
+    if jobs.active() is not None:
+        due = due.exclude(mode='managed_local')
+    checked = 0
+    for instance in due.order_by('pk'):
+        every = HEALTH_EVERY if instance.health_status == 'ok' else HEALTH_RETRY
+        if instance.last_check_at is None or now - instance.last_check_at >= every:
+            run_health_check(instance, scheduled=True)
+            checked += 1
+    return checked
 
 
 def run_round_trip(instance, user, *, request=None, maintenance=False):
@@ -174,7 +203,6 @@ def run_round_trip(instance, user, *, request=None, maintenance=False):
 
     ``maintenance=True`` (managed-service verification only) opens the
     session although the instance is still closed to users."""
-    from datetime import timedelta
     from . import audit, sessions, storage
     from .models import OfficeFile
     from .targets import OfficeFileTarget

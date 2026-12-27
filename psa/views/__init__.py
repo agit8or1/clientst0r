@@ -61,8 +61,8 @@ from ._common import (  # noqa: F401
     ATTACHMENT_MAX_BYTES, _can_assign, _client_ip, _customer_orgs, _django_staff_without_role,
     _eligible_assignees, _for_customer, _is_msp_staff, _may_see_margin, _member_org_ids, _org_perm,
     _quote_scope, _quotes_viewable, _require_org_perm, _require_quote_writer, _require_ticket_perm,
-    _scoped_ticket_for_write, _scoped_ticket_qs, _staff_or_403, _staff_reach, _usable_m365_connections,
-    _wants_json, logger,
+    _new_targets, _require_perm_at, _require_write_at, _scoped_ticket_for_write, _scoped_ticket_qs, _staff_or_403,
+    _staff_reach, _usable_m365_connections, _wants_json, logger,
 )
 from .tickets import (  # noqa: F401
     STAFF_ONLY_TICKET_CONTEXT, _asset_for_ticket, _can_edit_request_answers, _filter_ticket_list,

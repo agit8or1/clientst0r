@@ -34,6 +34,17 @@ class TimedCacheFreezeTests(SimpleTestCase):
 class CacheResetBetweenTestsTests(SimpleTestCase):
     """A value cached by one test is gone in the next (order: test_a before test_b, unittest sorts by name)."""
 
+    def test_reset_discards_pending_audit_failures(self):
+        from unittest.mock import patch
+        from audit import health
+
+        self.addCleanup(health.reset_for_tests)
+        with patch.object(health, '_maybe_alert'), self.assertLogs('audit', level='CRITICAL'):
+            health.note_failure(RuntimeError('synthetic failure'), operation='runner_probe', required=True)
+        self.assertEqual(health.pending(), 1)
+        testing_runner.reset_caches()
+        self.assertEqual(health.pending(), 0)
+
     def test_a_fill_cache(self):
         from django.core.cache import cache
         cache.set('core.testing_runner.probe', 'from test_a', 3600)

@@ -392,7 +392,7 @@ sudo apt-get install -y \
    ```bash
    sudo mkdir -p /var/log/itdocs
    sudo chown $USER:$USER /var/log/itdocs
-   sudo chmod 755 /var/log/itdocs
+   sudo chmod 750 /var/log/itdocs
    ```
 
 8. **Run migrations:**
@@ -472,7 +472,7 @@ pip install -r requirements.txt
 ```bash
 sudo mkdir -p /var/log/itdocs
 sudo chown $USER:$USER /var/log/itdocs
-sudo chmod 755 /var/log/itdocs
+sudo chmod 750 /var/log/itdocs
 ```
 
 #### Service Won't Start

@@ -3,7 +3,7 @@ Accounts URL configuration
 """
 from django.urls import path
 from . import views
-from . import access_group_views, authz_review_views, roles_views
+from . import access_group_views, authz_review_views, azure_link_review, roles_views
 from . import quick_views
 from . import shortcut_views
 from . import oauth_views
@@ -34,6 +34,9 @@ urlpatterns = [
     path('users/<int:user_id>/azure-link/<int:request_id>/', oauth_views.azure_link_request_decide,
          name='azure_link_request_decide'),
     path('users/<int:user_id>/azure-unlink/', oauth_views.azure_admin_unlink, name='azure_admin_unlink'),
+    path('users/older-microsoft-links/', azure_link_review.azure_link_review, name='azure_link_review'),
+    path('users/older-microsoft-links/action/', azure_link_review.azure_link_review_action,
+         name='azure_link_review_action'),
 
     path('switch/<int:org_id>/', views.switch_organization, name='switch_organization'),
     path('switch-global/', views.switch_to_global_view, name='switch_to_global_view'),

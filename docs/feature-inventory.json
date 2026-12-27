@@ -5789,11 +5789,11 @@
     "core/settings_views/snyk.py",
     "templates/monitoring/rack_detail.html"
    ],
-   "implementation_note": "shipped v3.17.890 — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
+   "implementation_note": "shipped v3.17.890 — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions selected from scan records for single and bulk installs, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.890",
+   "reviewed": "2026-12-26 v3.17.927 remediation review",
    "scope": "current",
    "test_evidence": [
     "docs/tests_web_security_117.py::DocumentDataAttributeTests",
@@ -10222,17 +10222,18 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/webpush.py",
+    "core/safe_http.py",
     "psa/field_mode.py",
     "psa/notifications.py",
     "static/sw.js",
     "static/js/field_mode.js",
     "config/settings.py"
    ],
-   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler. v3.17.885: Web Push implemented with cryptography (VAPID ES256 JWT, RFC 8291 aes128gcm verified against the RFC test vector); per-install VAPID key (WebPushVapidKey) or WEBPUSH_VAPID_* settings; subscribe/unsubscribe/test endpoints; ticket assigned/scheduled notifications delivered on a background thread after commit with (3.05, 6) s timeouts; push-service host allow-list; 404/410 deactivate.",
+   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler. v3.17.885: Web Push implemented with cryptography (VAPID ES256 JWT, RFC 8291 aes128gcm verified against the RFC test vector); per-install VAPID key (WebPushVapidKey) or WEBPUSH_VAPID_* settings; subscribe/unsubscribe/test endpoints; ticket assigned/scheduled notifications delivered on a background thread after commit with (3.05, 6) s timeouts; push-service host allow-list; 404/410 deactivate. v3.17.927 uses the public connection guard for each push, with mixed DNS and invalid endpoint tests.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified end to end against a live browser push service.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "reviewed": "2026-12-26 v3.17.927",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::WebPushCryptoTests",
@@ -29821,6 +29822,134 @@
    "testing": "automated",
    "title": "Review the high-severity code-scanning findings of the first full Python analysis since v3.17.926"
   },
+  "117.167": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/views/_common.py",
+    "psa/views/procurement.py",
+    "reports/access.py",
+    "reports/views/executive.py",
+    "reports/views/financial_reports.py",
+    "statuspage/views.py"
+   ],
+   "implementation_note": "_require_write_at / _require_perm_at at the record's and the posted customer; viewer_client_scope(user, perm) for every MSP-wide report; status pages by administrator rights at the page's customer.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-27 advisory review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_advisory_org_targets.py::OrganizationTargetTests",
+    "core/tests/security/test_advisory_org_targets.py::PsaRecordTargetTests",
+    "core/tests/security/test_advisory_org_targets.py::ReportScopeTests",
+    "core/tests/security/test_advisory_org_targets.py::NetworkDiscoveryTargetTests",
+    "core/tests/security/test_advisory_org_targets.py::StatusPageTargetTests",
+    "core/tests/security/test_advisory_org_targets.py::CrmActivityTargetTests"
+   ],
+   "testing": "automated",
+   "title": "Rights are checked at the customer a record belongs to (three private advisories)"
+  },
+  "117.168": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/safe_http.py",
+    "connect/destinations.py",
+    "config/dev_secrets.py",
+    "config/settings.py"
+   ],
+   "implementation_note": "Two platform-only addresses refused under every outbound policy; DEBUG fallback keys are random per checkout.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-27 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_outbound_advisory.py::CloudPlatformAddressTests",
+    "core/tests/test_outbound_advisory.py::WebhookDestinationTests",
+    "core/tests/test_outbound_advisory.py::PropertyImportFetchTests",
+    "core/tests/test_production_secrets.py::DevSecretTests"
+   ],
+   "testing": "automated",
+   "title": "Advisory recheck: cloud platform addresses and development keys"
+  },
+  "117.171": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/azure_link_review.py",
+    "templates/accounts/azure_link_review.html"
+   ],
+   "implementation_note": "Confirm or remove pre-v3.17.688 e-mail-matched links; tested with simulated identities, not a live Microsoft tenant.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-27 code review",
+   "scope": "current",
+   "test_evidence": [
+    "accounts/tests_azure_link_review.py::AzureLinkReviewTests"
+   ],
+   "testing": "automated",
+   "title": "Review Microsoft sign-in links made by e-mail match"
+  },
+  "117.172": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/security/report_inbox.py"
+   ],
+   "implementation_note": "Read-only check through the signed-in gh account; scheduling is per installation (cron).",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-27 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_report_inbox.py::ReportInboxTests"
+   ],
+   "testing": "automated",
+   "title": "Incoming security reports are checked every day"
+  },
+  "117.169": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/log_scrub.py",
+    "vault/management/commands/vault_scrub_logs.py",
+    "config/log_handlers.py",
+    "vault/bitwarden_import.py",
+    "vault/breach_checker.py"
+   ],
+   "implementation_note": "Logged TOTP seeds are found and overwritten by an administrator command; vault.log is 0640; vault error logs carry the error type only.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-27 code review",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_log_secrets.py::VaultLogContentTests",
+    "vault/tests_log_secrets.py::ScrubLogsTests",
+    "vault/tests_log_secrets.py::PrivateLogFileTests",
+    "netconfig/tests_readonly_member.py::ReadOnlyMemberTests",
+    "accounts/tests_security_660.py::PortalRevealGateTests"
+   ],
+   "testing": "automated",
+   "title": "Authenticator seeds in old vault logs can be removed, and the vault log is private"
+  },
+  "117.166": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/graphql/schema.py"
+   ],
+   "implementation_note": "_visible_users limits a client-scoped technician to members of reachable customers plus staff; updateAsset / deleteAsset use can_act_on_record.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-27 code review",
+   "scope": "current",
+   "test_evidence": [
+    "api/tests_graphql_tenancy.py::TechnicianUserListTests",
+    "api/tests_graphql_tenancy.py::RecordScopeTests"
+   ],
+   "testing": "automated",
+   "title": "GraphQL: user list and asset changes follow the caller's customers and record scope"
+  },
   "117.131": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -30546,6 +30675,24 @@
     "by": "Claude Code (release v3.17.913)",
     "note": "Headless Chromium against a backup-API copy of the production database: Global View dashboard at 1920x1080, 1366x768 and 390x844, Professional Dark theme; the two switched-off PSA connections are gone, three configured services shown, tooltips state stale/last success honestly; names were cut by the fixed grid, fixed by wrapping tiles."
    }
+  },
+  "152.85": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "office/diagnostics.py",
+    "office/management/commands/office_managed.py"
+   ],
+   "implementation_note": "Hourly check of enabled editors from the existing scheduled task.",
+   "phase": "152",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-27 code review",
+   "scope": "current",
+   "test_evidence": [
+    "office/tests_scheduled_health.py::ScheduledHealthTests"
+   ],
+   "testing": "automated",
+   "title": "Scheduled health checks for document editors"
   },
   "153.1": {
    "implementation": "complete",

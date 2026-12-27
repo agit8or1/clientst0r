@@ -175,6 +175,21 @@ Details and the test matrix: `docs/ux/STANDALONE_REQUIREMENTS.md`, `docs/ux/CROS
 - Run `manage.py test <app>` before committing — fail fast.
 - View tests use `@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)` to dodge the 2FA + HTTPS-redirect middleware.
 
+## Security reports: daily check (permanent)
+
+Incoming security reports (private GitHub advisories and security-related issues) are checked **every day**, with
+`python3 scripts/security/report_inbox.py`. It is read-only and lists reports waiting for an answer.
+
+1. At the start of a session, run the check (or read its stored result when it is less than 26 hours old) and tell the
+   owner about anything marked `ANSWER` or `UPDATE` before other work. `CHECK FAILED` means unknown, never "nothing
+   waiting".
+2. First answer within 48 hours, a status update at least every 7 days (`SECURITY.md`).
+3. Check every claim against the code, not the changelog. The answer says whether it is valid, the version and date of
+   the fix, and what is still open. An open problem gets a fix with a regression test.
+4. Details stay in the private advisory: no unpublished advisory ids or attack details in issues, commits, code,
+   roadmap or changelog.
+5. Posting an answer, publishing an advisory and requesting a CVE need the owner's go-ahead.
+
 ## Security assurance
 
 Follow [MSZ-SDS v1.0](SECURITY-ASSURANCE.md) alongside existing project engineering requirements. Do not weaken security gates or accept findings without documented scope, compensating controls and expiry. Treat AI-generated changes as untrusted until reviewed and tested. Record commit-specific evidence and disclose limitations; never claim independent certification or binary provenance from a source-only scan.

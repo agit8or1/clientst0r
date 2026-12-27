@@ -40,7 +40,7 @@ def agreement_reconciliation(request):
     )
     if request.user.is_superuser or getattr(request, 'is_staff_user', False):
         # Staff: every customer in the viewer's client scope (Phase 36.3).
-        scope = viewer_client_scope(request.user)
+        scope = viewer_client_scope(request.user, request.msp_wide_perm)
         if scope is not None:
             qs = qs.filter(client_org_id__in=scope)
     else:
@@ -196,7 +196,7 @@ def agreement_profitability(request):
     the viewer's customers only)."""
     from ..agreement_pnl import agreement_list
     start, end = _agreement_pnl_window(request)
-    rows, totals = agreement_list(start, end, organization=viewer_client_scope(request.user))
+    rows, totals = agreement_list(start, end, organization=viewer_client_scope(request.user, request.msp_wide_perm))
     if (request.GET.get('format') or '').lower() == 'csv':
         return _csv_response(
             f'agreement-profitability-{start:%Y-%m}-{end:%Y-%m}.csv',
@@ -222,7 +222,7 @@ def agreement_profitability_detail(request, pk):
     from psa.models import Contract
     from ..agreement_pnl import agreement_months
     qs = Contract.objects.exclude(status='draft').select_related('client_org')
-    scope = viewer_client_scope(request.user)
+    scope = viewer_client_scope(request.user, request.msp_wide_perm)
     if scope is not None:
         qs = qs.filter(client_org_id__in=scope)
     contract = get_object_or_404(qs, pk=pk)

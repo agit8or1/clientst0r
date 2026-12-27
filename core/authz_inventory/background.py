@@ -88,7 +88,8 @@ def graphql_section():
             decorators = [ast.unparse(d) for d in fn.decorator_list]
             names = reached(fn)
             scoping = sorted(n for n in names if n.startswith(('_scoped', '_visible', '_perm_org_ids', '_org_ids',
-                                                               '_require_org_perm', 'has_perm_for_org',
+                                                               '_require_org_perm', '_require_record_perm',
+                                                               'can_act_on_record', 'has_perm_for_org',
                                                                'user_has_org_perm', 'orgs_with_perm',
                                                                'visible_documents', 'body_source_for')))
             field = fn.name[len('resolve_'):] if fn.name.startswith('resolve_') else cls.name

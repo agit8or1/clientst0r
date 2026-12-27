@@ -5,6 +5,55 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.927] - 2026-12-27
+
+Follow-up to a recheck of every open security report, a review page for older Microsoft sign-in links, and regular
+health checks for document editors.
+
+### Added
+- **Older Microsoft links** (117.171): Users & Access → Older Microsoft links lists accounts still linked to a
+  Microsoft account by an e-mail match made before v3.17.688. A superuser confirms or removes each link; removing one
+  signs the account out everywhere. A system warning stays until all are reviewed. Tested with simulated identities,
+  not a live Microsoft tenant.
+- `manage.py vault_scrub_logs` (117.169) finds authenticator (TOTP) seeds that v3.4.6 to v3.17.606 wrote to log files.
+  If you ever ran one of those versions, run it once to see what it finds, then again with `--apply`, and replace the
+  seed of every entry it lists as fully logged. Also clear old system journal or container logs, log collectors and
+  backups that include the log directory (SECURITY.md, "Log Files").
+
+### Fixed
+- Document editors are health-checked every hour, and every two minutes while unhealthy (152.85). A working editor was
+  shown as stale on the dashboard because it was only checked at installation or by hand.
+- GraphQL (117.166): `users` and `user(id)` show a technician limited to selected customers only the members of those
+  customers and staff colleagues, not every account. `updateAsset` and `deleteAsset` follow the record scope (own or
+  assigned records), like the web pages and the REST API.
+- Outgoing webhooks, URL imports and integrations refuse two more cloud-platform addresses (117.168): Azure's
+  168.63.129.16 and Google Cloud's IPv6 metadata address.
+- A DEBUG run without `SECRET_KEY` or `API_KEY_SECRET` uses a random key stored privately per checkout instead of one
+  computed from the hostname and path (117.168). Such installs sign users out once and need new API keys; installs with
+  both values set are unaffected.
+- `vault.log` is no longer readable by other local accounts (0640, existing files included). New installs create the
+  log directory as 750; on existing installs run `sudo chmod 750 /var/log/itdocs`.
+- Vault breach-check, Bitwarden import, authenticator code and QR code errors log only the error type.
+- Status pages are listed, created and managed only at customers where the technician is an administrator; pages covering
+  every client need access to every client (117.167).
+- Invoice, quote, contract, project, recurring ticket, requisition and purchase order forms, and ticket changes, check the
+  permission at the record's own customer instead of the selected one. **Behaviour change:** an invoice needs the
+  billing permission at both the billed customer and the customer it is booked under; staff with billing rights only at
+  the client can no longer book a new invoice under the MSP's own organization.
+- Project templates, task moves and task dependencies need a write permission.
+- SLA trends, client health, sales funnel, alert response times, the multi-location report and vendor pages show only the
+  customers the viewer may see. For staff without a global role, MSP-wide reports cover only customers whose membership
+  grants the report's permission.
+- Browser push notifications check every resolved address before connecting, ignore environment proxies and refuse
+  malformed subscription addresses. Self-hosted push services must resolve to public addresses (#238).
+- The scheduled Microsoft 365 security refresh follows paging links only to the exact Microsoft Graph address (#242).
+- Single and bulk package fixes build the install argument from the matching scan record and refuse malformed names and
+  versions (#237).
+- Security reports: `scripts/security/report_inbox.py` lists reports waiting for an answer, and checking it daily is a
+  project rule (117.172).
+- Tests: Microsoft test doubles match exact addresses (#239), a failed audit write no longer carries over into the next
+  test (#241), and rollback tests generate their keys (#242).
+
 ## [3.17.926] - 2026-12-24
 
 Usage counts, workflow timers, quoting and deposits, vendor bills, PSA migration, backup recovery points, outage

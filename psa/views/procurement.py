@@ -11,7 +11,7 @@ from audit.models import AuditLog
 from django.contrib import messages
 from django.utils import timezone
 from django.core.exceptions import PermissionDenied
-from ._common import _client_ip, _customer_orgs, _for_customer, _quote_scope, _staff_or_403
+from ._common import _client_ip, _customer_orgs, _for_customer, _quote_scope, _require_perm_at, _staff_or_403
 
 
 # ---------------------------------------------------------------------------
@@ -158,6 +158,7 @@ def requisition_form(request, pk=None):
     from core.models import Organization
     if pk:
         item = get_object_or_404(_for_customer(request, PurchaseRequisition.objects.all()), pk=pk)
+        _require_perm_at(request, 'procurement_create_pr', item.organization_id)
         org = item.organization
     else:
         item = None
@@ -209,6 +210,7 @@ def requisition_form(request, pk=None):
                 except (Organization.DoesNotExist, ValueError, TypeError):
                     f.malformed.append('client_org')
                     client_org = item.client_org if item else None
+        _require_perm_at(request, 'procurement_create_pr', item_org, client_org)
 
         if item is None:
             item = PurchaseRequisition(
@@ -470,6 +472,7 @@ def po_form(request, pk=None):
     from core.models import Organization
     if pk:
         item = get_object_or_404(_for_customer(request, PurchaseOrder.objects.all()), pk=pk)
+        _require_perm_at(request, 'procurement_create_po', item.organization_id)
         org = item.organization
     else:
         item = None
@@ -539,6 +542,7 @@ def po_form(request, pk=None):
                 except (Organization.DoesNotExist, ValueError, TypeError):
                     f.malformed.append('client_org')
                     client_org = item.client_org if item else None
+        _require_perm_at(request, 'procurement_create_po', item_org, client_org)
 
         if item is None:
             item = PurchaseOrder(
@@ -945,18 +949,22 @@ def vendor_list(request):
     from assets.models import Vendor
     from datetime import timedelta as _td
     from django.db.models import Count, Sum, Q
-    from accounts.permission_utils import user_has_perm
+    from accounts.permission_utils import orgs_with_perm, user_has_perm
 
     cutoff = timezone.now() - _td(days=30)
     open_statuses = ['draft', 'sent', 'acknowledged', 'partial']
+    # Vendors are MSP-wide; the figures count only the purchase orders of
+    # customers this technician holds procurement_view for.
+    allowed = orgs_with_perm(request.user, 'procurement_view')
+    in_reach = Q() if allowed is None else Q(purchase_orders__organization_id__in=allowed)
     vendors = Vendor.objects.annotate(
         open_pos_count=Count(
             'purchase_orders',
-            filter=Q(purchase_orders__status__in=open_statuses),
+            filter=in_reach & Q(purchase_orders__status__in=open_statuses),
         ),
         spend_30d=Sum(
             'purchase_orders__total',
-            filter=Q(purchase_orders__created_at__gte=cutoff),
+            filter=in_reach & Q(purchase_orders__created_at__gte=cutoff),
         ),
     ).order_by('name')
 
@@ -982,11 +990,15 @@ def vendor_detail(request, pk):
     from datetime import timedelta as _td
     from decimal import Decimal as _Dec
     from django.db.models import Sum
-    from accounts.permission_utils import user_has_perm
+    from accounts.permission_utils import orgs_with_perm, user_has_perm
 
     vendor = get_object_or_404(Vendor, pk=pk)
 
+    # Only orders of customers this technician holds procurement_view for.
     pos = PurchaseOrder.objects.filter(vendor=vendor)
+    allowed = orgs_with_perm(request.user, 'procurement_view')
+    if allowed is not None:
+        pos = pos.filter(organization_id__in=allowed)
     open_statuses = ['draft', 'sent', 'acknowledged', 'partial']
     closed_statuses = ['received', 'cancelled', 'void']
 

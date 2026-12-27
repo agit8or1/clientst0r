@@ -88,9 +88,9 @@
                     {% if r.parent.region %}<span class="badge bg-info-subtle text-info ms-1">{{ r.parent.region }}</span>{% endif %}
                 </td>
                 <td class="text-end">{{ r.tree_size }}</td>
-                <td class="text-end {% if r.tickets_open > 50 %}text-danger fw-bold{% endif %}">{{ r.tickets_open }}</td>
-                <td class="text-end {% if r.invoice_balance > 0 %}text-warning{% endif %}">${{ r.invoice_balance|floatformat:2 }}</td>
-                <td class="text-end">{{ r.asset_count }}</td>
+                <td class="text-end {% if r.tickets_open > 50 %}text-danger fw-bold{% endif %}">{{ r.tickets_open|default_if_none:"—" }}</td>
+                <td class="text-end {% if r.invoice_balance > 0 %}text-warning{% endif %}">{% if r.invoice_balance is None %}—{% else %}${{ r.invoice_balance|floatformat:2 }}{% endif %}</td>
+                <td class="text-end">{{ r.asset_count|default_if_none:"—" }}</td>
             </tr>
         {% endfor %}
         </tbody>

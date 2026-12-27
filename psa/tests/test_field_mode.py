@@ -98,7 +98,9 @@ class WebPushCryptoTests(SimpleTestCase):
         self.assertTrue(webpush.allowed_endpoint('https://web.push.apple.com/abc'))
         for bad in ('http://fcm.googleapis.com/x', 'https://127.0.0.1/x', 'https://evil.example/x',
                     'https://fcm.googleapis.com.evil.example/x', 'https://user:pw@fcm.googleapis.com/x',
-                    'https://fcm.googleapis.com:8443/x', ''):
+                    'https://fcm.googleapis.com:8443/x', 'https://fcm.googleapis.com:bad/x',
+                    'https://@fcm.googleapis.com/x', 'https://fcm.googleapis.com/x#bad blank',
+                    'https://fcm.googleapis.com:65536/x', 'https://fcm.googleapis.com/x' + chr(92) + 'y', '', None):
             self.assertFalse(webpush.allowed_endpoint(bad), bad)
         with override_settings(WEBPUSH_ALLOWED_HOST_SUFFIXES=['push.example.net']):
             self.assertTrue(webpush.allowed_endpoint('https://a.push.example.net/x'))
@@ -136,15 +138,31 @@ class WebPushDeliveryTests(TestCase):
             with self.assertRaises(webpush.WebPushError):
                 webpush.vapid_keys()
 
+    def test_mixed_dns_answers_are_blocked_before_connecting(self):
+        import socket
+        answers = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (ip, 443))
+                   for ip in ('8.8.8.8', '10.0.0.1')]
+        with mock.patch('core.safe_http.socket.getaddrinfo', return_value=answers) as lookup, \
+                mock.patch('core.safe_http.urllib3_connection.create_connection') as connect:
+            result = self.sub.send(title='Assigned')
+        lookup.assert_called()
+        connect.assert_not_called()
+        self.assertFalse(result['success'])
+        self.assertFalse(result['retryable'])
+        self.assertIn('blocked', result['error'])
+        self.assertNotIn(self.sub.endpoint, result['error'])
+
     def test_deliver_success_posts_encrypted_vapid_request(self):
         resp = mock.Mock(status_code=201)
-        with mock.patch('requests.post', return_value=resp) as post:
+        with mock.patch('requests.Session.post', return_value=resp) as post:
             result = self.sub.send(title='Assigned', body='PSA-1', url='/psa/t/PSA-1/')
         self.assertTrue(result['success'])
         args, kwargs = post.call_args
         self.assertEqual(args[0], FCM)
         self.assertEqual(kwargs['timeout'], (3.05, 6))
         self.assertFalse(kwargs['allow_redirects'])
+        self.assertTrue(kwargs['stream'])
+        resp.close.assert_called_once_with()
         self.assertTrue(kwargs['headers']['Authorization'].startswith('vapid t='))
         self.assertEqual(kwargs['headers']['Content-Encoding'], 'aes128gcm')
         payload = json.loads(_decrypt(kwargs['data'], self.ua_key, self.auth))
@@ -154,7 +172,7 @@ class WebPushDeliveryTests(TestCase):
         self.assertIsNotNone(self.sub.last_delivery_at)
 
     def test_gone_subscription_deactivated(self):
-        with mock.patch('requests.post', return_value=mock.Mock(status_code=410)):
+        with mock.patch('requests.Session.post', return_value=mock.Mock(status_code=410)):
             result = self.sub.send(title='x')
         self.assertFalse(result['success'])
         self.sub.refresh_from_db()
@@ -162,7 +180,7 @@ class WebPushDeliveryTests(TestCase):
 
     def test_network_error_recorded(self):
         import requests
-        with mock.patch('requests.post', side_effect=requests.ConnectTimeout('slow')):
+        with mock.patch('requests.Session.post', side_effect=requests.ConnectTimeout('slow')):
             result = self.sub.send(title='x')
         self.assertFalse(result['success'])
         self.sub.refresh_from_db()
@@ -174,7 +192,7 @@ class WebPushDeliveryTests(TestCase):
         # 59.19: stored in the outbox with the change, sent after commit.
         from core.models import DeliveryOutbox
         from psa import webpush
-        with mock.patch('requests.post', return_value=mock.Mock(status_code=201)) as post:
+        with mock.patch('requests.Session.post', return_value=mock.Mock(status_code=201)) as post:
             with self.captureOnCommitCallbacks(execute=True):
                 self.assertEqual(webpush.notify_user(self.user, 'Hi', url='/x/'), 1)
                 self.assertEqual(post.call_count, 0)  # nothing before commit

@@ -12,7 +12,9 @@ from django.views.decorators.http import require_http_methods
 from audit.models import AuditLog
 from django.contrib import messages
 from django.utils import timezone
-from ._common import _client_ip, _customer_orgs, _for_customer, _is_msp_staff, _may_see_margin, _org_perm
+from ._common import (
+    _client_ip, _customer_orgs, _for_customer, _is_msp_staff, _may_see_margin, _org_perm, _require_write_at,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -49,9 +51,12 @@ _CONTRACT_FORM_PERMS = ('billing_send_invoices', *WRITE_PERMS)
 
 def _require_contract_writer(request, *orgs):
     """403 unless MSP staff hold one of _CONTRACT_FORM_PERMS at every
-    customer in `orgs`. Customer users keep their rule (a writing membership,
-    customers limited to their own by _customer_orgs)."""
-    if request.user.is_superuser or not _is_msp_staff(request):
+    customer in `orgs`, and customer users a writing membership at each (a
+    Read-Only membership opens no contract form)."""
+    if request.user.is_superuser:
+        return
+    if not _is_msp_staff(request):
+        _require_write_at(request, *orgs)
         return
     for org in orgs:
         if org is not None and not any(_org_perm(request, org, p) for p in _CONTRACT_FORM_PERMS):

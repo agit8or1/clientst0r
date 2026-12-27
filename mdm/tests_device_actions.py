@@ -55,7 +55,7 @@ class DeviceActionTests(TestCase):
         self.assertEqual(act.provider_confirmation['actionState'], 'pending')
         posts = [c for c in self.g.writes if c[1].endswith('/managedDevices/md-1/remoteLock')]
         self.assertEqual(len(posts), 1)
-        self.assertEqual({c[3] for c in self.g.calls if 'login.microsoftonline.com' in c[1]}, {'action-app'})
+        self.assertEqual({c[3] for c in self.g.token_calls}, {'action-app'})
         self.assertEqual(RMMApproval.objects.get(pk=act.approval_id).status, RMMApproval.CONSUMED)
 
     def test_retire_needs_typed_confirmation_and_step_up(self):

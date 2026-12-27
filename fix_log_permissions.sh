@@ -34,8 +34,8 @@ for log_file in "${LOG_FILES[@]}"; do
     fi
 
     # Set permissions to allow writing
-    echo "Setting permissions of ${log_file} to 664..."
-    sudo chmod 664 "$log_path"
+    echo "Setting permissions of ${log_file} to 640..."
+    sudo chmod 640 "$log_path"
 done
 
 echo ""

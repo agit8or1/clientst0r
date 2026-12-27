@@ -949,14 +949,14 @@ def password_test_breach(request, pk):
         raise  # 51.93: answered with the 117.10 503 by audited_change; check rolled back
     except (requests.RequestException, requests.Timeout) as e:
         # Network/API errors
-        logger.error(f"Network error testing password {password.id} for breaches: {e}")
+        logger.error("Network error testing password %s for breaches (%s)", password.id, type(e).__name__)
         return JsonResponse({'error': 'Failed to connect to breach database'}, status=503)
     except (ValueError, KeyError) as e:
         # Data parsing errors
-        logger.error(f"Data error testing password {password.id} for breaches: {e}")
+        logger.error("Data error testing password %s for breaches (%s)", password.id, type(e).__name__)
         return JsonResponse({'error': 'Failed to parse breach data'}, status=500)
     except Exception as e:
-        logger.error(f"Unexpected error testing password {password.id} for breaches: {e}")
+        logger.error("Unexpected error testing password %s for breaches (%s)", password.id, type(e).__name__)
         return JsonResponse({'error': 'An unexpected error occurred'}, status=500)
 
 
@@ -1392,11 +1392,11 @@ def generate_otp_api(request, pk):
         })
     except (ValueError, AttributeError, KeyError) as e:
         # FIX: Catch specific exceptions for better error handling
-        logger.error(f"Error generating OTP for password {pk}: {e}")
+        logger.error("Error generating OTP for password %s (%s)", pk, type(e).__name__)
         return JsonResponse({'error': 'Failed to generate OTP code'}, status=500)
     except Exception as e:
         # Catch-all for unexpected errors
-        logger.error(f"Unexpected error generating OTP for password {pk}: {e}")
+        logger.error("Unexpected error generating OTP for password %s (%s)", pk, type(e).__name__)
         return JsonResponse({'error': 'An unexpected error occurred'}, status=500)
 
 
@@ -1475,11 +1475,11 @@ def password_qrcode(request, pk):
         return HttpResponse(png, content_type='image/png')
     except (ValueError, AttributeError) as e:
         # Decryption or data errors
-        logger.error(f"Error generating QR code for password {pk}: {e}")
+        logger.error("Error generating QR code for password %s (%s)", pk, type(e).__name__)
         return HttpResponse("Failed to generate QR code - invalid TOTP secret", status=500)
     except Exception as e:
         # Unexpected errors
-        logger.error(f"Unexpected error generating QR code for password {pk}: {e}")
+        logger.error("Unexpected error generating QR code for password %s (%s)", pk, type(e).__name__)
         return HttpResponse("An unexpected error occurred", status=500)
 
 
