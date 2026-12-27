@@ -5,6 +5,10 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.927] - 2026-12-26
+
+- Single and bulk Snyk remediation now build the pip requirement from the matching scan record. Both reject malformed names, versions and non-string values before invoking pip.
+
 ## [3.17.926] - 2026-12-24
 
 Usage counts, workflow timers, quoting and deposits, vendor bills, PSA migration, backup recovery points, outage
