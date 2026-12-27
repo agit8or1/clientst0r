@@ -5,6 +5,12 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.930] - 2026-12-27
+
+### Fixed
+
+- Reset pending audit failures between Django tests so a simulated write failure cannot add a recovery record to a later test in the same worker.
+
 ## [3.17.929] - 2026-12-26
 
 ### Changed
