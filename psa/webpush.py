@@ -41,6 +41,8 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from core.safe_http import BlockedDestinationError, build_guarded_session, validate_public_url
+
 logger = logging.getLogger('psa.webpush')
 
 TIMEOUT = (3.05, 6)          # connect, read (seconds)
@@ -215,13 +217,13 @@ def encrypt(payload: bytes, p256dh: str, auth: str, *, _server_key=None, _salt: 
 def allowed_endpoint(endpoint: str) -> bool:
     """HTTPS on a browser push service (settings.WEBPUSH_ALLOWED_HOST_SUFFIXES
     widens the list for self-hosted push services)."""
+    if not isinstance(endpoint, str) or endpoint != endpoint.strip():
+        return False
     try:
-        parts = urlsplit(endpoint or '')
+        parts = urlsplit(validate_public_url(endpoint))
+        if parts.scheme != 'https' or not parts.hostname or parts.port not in (None, 443):
+            return False
     except ValueError:
-        return False
-    if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password:
-        return False
-    if parts.port not in (None, 443):
         return False
     host = parts.hostname.lower().rstrip('.')
     suffixes = tuple(getattr(settings, 'WEBPUSH_ALLOWED_HOST_SUFFIXES', ()) or ()) + DEFAULT_PUSH_HOST_SUFFIXES
@@ -266,14 +268,15 @@ def deliver(subscription, message: dict, *, topic: str = '') -> dict:
         subscription.save(update_fields=fields)
         return {'success': False, 'error': err, 'retryable': retryable}
 
-    if not allowed_endpoint(subscription.endpoint):
+    endpoint = subscription.endpoint
+    if not allowed_endpoint(endpoint):
         return _fail('Push endpoint is not an HTTPS browser push service.', deactivate=True)
     try:
         key, public = vapid_keys()
         body = encrypt(build_payload(message.get('title', ''), message.get('body', ''),
                                      message.get('url', ''), message.get('tag', '')),
                        subscription.p256dh_key, subscription.auth_secret)
-        jwt = vapid_jwt(key, _audience(subscription.endpoint))
+        jwt = vapid_jwt(key, _audience(endpoint))
     except WebPushError as exc:
         return _fail(str(exc))
     except Exception as exc:  # noqa: BLE001 — bad key material must not raise into callers
@@ -289,19 +292,26 @@ def deliver(subscription, message: dict, *, topic: str = '') -> dict:
     if topic:
         headers['Topic'] = topic[:32]
     try:
-        resp = requests.post(subscription.endpoint, data=body, headers=headers,
-                             timeout=TIMEOUT, allow_redirects=False)
+        # Check the actual connection as well as the provider name. Never
+        # inherit proxy or netrc settings, follow redirects or retain bodies.
+        with build_guarded_session() as session:
+            resp = session.post(endpoint, data=body, headers=headers, stream=True,
+                                timeout=TIMEOUT, allow_redirects=False)
+            status = resp.status_code
+            resp.close()
+    except BlockedDestinationError:
+        return _fail('Push destination blocked by the outbound network policy.')
     except requests.RequestException as exc:
         return _fail(f'Push service unreachable: {exc.__class__.__name__}', retryable=True)
-    if resp.status_code in (200, 201, 202):
+    if status in (200, 201, 202):
         subscription.last_delivery_at = timezone.now()
         subscription.last_error = ''
         subscription.save(update_fields=['last_delivery_at', 'last_error'])
-        return {'success': True, 'status': resp.status_code}
-    if resp.status_code in (404, 410):
-        return _fail(f'Subscription expired at the push service ({resp.status_code}).', deactivate=True)
-    return _fail(f'Push service returned {resp.status_code}.',
-                 retryable=resp.status_code == 429 or resp.status_code >= 500)
+        return {'success': True, 'status': status}
+    if status in (404, 410):
+        return _fail(f'Subscription expired at the push service ({status}).', deactivate=True)
+    return _fail(f'Push service returned {status}.',
+                 retryable=status == 429 or status >= 500)
 
 
 def deliver_outbox_row(row):

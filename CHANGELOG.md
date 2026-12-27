@@ -5,6 +5,10 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.928] - 2026-12-26
+
+- Web Push now checks every resolved address before connecting and ignores environment proxies and netrc credentials. Custom push services must resolve to public addresses. Malformed subscription URLs are rejected before delivery.
+
 ## [3.17.927] - 2026-12-26
 
 - Single and bulk Snyk remediation now build the pip requirement from the matching scan record. Both reject malformed names, versions and non-string values before invoking pip.
