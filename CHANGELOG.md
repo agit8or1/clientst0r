@@ -5,6 +5,13 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.932] - 2026-12-27
+
+### Fixed
+
+- Scheduled Microsoft 365 security refresh now rejects malformed paging links, embedded credentials and nonstandard ports before requesting the next page.
+- Upgrade rollback tests generate temporary keys in memory when the fixture loads. The rehearsal repository contains no generated key values.
+
 ## [3.17.931] - 2026-12-27
 
 ### Fixed

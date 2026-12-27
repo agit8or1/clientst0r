@@ -191,6 +191,41 @@ def _http_error(code):
     return requests.HTTPError(response=resp)
 
 
+class GraphPagingTests(SimpleTestCase):
+    def test_refuse_invalid_links_before_the_next_request(self):
+        from threat_exposure.inventory import m365_refresh
+        for link in (
+            'http://graph.microsoft.com/devices',
+            'https://graph.microsoft.com.example.net/devices',
+            'https://graph.microsoft.com:8443/devices',
+            'https://graph.microsoft.com:bad/devices',
+            'https://user@graph.microsoft.com/devices',
+            'https://[invalid/devices',
+            'https://graph.microsoft.com/devices#fragment',
+            'https://graph.microsoft.com/devices\\extra',
+            'https://graph.micro\nsoft.com/devices',
+            'https://graph.microsoft.com/devices\x00',
+            ' https://graph.microsoft.com/devices',
+        ):
+            with self.subTest(link=link):
+                graph = _FakeGraph({'/devices': {'@odata.nextLink': link}})
+                with self.assertRaises(m365_refresh.RefreshError):
+                    m365_refresh._pages(graph, '/devices', {})
+                self.assertEqual(graph.calls, ['/devices'])
+
+    def test_preserve_graph_paging_tokens(self):
+        from threat_exposure.inventory import m365_refresh
+        for authority in ('graph.microsoft.com', 'GRAPH.microsoft.com:443'):
+            with self.subTest(authority=authority):
+                link = f'https://{authority}/v1.0/devices?$skiptoken=a%2Bb%23c%3D'
+                graph = _FakeGraph({
+                    '/devices': {'value': [1], '@odata.nextLink': link},
+                    link: {'value': [2]},
+                })
+                self.assertEqual(m365_refresh._pages(graph, '/devices', {}), [1, 2])
+                self.assertEqual(graph.calls, ['/devices', link])
+
+
 class M365SecurityRefreshTests(_Base):
     """119.24: the opt-in scheduled Microsoft 365 security refresh."""
 
@@ -271,7 +306,7 @@ class M365SecurityRefreshTests(_Base):
         self.conn.refresh_from_db()
         self.assertEqual(self.conn.cached_data['devices'], [])            # kept, not half-read
         self.assertIn('devices', self.conn.cached_data['security_refresh']['failed'])
-        self.assertFalse(any('evil.example.net' in c for c in g.calls))
+        self.assertCountEqual(g.calls, g.routes)
 
     def test_once_a_day_and_never_for_inactive_connections(self):
         g = self.graph()

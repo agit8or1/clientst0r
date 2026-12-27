@@ -87,23 +87,37 @@ class RefusedConfigurationRollbackRehearsalTests(_dl.UpdateScriptRehearsalTests)
 
     PLACEHOLDER = 'django-insecure-replace-me-with-a-real-secret-0123456789'
 
-    def _settings(self, secret_key):
+    def _settings(self, *, placeholder=False):
         import shutil
         shutil.copy(ROOT / 'config' / 'secret_checks.py', self.base / 'config' / 'secret_checks.py')
         (self.base / 'config' / '__init__.py').write_text('')
+        # The rehearsal commits this file. Generate the keys in the test process
+        # loading it so no usable key is stored in the fixture's git history.
+        key = repr(self.PLACEHOLDER) if placeholder else 'token_urlsafe(50)'
         (self.base / 'config' / 'settings.py').write_text(
+            'from secrets import token_urlsafe\n'
             'from config.secret_checks import check_production_secrets\n'
-            f'SECRET_KEY = {secret_key!r}\n'
-            f'API_KEY_SECRET = {good()!r}\n'
-            f'APP_MASTER_KEY = {good()!r}\n'
+            f'SECRET_KEY = {key}\n'
+            'API_KEY_SECRET = token_urlsafe(50)\n'
+            'APP_MASTER_KEY = token_urlsafe(50)\n'
             'DEBUG = False\n'
             'INSTALLED_APPS = []\n'
             'check_production_secrets(SECRET_KEY, API_KEY_SECRET, APP_MASTER_KEY, debug=DEBUG)\n')
 
+    def test_fixture_generates_fresh_keys_on_each_load(self):
+        import runpy
+        self._settings()
+        path = self.base / 'config' / 'settings.py'
+        first = runpy.run_path(str(path))
+        second = runpy.run_path(str(path))
+        for name in ('SECRET_KEY', 'API_KEY_SECRET', 'APP_MASTER_KEY'):
+            self.assertTrue(first[name] != second[name], name)
+            self.assertFalse(first[name] in path.read_text(), name)
+
     def test_placeholder_secret_rolls_back_before_migrating(self):
         import json
         self._version('1.0.1')
-        self._settings(self.PLACEHOLDER)
+        self._settings(placeholder=True)
         target = self.commit('target whose configuration production refuses')
         r, head, _pip = self.run_update(target)
         out = r.stdout + r.stderr
@@ -121,7 +135,7 @@ class RefusedConfigurationRollbackRehearsalTests(_dl.UpdateScriptRehearsalTests)
 
     def test_good_secrets_pass_the_configuration_check(self):
         self._version('1.0.1')
-        self._settings(good())
+        self._settings()
         target = self.commit('target with a sound configuration')
         r, _head, _pip = self.run_update(target)
         self.assertNotIn('cannot start with this configuration', r.stdout + r.stderr)
