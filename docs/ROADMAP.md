@@ -4404,6 +4404,9 @@ Reuses Phase 16 relationships, Phase 53 readiness and the vault's permission mod
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
+*Test coverage 2026-12-26:* Graph and Intune mocks now distinguish the exact login and Graph HTTPS origins.
+Defender polling tests also reject lookalike hosts. All checks use synthetic responses.
+
 *Audit 2026-12-24:* the earlier summary "Today: read-only tenant inventory with manual sync" was inaccurate. The
 Microsoft 365 connection's app registration also sends and replies to mail for the helpdesk mailbox (Mail.Send) and
 marks polled messages read, and the separate Documents capability (per-user delegated consent) creates, uploads and

@@ -5,10 +5,11 @@ Microsoft's published API documentation; nothing reaches a real tenant.
 import json
 from datetime import timedelta
 from unittest import mock
+from urllib.parse import urlsplit
 
 import requests
 from django.contrib.contenttypes.models import ContentType
-from django.test import Client, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -48,13 +49,18 @@ class FakeVendor:
 
     def __call__(self, method, url, **kw):
         self.calls.append((method, url, kw))
-        if 'login.microsoftonline.com' in url:
+        parts = urlsplit(url)
+        if parts.scheme != 'https':
+            raise AssertionError('Expected HTTPS in Defender test')
+        if parts.netloc.lower() == 'login.microsoftonline.com':
             return FakeResponse(200, {'token_type': 'Bearer', 'expires_in': 3599, 'access_token': 'tok-abc'})
-        if url.endswith('/api/alerts'):
+        if parts.netloc.lower() != 'api.security.microsoft.com':
+            raise AssertionError('Unexpected Defender test origin')
+        if parts.path == '/api/alerts':
             if self.alert_pages is not None:
                 return FakeResponse(200, {'value': self.alert_pages.pop(0)})
             return FakeResponse(200, {'@odata.context': 'x', 'value': self.alerts})
-        if url.endswith('/api/machineactions'):
+        if parts.path == '/api/machineactions':
             return FakeResponse(200, {'value': self.actions})
         if method == 'POST':
             return self.post if isinstance(self.post, FakeResponse) else self.post()
@@ -62,6 +68,25 @@ class FakeVendor:
 
     def api_calls(self, needle):
         return [c for c in self.calls if needle in c[1]]
+
+
+class DefenderOriginTests(SimpleTestCase):
+    def test_rejects_unexpected_origins(self):
+        fake = FakeVendor()
+        for url in ('https://login.microsoftonline.com.example.org/token',
+                    'https://login.microsoftonline.com@example.org/token',
+                    'https://example.org/login.microsoftonline.com',
+                    'https://example.org/api/alerts',
+                    'http://api.security.microsoft.com/api/alerts'):
+            with self.subTest(url=url), self.assertRaises(AssertionError):
+                fake('POST', url)
+
+    def test_query_cannot_override_the_api_route(self):
+        fake = FakeVendor()
+        login = 'https://login.microsoftonline.com/tenant/token'
+        self.assertIn('access_token', fake('POST', login).json())
+        alerts = 'https://api.security.microsoft.com/api/alerts?name=login.microsoftonline.com'
+        self.assertEqual(fake('GET', alerts).json()['value'], [])
 
 
 def defender_alert(alert_id='da637308392288907382_-880718168', severity='High', machine='12ee6dd8c8'):
