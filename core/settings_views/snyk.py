@@ -616,6 +616,18 @@ def snyk_fix_index(recent=5):
     return index
 
 
+def _remediation_input_error(package, version):
+    """Use the same whole-string checks for form fields and bulk JSON values."""
+    import re
+
+    token = r'[A-Za-z0-9][A-Za-z0-9_.-]*'
+    if not isinstance(package, str) or not re.fullmatch(token, package):
+        return 'Invalid package name'
+    if not isinstance(version, str) or not re.fullmatch(token, version):
+        return 'Invalid version format'
+    return None
+
+
 def _reported_requirement(index, package, version):
     """Build pip's argument only from an exact match in completed scans."""
     import re
@@ -639,7 +651,6 @@ def apply_snyk_remediation(request):
     from django.http import JsonResponse
     import subprocess
     import os
-    import re
 
     if request.method != 'POST':
         return JsonResponse({
@@ -656,19 +667,9 @@ def apply_snyk_remediation(request):
             'message': 'Package and version are required'
         })
 
-    # Validate package name (prevent command / option injection: no leading '-')
-    if not isinstance(package, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', package):
-        return JsonResponse({
-            'success': False,
-            'message': 'Invalid package name'
-        })
-
-    # Validate version (prevent command injection)
-    if not isinstance(version, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', version):
-        return JsonResponse({
-            'success': False,
-            'message': 'Invalid version format'
-        })
+    error = _remediation_input_error(package, version)
+    if error:
+        return JsonResponse({'success': False, 'message': error})
 
     requirement = _reported_requirement(snyk_fix_index(), package, version)
     if requirement is None:
@@ -737,7 +738,6 @@ def fix_all_snyk_vulnerabilities(request):
     from django.http import JsonResponse
     import subprocess
     import os
-    import re
     import json
 
     vulnerabilities_json = request.POST.get('vulnerabilities')
@@ -789,22 +789,9 @@ def fix_all_snyk_vulnerabilities(request):
             })
             continue
 
-        # Validate package name (prevent command / option injection: no leading '-')
-        if not isinstance(package, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', package):
-            results.append({
-                'success': False,
-                'package': package,
-                'message': 'Invalid package name'
-            })
-            continue
-
-        # Validate version (prevent command injection)
-        if not isinstance(version, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.\-]*', version):
-            results.append({
-                'success': False,
-                'package': package,
-                'message': 'Invalid version format'
-            })
+        error = _remediation_input_error(package, version)
+        if error:
+            results.append({'success': False, 'package': package, 'message': error})
             continue
 
         requirement = _reported_requirement(fix_index, package, version)
