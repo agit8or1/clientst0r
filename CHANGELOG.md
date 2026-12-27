@@ -5,6 +5,12 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.931] - 2026-12-27
+
+### Fixed
+
+- Re-export both Snyk validation helpers from the settings package to preserve its import contract.
+
 ## [3.17.930] - 2026-12-27
 
 ### Fixed
