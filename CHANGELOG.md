@@ -5,6 +5,12 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.928] - 2026-12-27
+
+### Fixed
+- **Older Microsoft links** (117.171) — MariaDB can now lock a profile for review without an unsupported
+  locking clause. Confirmation and removal still require the same account and unchanged older link.
+
 ## [3.17.927] - 2026-12-27
 
 Follow-up to a recheck of every open security report, a review page for older Microsoft sign-in links, and regular

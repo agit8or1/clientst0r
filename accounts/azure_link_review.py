@@ -20,10 +20,13 @@ from .models import AzureADLinkRequest, Membership, UserProfile
 MAX_ROWS = 500
 
 
+def _older_profiles():
+    return UserProfile.objects.filter(azure_ad_linked_at__isnull=True).exclude(azure_ad_oid='')
+
+
 def older_links():
     """Profiles still holding a link made by e-mail match."""
-    return (UserProfile.objects.filter(azure_ad_linked_at__isnull=True).exclude(azure_ad_oid='')
-            .select_related('user').order_by('user__username'))
+    return _older_profiles().select_related('user').order_by('user__username')
 
 
 def usable_count():
@@ -69,7 +72,10 @@ def _selected(request):
 
 
 def _locked(user_id, oid):
-    return older_links().select_for_update(of=('self',)).filter(user_id=user_id, azure_ad_oid=oid).first()
+    # MariaDB has FOR UPDATE but not FOR UPDATE OF. Keep the display query's
+    # user join out of the lock and read the user only after locking the profile.
+    return (_older_profiles().filter(user_id=user_id, azure_ad_oid=oid)
+            .order_by('pk').select_for_update().first())
 
 
 def confirm_link(user_id, oid, actor, request=None):

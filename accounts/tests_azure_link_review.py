@@ -1,7 +1,9 @@
 """117.171: Microsoft links made by e-mail match before v3.17.688 are reviewed."""
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import connection, transaction
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts import azure_link_review as review
@@ -38,6 +40,21 @@ class AzureLinkReviewTests(TestCase):
 
     def _profile(self, user=None):
         return UserProfile.objects.get(user=user or self.alice)
+
+    def test_review_locks_only_the_unchanged_older_profile(self):
+        with transaction.atomic():
+            with CaptureQueriesContext(connection) as queries:
+                profile = review._locked(self.alice.pk, self.oid)
+            self.assertEqual(profile.user_id, self.alice.pk)
+            self.assertEqual(len(queries), 1)
+            sql = queries[0]['sql'].upper()
+            self.assertNotIn(' JOIN ', sql)
+            if connection.features.has_select_for_update:
+                self.assertIn('FOR UPDATE', sql)
+                self.assertNotIn('FOR UPDATE OF', sql)
+            self.assertIsNone(review._locked(self.bob.pk, self.oid))
+            self.assertIsNone(review._locked(self.alice.pk, _oid()))
+            self.assertIsNone(review._locked(self.bob.pk, self._profile(self.bob).azure_ad_oid))
 
     def test_page_lists_only_older_links(self):
         r = self.client.get(reverse('accounts:azure_link_review'))

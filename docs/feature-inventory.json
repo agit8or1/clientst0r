@@ -29878,7 +29878,7 @@
     "accounts/azure_link_review.py",
     "templates/accounts/azure_link_review.html"
    ],
-   "implementation_note": "Confirm or remove pre-v3.17.688 e-mail-matched links; tested with simulated identities, not a live Microsoft tenant.",
+   "implementation_note": "Confirm or remove pre-v3.17.688 e-mail-matched links. v3.17.928 locks the matching profile without a user join. Tests use simulated identities. MariaDB verification pending.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
