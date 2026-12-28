@@ -29826,16 +29826,19 @@
     "integrations/rmm_association.py",
     "psa/management/commands/psa_generate_recurring_invoices.py",
     "setup.py",
-    "scripts/ci/scan_gate.py"
+    "scripts/ci/scan_gate.py",
+    "core/views/updates.py",
+    "integrations/views/psa.py"
    ],
-   "implementation_note": "Twelve flagged log lines and script outputs carry record IDs or fixed text instead of customer and contract names.",
+   "implementation_note": "Twelve flagged log lines and script outputs carry record IDs or fixed text instead of customer and contract names. Follow-up for alerts 1748 and 1749 uses fixed messages for helper installation and PSA mapping.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
    "reviewed": "2026-12-26 code review",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_log_customer_names.py::LogCustomerNamesTests"
+    "core/tests/test_log_customer_names.py::LogCustomerNamesTests",
+    "core/tests/test_log_customer_names.py::PrivateDiagnosticsTests"
    ],
    "testing": "automated",
    "title": "Review the high-severity code-scanning findings of the first full Python analysis since v3.17.926"
