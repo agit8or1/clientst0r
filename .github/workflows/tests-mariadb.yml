@@ -50,10 +50,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: System packages
-        run: |
-          sudo apt-get update -q
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
-            mariadb-client libmariadb-dev pkg-config libldap2-dev libsasl2-dev
+        run: bash scripts/ci/mariadb_packages.sh
       - name: Dependencies (hash-locked)
         run: |
           python -m venv venv

@@ -93,7 +93,7 @@ jobs:
         run: |
           set +e
           python -m unittest scripts/ci/test_pip_audit_summary.py scripts/ci/test_scan_gate.py \
-            scripts/ci/test_audit_report.py scripts/ci/test_secret_scan_metadata.py scripts/ci/test_coverage_ratchet.py scripts/ci/test_typecheck_config.py \
+            scripts/ci/test_mariadb_packages.py scripts/ci/test_audit_report.py scripts/ci/test_secret_scan_metadata.py scripts/ci/test_coverage_ratchet.py scripts/ci/test_typecheck_config.py \
             scripts/quality/test_code_metrics.py scripts/quality/test_quality_ratchet.py \
             scripts/bench/test_bench_profiles.py 2>&1 | tee unittest.log
           code=${PIPESTATUS[0]}
