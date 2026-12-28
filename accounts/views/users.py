@@ -232,7 +232,7 @@ def user_password_reset(request, user_id):
     user = get_object_or_404(User, id=user_id)
 
     if request.method == 'POST':
-        form = UserPasswordResetForm(request.POST)
+        form = UserPasswordResetForm(request.POST, user=user)
         if form.is_valid():
             user.set_password(form.cleaned_data['password1'])
             user.save()
@@ -248,7 +248,7 @@ def user_password_reset(request, user_id):
                                       f"Their web sessions have been signed out.")
             return redirect('accounts:user_detail', user_id=user.id)
     else:
-        form = UserPasswordResetForm()
+        form = UserPasswordResetForm(user=user)
 
     return render(request, 'accounts/user_password_reset.html', {
         'form': form,

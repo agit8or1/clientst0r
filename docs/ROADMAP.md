@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 1344 complete, 27 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 1385 of 1416 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **72.9%** | 1032 of 1416 features implemented, tested and without a known gap |
+| **Development completion** | **97.1%** | 1346 complete, 27 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1387 of 1418 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **72.9%** | 1034 of 1418 features implemented, tested and without a known gap |
 
-1416 current features counted; 126 future and 5 withdrawn features are excluded (1547 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1418 current features counted; 126 future and 5 withdrawn features are excluded (1549 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 113 | 99.3% | 100.0% | 76.1% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 441 | 98.1% | 98.4% | 66.0% |
+| Security | 443 | 98.1% | 98.4% | 66.1% |
 | Integrations | 159 | 89.8% | 93.7% | 45.9% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -5102,6 +5102,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.168 Advisory recheck: cloud platform addresses and development keys** *(shipped v3.17.927 — the outbound request guard refuses two more platform-only addresses, 168.63.129.16 (Azure) and fd20:ce::254 (Google Cloud, IPv6), under every policy; a DEBUG run without SECRET_KEY or API_KEY_SECRET gets a random per-checkout value instead of one computed from hostname and path; regression tests for the webhook, property import, Microsoft sign-in, RMA and vehicle claims)*
 - **117.171 Review Microsoft sign-in links made by e-mail match** *(shipped v3.17.927 — Users & Access → Older Microsoft links lists every account still holding a link made automatically before v3.17.688, with its access and any different Microsoft account refused for the same address; a superuser confirms (password and authenticator code) or removes each one, and removal ends the account's web and mobile sessions; a system warning stays until all are reviewed; confirm and remove failed on MariaDB until v3.17.928)*
 - **117.172 Incoming security reports are checked every day** *(shipped v3.17.927 — `scripts/security/report_inbox.py` lists private advisories and security-related issues whose reporter waits for an answer (48 hours) or has had no update for 7 days; read-only, a failed check never reads as nothing waiting; a permanent rule in CLAUDE.md and AGENTS.md)*
+- **117.173 Code-scanning alerts below the blocking level reviewed one by one** *(shipped v3.17.929 — about 570 open medium and low alerts were read against the code. Fixed: the password rules of Settings → Security were not applied when an administrator creates a user or resets a password, nor to a portal invitation; e-mail addresses in the change approver list, asset profile values and mobile build output were not escaped; demo data accounts had fixed passwords. The others were closed on GitHub with a reason; findings in the exceptions register stay open there until their expiry review)*
+- **117.174 People pickers of change, problem and release records follow the customer** *(shipped v3.17.929 — `psa.visibility.people_for` offers and accepts MSP staff and the customer's own members as approver, assignee or release manager; every active user was listed before, including members of other customers. Vault lockdown rotation tasks use the same rule)*
 - **117.166 GraphQL: user list and asset changes follow the caller's customers and record scope** *(shipped v3.17.927 — Found while rechecking the GraphQL customer boundary fixed in v3.17.593: `users` and `user(id)` returned every account to a technician limited to selected customers, and now return members of the customers they reach plus staff colleagues; `updateAsset` and `deleteAsset` checked the permission at the customer but not the record scope, and now use `can_act_on_record` like the web and REST. `api/tests_graphql_tenancy.py` covers every resolver and mutation across customers.)*
 - **117.169 Authenticator seeds in old vault logs can be removed, and the vault log is private** *(shipped v3.17.927 — v3.4.6 to v3.17.606 logged TOTP seeds and updating left them in `vault.log`. `manage.py vault_scrub_logs` (`vault/log_scrub.py`) finds them in the log directory, lists the entries whose seed to replace and overwrites them with `--apply`, rotated and `.gz` copies included; the system journal and log collectors stay a documented manual step (SECURITY.md, Log Files). `vault.log` is 0640, existing files included (`config/log_handlers.py`); installers create the log directory 0750. Vault breach-check, Bitwarden-import, code and QR error logs carry the error type only, so no message can quote a value or a password's hash prefix. Regression tests added for the customer portal's access rules and for read-only members in network configuration backup)*
 

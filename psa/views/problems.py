@@ -108,7 +108,6 @@ def problem_form(request, pk=None):
     `can_advance_to`)."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from django.contrib.auth.models import User as _User
     from ..models import Problem, ChangeRequest
 
     if not user_has_perm(request.user, 'problem_create'):
@@ -247,7 +246,7 @@ def problem_form(request, pk=None):
 
     # GET
     org_choices = _problem_org_choices(request)
-    candidate_users = _User.objects.filter(is_active=True).order_by('username')[:500]
+    candidate_users = msp_technicians()[:500]   # the only people a save accepts
 
     fix_cr_choices = []
     if is_edit:

@@ -19,6 +19,7 @@ This creates:
 
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from django.utils.crypto import get_random_string
 from django.utils.text import slugify
 
 User = get_user_model()
@@ -110,10 +111,11 @@ class Command(BaseCommand):
         self.stdout.write(f'Passwords created: {len(self.demo_passwords)}')
         self.stdout.write('\nDemo users:')
         for username, user in self.demo_users.items():
-            self.stdout.write(f'  - {username} (password: demo123)')
+            self.stdout.write(f'  - {username} (password: {self.demo_password}, if created now)')
 
     def _create_demo_users(self):
         """Create demo users with different roles"""
+        self.demo_password = get_random_string(20)
         from accounts.models import Membership, Role
 
         users_data = [
@@ -138,7 +140,7 @@ class Command(BaseCommand):
             )
 
             if created:
-                user.set_password('demo123')
+                user.set_password(self.demo_password)
                 user.save()
                 self.stdout.write(self.style.SUCCESS(f'  ✓ Created user: {username}'))
             else:

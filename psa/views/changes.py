@@ -11,6 +11,7 @@ from audit.models import AuditLog
 from django.utils import timezone
 from ..models import TicketStatus, TicketComment, Ticket
 from ..closeout import closeout_errors as _closeout_errors
+from ..visibility import people_for
 from ._common import _client_ip, _require_org_perm, _scoped_ticket_qs
 
 
@@ -151,6 +152,7 @@ def change_request_form(request, ticket_number):
         messages.error(request, f'Cannot edit — change is {cr.get_implementation_status_display()}.')
         return redirect('psa:change_request_detail', ticket_number=ticket_number)
 
+    selected = set(cr.required_approvers.values_list('id', flat=True))
     if request.method == 'POST':
         cr.risk = request.POST.get('risk') or cr.risk
         cr.implementation_plan = (request.POST.get('implementation_plan') or '').strip()
@@ -168,12 +170,8 @@ def change_request_form(request, ticket_number):
                 setattr(cr, fname, None)
         cr.save()
         # Required approvers (m2m)
-        approver_ids = request.POST.getlist('required_approvers')
-        if approver_ids is not None:
-            from django.contrib.auth.models import User as _User
-            ids = [int(x) for x in approver_ids if x.isdigit()]
-            users = list(_User.objects.filter(id__in=ids))
-            cr.required_approvers.set(users)
+        ids = [int(x) for x in request.POST.getlist('required_approvers') if x.isdigit()]
+        cr.required_approvers.set(people_for([cr.organization_id], keep=selected).filter(pk__in=ids))
         AuditLog.log(
             user=request.user, action='update',
             organization=cr.organization,
@@ -185,13 +183,11 @@ def change_request_form(request, ticket_number):
         messages.success(request, 'Change request saved.')
         return redirect('psa:change_request_detail', ticket_number=ticket_number)
 
-    from django.contrib.auth.models import User as _User
-    candidate_users = _User.objects.filter(is_active=True).order_by('username')[:500]
     return render(request, 'psa/change_request_form.html', {
         'ticket': ticket,
         'cr': cr,
-        'candidate_users': candidate_users,
-        'selected_approver_ids': set(cr.required_approvers.values_list('id', flat=True)),
+        'candidate_users': people_for([cr.organization_id], keep=selected)[:500],
+        'selected_approver_ids': selected,
     })
 
 

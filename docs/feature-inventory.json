@@ -29925,6 +29925,51 @@
    "testing": "automated",
    "title": "Incoming security reports are checked every day"
   },
+  "117.173": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-28 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "accounts/forms.py",
+    "portal/auth_views.py",
+    "assets/views/ai_profile.py",
+    "core/views/mobile.py",
+    "templates/psa/change_request_form.html"
+   ],
+   "implementation_note": "Password rules on every page that sets a sign-in password; recorded values escaped; random demo passwords. The mobile build pages have no test of their own.",
+   "test_evidence": [
+    "accounts/tests_password_rules.py::PasswordRuleTests",
+    "accounts/tests_password_rules.py::DemoSeedPasswordTests",
+    "assets/tests_profile_escaping.py::ProfileEscapingTests",
+    "psa/tests/test_record_people.py::RecordPeopleTests"
+   ],
+   "title": "Code-scanning alerts below the blocking level reviewed one by one"
+  },
+  "117.174": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-28 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "psa/visibility.py",
+    "psa/views/changes.py",
+    "psa/views/problems.py",
+    "psa/views/releases.py",
+    "vault/views_lockdown.py"
+   ],
+   "implementation_note": "One rule for who a record may name; people already saved on it stay.",
+   "test_evidence": [
+    "psa/tests/test_record_people.py::RecordPeopleTests"
+   ],
+   "title": "People pickers of change, problem and release records follow the customer"
+  },
   "117.169": {
    "implementation": "complete",
    "implementation_evidence": [

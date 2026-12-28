@@ -2,10 +2,13 @@
 
 assets.views.ai_profile: moved verbatim from assets/views.py (roadmap 153.71).
 """
+import html as html_lib
+
 from core.error_responses import public_error
 from django.shortcuts import redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 from core.middleware import get_request_organization
 from core.decorators import require_write
@@ -58,7 +61,7 @@ def asset_generate_profile(request, pk):
     def row(label, value):
         if not value:
             return ''
-        return f'<tr><th class="u-w-35pct">{label}</th><td>{value}</td></tr>'
+        return format_html('<tr><th class="u-w-35pct">{}</th><td>{}</td></tr>', label, value)
 
     # Identity section
     identity_rows = (
@@ -95,7 +98,7 @@ def asset_generate_profile(request, pk):
             row('RMM Provider', rmm.connection.get_provider_type_display() if rmm.connection else '') +
             row('External ID', rmm.external_id) +
             row('Device Type', rmm.device_type) +
-            row('Online', '<span class="badge bg-success">Yes</span>' if rmm.is_online else '<span class="badge bg-secondary">No</span>') +
+            row('Online', format_html('<span class="badge bg-{}">{}</span>', *(('success', 'Yes') if rmm.is_online else ('secondary', 'No')))) +
             row('Last Seen', rmm.last_seen.strftime('%Y-%m-%d %H:%M') if rmm.last_seen else '') +
             row('Site/Client', rmm.site_name) +
             row('OS (RMM)', f'{rmm.os_type} {rmm.os_version}'.strip())
@@ -116,9 +119,9 @@ def asset_generate_profile(request, pk):
         if active_alerts:
             alert_rows = ''.join(
                 f'<tr>'
-                f'<td><span class="badge bg-{"danger" if a.severity == "critical" else "warning" if a.severity == "warning" else "info"}">{a.severity}</span></td>'
-                f'<td>{a.alert_type}</td>'
-                f'<td>{a.message[:120]}</td>'
+                f'<td><span class="badge bg-{"danger" if a.severity == "critical" else "warning" if a.severity == "warning" else "info"}">{html_lib.escape(str(a.severity))}</span></td>'
+                f'<td>{html_lib.escape(str(a.alert_type))}</td>'
+                f'<td>{html_lib.escape(a.message[:120])}</td>'
                 f'<td>{a.triggered_at.strftime("%Y-%m-%d %H:%M") if a.triggered_at else ""}</td>'
                 f'</tr>'
                 for a in active_alerts
@@ -134,7 +137,6 @@ def asset_generate_profile(request, pk):
   </div>
 </div>'''
 
-    import html as html_lib
     software_section = ''
     if rmm_software:
         total_sw = rmm.software.count()
@@ -172,10 +174,10 @@ def asset_generate_profile(request, pk):
 
 <div class="alert alert-secondary d-flex justify-content-between align-items-center mb-3">
   <span><i class="fas fa-info-circle me-2"></i>Auto-generated profile — last updated {now}</span>
-  <span class="badge bg-primary">{asset_type_label}</span>
+  <span class="badge bg-primary">{html_lib.escape(str(asset_type_label))}</span>
 </div>
 
-<h4 class="mb-3"><i class="fas fa-server me-2"></i>{asset.name}{online_badge}</h4>
+<h4 class="mb-3"><i class="fas fa-server me-2"></i>{html_lib.escape(asset.name)}{online_badge}</h4>
 
 <div class="row">
   <div class="col-md-6">

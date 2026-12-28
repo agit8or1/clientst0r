@@ -132,7 +132,7 @@ class Command(BaseCommand):
             self.stdout.write('    - Tags (15)')
             self.stdout.write('')
             self.stdout.write(self.style.WARNING('Demo users: demo.admin, demo.editor, demo.viewer'))
-            self.stdout.write(self.style.WARNING('Demo password: demo123'))
+            self.stdout.write(self.style.WARNING('Demo password: shown in the seeding output above'))
         self.stdout.write('')
         if not skip_demo:
             self.stdout.write('You can delete the Acme Corporation organization at any time.')

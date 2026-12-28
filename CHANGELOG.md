@@ -5,6 +5,21 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.929] - 2026-12-28
+
+Fixes from a one-by-one review of the open code-scanning alerts.
+
+### Fixed
+- The password rules in Settings → Security now apply when an administrator creates a user or resets a password, and
+  when a customer sets their portal password from an invitation (117.173). Until now only the "change password" and
+  "forgot password" pages applied them. Existing passwords keep working.
+- Change, problem and release forms offer only MSP staff and the customer's own members as approver, assignee or
+  release manager, not the users of other customers (117.174). The same applies to rotation tasks of a vault lockdown.
+  People already saved on a record stay.
+- E-mail addresses in the approver list of a change request are shown; the page treated them as HTML (117.173).
+- Generated asset profiles and the mobile app build pages show recorded values and build output as plain text (117.173).
+- The demo data commands create accounts with a random password and print it, instead of a fixed one (117.173).
+
 ## [3.17.928] - 2026-12-28
 
 ### Fixed

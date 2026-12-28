@@ -68,7 +68,7 @@
             <p class="small text-muted">Each selected user must vote Approve before the change can be implemented. Leave empty for single approval: one Approve vote from anyone with the change approval permission, other than the submitter.</p>
             <select name="required_approvers" class="form-select" multiple size="10">
                 {% for u in candidate_users %}
-                <option value="{{ u.id }}" {% if u.id in selected_approver_ids %}selected{% endif %}>{{ u.username }}{% if u.email %} <{{ u.email }}>{% endif %}</option>
+                <option value="{{ u.id }}" {% if u.id in selected_approver_ids %}selected{% endif %}>{{ u.username }}{% if u.email %} &lt;{{ u.email }}&gt;{% endif %}</option>
                 {% endfor %}
             </select>
             <small class="text-muted">Hold Ctrl/Cmd to select multiple.</small>

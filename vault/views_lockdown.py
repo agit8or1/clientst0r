@@ -212,6 +212,14 @@ def lockdown_activate(request):
     return redirect('vault:lockdown_detail', pk=lockdown.pk)
 
 
+def _assignees(lockdown, tasks):
+    """Who a rotation task may go to: MSP staff and the customer's own
+    members; people the tasks already name stay."""
+    from psa.visibility import people_for
+    return people_for([lockdown.organization_id] if lockdown.organization_id else [],
+                      keep=[t.assigned_to_id for t in tasks]).only('pk', 'username')
+
+
 @login_required
 @never_cache
 def lockdown_detail(request, pk):
@@ -233,7 +241,6 @@ def lockdown_detail(request, pk):
         ids = list(VaultLockdownTarget.objects.filter(lockdown=lockdown).values_list('password_id', flat=True))
         target_titles = dict(Password.objects.filter(pk__in=ids).values_list('pk', 'title'))
         targets = [(i, target_titles.get(i, f'#{i} (deleted)')) for i in ids]
-    User = get_user_model()
     ui_refusal = ld.ui_recovery_refusal(lockdown, request.user) if lockdown.recovered_at is None else ''
     return render(request, 'vault/security/lockdown_detail.html', {
         'ui_recovery_on': ld.ui_recovery_enabled(),
@@ -249,8 +256,7 @@ def lockdown_detail(request, pk):
         'since': since,
         'until': until,
         'status_choices': VaultRotationTask.STATUS_CHOICES,
-        'assignees': (User.objects.filter(is_active=True).order_by('username').only('pk', 'username')
-                      if can_admin else []),
+        'assignees': _assignees(lockdown, tasks) if can_admin else [],
     })
 
 
@@ -368,7 +374,7 @@ def rotation_task_update(request, pk):
             if notes:
                 task.notes = notes
             if assignee_raw.isdigit():
-                task.assigned_to = get_user_model().objects.filter(pk=assignee_raw, is_active=True).first()
+                task.assigned_to = _assignees(task.lockdown, [task]).filter(pk=assignee_raw).first()
             elif assignee_raw == '':
                 pass
             if status == VaultRotationTask.STATUS_OPEN:

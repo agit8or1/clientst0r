@@ -2,6 +2,8 @@
 
 core.views.mobile: moved verbatim from core/views.py (roadmap 153.71).
 """
+import html as _html
+
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
@@ -356,7 +358,7 @@ def download_mobile_app(request, app_type):
                                     <div class="spinner"></div>
                                     <h1 class="bs-2">Building Android App…</h1>
                                 </div>
-                                <p class="lead text-center" id="status-msg"><strong>Status:</strong> <span id="status-text">{status_data['message']}</span></p>
+                                <p class="lead text-center" id="status-msg"><strong>Status:</strong> <span id="status-text">{_html.escape(str(status_data['message']))}</span></p>
 
                                 <div class="progress-bar-container">
                                     <div id="progress-bar" class="bs-3 progress-bar indeterminate"></div>
@@ -376,7 +378,7 @@ def download_mobile_app(request, app_type):
 
                             <div class="card">
                                 <h3 class="bs-7">📝 Build Progress Log</h3>
-                                <div id="log-container" class="log-container">{build_log if build_log else 'Waiting for build to start…'}</div>
+                                <div id="log-container" class="log-container">{_html.escape(build_log) if build_log else 'Waiting for build to start…'}</div>
                                 <p class="bs-8 text-muted text-center"><small>Live tail · <a href="/core/mobile-apps/" class="bs-9">View Mobile Apps page</a></small></p>
                             </div>
                         </div>
@@ -481,7 +483,7 @@ def download_mobile_app(request, app_type):
                         <div class="container">
                             <div class="card">
                                 <h1>&#x2705; Android App Build Complete!</h1>
-                                <p class="lead">{status_data['message']}</p>
+                                <p class="lead">{_html.escape(str(status_data['message']))}</p>
                                 <hr>
                                 <h5>Next Steps:</h5>
                                 <ol class="text-start">
@@ -528,7 +530,6 @@ def download_mobile_app(request, app_type):
 
                     err_msg = status_data.get('message') or 'Build failed.'
                     # Escape HTML in the log so error markers show as text
-                    import html as _html
                     safe_log = _html.escape(fail_log)
                     safe_msg = _html.escape(err_msg)
                     return HttpResponse(f"""
@@ -826,7 +827,7 @@ def download_mobile_app(request, app_type):
                                     <div class="spinner"></div>
                                     <h1 class="bs-2">Building iOS App...</h1>
                                 </div>
-                                <p class="lead text-center"><strong>Status:</strong> {status_data['message']}</p>
+                                <p class="lead text-center"><strong>Status:</strong> {_html.escape(str(status_data['message']))}</p>
                                 <div class="progress-bar-container">
                                     <div class="progress-bar"></div>
                                 </div>
@@ -837,7 +838,7 @@ def download_mobile_app(request, app_type):
                             <div class="card">
                                 <h3 class="bs-7">&#x1F4DD; Build Progress Log</h3>
                                 <div id="log-container" class="log-container">
-                                    <pre class="bs-14">{build_log if build_log else 'Waiting for build to start...'}</pre>
+                                    <pre class="bs-14">{_html.escape(build_log) if build_log else 'Waiting for build to start...'}</pre>
                                 </div>
                                 <p class="bs-8 text-muted text-center"><small>Showing last 60 lines of build output. <a href="/core/mobile-apps/" class="bs-9">View Mobile Apps page</a></small></p>
                             </div>
@@ -875,7 +876,7 @@ def download_mobile_app(request, app_type):
                         <div class="container">
                             <div class="card">
                                 <h1>&#x2705; iOS App Build Complete!</h1>
-                                <p class="lead">{status_data['message']}</p>
+                                <p class="lead">{_html.escape(str(status_data['message']))}</p>
                                 <hr>
                                 <h5>Next Steps:</h5>
                                 <ol class="text-start">

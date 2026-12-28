@@ -22,6 +22,8 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth import login as auth_login, views as auth_views
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm
+from django.contrib.auth.password_validation import password_validators_help_texts, validate_password
+from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
@@ -325,6 +327,18 @@ def portal_sessions_sign_out(request):
 # Invitation: first password (link from psa.views.portal_invite)
 # ---------------------------------------------------------------------------
 
+def _password_problems(password, repeated, user) -> list:
+    """What Settings → Security (and the 12-character minimum of this page)
+    has against this password."""
+    if not password or password != repeated:
+        return ['Passwords must match and be non-empty.']
+    try:
+        validate_password(password, user)
+    except ValidationError as exc:
+        return exc.messages
+    return ['Password must be at least 12 characters.'] if len(password) < 12 else []
+
+
 def portal_set_password(request, uidb64, token):
     """Token-protected page where an invited portal user sets their first
     password (Django's password-reset token, default lifetime 3 days).
@@ -348,11 +362,10 @@ def portal_set_password(request, uidb64, token):
     if request.method == 'POST':
         pw1 = request.POST.get('password1') or ''
         pw2 = request.POST.get('password2') or ''
-        if not pw1 or pw1 != pw2:
-            messages.error(request, 'Passwords must match and be non-empty.')
-        elif len(pw1) < 12:
-            messages.error(request, 'Password must be at least 12 characters.')
-        else:
+        problems = _password_problems(pw1, pw2, user)
+        for problem in problems:
+            messages.error(request, problem)
+        if not problems:
             user.set_password(pw1)
             user.is_active = True
             user.save()
@@ -371,6 +384,7 @@ def portal_set_password(request, uidb64, token):
     return render(request, template, {
         'invalid': False,
         'user_email': user.email,
+        'password_rules': password_validators_help_texts(),
     })
 
 

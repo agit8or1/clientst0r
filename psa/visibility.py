@@ -37,6 +37,20 @@ def msp_technicians():
             .distinct().order_by('username'))
 
 
+def people_for(organization_ids, keep=()):
+    """Active people a record of these customers may name (approver, release
+    manager, assignee): MSP staff and the customers' own members, never the
+    members of other customers. `keep`: ids already saved on the record."""
+    from django.contrib.auth.models import User
+    from django.db.models import Q
+
+    from accounts.models import Membership
+    members = Membership.objects.filter(organization_id__in=organization_ids, is_active=True)
+    return (User.objects.filter(is_active=True)
+            .filter(msp_staff_q() | Q(pk__in=members.values('user_id')) | Q(pk__in=[k for k in keep if k]))
+            .distinct().order_by('username'))
+
+
 def customer_visible_tickets(qs, user):
     """Narrow a Ticket queryset to what this user may see. Customer users get
     the portal rule (customer_ticket_q): shared tickets of customers where

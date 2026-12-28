@@ -3,6 +3,7 @@ Accounts forms
 """
 from django import forms
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import PasswordChangeForm as DjangoPasswordChangeForm
 from core.models import Organization
 from .models import Membership, UserProfile, RoleTemplate
@@ -536,7 +537,7 @@ class UserCreateForm(forms.ModelForm):
     password1 = forms.CharField(
         label='Password',
         widget=forms.PasswordInput(attrs={'class': 'form-control'}),
-        help_text='Enter a strong password'
+        help_text='Must meet the password rules in Settings → Security.'
     )
     password2 = forms.CharField(
         label='Confirm Password',
@@ -603,6 +604,17 @@ class UserCreateForm(forms.ModelForm):
         if password1 and password2 and password1 != password2:
             raise forms.ValidationError("Passwords don't match")
         return password2
+
+    def _post_clean(self):
+        # After the instance has the submitted name and e-mail, which the
+        # password rules (Settings → Security) compare the password with.
+        super()._post_clean()
+        password = self.cleaned_data.get('password2')
+        if password:
+            try:
+                validate_password(password, self.instance)
+            except forms.ValidationError as exc:
+                self.add_error('password1', exc)
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -731,7 +743,7 @@ class UserPasswordResetForm(forms.Form):
     password1 = forms.CharField(
         label='New Password',
         widget=forms.PasswordInput(attrs={'class': 'form-control'}),
-        help_text='Enter a new password for this user'
+        help_text='Must meet the password rules in Settings → Security.'
     )
     password2 = forms.CharField(
         label='Confirm Password',
@@ -739,11 +751,17 @@ class UserPasswordResetForm(forms.Form):
         help_text='Enter the same password again'
     )
 
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
     def clean_password2(self):
         password1 = self.cleaned_data.get('password1')
         password2 = self.cleaned_data.get('password2')
         if password1 and password2 and password1 != password2:
             raise forms.ValidationError("Passwords don't match")
+        if password2:
+            validate_password(password2, self.user)   # Settings → Security password rules
         return password2
 
 

@@ -9,6 +9,7 @@ from core.safe_redirect import redirect_to_current_path
 from audit.models import AuditLog
 from django.contrib import messages
 from django.utils import timezone
+from ..visibility import people_for
 from ._common import _client_ip, _require_org_perm
 from .changes import _itil_org_choices, _itil_rows
 
@@ -62,7 +63,6 @@ def release_form(request, pk=None):
     """Create or edit a ReleaseWindow."""
     from accounts.permission_utils import user_has_perm
     from django.core.exceptions import PermissionDenied
-    from django.contrib.auth.models import User as _User
     from django.utils.dateparse import parse_datetime
     from ..models import ReleaseWindow
 
@@ -104,10 +104,10 @@ def release_form(request, pk=None):
             release.scheduled_start = start_dt
             release.scheduled_end = end_dt
             if manager_id.isdigit():
-                try:
-                    release.release_manager = _User.objects.get(pk=int(manager_id), is_active=True)
-                except _User.DoesNotExist:
-                    pass
+                manager = people_for([release.organization_id], keep=[release.release_manager_id]) \
+                    .filter(pk=int(manager_id)).first()
+                if manager is not None:
+                    release.release_manager = manager
             elif manager_id == '':
                 release.release_manager = None
             release.save()
@@ -134,10 +134,7 @@ def release_form(request, pk=None):
 
         manager = None
         if manager_id.isdigit():
-            try:
-                manager = _User.objects.get(pk=int(manager_id), is_active=True)
-            except _User.DoesNotExist:
-                manager = None
+            manager = people_for([org.pk]).filter(pk=int(manager_id)).first()
 
         release = ReleaseWindow.objects.create(
             organization=org,
@@ -162,7 +159,9 @@ def release_form(request, pk=None):
 
     # GET
     org_choices = _release_org_choices(request)
-    candidate_users = _User.objects.filter(is_active=True).order_by('username')[:500]
+    candidate_users = people_for(
+        [release.organization_id] if is_edit else org_choices.values_list('pk', flat=True),
+        keep=[release.release_manager_id] if is_edit else ())[:500]
     return render(request, 'psa/release_form.html', {
         'release': release,
         'is_edit': is_edit,

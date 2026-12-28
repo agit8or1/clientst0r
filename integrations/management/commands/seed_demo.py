@@ -4,6 +4,7 @@ Creates: org, admin user, sample asset, doc, password, and integration connectio
 """
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
+from django.utils.crypto import get_random_string
 from core.models import Organization, Tag
 from accounts.models import Membership, Role
 from assets.models import Asset, Contact
@@ -38,9 +39,10 @@ class Command(BaseCommand):
             }
         )
         if created:
-            user.set_password('admin')
+            password = get_random_string(20)
+            user.set_password(password)
             user.save()
-            self.stdout.write(f'User: admin (created, password: admin)')
+            self.stdout.write(f'User: admin (created, password: {password})')
         else:
             self.stdout.write(f'User: admin (exists)')
 
