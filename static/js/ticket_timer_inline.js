@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var root = document.querySelector('[data-ticket-timer]');
-  if (!root) return;
+  if (!root || !window.fetch) return;  // Keep the server-rendered POST without fetch.
   var form = root.querySelector('[data-timer-form]');
   var btn = root.querySelector('[data-timer-button]');
   var icon = root.querySelector('[data-timer-icon]');
@@ -16,6 +16,18 @@
   var running = root.getAttribute('data-running') === '1';
   var tick = null;
   var busy = false;
+
+  // Bind every operation to the ticket in the initial Django form action.
+  // The form remains the non-JS fallback. Never read a second URL from the DOM.
+  var action = form.getAttribute('action') || '';
+  if (!/\/psa\/t\/[^/]+\/timer\/(?:start|stop)\/$/.test(action) || action.charAt(0) !== '/' ||
+      action.charAt(1) === '/' || new URL(window.location.origin + action).pathname !== action) {
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    btn.disabled = true;
+    status.textContent = 'Timer unavailable. Reload the ticket.';
+    return;
+  }
+  var timer = window.location.origin + action.replace(/(?:start|stop)\/$/, '');
 
   function csrf() {
     var i = form.querySelector('input[name=csrfmiddlewaretoken]');
@@ -34,7 +46,6 @@
     base = data.elapsed_seconds || 0;
     syncedAt = Date.now();
     root.setAttribute('data-running', running ? '1' : '0');
-    form.action = root.getAttribute(running ? 'data-stop-url' : 'data-start-url');
     btn.setAttribute('aria-pressed', running ? 'true' : 'false');
     btn.className = 'btn btn-sm ' + (running ? 'btn-success' : 'btn-outline-primary');
     icon.className = 'fas me-1 ' + (running ? 'fa-stop' : 'fa-play');
@@ -53,6 +64,7 @@
   function request(url, opts) {
     opts = opts || {};
     opts.credentials = 'same-origin';
+    opts.mode = 'same-origin';
     opts.headers = Object.assign({ 'Accept': 'application/json', 'X-Requested-With': 'fetch' }, opts.headers || {});
     return fetch(url, opts).then(function (r) {
       if (!r.ok) throw new Error(r.status === 403 ? 'You are not allowed to time this ticket.' : 'The timer could not be changed (' + r.status + ').');
@@ -61,12 +73,12 @@
   }
   function refresh() {
     if (busy) return;
-    request(root.getAttribute('data-state-url')).then(function (d) { render(d, false); }).catch(function () {});
+    request(timer + 'state/').then(function (d) { render(d, false); }).catch(function () {});
   }
   form.addEventListener('submit', function (e) {
-    if (!window.fetch) return;           // no fetch: ordinary form POST
     e.preventDefault();
     if (busy) return;
+    var destination = timer + (running ? 'stop/' : 'start/');
     busy = true; btn.disabled = true;
     var body = new URLSearchParams(new FormData(form));
     // Field Mode (static/js/field_mode.js, on the ticket page): attach the
@@ -77,7 +89,7 @@
       body.delete('csrfmiddlewaretoken');
       window.FieldGeo.capture().then(function (fix) {
         window.FieldGeo.addTo(body, fix);
-        return window.FieldQueue.submit(form.action, body, wasRunning ? 'Timer stop' : 'Timer start', form);
+        return window.FieldQueue.submit(destination, body, wasRunning ? 'Timer stop' : 'Timer start', form);
       }).then(function (r) {
         var d = r.data || {};
         if (r.queued) {
@@ -91,7 +103,7 @@
         .then(function () { busy = false; btn.disabled = false; });
       return;
     }
-    request(form.action, { method: 'POST', body: body, headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'application/x-www-form-urlencoded' } })
+    request(destination, { method: 'POST', body: body, headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'application/x-www-form-urlencoded' } })
       .then(function (d) { render(d, true); })
       .catch(function (err) { live.textContent = err.message; status.textContent = err.message; })
       .then(function () { busy = false; btn.disabled = false; });

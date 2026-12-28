@@ -1,9 +1,6 @@
 {# 113.9: compact ticket timer in the first viewport. Server renders the true state; static/js/ticket_timer_inline.js makes start/stop a fetch(). Without JS this is an ordinary form POST to the same endpoints (redirect back to the ticket). #}
 {% load static %}
 <div class="d-flex align-items-center flex-wrap gap-2 mb-3 p-2 border rounded" id="ticketTimerInline" data-ticket-timer
-     data-state-url="{% url 'psa:timer_state' ticket.ticket_number %}"
-     data-start-url="{% url 'psa:timer_start' ticket.ticket_number %}"
-     data-stop-url="{% url 'psa:timer_stop' ticket.ticket_number %}"
      data-running="{% if running_timer %}1{% else %}0{% endif %}"
      data-started="{% if running_timer %}{{ running_timer.started_at|date:'c' }}{% endif %}">
     <form method="post" action="{% if running_timer %}{% url 'psa:timer_stop' ticket.ticket_number %}{% else %}{% url 'psa:timer_start' ticket.ticket_number %}{% endif %}" class="m-0 d-flex align-items-center gap-2" data-timer-form>

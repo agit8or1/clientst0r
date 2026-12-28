@@ -24,7 +24,6 @@
      data-settings-url="{% url 'core:dashboard_widget_settings' 'WIDGET_KEY' %}"
      data-kpis-url="{% url 'core:dashboard_kpis' %}"
      data-save-url="{% url 'core:dashboard_layout_save' %}{% if global_view %}?scope=global{% endif %}"
-     data-sortable-js="{% static 'vendor/sortablejs/Sortable.min.js' %}"
      {% if can_manage_role_defaults %}data-role-url="{% url 'core:dashboard_role_default_save' %}"{% endif %}>
 
     {% include "core/dashboard/_header.html" %}
@@ -81,6 +80,7 @@
 
 {% block extra_js %}
 <script src="{% static 'vendor/gridstack/gridstack-all.js' %}"></script>
+<script src="{% static 'vendor/sortablejs/Sortable.min.js' %}"></script>
 <script src="{% static 'js/dashboard.js' %}"></script>
 {% for path in widget_js %}<script src="{% static path %}"></script>{% endfor %}
 {% if 'js/dashboard_attention.js' not in widget_js %}<script src="{% static 'js/dashboard_attention.js' %}"></script>{% endif %}
