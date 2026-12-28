@@ -7,6 +7,7 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
+from docs.diagram_files import names, remove_replaced
 from docs.models import Diagram
 from PIL import Image, ImageDraw, ImageFont
 from io import BytesIO
@@ -43,6 +44,7 @@ class Command(BaseCommand):
         count = 0
         for diagram in diagrams:
             try:
+                before = names(diagram)
                 # Generate preview image based on diagram type
                 img = self._generate_preview_image(diagram)
 
@@ -62,6 +64,7 @@ class Command(BaseCommand):
 
                 thumb_filename = f"{diagram.slug}_thumb.png"
                 diagram.thumbnail.save(thumb_filename, ContentFile(thumb_buffer.read()), save=True)
+                remove_replaced(diagram, before)
 
                 self.stdout.write(f'  ✓ Generated preview for: {diagram.title}')
                 count += 1

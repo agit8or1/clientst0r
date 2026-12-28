@@ -24,7 +24,9 @@ from django.core.management.base import BaseCommand
 
 # (command, arguments, line printed on success, line printed on failure)
 DB_STEPS = (
-    ('generate_diagram_previews', ('--force',), 'Diagram previews generated',
+    # Only diagrams without a picture: --force would replace the ones people
+    # drew with a placeholder (51.164).
+    ('generate_diagram_previews', (), 'Diagram previews generated',
      '[WARN] Diagram preview generation failed (non-critical)'),
     ('generate_workflow_diagrams', (), 'Workflow diagrams generated',
      '[WARN] Workflow diagram generation failed (non-critical)'),

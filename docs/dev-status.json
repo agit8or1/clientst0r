@@ -296,9 +296,9 @@
       },
       {
         "development_pct": 98.1,
-        "features": 440,
+        "features": 441,
         "implementation": {
-          "complete": 419,
+          "complete": 420,
           "early": 0,
           "not_started": 3,
           "partial": 4,
@@ -307,9 +307,9 @@
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 65.9,
-        "ready": 290,
-        "tested": 433,
+        "readiness_pct": 66.0,
+        "ready": 291,
+        "tested": 434,
         "tested_share_of_implemented_pct": 99.3,
         "testing_pct": 98.4
       },
@@ -381,9 +381,9 @@
     },
     "overall": {
       "development_pct": 97.1,
-      "features": 1415,
+      "features": 1416,
       "implementation": {
-        "complete": 1343,
+        "complete": 1344,
         "early": 0,
         "not_started": 23,
         "partial": 22,
@@ -391,16 +391,16 @@
       },
       "implemented_untested": 7,
       "readiness_pct": 72.9,
-      "ready": 1031,
+      "ready": 1032,
       "scope": {
-        "current": 1415,
+        "current": 1416,
         "future": 126,
         "withdrawn": 5
       },
-      "tested": 1384,
+      "tested": 1385,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 97.8,
-      "total": 1546
+      "total": 1547
     },
     "source": "docs/feature-inventory.json"
   },
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.922",
+      "last_activity_version": "3.17.928",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.927",
+      "last_activity_version": "3.17.928",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1754,7 +1754,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.927",
+  "reference_version": "3.17.928",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

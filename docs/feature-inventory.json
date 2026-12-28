@@ -29215,6 +29215,24 @@
    "testing": "automated",
    "title": "Settings read only the checkout's own .env"
   },
+  "51.164": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/diagram_files.py",
+    "docs/management/commands/clean_diagram_files.py",
+    "core/management/commands/post_update_steps.py"
+   ],
+   "implementation_note": "Leftovers from earlier releases are deleted only by an administrator (clean_diagram_files --apply).",
+   "phase": "51",
+   "readiness": "ready",
+   "reviewed": "2026-12-23",
+   "scope": "current",
+   "test_evidence": [
+    "docs/tests_diagram_files.py::DiagramFileTests"
+   ],
+   "testing": "automated",
+   "title": "Diagram pictures no longer pile up in uploads and backups"
+  },
   "117.110": {
    "implementation": "complete",
    "implementation_evidence": [

@@ -5,6 +5,19 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.928] - 2026-12-28
+
+### Fixed
+- Older Microsoft links (117.171): confirming or removing a link failed with an error on MariaDB. SQLite installs were
+  not affected. A test now refuses the locking option that MariaDB does not support.
+- Updates no longer create a new set of diagram pictures each time (51.164). The old ones were never deleted, so uploads
+  and pre-update backups kept growing. A picture replaced in the diagram editor is now deleted too.
+- Updates no longer replace the saved picture of a drawn diagram with a generic placeholder (51.164).
+
+### Added
+- `manage.py clean_diagram_files` counts leftover diagram pictures that no diagram uses, and deletes them with `--apply`
+  (51.164). Files less than a day old are left alone. Fewer files make the backup before each update faster.
+
 ## [3.17.927] - 2026-12-27
 
 Follow-up to a recheck of every open security report, a review page for older Microsoft sign-in links, and regular

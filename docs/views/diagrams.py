@@ -262,6 +262,8 @@ def diagram_save(request, pk):
             change_notes=data.get('change_notes', 'Auto-saved')
         )
 
+        from ..diagram_files import names, remove_replaced
+        before = names(diagram)
         # Update diagram XML
         diagram.diagram_xml = diagram_xml
         diagram.last_modified_by = request.user
@@ -287,6 +289,7 @@ def diagram_save(request, pk):
                 # Don't fail the whole save if PNG export fails
 
         diagram.save()
+        remove_replaced(diagram, before)
 
         return JsonResponse({
             'success': True,

@@ -69,7 +69,9 @@ def _selected(request):
 
 
 def _locked(user_id, oid):
-    return older_links().select_for_update(of=('self',)).filter(user_id=user_id, azure_ad_oid=oid).first()
+    # No join, so only the profile row is locked: MariaDB has no FOR UPDATE OF.
+    return (older_links().select_related(None).order_by('pk').select_for_update()
+            .filter(user_id=user_id, azure_ad_oid=oid).first())
 
 
 def confirm_link(user_id, oid, actor, request=None):
