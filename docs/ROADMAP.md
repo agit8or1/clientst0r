@@ -178,7 +178,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 9 | 107 — [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | 🟡 Partial | 107.4 retire duplicate graphs; 107.5-107.7 follow-ups | 16, 53 |
 | 10 | 119 — [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) | 118, 117 |
 | 11 | 155 — [Cloud administration for Microsoft 365 and Google Workspace](#phase-155) | P1 | ⬜ Planned | 155.1 to 155.5: cloud area, capability matrix, connection checks and the shared approval path | 109, 111, 116, 154 |
-| 12 | 156 — [ClientSt0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 156.1 one-time source review with provenance and licenses | 109, 118, 155 |
+| 12 | 156 — [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 156.1 one-time source review with provenance and licenses | 109, 118, 155 |
 
 <!-- /generated:next -->
 
@@ -344,7 +344,7 @@ unchanged. Click a feature for its details.
 | 118 | [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 116, 117 | 118.2 data model, permissions and switches; 118.3 scoring engine |
 | 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | 🔵 In progress | 111, 117 | 151.25 mobile app refusal guidance; 151.18 backup restore test and finalize; 151.23 MySQL and hardware-key tests |
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
-| 156 | [ClientSt0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
+| 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5678,7 +5678,7 @@ are explained with manual steps and never reported as done.
 
 <a id="phase-156"></a>
 
-## Phase 156 — ClientSt0r Cloud Security Engine **(XL · P1 · security)** [planned]
+## Phase 156 — Clientst0r Cloud Security Engine **(XL · P1 · security)** [planned]
 <!-- phase: ws=F view=next deps="109, 118, 155" next="156.1 one-time source review with provenance and licenses" -->
 **Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 109, 118, 155  
 **Next:** 156.1 one-time source review with provenance and licenses

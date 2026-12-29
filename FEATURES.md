@@ -193,7 +193,7 @@ Security Alerts and Incidents need `psa_enabled` and are MSP-staff only.
 | Firewall: IP and GeoIP rules, blocked-request log; fail2ban management | Available | Administration → Security → Firewall & GeoIP, Fail2ban | Application-level; fail2ban on native installs only | — |
 | Vulnerability scans (Snyk, pip-audit, OS packages) | Available | Administration → Security → Vulnerability Scans | Snyk needs a token | [PACKAGE_SCANNER.md](docs/PACKAGE_SCANNER.md) |
 | Vendor connectors, Operations Center, SOAR Lite, on-call routing, posture scorecards | Planned | | Phases 84–89 | [ROADMAP.md](docs/ROADMAP.md) |
-| ClientSt0r Cloud Security Engine: self-hosted Microsoft 365 and Google Workspace security assessment | Planned | | Phase 156 | [ROADMAP.md](docs/ROADMAP.md) |
+| Clientst0r Cloud Security Engine: self-hosted Microsoft 365 and Google Workspace security assessment | Planned | | Phase 156 | [ROADMAP.md](docs/ROADMAP.md) |
 
 ## 9. RMM and Rem0te
 
