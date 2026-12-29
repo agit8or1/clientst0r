@@ -193,6 +193,7 @@ Security Alerts and Incidents need `psa_enabled` and are MSP-staff only.
 | Firewall: IP and GeoIP rules, blocked-request log; fail2ban management | Available | Administration → Security → Firewall & GeoIP, Fail2ban | Application-level; fail2ban on native installs only | — |
 | Vulnerability scans (Snyk, pip-audit, OS packages) | Available | Administration → Security → Vulnerability Scans | Snyk needs a token | [PACKAGE_SCANNER.md](docs/PACKAGE_SCANNER.md) |
 | Vendor connectors, Operations Center, SOAR Lite, on-call routing, posture scorecards | Planned | | Phases 84–89 | [ROADMAP.md](docs/ROADMAP.md) |
+| ClientSt0r Cloud Security Engine: self-hosted Microsoft 365 and Google Workspace security assessment | Planned | | Phase 156 | [ROADMAP.md](docs/ROADMAP.md) |
 
 ## 9. RMM and Rem0te
 
@@ -242,7 +243,8 @@ Clientst0r or by AI.
 | Accounting: QuickBooks Online, Xero (customer sync, duplicate-safe invoice push, payment status pull) | Limited | Administration → Integrations → Accounting | Payments, credit memos, refunds and voids are not pushed; FreshBooks, Wave, Zoho Books and Sage are listed but not implemented | — |
 | Payments: Stripe (card/ACH), GoCardless; portal payment, saved methods, autopay, refunds | Limited | Business → Billing → Payments | Not yet verified with live or sandbox keys; payments are not posted to accounting | [PAYMENTS.md](docs/PAYMENTS.md) |
 | Sales tax: manual rates, Avalara AvaTax, TaxJar, exemptions | Limited | Administration → Integrations → Sales Tax | Provider calls not yet verified against sandboxes | [TAX.md](docs/TAX.md) |
-| Software licensing: subscriptions, seats, renewals; Microsoft 365 and Pax8 sync | Available | `licensing_enabled`; Business → Licensing | Google Workspace not implemented | — |
+| Software licensing: subscriptions, seats, renewals; Microsoft 365, Google Workspace and Pax8 sync | Available | `licensing_enabled`; Business → Licensing | Google Workspace reports assigned licenses only; the purchased quantity is taken from them | — |
+| License management and revenue assurance: purchases, use, contract and invoices compared per customer, unused license and billing discrepancy findings, renewal deadlines | Planned | | Phase 154 | [ROADMAP.md](docs/ROADMAP.md) |
 
 ## 12. Quotes, CRM and procurement
 
@@ -333,6 +335,7 @@ policy, an enabled model profile and a technician access assignment at that cust
 | Outbound webhooks (assets, documents, password metadata, reveals, locations, organizations, workflows, monitors, syncs) | Available | Administration → Integrations → Webhooks | Plain JSON; no Slack/Teams format | — |
 | Third-party PSA sync: ConnectWise Manage, Autotask, HaloPSA, Kaseya BMS, Syncro, Freshservice, Zendesk, ITFlow; RangerMSP and Alga PSA (newly added) | Available / Limited | Administration → Integrations; `psa_sync` task (off by default) | Companies, contacts, tickets only; no projects/agreements or field mapping | [INTEGRATION_SETUP_GUIDE.md](docs/INTEGRATION_SETUP_GUIDE.md) |
 | Microsoft 365 tenant connection | Limited | Administration → Integrations | Read-only inventory with manual sync; not yet verified against a real tenant | [INTEGRATION_SETUP_GUIDE.md](docs/INTEGRATION_SETUP_GUIDE.md) |
+| Cloud administration for Microsoft 365 and Google Workspace: users, groups, mailboxes and access from the customer record, with approval for every change | Planned | | Phase 155 | [ROADMAP.md](docs/ROADMAP.md) |
 | SMS: Twilio, Plivo, Vonage, Telnyx | Available | Administration → Communications → SMS Provider | AWS SNS and Sinch are listed but not implemented | — |
 | Agit8or Connect / Quick Connect (app-to-app pairing, default-deny source and destination addresses, health, automatic reconnection, incidents, diagnostics) | Limited | `AGIT8OR_CONNECT_ENABLED=True` (off); Administration → Integrations → Connected Applications | Early release, not independently reviewed; incoming events are stored, acting on them is planned | [CONNECTED_APPLICATIONS.md](docs/CONNECTED_APPLICATIONS.md) |
 | Built-in scheduler (no crontab, Redis or Celery) | Available | Administration → Automation → Task Scheduler | | — |

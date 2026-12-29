@@ -20,21 +20,21 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 1351 complete, 27 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 1392 of 1423 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **73.0%** | 1039 of 1423 features implemented, tested and without a known gap |
+| **Development completion** | **92.5%** | 1351 complete, 27 substantial, 22 partial, 0 early, 95 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1392 of 1495 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.5%** | 1039 of 1495 features implemented, tested and without a known gap |
 
-1423 current features counted; 127 future and 5 withdrawn features are excluded (1555 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1495 current features counted; 125 future and 5 withdrawn features are excluded (1625 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 162 | 97.7% | 96.3% | 82.7% |
 | Ticketing | 130 | 92.3% | 94.6% | 81.5% |
-| Billing | 113 | 99.3% | 100.0% | 76.1% |
+| Billing | 138 | 81.3% | 81.9% | 62.3% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 448 | 98.1% | 98.4% | 66.5% |
-| Integrations | 159 | 89.8% | 93.7% | 45.9% |
+| Security | 467 | 94.1% | 94.4% | 63.8% |
+| Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
 
@@ -49,13 +49,13 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **119** in total |
-| Phases complete (records) | **47.1%** — 56 of 119 phases ([how this is counted](#maintaining)) |
+| Phases | **122** in total |
+| Phases complete (records) | **45.9%** — 56 of 122 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 41 |
+| 🔵 In progress | 42 |
 | 🟡 Partial | 8 |
-| ⬜ Planned | 11 |
+| ⬜ Planned | 13 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -153,6 +153,7 @@ Work being implemented now or approved as the next P0 task.
 | 7 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
 | 8 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
+| 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 
 <!-- /generated:now -->
 
@@ -176,6 +177,8 @@ Approved, in priority order, not started (or started only in parts already liste
 | 8 | 95 — [PSA migration importers](#phase-95) | — | 🔵 In progress | 95.2 run the ITFlow importer against a real ITFlow installation | 61, 94.3 |
 | 9 | 107 — [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | 🟡 Partial | 107.4 retire duplicate graphs; 107.5-107.7 follow-ups | 16, 53 |
 | 10 | 119 — [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) | 118, 117 |
+| 11 | 155 — [Cloud administration for Microsoft 365 and Google Workspace](#phase-155) | P1 | ⬜ Planned | 155.1 to 155.5: cloud area, capability matrix, connection checks and the shared approval path | 109, 111, 116, 154 |
+| 12 | 156 — [ClientSt0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 156.1 one-time source review with provenance and licenses | 109, 118, 155 |
 
 <!-- /generated:next -->
 
@@ -234,6 +237,7 @@ unchanged. Click a feature for its details.
 | 92 | [Verified usage and recurring billing](#phase-92) | — | 🟡 Partial | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
 | 102 | [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 15, 36, 75, 92, 101 | — |
 | 104 | [Customer approvals, deposits, change orders and portal billing](#phase-104) | P1 | 🔵 In progress | 72, 101, 103 | 104.1 out-of-scope approval |
+| 154 | [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 73, 92, 102 | 154.1 separate license records and 154.14 period reconciliation (in development, not released) |
 
 <details markdown="1">
 <summary>6 completed phases</summary>
@@ -298,6 +302,7 @@ unchanged. Click a feature for its details.
 | 88 | [Service dependency and impact mapping](#phase-88) | P3\* | 🔵 In progress | 16, 82 | 88.1 provenance of inferred links |
 | 106 | [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 64, 74.9, 82, 92 | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider |
 | 109 | [Microsoft 365 administration](#phase-109) | P3 | 🔵 In progress | 64, 82 | Live verification of 109.1 to 109.3 against an authorized test tenant; 109.5 scheduled refresh and approved baseline |
+| 155 | [Cloud administration for Microsoft 365 and Google Workspace](#phase-155) | P1 | ⬜ Planned | 109, 111, 116, 154 | 155.1 to 155.5: cloud area, capability matrix, connection checks and the shared approval path |
 
 <details markdown="1">
 <summary>1 completed phases</summary>
@@ -339,6 +344,7 @@ unchanged. Click a feature for its details.
 | 118 | [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 116, 117 | 118.2 data model, permissions and switches; 118.3 scoring engine |
 | 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | 🔵 In progress | 111, 117 | 151.25 mobile app refusal guidance; 151.18 backup restore test and finalize; 151.23 MySQL and hardware-key tests |
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
+| 156 | [ClientSt0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -2781,6 +2787,8 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 - **73.8 Customer credit for goods returned after billing** *(planned)* — when a received line already billed to the customer is returned to the vendor, offer the matching customer credit.
 - **73.9 Vendor credit as a provider credit document** *(planned)* — push applied RMA credit as a QuickBooks Online VendorCredit / Xero supplier credit note instead of a negative bill line, and verify vendor bill pushes against real accounting companies.
 
+License reconciliation, renewal deadlines and vendor cost checks continue in [Phase 154](#phase-154).
+
 **Sizing:** **L** — licensing first, then procurement wiring.
 
 </details>
@@ -3562,7 +3570,7 @@ Automation that can be inspected, tested before it runs and cannot run away. Ext
 <summary>Details, completed work and acceptance criteria</summary>
 
 Per-device and per-user billing that never bills an unverified count. Extends contracts and billing
-(Phase 70).
+(Phase 70). Matching license purchases, use and invoices is [Phase 154](#phase-154).
 
 - **92.1 Recurring charge generation** *(planned)* — a scheduler job creates each next-period charge once,
   with an audit trail; the "recurring" option on charges does this today in name only.
@@ -4421,7 +4429,8 @@ an authorized test tenant).
   conditional-access visibility, service health and baseline drift** *(shipped v3.17.926 — per-customer tenant page: users and guests, dormant (setting per connection) and disabled accounts, licence utilisation from licensing, group membership, MFA registration, Conditional Access, security defaults and Secure Score with drift against the previous read, open service-health incidents, change log; each section shows its last good read and stale data is labelled; drift is against the previous read, an approved baseline is 109.5; mocked Graph only)*.
 - **109.3 Prepared new-user provisioning from a ticket** — user, licenses, groups, mailbox, onboarding tasks;
   approval before anything is written to the tenant; least-privilege delegated access *(shipped v3.17.926 — onboarding and offboarding proposals from the new_employee and offboard request tickets: preview, digest-bound second-person approval (RMM approvals, action identity.administer), requester step-up, execution through a separate administrative app registration with application permissions (not delegated) configured apart from the read connection; idempotent create (lookup by UPN and immutable id, no adoption of users Clientst0r did not create), assignLicense add and remove sets, group membership, mailbox provisioning read-back, block sign-in, session revocation, licence and group removal, mailbox and Intune notes, device lock or retire requests (106.4); each step confirmed by read-back, partial runs resumable within 24 hours, temporary password stored in the customer's vault, ticket timeline notes; mocked Graph only)*.
-- **109.4 Google Workspace inventory** where practical *(planned)*.
+- **109.4 Google Workspace inventory** where practical *(planned)*. Read-only base for the Google Workspace
+  administration of [Phase 155](#phase-155).
 - **109.5 Scheduled tenant inventory refresh and drift against an approved baseline** — a pinned, approved
   snapshot to compare against, and an opt-in scheduled read with the existing bounded refresh rules *(planned)*.
 - **109.6 Two-administrator approval to turn on tenant administration** — enabling administrative access or
@@ -5428,6 +5437,337 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.154 Ticket page reads a labor rate once** *(planned — an unbilled time entry without a stored rate looks its rate up separately, three queries each; share the lookup within one read-only pass)*
 
 </details>
+
+---
+
+<a id="phase-154"></a>
+
+## Phase 154 — License management and revenue assurance **(XL · P1 · billing)** [in progress]
+<!-- phase: ws=B view=now deps="73, 92, 102" next="154.1 separate license records and 154.14 period reconciliation (in development, not released)" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 73, 92, 102  
+**Next:** 154.1 separate license records and 154.14 period reconciliation (in development, not released)
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+Requested 2026-12-29. For every customer, tenant, product and service period, show what was bought, what the tenant
+provides, who uses it, what the contract covers and what was invoiced, and open any difference down to its evidence.
+Extends the licensing module (73.1), usage counts and their review (92.2–92.4), vendor bills (73.7), Ready for Billing
+(Phase 102) and the Revenue Leakage report; there is no second billing engine. Missing data stays unknown, and nothing
+is cancelled, reduced, credited or invoiced automatically. Fully part of the open-source edition.
+
+**State:** the data model, calculation engine and import foundation are in development on a branch and not released.
+No item below is available yet.
+
+- **154.1 Separate records for each side of a license** *(planned)* —
+  purchase, tenant entitlement, assignment, activity, vendor charge, contract obligation and customer invoice
+  are kept apart with their source and dates, so each figure can be traced to where it came from. Existing
+  subscriptions, prices, notes and renewal dates carry over.
+- **154.2 The same seats counted once** *(planned)* —
+  a distributor purchase and the tenant's report of the same seats are matched through a dated product crosswalk
+  instead of added together; separate purchases are summed, and sources that disagree are shown as a conflict.
+  The usage meters of 92.2 can use the reconciled count without changing invoices already issued.
+- **154.3 Unknown purchased quantities shown as unknown** *(planned)* —
+  Google Workspace reports assigned licenses only, and today's sync (73.1) records that number as the purchased
+  quantity too; it becomes "unknown" until a purchase source confirms it, for existing records as well.
+- **154.4 Vendor mapping work queue** *(planned)* —
+  unmatched companies, unknown products, ambiguous matches, unallocated charges and inactive customers a vendor
+  still bills, with suggested matches and their reasons, bulk preview, approval, undo and reprocessing. A name
+  alone never attaches a financial record, and imported totals always equal mapped, excluded and unresolved
+  amounts.
+- **154.5 One connector interface with honest coverage** *(planned)* —
+  every vendor connection says which data it can read (customers, subscriptions, assignments, activity, costs,
+  billing lines, commitments, usage) and from which access; the support matrix separates native connections,
+  imports and connections that need partner access.
+- **154.6 Pax8 subscriptions and costs** *(planned)* —
+  full-account sync with quantity, status and term changes, partner cost kept apart from retail price, vendor
+  invoices and credits where the API offers them, and removed subscriptions noticed only after complete reads.
+- **154.7 Microsoft 365 license detail and partner billing** *(planned)* —
+  direct and group assignments, disabled and deleted accounts still holding licenses, activity signals where
+  permitted, and Partner Center subscriptions, terms and invoices for eligible partners.
+- **154.8 Google Workspace commitments and flexible plans** *(planned)* —
+  reseller subscription data where authorized, with committed seats, flexible-plan usage and the maximum
+  assignable seats shown as three different numbers.
+- **154.9 Distributor cloud subscription feeds** *(planned)* —
+  cloud subscriptions, invoice lines, credits and renewals from Ingram Micro, TD SYNNEX and Sherweb, separate
+  from the ordering connections of 73.2 and 73.3, with a tested import where access is restricted to partners.
+- **154.10 Counts from security, backup and management tools** *(planned)* —
+  purchased, deployed and vendor-billed quantities for NinjaOne, SentinelOne, Comet Backup, dope.security,
+  Printix, 1Password, Rem0te and St0r, reusing data already synced (92.4, 92.6). A discovered device is never
+  assumed to be billable.
+- **154.11 Further vendors** *(planned)* —
+  more distributors and marketplaces, security, identity, backup, remote management, e-mail and communication
+  products through the same connector and import path, each listed with what is really supported.
+- **154.12 Cloud consumption** *(planned)* —
+  Azure, AWS and Google Cloud billing data with its own units, usage periods, tiers, reservations and
+  commitments, never mixed with license seats.
+- **154.13 Vendor statement and license imports** *(planned)* —
+  CSV, XLSX and JSON files for purchases, assignments, charges, credits and usage: templates, saved field maps,
+  preview with before and after totals, row errors, duplicate detection and batches that can be undone. Covers
+  manual purchases, perpetual licenses and maintenance renewals.
+- **154.14 Reconciliation per service period** *(planned)* —
+  expected billing from the contract in force compared with posted invoice lines less credits, for purchased,
+  assigned, fixed-fee and bundled billing, with minimums, tiers, partial months and annual prepayments. Drafts,
+  open billing cycles, taxes and voids stay separate.
+- **154.15 License cost, revenue and margin** *(planned)* —
+  vendor net cost, customer net revenue, gross profit, margin and markup per customer and product, vendor price
+  increases the contract does not reflect, and monthly equivalents apart from actual charges. Currencies are
+  never added together without a dated rate. Feeds the profitability reports (75.1).
+- **154.16 Unused and overlapping license findings** *(planned)* —
+  unassigned seats, licenses on disabled or departed accounts, accounts inactive for 30, 60 or 90 days,
+  over-allocation and overlapping plans, each with evidence and confidence. Shared accounts, leave, spares,
+  seasonal staff and legal holds can be exempted with a reason and an end date; missing activity data never
+  counts as inactive.
+- **154.17 Billing discrepancy findings** *(planned)* —
+  missing, too low, too high or duplicate billing, services a vendor still charges after the customer cancelled,
+  subscriptions nobody owns, ending trials and unexpected price or quantity changes, each with an owner, due
+  date and next step.
+- **154.18 Savings and recovery kept apart** *(planned)* —
+  avoidable cost now, possible savings at renewal, possible billing recovery, credits owed and confirmed savings
+  as separate figures that never count a seat twice. A saving is confirmed only by a later vendor statement, a
+  recovery only by a posted invoice.
+- **154.19 Renewal and notice deadlines** *(planned)* —
+  commitment end, auto-renewal, notice deadline and the last date a reduction is possible, from the actual
+  terms; an unknown deadline is shown as unknown. Reminders at 90, 60, 30, 14 and 7 days and before the notice
+  date extend the existing renewal alerts.
+- **154.20 Licensing workspace** *(planned)* —
+  an overview with customers, subscriptions, assignments, reconciliation, unused licenses, billing
+  discrepancies, renewals, vendor mapping, sync health and savings history; filters, saved views and exports,
+  the age and coverage of the data next to each total, and every headline number opening its rows. Summaries on
+  Customer 360 and the dashboard.
+- **154.21 Daily reconciliation and grouped tickets** *(planned)* —
+  a scheduled run after successful imports, a refresh on demand, and optional internal tickets grouped by
+  customer and issue that are updated instead of created again each day.
+- **154.22 Reviewed corrections** *(planned)* —
+  acknowledge, assign, snooze, exempt, dispute, propose, approve, reject and reopen, with the full history. A
+  billing correction is a draft with a before and after preview and separate approval; a vendor-side change
+  becomes a tracked manual task unless a supported write is switched on, and it closes only when later data
+  confirms it.
+- **154.23 License checks before invoicing, hiring and leaving** *(planned)* —
+  open differences shown before an invoice is approved, spare seats offered before new ones are bought, and
+  unused licenses and vendor charges checked when a person leaves or a contract ends.
+- **154.24 Owner report and customer review report** *(planned)* —
+  a monthly internal report, and a customer report with approved recommendations only: no wholesale cost,
+  margin, internal notes or other customers' data in any customer view, export, e-mail or ticket.
+- **154.25 Guide, sample data and acceptance run** *(planned)* —
+  setup guide, permissions and vendor support tables, a sample customer with a worked example, and tests for
+  customer separation, failed or partial syncs, currencies, terms and large installations.
+
+**Sizing:** **XL**.
+
+</details>
+
+---
+
+<a id="phase-155"></a>
+
+## Phase 155 — Cloud administration for Microsoft 365 and Google Workspace **(XL · P1 · cloud)** [planned]
+<!-- phase: ws=D area=integrations view=next deps="109, 111, 116, 154" next="155.1 to 155.5: cloud area, capability matrix, connection checks and the shared approval path" -->
+**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 109, 111, 116, 154  
+**Next:** 155.1 to 155.5: cloud area, capability matrix, connection checks and the shared approval path
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+Requested 2026-12-29. Manage a customer's Microsoft 365 and Google Workspace accounts, groups, mailboxes and access from
+the customer's record, with every change previewed, approved by a second person and checked afterwards. Extends Phase 109:
+the Microsoft 365 inventory (109.1, 109.2) and the approved onboarding and offboarding steps (109.3) are the base, the
+Google Workspace inventory stays 109.4, and scheduled refresh with an approved baseline stays 109.5. They are not
+counted again here. Security assessment is [Phase 156](#phase-156). Not started; nothing below is available yet.
+
+What a tenant allows depends on its edition, granted permissions and the provider's API. Actions that are not possible
+are explained with manual steps and never reported as done.
+
+- **155.1 Cloud area on the customer record** *(planned)* —
+  overview, users, mailboxes, groups, access, licenses, security, changes and connections in Customer 360,
+  always naming the customer, tenant, provider, last refresh and whether changes are allowed; several tenants
+  and both platforms per customer. A read-only queue across customers; no bulk change across customers.
+- **155.2 What each tenant supports** *(planned)* —
+  a per-tenant list of what can be viewed and changed, based on permissions, roles, edition, directory source
+  and connection health, with the reason and the manual alternative for everything that is not available.
+- **155.3 Tenant connection and disconnect checks** *(planned)* —
+  guided verification of customer, tenant, domains, partner relationship (including expiry) and granted
+  permissions, detection of duplicate or wrong-customer connections, a first-day report, and an approved
+  handover that ends jobs and access without deleting customer data.
+- **155.4 Google Workspace administration connection** *(planned)* —
+  a dedicated connection with only the permissions its functions need; the existing licensing connection (73.1)
+  never gains administrative access.
+- **155.5 One approval path for every cloud change** *(planned)* —
+  the second-person approval, fresh sign-in check and read-back of 109.3 for all new actions, bound to the exact
+  tenant, object, before and after values and ticket. An outdated approval stops the change, an uncertain write
+  is never repeated blindly, and changes can be switched off per provider and tenant.
+- **155.6 Microsoft 365 users** *(planned)* —
+  create, edit, enable and disable accounts, invite guests, reset credentials with a secure handover, end
+  sessions, and set managers and licenses. Attributes owned by an on-premises directory are pointed to their
+  source.
+- **155.7 Microsoft 365 groups and Teams membership** *(planned)* —
+  create and edit supported groups, owners and members, with direct, nested and rule-based membership shown; the
+  last owner, rule-based and privileged groups are protected.
+- **155.8 Exchange Online worker** *(planned)* —
+  an optional separate worker for Exchange functions Microsoft Graph does not offer: fixed, reviewed operations
+  only, one tenant per session, least privilege. Everything else keeps working without it.
+- **155.9 Exchange mailboxes and delegation** *(planned)* —
+  user, shared, room and equipment mailboxes, aliases, forwarding, automatic replies, and Full Access, Send As
+  and Send on Behalf managed separately. Size, archive, holds and retention are checked before a conversion or
+  license removal; message content is never read.
+- **155.10 Distribution lists and mail-enabled security groups** *(planned)* —
+  owners, members, addresses, moderation, permitted senders and external senders, with the calculated recipients
+  of dynamic lists shown but not edited.
+- **155.11 Google Workspace users** *(planned)* —
+  create, edit, suspend and restore accounts, aliases, organizational unit, password reset with a secure
+  handover, sign-out, 2-Step Verification status and licenses.
+- **155.12 Google Groups** *(planned)* —
+  create and edit groups, owners, managers and members, nesting, posting, moderation, external access and
+  collaborative inbox settings.
+- **155.13 Gmail delegation and shared drives** *(planned)* —
+  delegates, send-as addresses, forwarding and vacation replies where the API allows it; shared drive members,
+  external sharing and ownership transfer plans with a completion check.
+- **155.14 Who has access to what** *(planned)* —
+  "What can this person access?" and "Who can access this?" across direct, group, delegated and external access,
+  marking what is verified, inferred or not covered. Dated access reviews with decisions and follow-up tickets
+  extend 111.2 to customer tenants.
+- **155.15 Joiners, movers and leavers** *(planned)* —
+  role templates, comparison with an existing user without copying sensitive access, extra seat cost shown first
+  and spare seats reused (154.23), scheduled start and end, and leaver plans that keep mailboxes and files safe
+  before licenses are released. Extends 109.3, 106.5 and the runbooks of Phase 38 to both platforms.
+- **155.16 Leave and time-limited access** *(planned)* —
+  dated absence, temporary delegation, contractor end dates and return to work. Returning never undoes changes
+  made in between or reactivates an account suspended for an incident; an expiry that cannot be confirmed raises
+  an alert.
+- **155.17 Configuration baselines and staged rollout** *(planned)* —
+  versioned defaults, customer groups and exceptions with clear precedence, compared per tenant, then observed,
+  piloted, verified and widened with stop conditions. There is no "apply everywhere" action; each tenant's
+  change needs its own approval. Uses the approved snapshots of 109.5.
+- **155.18 Configuration history and selective restore** *(planned)* —
+  encrypted snapshots of supported settings, comparison of two dates, and a restore proposal per setting that
+  checks for later changes. Not a mailbox or file backup.
+- **155.19 Compromised account investigation** *(planned)* —
+  one case with sign-ins, authentication changes, forwarding, inbox rules, delegates, app consents and related
+  alerts on a timeline, gaps in the evidence stated, linked to the security incident, with containment steps a
+  person approves.
+- **155.20 Sign-in and account help on the ticket** *(planned)* —
+  the right user and tenant opened from the ticket with recent changes, account state, licenses, mailbox quota
+  and provider incidents, and a "Why can't this person sign in?" checklist.
+- **155.21 Mail delivery help and mail domain health** *(planned)* —
+  trace a message by sender, recipient and time without reading its content, and compare mail records with the
+  expected configuration using the domain data already collected (116.8, 116.9, 118.10). DNS changes stay
+  manual.
+- **155.22 Provider incidents and announced changes** *(planned)* —
+  Microsoft and Google incidents, maintenance and retirements matched to the customers they affect: one internal
+  incident with separate customer tickets, deadlines and owners. Extends the service health of 109.2.
+- **155.23 Background job control** *(planned)* —
+  a visible queue of failed cloud jobs, limits per tenant, late and repeated event handling, and a pause switch
+  per connection, customer or job type.
+- **155.24 Administrator roles, apps and consents** *(planned)* —
+  permanent and eligible administrator roles, connected apps with their publisher, permissions, owners and
+  credential expiry, new or unused high-impact consents, and owner confirmation. Nothing is granted or revoked
+  automatically.
+- **155.25 Devices, teams and sharing without an owner** *(planned)* —
+  stale or duplicate device records across the directory, device management (106.6), RMM and assets; teams,
+  groups, sites and shared drives without an owner; external sharing and storage trends. No scoring of
+  employees.
+- **155.26 Setup guides, demo tenants and acceptance tests** *(planned)* —
+  permissions per action, consent and revocation steps, worker installation, a table of supported operations per
+  platform, synthetic demo tenants and tests that two customers, and two tenants of one customer, stay separate.
+
+**Sizing:** **XL**.
+
+</details>
+
+---
+
+<a id="phase-156"></a>
+
+## Phase 156 — ClientSt0r Cloud Security Engine **(XL · P1 · security)** [planned]
+<!-- phase: ws=F view=next deps="109, 118, 155" next="156.1 one-time source review with provenance and licenses" -->
+**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 109, 118, 155  
+**Next:** 156.1 one-time source review with provenance and licenses
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+Requested 2026-12-29. A self-hosted assessment of Microsoft 365 and Google Workspace security settings that runs inside
+Clientst0r, explains each result with its evidence and follows it to a verified fix. **It does not exist yet.**
+
+The plan is to take in reviewed parts of [ScubaGear](https://github.com/cisagov/ScubaGear) and
+[ScubaGoggles](https://github.com/cisagov/ScubaGoggles), published by the Cybersecurity and Infrastructure Security
+Agency (CISA), once, with attribution and license records, and to maintain the result here from then on. CISA has not
+endorsed or certified Clientst0r or this work.
+
+Results feed the existing risk assessment (118.7, 118.10, 118.11) and security incidents instead of a second risk score.
+The engine only reads; changes go through the approval path of 155.5.
+
+- **156.1 One-time source review** *(planned)* —
+  fixed versions of both projects reviewed file by file before use: origin, version, checksum, license,
+  dependencies, network calls and permissions recorded; anything unclear or unsuitable stays out and the gap is
+  listed.
+- **156.2 Credits and license notices** *(planned)* —
+  a Sources & Credits page, third-party notices, a component list and credits on reports, naming the exact
+  versions and what was changed.
+- **156.3 Control catalog and coverage table** *(planned)* —
+  every control of the selected versions with its original and local id, product, required permission, severity,
+  guidance and status (included, rewritten, not covered and why); local additions are marked as such.
+- **156.4 Microsoft 365 collector** *(planned)* —
+  reads the settings the controls need with a read-only identity and stores them as a dated, versioned
+  inventory.
+- **156.5 Google Workspace collector** *(planned)* —
+  the same for Google Workspace, with its own connection and permissions.
+- **156.6 Repeatable evaluation** *(planned)* —
+  the stored inventory is evaluated without network or credentials; the same input, rules and exceptions give
+  the same result, and each report records its engine, rule and baseline versions, evidence date and coverage.
+- **156.7 Isolated assessment worker and command line** *(planned)* —
+  optional scheduled or on-demand runs outside the web process, one tenant at a time, with short-lived
+  credentials, time and resource limits, cleaned-up temporary files and redacted logs. A partial run never
+  replaces the last complete one.
+- **156.8 Works without the original projects** *(planned)* —
+  building, installing, updating and running need no access to the original projects, with automated checks that
+  fail on a hidden download or a missing notice. Reading a live tenant still needs the Microsoft or Google API;
+  saved inventories can be evaluated offline.
+- **156.9 Import of ScubaGear reports** *(planned)* —
+  upload existing Microsoft 365 result files without installing the scanner; a report for another or
+  unidentified tenant is held back, and nothing in the file is executed.
+- **156.10 Import of ScubaGoggles reports** *(planned)* —
+  the same for Google Workspace result files; importing a file twice changes nothing, and partial or unknown
+  versions never close a finding.
+- **156.11 Results that say what is known** *(planned)* —
+  pass, fail, manual review, unknown, unsupported, stale, exception and not applicable, with the share of
+  controls covered. Missing data is never a pass or a fail, enrollment is not enforcement, and a score is not a
+  compliance claim.
+- **156.12 Security baseline per tenant** *(planned)* —
+  administrator and user sign-in protection, emergency access, standing privileges, stale accounts and guests,
+  app consents, legacy sign-in, forwarding, external sharing, audit logging, mail protection and recovery
+  settings, each with the recommended state, its impact and the fix.
+- **156.13 Exceptions, drift and history** *(planned)* —
+  accepted exceptions with an owner and end date beside the original result; new, resolved and returned findings
+  between runs; earlier results kept unchanged when rules change, with a side-by-side re-evaluation.
+- **156.14 Remediation plan before any change** *(planned)* —
+  exact change, affected accounts, license needs, lockout risk, pilot group, check and way back; report-only
+  first where the provider offers it. Tenant-wide sign-in, mail flow, DNS and sharing policies are never changed
+  from a scan: high-risk steps become a manual runbook.
+- **156.15 One finding, one owner, one confirmed fix** *(planned)* —
+  results from the engine, imported reports, custom standards and provider alerts linked to one finding and one
+  ticket while each source keeps its own evidence. A finding is resolved only by fresh evidence, not by a
+  renamed control, lost permission or expired scan.
+- **156.16 Scheduled reviews and alerts** *(planned)* —
+  configurable daily checks, internal tickets for serious findings, and warnings for expiring credentials,
+  exceptions and overdue reviews.
+- **156.17 Customer security review and operations report** *(planned)* —
+  a plain-language monthly review of outcomes, remaining risks, accepted exceptions and open actions as a
+  preview staff release, added to the business review (89.2), and an internal report of unassigned findings,
+  blocked approvals and collector failures.
+- **156.18 Maintaining the rules here** *(planned)* —
+  instructions to add, revise, retire and test a control using this repository only, reference test data, a
+  review register that separates automated checks from human sign-off, and a way back to the previous rule
+  version.
+- **156.19 Guides, sample tenants and acceptance tests** *(planned)* —
+  setup and permission guides for both platforms, synthetic tenants, an offline installation test, and a full
+  walk from collection to a confirmed fix for each provider.
+
+**Sizing:** **XL**.
+
+</details>
+
+---
 
 <a id="related-documents"></a>
 

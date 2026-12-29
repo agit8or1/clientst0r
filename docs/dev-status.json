@@ -37,22 +37,22 @@
       "total": 11
     },
     {
-      "active": 3,
+      "active": 4,
       "completed": 6,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 6,
         "deferred": 0,
-        "in_progress": 8,
+        "in_progress": 9,
         "operational": 0,
         "partial": 1,
         "planned": 0
       },
       "key": "billing",
       "label": "Billing",
-      "percent_complete": 40.0,
-      "total": 15
+      "percent_complete": 37.5,
+      "total": 16
     },
     {
       "active": 3,
@@ -101,12 +101,12 @@
         "in_progress": 7,
         "operational": 0,
         "partial": 3,
-        "planned": 3
+        "planned": 4
       },
       "key": "security",
       "label": "Security",
-      "percent_complete": 43.5,
-      "total": 23
+      "percent_complete": 41.7,
+      "total": 24
     },
     {
       "active": 11,
@@ -119,12 +119,12 @@
         "in_progress": 10,
         "operational": 0,
         "partial": 1,
-        "planned": 2
+        "planned": 3
       },
       "key": "integrations",
       "label": "Integrations",
-      "percent_complete": 6.7,
-      "total": 15
+      "percent_complete": 6.3,
+      "total": 16
     },
     {
       "active": 1,
@@ -238,23 +238,23 @@
         "testing_pct": 94.6
       },
       {
-        "development_pct": 99.3,
-        "features": 113,
+        "development_pct": 81.3,
+        "features": 138,
         "implementation": {
           "complete": 111,
           "early": 0,
-          "not_started": 0,
+          "not_started": 25,
           "partial": 1,
           "substantial": 1
         },
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 76.1,
+        "readiness_pct": 62.3,
         "ready": 86,
         "tested": 113,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 100.0
+        "testing_pct": 81.9
       },
       {
         "development_pct": 91.3,
@@ -295,42 +295,42 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 98.1,
-        "features": 448,
+        "development_pct": 94.1,
+        "features": 467,
         "implementation": {
           "complete": 427,
           "early": 0,
-          "not_started": 3,
+          "not_started": 22,
           "partial": 4,
           "substantial": 14
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 66.5,
+        "readiness_pct": 63.8,
         "ready": 298,
         "tested": 441,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 98.4
+        "testing_pct": 94.4
       },
       {
-        "development_pct": 89.8,
-        "features": 159,
+        "development_pct": 76.3,
+        "features": 187,
         "implementation": {
           "complete": 132,
           "early": 0,
-          "not_started": 9,
+          "not_started": 37,
           "partial": 11,
           "substantial": 7
         },
         "implemented_untested": 1,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 45.9,
+        "readiness_pct": 39.0,
         "ready": 73,
         "tested": 149,
         "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 93.7
+        "testing_pct": 79.7
       },
       {
         "development_pct": 100.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 97.1,
-      "features": 1423,
+      "development_pct": 92.5,
+      "features": 1495,
       "implementation": {
         "complete": 1351,
         "early": 0,
-        "not_started": 23,
+        "not_started": 95,
         "partial": 22,
         "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 73.0,
+      "readiness_pct": 69.5,
       "ready": 1039,
       "scope": {
-        "current": 1423,
-        "future": 127,
+        "current": 1495,
+        "future": 125,
         "withdrawn": 5
       },
       "tested": 1392,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 97.8,
-      "total": 1555
+      "testing_pct": 93.1,
+      "total": 1625
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,9 +421,9 @@
   },
   "overall": {
     "activity": {
-      "active": 39,
+      "active": 40,
       "inactive": 18,
-      "not_started": 4
+      "not_started": 6
     },
     "completed": 56,
     "counts": {
@@ -431,13 +431,13 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 41,
+      "in_progress": 42,
       "operational": 0,
       "partial": 8,
-      "planned": 11
+      "planned": 13
     },
-    "percent_complete": 47.1,
-    "total": 119
+    "percent_complete": 45.9,
+    "total": 122
   },
   "phases": [
     {
@@ -1752,6 +1752,39 @@
       "number": "153",
       "title": "Platform optimization, performance and maintainability",
       "workstream": "I"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": null,
+      "number": "154",
+      "title": "License management and revenue assurance",
+      "workstream": "B"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "integrations"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "155",
+      "title": "Cloud administration for Microsoft 365 and Google Workspace",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "security"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "156",
+      "title": "ClientSt0r Cloud Security Engine",
+      "workstream": "F"
     }
   ],
   "reference_version": "3.17.930",
