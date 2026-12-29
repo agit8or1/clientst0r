@@ -1014,6 +1014,39 @@ class LiveCheckRealmTests(SimpleTestCase):
         spec.loader.exec_module(self.live)
         self.facts = self.live.realm_facts()
 
+    def test_live_step_output_does_not_copy_callback_data(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        marker = 'private-callback-marker'
+        for failure in (self.live.StepFailed, RuntimeError):
+            with self.subTest(failure=failure):
+                report = self.live.Report()
+                output = StringIO()
+                skipped = mock.Mock()
+                with redirect_stdout(output):
+                    report.run('login', lambda: marker)
+                    report.run('callback', mock.Mock(side_effect=failure(marker)))
+                    report.run('logout', skipped)
+                skipped.assert_not_called()
+                self.assertTrue(report.failed)
+                self.assertEqual([s['result'] for s in report.steps], ['PASS', 'FAIL', 'SKIP'])
+                self.assertNotIn(marker, output.getvalue())
+                self.assertNotIn(marker, json.dumps(report.steps))
+                self.assertIn('callback', output.getvalue())
+
+    def test_credential_errors_do_not_echo_paths_or_parser_details(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+
+        for error in (OSError('private-marker'), ValueError('private-marker')):
+            with self.subTest(error=type(error)):
+                output = StringIO()
+                with mock.patch.object(self.live.sys, 'argv', ['check', '--credentials', 'private-marker']), \
+                        mock.patch('builtins.open', side_effect=error), redirect_stderr(output):
+                    self.assertEqual(self.live.main(), 2)
+                self.assertNotIn('private-marker', output.getvalue())
+
     def test_redirect_uris_are_the_app_callbacks_on_loopback(self):
         for slug in (self.live.SLUG, self.live.OTHER_SLUG):
             uri = self.live.APP_BASE + reverse('oidc_sso:callback', args=[slug])
