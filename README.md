@@ -14,7 +14,7 @@ infrastructure documentation, Service Intelligence and business operations, in o
 
 [![License: MIT](https://img.shields.io/github/license/agit8or1/clientst0r?color=blue)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release)](https://github.com/agit8or1/clientst0r/releases) [![Build](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml?query=branch%3Amain) [![Tests](https://github.com/agit8or1/clientst0r/actions/workflows/tests-mariadb.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/tests-mariadb.yml?query=branch%3Amain) [![Security scanning and dependency checks](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml?query=branch%3Amain) [![CodeQL](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml?query=branch%3Amain) [![Docker image](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml/badge.svg)](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml)
 
-[Installation](#installation) · [Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Walkthrough](#walkthroughs) · [Comparison](COMPARISON.md) · [Documentation](#documentation) · [Security](#security--code-quality) · [Roadmap](docs/ROADMAP.md) · [Releases](https://github.com/agit8or1/clientst0r/releases)
+[Installation](#installation) · [Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Walkthrough](#walkthroughs) · [Comparison](COMPARISON.md) · [Documentation](#documentation) · [Security](#security--code-quality) · [In development](#in-development) · [Roadmap](docs/ROADMAP.md) · [Releases](https://github.com/agit8or1/clientst0r/releases)
 
 [![Development status: development completion, testing and validation, and production readiness of the current feature scope, with phase counts and progress by area. Generated from docs/ROADMAP.md; click for the detailed roadmap.](docs/dev-status.svg)](docs/ROADMAP.md)
 
@@ -25,6 +25,16 @@ infrastructure documentation, Service Intelligence and business operations, in o
 [![The Clientst0r dashboard in the Professional Dark theme for the customer Northwind Logistics: the sidebar with Dashboard, My Work, Tickets, Customers, Assets, Projects, Schedule and Reports, then Business, Knowledge and Security; the top bar with the page title, Go to (Ctrl K), search, the customer switcher, Customise and New Ticket; a daily summary, five figures, a client locations map with a critical and an unmonitored site, Needs attention, client health, today's schedule and Connected services. All data is synthetic demo data.](docs/images/github/client-dashboard-dark.png)](docs/screenshots.md)
 
 <p align="center"><sub>The operations dashboard in the Professional Dark theme, with synthetic demo data. Click for the full screenshot gallery.</sub></p>
+
+## In development
+
+Being built and tested now. **Not in a release yet**, and there is no release date.
+
+| | What it will do |
+|---|---|
+| **[License management and revenue assurance](docs/ROADMAP.md#phase-154)** | Compares what you bought, what is in use, what the contract says and what you invoiced, per customer. Finds unused licenses, billing differences and renewal deadlines. You decide every correction. |
+| **[Microsoft 365 and Google Workspace administration](docs/ROADMAP.md#phase-155)** | Users, groups, mailboxes and access from the customer record, with a preview, an approval and a check of the result for every change. |
+| **[Clientst0r Cloud Security Engine](docs/ROADMAP.md#phase-156)** | Compares tenant settings with published security baselines, on your own server, with findings, exceptions and reports. |
 
 ## What is Clientst0r?
 
@@ -758,7 +768,24 @@ live AI providers). Each gap is listed per feature in the inventory and the [roa
 ## Recent releases
 
 Release-by-release detail is in the [changelog](CHANGELOG.md) and on the
-[releases page](https://github.com/agit8or1/clientst0r/releases). New in v3.17.907:
+[releases page](https://github.com/agit8or1/clientst0r/releases). Highlights since v3.17.908:
+
+- **Billing:** quote options and templates, deposits, payment schedules and change orders, vendor bills with
+  three-way match, and usage counts checked against what you bill (v3.17.926).
+- **Microsoft 365 and security integrations:** tenant users, groups and license history, onboarding and offboarding,
+  and a Microsoft Defender for Endpoint connector (v3.17.926; tested with recorded answers only).
+- **Workflow timers and outage impact:** rules that act when nobody replies in time, and what an outage touches across
+  assets and services (v3.17.926).
+- **Co-managed IT access:** a customer's own IT staff work their tickets, assets and documentation in the portal
+  (v3.17.915).
+- **Connected applications:** customer import and sync, status and optional tickets for incidents reported by Rem0te,
+  OPNMGR and St0r (v3.17.918).
+- **More than one server:** a documented setup with scheduler hand-over and coordinated upgrades (v3.17.916,
+  v3.17.917).
+- **Seven more RMM providers**, read-only (v3.17.909), and more migration sources (v3.17.915, v3.17.926).
+- **Much faster new installs** from squashed migrations (v3.17.914).
+
+From v3.17.907:
 
 - **Operations dashboard** (Phase 152): a grid of draggable, resizable widgets saved per user, a client locations
   map whose pins are grey (never green) when a site has no current monitoring data, a compact Needs attention list,
@@ -788,6 +815,9 @@ Status comes from the [roadmap](docs/ROADMAP.md); nothing below has a date. Idea
 [GitHub discussion #161](https://github.com/agit8or1/clientst0r/discussions/161).
 
 **In development**
+- License management and revenue assurance (Phase 154).
+- Microsoft 365 and Google Workspace administration from the customer record (Phase 155).
+- Clientst0r Cloud Security Engine: tenant settings compared with published baselines (Phase 156).
 - Rem0te ticket actions: read-only diagnostics, remediation proposals approved in Rem0te, results returned to the
   ticket.
 - Shared event foundation (Phase 82, remainder) and NOC/SOC wallboards with presentation mode (Phase 83).
