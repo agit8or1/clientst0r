@@ -513,7 +513,13 @@ class UserProfileForm(forms.ModelForm):
                 self.email_proposal = propose_email_change(self.user, self.email_change, self.user,
                                                            confirmed=True)
             elif not self.email_change_protected():
-                self.user.email = self.cleaned_data['email']
+                new = self.cleaned_data['email'].strip()
+                if new.lower() == (self.user.email or '').lower():
+                    self.user.email = new  # at most a change of case
+                else:
+                    # 117.175: counts once a link sent to it was opened
+                    # (accounts.email_change); the view sends the link.
+                    self.email_to_confirm = new
             if commit:
                 self.user.save()
         

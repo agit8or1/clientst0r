@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Confirm e-mail address" %}{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="card">
+        <div class="card-body">
+            <h1 class="h4">{% trans "Confirm e-mail address" %}</h1>
+            {% if new_email %}
+            <p>{% blocktrans %}Use <strong>{{ new_email }}</strong> for your account?{% endblocktrans %}</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">{% trans "Use this address" %}</button>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+            </form>
+            {% else %}
+            <p>{% trans "This link is no longer valid. Change the address on your profile again." %}</p>
+            <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary">{% trans "Edit profile" %}</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

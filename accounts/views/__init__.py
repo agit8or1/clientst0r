@@ -42,7 +42,7 @@ from .switching import (
 )
 from .profile import (
     profile, _azure_link_context, _active_mobile_sessions, mobile_sessions_revoke, _wants_mobile_revoke,
-    sessions_sign_out, user_sessions_sign_out, profile_edit, workspace_layout_set, _has_otp_device,
+    sessions_sign_out, user_sessions_sign_out, profile_edit, email_change_confirm, workspace_layout_set, _has_otp_device,
     quick_actions_edit, toggle_theme, password_change, _TOTP_ENROL_AAD, _pending_totp_secret,
     two_factor_setup, _confirms_identity, _audit_two_factor,
 )

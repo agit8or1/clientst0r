@@ -633,11 +633,15 @@ class EmailProtectionTests(TestCase):
         self.assertContains(r, 'Password or authenticator code incorrect.')
         self.assertFalse(ProtectedChange.objects.filter(kind='account_email').exists())
 
-    def test_customer_user_changes_own_address_directly(self):
+    def test_customer_user_confirms_own_address_without_an_administrator(self):
         customer = User.objects.create_user('cust', 'cust@client.test', 'pw-cust')
         Membership.objects.create(user=customer, organization=self.a, role=Role.EDITOR, is_active=True)
         r = self._client(customer).post('/accounts/profile/edit/', _profile_post(customer, email='cust2@client.test'))
         self.assertEqual(r.status_code, 302)
+        customer.refresh_from_db()
+        self.assertEqual(customer.email, 'cust@client.test')  # until the link is opened (117.175)
+        from accounts.email_change import make_token
+        self._client(customer).post(f'/accounts/profile/email/{make_token(customer, "cust2@client.test")}/')
         customer.refresh_from_db()
         self.assertEqual(customer.email, 'cust2@client.test')
         self.assertFalse(ProtectedChange.objects.exists())

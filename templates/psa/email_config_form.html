@@ -192,11 +192,23 @@
                 <label class="form-label">Reply-detection regex</label>
                 <input type="text" name="subject_ticket_pattern" class="form-control"
                        value="{{ item.subject_ticket_pattern|default:'PSA-\\d{4}-\\d{6}' }}">
-                <small class="text-muted">If a subject matches this pattern AND we own the matched ticket, append the email body as a comment instead of creating a new ticket.</small>
+                <small class="text-muted">If a subject matches this pattern AND we own the matched ticket, append the email body as a comment instead of creating a new ticket. Only for senders already on that ticket; others get a ticket of their own.</small>
             </div>
             <div class="col-md-4">
                 <label class="form-label">Poll interval (minutes)</label>
                 <input type="number" name="poll_interval_minutes" min="1" class="form-control" value="{{ item.poll_interval_minutes|default:5 }}">
+            </div>
+            <div class="col-md-8">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="enforce_dmarc" name="enforce_dmarc" {% if item.enforce_dmarc %}checked{% endif %}>
+                    <label class="form-check-label" for="enforce_dmarc">Hold messages that fail DMARC</label>
+                </div>
+                <small class="text-muted">Uses the result your mail server writes into the message. Held messages open no ticket.</small>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="spam_keyword_threshold">Hold at this many spam phrases</label>
+                <input type="number" id="spam_keyword_threshold" name="spam_keyword_threshold" min="0" max="100" class="form-control" value="{{ item.spam_keyword_threshold|default:0 }}">
+                <small class="text-muted">0 = off</small>
             </div>
         </div>
     </div>

@@ -165,7 +165,8 @@ only shows whether it was opened. It can't be combined with Cc. See
 **Can I copy other people on ticket replies?**
 Yes. The ticket's *Copied on replies (Cc)* card holds the list; people the customer copied
 on their e-mail are added automatically, and the reply box shows the Cc field whenever
-*Email this reply* is ticked.
+*Email this reply* is ticked. On an existing ticket this counts only when the sender
+is already on it: the requester, the contact, someone copied, or an account that may open the ticket.
 
 **Does Clientst0r work with my RMM from a ticket?**
 The ticket's Asset card shows what each connected RMM last reported about the ticket's

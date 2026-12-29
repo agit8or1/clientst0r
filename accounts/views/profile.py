@@ -197,6 +197,14 @@ def profile_edit(request):
             if getattr(form, 'email_proposal', None):
                 messages.info(request, 'Your new e-mail address takes effect once another administrator '
                                        'approves it. Your current address has been told.')
+            if getattr(form, 'email_to_confirm', None):
+                from ..email_change import send_link
+                problem = send_link(request.user, form.email_to_confirm, request)
+                if problem:
+                    messages.error(request, problem)
+                else:
+                    messages.info(request, f'We sent a link to {form.email_to_confirm}. Your e-mail address '
+                                           'changes when you open it.')
             return redirect('accounts:profile')
     else:
         form = UserProfileForm(instance=profile, user=request.user)
@@ -209,6 +217,21 @@ def profile_edit(request):
         'email_pending': pending_email_change(request.user),
         'email_needs_otp': _has_otp_device(request.user),
     })
+
+
+@login_required
+def email_change_confirm(request, token):
+    """Opened from the link sent to a new address (accounts.email_change).
+    The change itself is a POST, so a mail scanner opening links changes nothing."""
+    from ..email_change import apply_change, read_token
+    if request.method == 'POST':
+        problem = apply_change(request.user, token, request)
+        if problem:
+            messages.error(request, problem)
+        else:
+            messages.success(request, 'Your e-mail address was changed.')
+        return redirect('accounts:profile')
+    return render(request, 'accounts/email_change_confirm.html', {'new_email': read_token(request.user, token)})
 
 
 @login_required

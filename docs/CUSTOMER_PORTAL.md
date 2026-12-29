@@ -74,7 +74,8 @@ another customer adds them without a password link, and an MSP staff account can
 A customer who is signed in and types a staff address (for example `/psa/` or `/assets/`) is sent back to the
 portal home: their session never reaches the staff pages. A staff account that opens a portal page without a
 portal membership gets a 404, not the portal. With a **portal host name** set, the portal and the staff site also
-use separate session cookies.
+use separate session cookies. The mobile app follows the same rule: a
+portal account sees its tickets and shared articles there, nothing else (v3.17.930).
 
 ## Where the portal lives
 

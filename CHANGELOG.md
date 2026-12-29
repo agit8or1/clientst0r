@@ -5,6 +5,30 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.930] - 2026-12-29
+
+Fixes for five privately reported issues. Update soon if you turn e-mails into tickets.
+
+### Critical security
+- E-mail to the support mailbox is added to an existing ticket by the number in its subject only when the sender is
+  already on that ticket: its requester, contact, someone copied on it, or an account that may open it (117.178).
+  Anyone else gets a separate ticket with a note for the technician. Only those people can add others to the Cc list.
+  After updating, check the Cc field of open tickets for addresses you don't know.
+
+### Fixed
+- A user who changes their own e-mail address gets a link at the new address, and the change counts once they open it
+  (117.175). An address that another account uses is refused. Administrators, technicians and approvers keep the
+  second-administrator approval. Outgoing mail must work; otherwise an administrator changes the address.
+- The mobile API gives customer portal accounts their tickets and shared articles only, as the website does (117.176).
+  Workflows need the "View documents" permission, and only staff can remove a ticket's technician.
+- Quote, purchase order and report PDFs print names, descriptions and notes as plain text (117.179). A customer
+  signing a quote could put formatting, links or image addresses into the accepted quote's PDF.
+- The REST document search no longer matches words that a customer user can't see in the document (117.177).
+
+### Added
+- Mailbox settings: hold messages that fail DMARC, and hold messages with a chosen number of spam phrases (117.178).
+  Both were described earlier but could not be switched on. Both are off by default.
+
 ## [3.17.929] - 2026-12-28
 
 Fixes from a one-by-one review of the open code-scanning alerts.

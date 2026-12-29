@@ -445,7 +445,8 @@ def ticket_detail_view(request, pk: int):
                 return Response({'detail': 'invalid assigned_to_id'}, status=400)
         is_self_claim = target_id is not None and target_id == request.user.id
         is_unassign = target_id is None
-        if not (is_self_claim or is_unassign):
+        # Putting a ticket back in the queue is for technicians (117.176).
+        if not (is_self_claim or (is_unassign and is_msp_staff(request.user))):
             if not (is_msp_staff(request.user)
                     and user_has_org_perm(request.user, ticket.organization_id, 'tickets_assign')):
                 return Response(

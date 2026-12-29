@@ -323,6 +323,24 @@ def _thread_target(msg, organization) -> Ticket | None:
     return None
 
 
+def _is_participant(ticket, sender_email, msg) -> bool:
+    """Whether the sender already belongs to `ticket` (117.178): its
+    requester, contact or someone copied on it, or an account that may open
+    it. A message that failed DMARC does not prove its sender."""
+    addr = (sender_email or '').strip().lower()
+    if not addr or parse_authentication_results(msg).get('dmarc') in ('fail', 'permerror'):
+        return False
+    known = {(ticket.requester_email or '').lower()} | {a.lower() for a in ticket.cc_emails or []}
+    if ticket.contact_id:
+        known.add((ticket.contact.email or '').lower())
+    if addr in known:
+        return True
+    from django.contrib.auth import get_user_model
+    from psa.visibility import user_can_view_ticket
+    users = get_user_model().objects.filter(email__iexact=addr, is_active=True)[:5]
+    return any(user_can_view_ticket(u, ticket) for u in users)
+
+
 def _ticket_pattern(config):
     """The configuration's subject pattern, checked (psa.subject_pattern)."""
     try:
@@ -400,8 +418,8 @@ class Command(BaseCommand):
 
             ticket_pattern = _ticket_pattern(config)
             # Phase 10.3: per-config gating tunables.
-            dmarc_strict = bool(getattr(config, 'enforce_dmarc', False))
-            spam_threshold = int(getattr(config, 'spam_keyword_threshold', 0) or 0)
+            dmarc_strict = config.enforce_dmarc
+            spam_threshold = config.spam_keyword_threshold
             created_count = 0
             replied_count = 0
 
@@ -456,8 +474,8 @@ class Command(BaseCommand):
             folder = 'inbox'  # Graph well-known folder name is lowercase.
 
         ticket_pattern = _ticket_pattern(config)
-        dmarc_strict = bool(getattr(config, 'enforce_dmarc', False))
-        spam_threshold = int(getattr(config, 'spam_keyword_threshold', 0) or 0)
+        dmarc_strict = config.enforce_dmarc
+        spam_threshold = config.spam_keyword_threshold
         created_count = 0
         replied_count = 0
 
@@ -589,7 +607,11 @@ class Command(BaseCommand):
             # 1. In-Reply-To / References against existing EmailMessage rows
             # 2. Subject-regex fallback (legacy tickets without captured headers)
             # 3. New ticket
+            # A ticket number can be guessed, so on its own it only attaches a
+            # message from someone already on the ticket (117.178). Anyone
+            # else gets a ticket of their own, with a note for the technician.
             target = _thread_target(msg, target_org)
+            named_ticket = None
             if target is None:
                 number = find_ticket_number(ticket_pattern, subject)
                 if number:
@@ -597,6 +619,9 @@ class Command(BaseCommand):
                         ticket_number=number,
                         organization=target_org,
                     ).first()
+                if target is not None and not _is_participant(target, from_email, msg):
+                    named_ticket, target = target, None
+            may_copy = target is None or _is_participant(target, from_email, msg)
 
             comment = None
             if target is not None:
@@ -653,6 +678,11 @@ class Command(BaseCommand):
                     contact=contact,
                     created_by=requester_user,
                 )
+                if named_ticket is not None:
+                    TicketComment.objects.create(
+                        ticket=target, is_internal=True, is_system=True, source='email',
+                        body=f'The subject names {named_ticket.ticket_number}, but the sender is not on that '
+                             'ticket, so this was opened separately. Merge the two if they belong together.')
                 if contact is not None or requester_user is not None:
                     logger.info('email ticket %s linked to contact=%s user=%s',
                                 target.ticket_number,
@@ -661,13 +691,14 @@ class Command(BaseCommand):
                 result = 'created'
 
             # v3.17.654: people the customer copied stay copied on our replies.
-            # Our own mailbox addresses and the sender are left out.
+            # Our own mailbox addresses and the sender are left out. On an
+            # existing ticket only someone already on it can add people.
             try:
                 from psa.ticket_secure import merge_cc, parse_addresses
                 cc_raw = [addr for _, addr in getaddresses([_decode_header(msg.get('Cc', ''))]) if addr]
                 cc_valid, _ = parse_addresses(cc_raw)
                 own = {(getattr(config, a, '') or '') for a in ('email_address', 'username', 'graph_mailbox')}
-                if cc_valid and not _is_staff_sender(from_email):
+                if cc_valid and may_copy and not _is_staff_sender(from_email):
                     merge_cc(target, cc_valid, exclude=own | {from_email or ''})
             except Exception:
                 logger.exception('cc capture failed for ticket %s', target.ticket_number)

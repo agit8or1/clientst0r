@@ -287,6 +287,7 @@ Every portal capability beyond reading one's own tickets is an explicit grant (s
 | Co-managed IT: the customer's assets and documentation in the portal, while the MSP has co-managed access on for the customer (77.10) | `portal_comanaged_it` | **Co-managed IT** add-on only (with the organization's tickets, filing and replying); see [Customer portal → Co-managed IT access](CUSTOMER_PORTAL.md#co-managed-it-access) |
 
 - **Own tickets** are the ones the person filed, or that name them as requester or contact (by e-mail address).
+  A person who changes their own address confirms it through a link sent to the new one (v3.17.930).
   Lists, ticket pages, search, dashboard tiles, the mobile API and every count use the same rule
   (`psa.visibility.customer_ticket_q`), so a count never includes a coworker's ticket the person cannot open.
 - **New portal users** (the Invite button on the customer page, without a role choice) get the simple Read-Only role

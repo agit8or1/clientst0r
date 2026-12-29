@@ -557,8 +557,8 @@ def _apply_destination(change, reviewer):
 # addresses from the directory, which is the source of truth there.
 
 def email_is_protected(user) -> bool:
-    """Superusers, approvers and MSP technicians. Customer portal users keep
-    changing their own address freely."""
+    """Superusers, approvers and MSP technicians. Everyone else changes their
+    own address by opening a link sent to it (accounts.email_change)."""
     from .protected import is_approver
     from .resolver import is_technician
     return bool(user is not None and user.pk and (user.is_superuser or is_technician(user) or is_approver(user)))

@@ -231,7 +231,10 @@ def _totals_table(subtotal, tax_amount, total, currency: str = 'USD',
 
 def render_quote_pdf(quote, *, sign_url: str = '') -> bytes:
     """Render a Quote to PDF bytes. If `sign_url` is provided, an
-    'Accept & Sign' link is rendered prominently for the customer."""
+    'Accept & Sign' link is rendered prominently for the customer.
+
+    Paragraph() reads markup, <img src> included, so every stored value is
+    escaped (117.179); the signer's name comes from a public page."""
     styles = _styles()
     msp = quote.organization
     client = quote.client_org
@@ -240,7 +243,7 @@ def render_quote_pdf(quote, *, sign_url: str = '') -> bytes:
     buf = io.BytesIO()
     kicker = (
         f'<font size=18 color="#2c3e50"><b>QUOTE</b></font><br/>'
-        f'<font size=10>{quote.quote_number}</font><br/>'
+        f'<font size=10>{_esc(quote.quote_number)}</font><br/>'
         f'<font size=8 color="#7f8c8d">Date: {quote.created_at:%Y-%m-%d}'
         + (f'<br/>Valid until: {quote.valid_until:%Y-%m-%d}' if quote.valid_until else '')
         + '</font>'
@@ -264,10 +267,10 @@ def render_quote_pdf(quote, *, sign_url: str = '') -> bytes:
              Paragraph(_addr_block(client), styles['normal'])],
         ], colWidths=[3.6 * inch, 3.7 * inch]),
         Spacer(1, 14),
-        Paragraph(f'<b>{quote.title}</b>', styles['h2']),
+        Paragraph(f'<b>{_esc(quote.title)}</b>', styles['h2']),
     ]
     if quote.description:
-        story += [Paragraph(quote.description.replace('\n', '<br/>'), styles['normal']),
+        story += [Paragraph(_esc(quote.description).replace('\n', '<br/>'), styles['normal']),
                   Spacer(1, 8)]
 
     # 103.4: the chosen lines are the quote; options not chosen are listed
@@ -281,12 +284,13 @@ def render_quote_pdf(quote, *, sign_url: str = '') -> bytes:
     story += _quote_breakdown(quote, styles)
 
     if sign_url:
+        link = _esc(sign_url, {'"': '&quot;'})
         story += [
             Spacer(1, 18),
             Paragraph(
                 f'<para alignment="center">'
                 f'<font size=12 color="#2c3e50"><b>To accept this quote, click below to sign:</b></font><br/><br/>'
-                f'<a href="{sign_url}"><font color="#3498db" size=11><b>{sign_url}</b></font></a>'
+                f'<a href="{link}"><font color="#3498db" size=11><b>{link}</b></font></a>'
                 f'</para>',
                 styles['normal'],
             ),
@@ -298,7 +302,7 @@ def render_quote_pdf(quote, *, sign_url: str = '') -> bytes:
             Spacer(1, 14),
             Paragraph(
                 f'<font color="#27ae60" size=11><b>✓ Accepted</b></font> '
-                f'by {sig.signed_by_name} ({sig.signed_by_email}) on {sig.signed_at:%Y-%m-%d %H:%M}',
+                f'by {_esc(sig.signed_by_name)} ({_esc(sig.signed_by_email)}) on {sig.signed_at:%Y-%m-%d %H:%M}',
                 styles['normal'],
             ),
         ]

@@ -183,8 +183,8 @@ def build_pdf(*, title, subtitle='', kpis=None, tables=None, logos=None, footer=
         kpi_cells = []
         for k in kpis:
             inner = [
-                Paragraph(str(k.get('label', '')), s['kpi_label']),
-                Paragraph(str(k.get('value', '')), s['kpi_value']),
+                Paragraph(_esc(k.get('label', '')), s['kpi_label']),
+                Paragraph(_esc(k.get('value', '')), s['kpi_value']),
             ]
             kpi_cells.append(inner)
         # Pad to a multiple of 4 for clean rows

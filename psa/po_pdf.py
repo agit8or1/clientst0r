@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import logging
 from typing import Any, List
+from xml.sax.saxutils import escape as _esc
 
 from django.conf import settings as django_settings
 from django.utils import timezone
@@ -38,11 +39,11 @@ def _po_line_items_table(line_items, currency: str = 'USD') -> Table:
         Paragraph('<b>Line total</b>', styles['right']),
     ]]
     for li in line_items:
-        desc = li.description or ''
+        desc = _esc(li.description or '')
         if li.sku:
-            desc = f'{desc}<br/><font size=8 color="#7f8c8d">SKU: {li.sku}'
+            desc = f'{desc}<br/><font size=8 color="#7f8c8d">SKU: {_esc(li.sku)}'
             if li.distributor_provider:
-                desc += f' &middot; {li.distributor_provider}'
+                desc += f' &middot; {_esc(li.distributor_provider)}'
             desc += '</font>'
         rows.append([
             Paragraph(desc, styles['normal']),
@@ -70,7 +71,7 @@ def _po_line_items_table(line_items, currency: str = 'USD') -> Table:
 
 def _po_totals_table(po) -> Table:
     styles = _styles()
-    currency = po.currency or 'USD'
+    currency = _esc(po.currency or 'USD')
     rows = [
         ['', Paragraph('Subtotal', styles['right']),
          Paragraph(f'{po.subtotal:,.2f} {currency}', styles['right'])],
@@ -102,7 +103,7 @@ def _vendor_block(po) -> str:
         parts.append(po.vendor_phone)
     if po.vendor_email:
         parts.append(po.vendor_email)
-    return '<br/>'.join([p for p in parts if p])
+    return '<br/>'.join([_esc(p) for p in parts if p])
 
 
 def _ship_to_block(po) -> str:
@@ -113,7 +114,7 @@ def _ship_to_block(po) -> str:
         parts = [po.ship_to_name or '']
         if po.ship_to_address:
             parts.extend(po.ship_to_address.split('\n'))
-        return '<br/>'.join([p for p in parts if p])
+        return '<br/>'.join([_esc(p) for p in parts if p])
     # Default: ship to MSP
     return _addr_block(po.organization)
 
@@ -127,7 +128,7 @@ def render_po_pdf(po) -> bytes:
     buf = io.BytesIO()
     kicker_lines = [
         f'<font size=18 color="#2c3e50"><b>PURCHASE ORDER</b></font>',
-        f'<font size=10>{po.po_number}</font>',
+        f'<font size=10>{_esc(po.po_number)}</font>',
         f'<font size=8 color="#7f8c8d">'
         f'Issue date: {po.issue_date or timezone.localtime(po.created_at).date():%Y-%m-%d}',
     ]
@@ -157,7 +158,7 @@ def render_po_pdf(po) -> bytes:
              Paragraph(_ship_to_block(po), styles['normal'])],
         ], colWidths=[2.4 * inch, 2.4 * inch, 2.5 * inch]),
         Spacer(1, 14),
-        Paragraph(f'<b>{po.title}</b>', styles['h2']),
+        Paragraph(f'<b>{_esc(po.title)}</b>', styles['h2']),
     ]
 
     if po.is_drop_ship:
@@ -178,14 +179,14 @@ def render_po_pdf(po) -> bytes:
         story += [
             Spacer(1, 12),
             Paragraph('<b>Notes</b>', styles['h2']),
-            Paragraph(po.notes.replace('\n', '<br/>'), styles['normal']),
+            Paragraph(_esc(po.notes).replace('\n', '<br/>'), styles['normal']),
         ]
 
     story += [
         Spacer(1, 18),
         Paragraph(
             'Payment terms: per vendor agreement. Reference '
-            f'<b>{po.po_number}</b> on all correspondence and invoices.',
+            f'<b>{_esc(po.po_number)}</b> on all correspondence and invoices.',
             styles['small'],
         ),
     ]

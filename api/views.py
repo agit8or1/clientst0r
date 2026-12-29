@@ -247,6 +247,21 @@ class ContactViewSet(OrganizationScopedViewSet):
     ordering = ['last_name', 'first_name']
 
 
+class ReaderTextSearchFilter(filters.SearchFilter):
+    """`?search=` over the text the caller may read: for customer users a word
+    found only in an internal-only block does not match (117.177), the rule of
+    the web, portal and mobile searches (docs.kb_visibility.text_search_q)."""
+
+    def filter_queryset(self, request, queryset, view):
+        from docs.kb_visibility import text_search_q
+        from docs.permissions import is_customer_user
+        customer = is_customer_user(request.user)
+        for term in self.get_search_terms(request):
+            queryset = queryset.filter(text_search_q(
+                queryset, term, customer_copy=customer, fields=view.search_fields))
+        return queryset
+
+
 class DocumentViewSet(OrganizationScopedViewSet):
     """
     API endpoint for documents.
@@ -264,7 +279,7 @@ class DocumentViewSet(OrganizationScopedViewSet):
     create_perm = 'docs_create'
     edit_perm = 'docs_edit'
     delete_perm = 'docs_delete'
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, ReaderTextSearchFilter, filters.OrderingFilter]
     filterset_fields = ['is_published', 'is_template', 'is_archived', 'category', 'content_type']
     search_fields = ['title', 'body']
     ordering_fields = ['title', 'created_at', 'updated_at']

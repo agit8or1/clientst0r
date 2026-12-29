@@ -11,6 +11,25 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from .models import MobileAuthToken
 
 
+# What a customer portal user may use in the app (117.176): their session,
+# tickets and the articles shared with them. Everything else is the staff
+# side, which core.portal_surface.PortalUserGuardMiddleware keeps them out of
+# on the web; it runs before a token is read, so the rule is applied here.
+# A new endpoint is staff-only until it is listed.
+PORTAL_USER_ENDPOINTS = frozenset({
+    'version', 'logout', 'me', 'refresh', 'sessions', 'revoke_all',
+    'dashboard', 'org_list', 'ticket_list', 'ticket_detail', 'ticket_comment', 'kb_list', 'kb_detail',
+    'push_register', 'push_deregister',
+})
+
+
+def refuse_portal_user(request, user):
+    from core.portal_surface import is_portal_user
+    match = getattr(getattr(request, '_request', request), 'resolver_match', None)
+    if (match.url_name if match else None) not in PORTAL_USER_ENDPOINTS and is_portal_user(user):
+        raise exceptions.PermissionDenied('This is not available to customer portal accounts.')
+
+
 class MobileTokenAuthentication(BaseAuthentication):
     keyword = 'Token'
 
@@ -33,6 +52,7 @@ class MobileTokenAuthentication(BaseAuthentication):
         # prober whether a token exists, was revoked, or has expired.
         if row is None or not row.is_active or not row.user.is_active:
             raise exceptions.AuthenticationFailed('Invalid token.')
+        refuse_portal_user(request, row.user)
         try:
             row.touch()
         except Exception:

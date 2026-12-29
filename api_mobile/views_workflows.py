@@ -19,7 +19,16 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .scoping import accessible_org_ids
+from .scoping import has_any_perm, perm_org_ids
+
+
+def _readable(user, org_ids):
+    """Runbooks are documentation: `docs_view` decides, as in processes.views
+    (117.176). The global ones need it at one customer at least."""
+    cond = Q(organization_id__in=org_ids)
+    if has_any_perm(user, 'docs_view'):
+        cond |= Q(is_global=True)
+    return cond
 
 
 def _serialize_process(p, *, with_stages: bool = False) -> dict:
@@ -103,10 +112,10 @@ def workflow_list_view(request):
     """
     from processes.models import Process
 
-    org_ids = list(accessible_org_ids(request.user))
+    org_ids = perm_org_ids(request.user, 'docs_view')
     qs = (Process.objects
           .filter(is_published=True, is_archived=False)
-          .filter(Q(organization_id__in=org_ids) | Q(is_global=True))
+          .filter(_readable(request.user, org_ids))
           .select_related('organization'))
 
     search = (request.query_params.get('search') or '').strip()
@@ -139,12 +148,12 @@ def workflow_list_view(request):
 def workflow_detail_view(request, pk: int):
     """GET /api/mobile/v1/workflows/<id>/ — process with full stage list."""
     from processes.models import Process
-    org_ids = list(accessible_org_ids(request.user))
+    org_ids = perm_org_ids(request.user, 'docs_view')
     try:
         p = Process.objects.select_related('organization').get(
             Q(pk=pk),
             Q(is_published=True, is_archived=False),
-            Q(organization_id__in=org_ids) | Q(is_global=True),
+            _readable(request.user, org_ids),
         )
     except Process.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)
@@ -165,12 +174,12 @@ def workflow_start_view(request, pk: int):
     """
     from processes.models import Process, ProcessExecution
 
-    org_ids = list(accessible_org_ids(request.user))
+    org_ids = perm_org_ids(request.user, 'docs_view')
     try:
         p = Process.objects.get(
             Q(pk=pk),
             Q(is_published=True, is_archived=False),
-            Q(organization_id__in=org_ids) | Q(is_global=True),
+            _readable(request.user, org_ids),
         )
     except Process.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)

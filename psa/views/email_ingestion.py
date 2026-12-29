@@ -168,6 +168,11 @@ def email_config_form(request, pk=None):
                 item.set_password(password)
         item.folder = (request.POST.get('folder') or 'INBOX').strip()
         item.subject_ticket_pattern = subject_pattern
+        item.enforce_dmarc = request.POST.get('enforce_dmarc') == 'on'
+        try:
+            item.spam_keyword_threshold = min(100, max(0, int(request.POST.get('spam_keyword_threshold') or 0)))
+        except ValueError:
+            item.spam_keyword_threshold = 0
         item.is_active = request.POST.get('is_active') == 'on'
         try:
             item.poll_interval_minutes = max(1, int(request.POST.get('poll_interval_minutes') or 5))

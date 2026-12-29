@@ -29949,6 +29949,102 @@
    ],
    "title": "Code-scanning alerts below the blocking level reviewed one by one"
   },
+  "117.179": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "psa/pdf.py",
+    "psa/po_pdf.py",
+    "reports/pdf_export.py"
+   ],
+   "implementation_note": "Every stored value is escaped before it reaches ReportLab markup.",
+   "test_evidence": [
+    "psa/tests/test_pdf_escaping.py::PdfEscapingTests"
+   ],
+   "title": "Quote, purchase order and report PDFs escape stored text"
+  },
+  "117.175": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "accounts/email_change.py",
+    "accounts/forms.py",
+    "accounts/views/profile.py"
+   ],
+   "implementation_note": "A user's own address change counts once a signed link sent to the new address was opened by the same signed-in user; an address of another account is refused; five links an hour; the old address is told; protected accounts keep the second-administrator approval (`accounts/email_change.py`).",
+   "test_evidence": [
+    "accounts/tests_email_change.py::OwnEmailChangeTests"
+   ],
+   "title": "Own e-mail changes are confirmed at the new address"
+  },
+  "117.176": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "api_mobile/authentication.py",
+    "api_mobile/views_workflows.py",
+    "api_mobile/views_tickets.py",
+    "api_mobile/views_dashboard.py"
+   ],
+   "implementation_note": "Portal accounts reach their session, tickets, shared articles and push registration only, a new endpoint is staff-only until listed; workflows need `docs_view`; only MSP staff remove a ticket's technician.",
+   "test_evidence": [
+    "api_mobile/tests_portal_users.py::MobilePortalUserTests"
+   ],
+   "title": "Mobile API follows the portal boundary for customer portal accounts"
+  },
+  "117.177": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "api/views.py",
+    "docs/kb_visibility.py"
+   ],
+   "implementation_note": "`/api/documents/?search=` uses `docs.kb_visibility.text_search_q` like the web, portal and mobile searches.",
+   "test_evidence": [
+    "api/tests_document_search.py::DocumentSearchTests"
+   ],
+   "title": "REST document search matches only readable text"
+  },
+  "117.178": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "psa/management/commands/psa_poll_email.py",
+    "psa/email_parsing.py",
+    "psa/models.py",
+    "psa/views/email_ingestion.py"
+   ],
+   "implementation_note": "A ticket number in the subject attaches a message only when the sender is on the ticket, others get a separate ticket with a note; only people on the ticket add Cc addresses; the first DMARC verdict counts; the mailbox settings `enforce_dmarc` and `spam_keyword_threshold`, read since v3.17.188 without a field, exist now (psa 0130).",
+   "test_evidence": [
+    "psa/tests/test_email_participants.py::EmailParticipantTests"
+   ],
+   "title": "E-mail replies by ticket number come from people on the ticket"
+  },
   "117.174": {
    "implementation": "complete",
    "phase": "117",
@@ -31648,6 +31744,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Mobile ticket list ordering is slow on MariaDB at 500/10,000"
+  },
+  "153.154": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "psa.billing.invoicing.labor_rate resolves the rate per entry.",
+   "phase": "153",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-29 code review",
+   "scope": "future",
+   "scope_reason": "Optional optimization found while testing v3.17.930.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Ticket page reads a labor rate once"
   },
   "153.153": {
    "implementation": "not_started",

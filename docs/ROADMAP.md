@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 1346 complete, 27 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 1387 of 1418 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **72.9%** | 1034 of 1418 features implemented, tested and without a known gap |
+| **Development completion** | **97.1%** | 1351 complete, 27 substantial, 22 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1392 of 1423 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **73.0%** | 1039 of 1423 features implemented, tested and without a known gap |
 
-1418 current features counted; 126 future and 5 withdrawn features are excluded (1549 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1423 current features counted; 127 future and 5 withdrawn features are excluded (1555 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 113 | 99.3% | 100.0% | 76.1% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 443 | 98.1% | 98.4% | 66.1% |
+| Security | 448 | 98.1% | 98.4% | 66.5% |
 | Integrations | 159 | 89.8% | 93.7% | 45.9% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -5104,6 +5104,11 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.172 Incoming security reports are checked every day** *(shipped v3.17.927 — `scripts/security/report_inbox.py` lists private advisories and security-related issues whose reporter waits for an answer (48 hours) or has had no update for 7 days; read-only, a failed check never reads as nothing waiting; a permanent rule in CLAUDE.md and AGENTS.md)*
 - **117.173 Code-scanning alerts below the blocking level reviewed one by one** *(shipped v3.17.929 — about 570 open medium and low alerts were read against the code. Fixed: the password rules of Settings → Security were not applied when an administrator creates a user or resets a password, nor to a portal invitation; e-mail addresses in the change approver list, asset profile values and mobile build output were not escaped; demo data accounts had fixed passwords. The others were closed on GitHub with a reason; findings in the exceptions register stay open there until their expiry review)*
 - **117.174 People pickers of change, problem and release records follow the customer** *(shipped v3.17.929 — `psa.visibility.people_for` offers and accepts MSP staff and the customer's own members as approver, assignee or release manager; every active user was listed before, including members of other customers. Vault lockdown rotation tasks use the same rule)*
+- **117.179 Quote, purchase order and report PDFs escape stored text** *(shipped v3.17.930 — every stored value is escaped before it reaches ReportLab's markup in `psa/pdf.py`, `psa/po_pdf.py` and the figures of `reports/pdf_export.py`, so a signer's name or a description can't add images, links or formatting; the other PDF generators were read and already escape)*
+- **117.175 Own e-mail changes are confirmed at the new address** *(shipped v3.17.930 — a user's own address change counts once a signed link sent to the new address was opened by the same signed-in user; an address of another account is refused; five links an hour; the old address is told; protected accounts keep the second-administrator approval (`accounts/email_change.py`))*
+- **117.176 Mobile API follows the portal boundary for customer portal accounts** *(shipped v3.17.930 — portal accounts reach their session, tickets, shared articles and push registration only, a new endpoint is staff-only until listed; workflows need `docs_view`; only MSP staff remove a ticket's technician)*
+- **117.177 REST document search matches only readable text** *(shipped v3.17.930 — `/api/documents/?search=` uses `docs.kb_visibility.text_search_q` like the web, portal and mobile searches)*
+- **117.178 E-mail replies by ticket number come from people on the ticket** *(shipped v3.17.930 — a ticket number in the subject attaches a message only when the sender is on the ticket, others get a separate ticket with a note; only people on the ticket add Cc addresses; the first DMARC verdict counts; the mailbox settings `enforce_dmarc` and `spam_keyword_threshold`, read since v3.17.188 without a field, exist now (psa 0130))*
 - **117.166 GraphQL: user list and asset changes follow the caller's customers and record scope** *(shipped v3.17.927 — Found while rechecking the GraphQL customer boundary fixed in v3.17.593: `users` and `user(id)` returned every account to a technician limited to selected customers, and now return members of the customers they reach plus staff colleagues; `updateAsset` and `deleteAsset` checked the permission at the customer but not the record scope, and now use `can_act_on_record` like the web and REST. `api/tests_graphql_tenancy.py` covers every resolver and mutation across customers.)*
 - **117.169 Authenticator seeds in old vault logs can be removed, and the vault log is private** *(shipped v3.17.927 — v3.4.6 to v3.17.606 logged TOTP seeds and updating left them in `vault.log`. `manage.py vault_scrub_logs` (`vault/log_scrub.py`) finds them in the log directory, lists the entries whose seed to replace and overwrites them with `--apply`, rotated and `.gz` copies included; the system journal and log collectors stay a documented manual step (SECURITY.md, Log Files). `vault.log` is 0640, existing files included (`config/log_handlers.py`); installers create the log directory 0750. Vault breach-check, Bitwarden-import, code and QR error logs carry the error type only, so no message can quote a value or a password's hash prefix. Regression tests added for the customer portal's access rules and for read-only members in network configuration backup)*
 
@@ -5420,6 +5425,7 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.151 Billing queue renders every customer: bound and paginate** *(planned)* — found by the 153.150 runs: Ready for Billing runs a constant 32–36 queries but its time and page size grow with customers (0.6 s / 0.7 MB at 60 customers, 2.0 s / 3.7 MB at 500 on MariaDB; 2.7 s to 11 s p50 on SQLite); needs a page size and per-customer expansion on demand.
 - **153.152 Mobile ticket list ordering is slow on MariaDB at 500/10,000** *(planned)* — the ticket SELECT of `api_mobile:ticket_list` takes 629 ms of 665 ms at 500 customers (117 ms at 60) with a constant query count; needs a plan review (ordering over all member customers' tickets) on MariaDB.
 - **153.153 Dashboard figures refresh scans all open tickets on MariaDB** *(planned)* — the one aggregate behind `core:dashboard_kpis` takes 182 ms of 205 ms at 500 customers (35 ms at 60), growing with open tickets; needs a covering index or cached counts, with the freshness shown.
+- **153.154 Ticket page reads a labor rate once** *(planned — an unbilled time entry without a stored rate looks its rate up separately, three queries each; share the lookup within one read-only pass)*
 
 </details>
 

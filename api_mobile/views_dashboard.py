@@ -46,6 +46,8 @@ def dashboard_view(request):
     in a try/except so a missing optional app (psa, security_alerts, …)
     leaves its slice empty/zero rather than 500ing the whole dashboard.
     """
+    from core.portal_surface import is_portal_user
+    portal_user = is_portal_user(request.user)  # tickets only (117.176)
     org_ids = list(accessible_org_ids(request.user))
     now = timezone.now()
     soon = now + timezone.timedelta(days=30)
@@ -88,7 +90,7 @@ def dashboard_view(request):
     try:
         from assets.models import Asset  # noqa: WPS433 — soft import
         from .views_assets import _serialize_asset
-        asset_org_ids = perm_org_ids(request.user, 'assets_view')
+        asset_org_ids = [] if portal_user else perm_org_ids(request.user, 'assets_view')
         for a in (Asset.objects
                   .filter(organization_id__in=asset_org_ids)
                   .order_by('-created_at')[:5]):
@@ -99,7 +101,7 @@ def dashboard_view(request):
     # Expirations and monitors live under /monitoring/, so `monitoring_view`
     # governs them per customer, as on the web.
     monitoring_org_ids = perm_org_ids(request.user, 'monitoring_view')
-    if not feature_on('monitoring_enabled'):
+    if portal_user or not feature_on('monitoring_enabled'):
         monitoring_org_ids = []
 
     # === Expirations (within next 30 days) ===

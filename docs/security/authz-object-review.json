@@ -3,6 +3,13 @@
  "note": "117.49: reviewed record lookups the authorization inventory cannot recognise: lookups flagged as made without a customer filter, and record-id URLs whose record check the detector does not detect. check = the code that limits the record. Remove an entry when the code changes; core.tests.security.test_authz_inventory fails on entries that no longer match an endpoint without a detected check, and on any record-id URL without a detected or reviewed check.",
  "entries": [
   {
+   "route": "/accounts/profile/email/<str:token>/",
+   "view": "accounts.views.profile.email_change_confirm",
+   "check": "the token is signed and names one account: read_token returns nothing unless it matches request.user and their current address (accounts/email_change.py); only request.user is changed, on POST",
+   "reviewed": "2026-12-29",
+   "reviewed_by": "3.17.930 review (code read)"
+  },
+  {
    "route": "/accounts/break-glass/<int:pk>/acknowledge/",
    "view": "accounts.identity_views.break_glass_acknowledge",
    "check": "POST only; break_glass.acknowledge_refusal requires is_superuser and refuses the account's own use (accounts/break_glass.py:212-219). BreakGlassUse is an install-wide row",

@@ -4074,6 +4074,12 @@ class EmailIngestionConfig(models.Model):
         max_length=200, default=r'PSA-\d{4}-\d{6}',
         help_text='Regex; first match in the subject is treated as a reply to that ticket',
     )
+    # Phase 10.3 gates, settable since 117.178 (the poller read them before
+    # the fields existed). Both off by default.
+    enforce_dmarc = models.BooleanField(
+        default=False, help_text='Quarantine messages the receiving mail server marked as failing DMARC.')
+    spam_keyword_threshold = models.PositiveSmallIntegerField(
+        default=0, help_text='Quarantine a message with this many spam phrases; 0 = off.')
 
     is_active = models.BooleanField(default=True)
     poll_interval_minutes = models.PositiveIntegerField(default=5)

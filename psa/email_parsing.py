@@ -314,7 +314,9 @@ def parse_authentication_results(msg):
             for method in ('spf', 'dkim', 'dmarc', 'arc'):
                 if tok.startswith(f'{method}='):
                     verdict = tok.split('=', 1)[1].split()[0]
-                    out[method] = verdict
+                    # The receiving server adds its header on top; a lower
+                    # one can come with the message.
+                    out.setdefault(method, verdict)
     return out
 
 
