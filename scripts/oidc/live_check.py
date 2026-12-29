@@ -60,12 +60,14 @@ class Report:
             return None
         started = time.monotonic()
         try:
-            detail = fn() or ''
-            result = 'PASS'
-        except StepFailed as exc:
-            detail, result = str(exc), 'FAIL'
-        except Exception as exc:   # report, don't crash: the rest is skipped
-            detail, result = f'{type(exc).__name__}: {exc}', 'FAIL'
+            # Report only the fixed step label and outcome. Redirects, return
+            # values and exception messages can contain credentials or codes.
+            fn()
+            detail, result = 'check passed', 'PASS'
+        except StepFailed:
+            detail, result = 'check failed', 'FAIL'
+        except Exception:   # report, don't crash: the rest is skipped
+            detail, result = 'unexpected error during check', 'FAIL'
         took = round(time.monotonic() - started, 1)
         self.steps.append({'step': name, 'result': result, 'detail': detail, 'seconds': took})
         print(f'{result:5} {name}' + (f' — {detail}' if detail else '') + f' ({took}s)', flush=True)
@@ -147,8 +149,8 @@ def main():
     try:
         with open(args.credentials, encoding='utf-8') as f:
             creds = json.load(f)
-    except OSError as exc:
-        print(f'cannot read {args.credentials}: {exc}. Start the test IdP first: '
+    except (OSError, ValueError):
+        print('cannot read test credentials. Start the test IdP first: '
               'sudo -n clientst0r-root-helper test-idp start', file=sys.stderr)
         return 2
     facts = realm_facts()
@@ -228,9 +230,6 @@ def steps(report, ctx, creds, facts):
     # 1. demo copy ------------------------------------------------------------------------
     def demo_db():
         call_command('migrate', interactive=False, verbosity=0)
-        from django.conf import settings
-        return f'fresh SQLite copy migrated ({os.path.basename(str(settings.DATABASES["default"]["NAME"]))} ' \
-               'in a private temp directory)'
     report.run('private demo copy of the app (fresh database, no production data)', demo_db)
 
     # 2. provider rows --------------------------------------------------------------------
@@ -252,7 +251,6 @@ def steps(report, ctx, creds, facts):
         for p in (ctx['provider'], ctx['other']):
             OIDCRoleMapping.objects.create(provider=p, role_key='technician', target='staff', role_template=role)
         ctx['role'] = role
-        return f'client_secret_basic, MSP pin {facts["alias"]} + org id, JIT on, IdP MFA not accepted'
     report.run('configure the OIDC provider in the demo copy', configure)
 
     # 3. discovery + JWKS -----------------------------------------------------------------
@@ -268,7 +266,6 @@ def steps(report, ctx, creds, facts):
         n = len((jwks or {}).get('keys', []))
         check(n > 0, 'JWKS has no keys')
         ctx['meta'] = meta
-        return f'issuer matches; {n} signing key(s); S256 advertised'
     report.run('discovery document and JWKS through the guarded client', disco)
 
     # 4. authorization request ------------------------------------------------------------
@@ -284,7 +281,6 @@ def steps(report, ctx, creds, facts):
         check(q.get('redirect_uri') == APP_BASE + callback_path(SLUG), f'redirect_uri {q.get("redirect_uri")}')
         ctx.update(c=c, auth_url=url, state=q['state'],
                    flow=dict(c.session['oidc_sso_pending'][q['state']]))
-        return 'code flow, S256 challenge, state + nonce, loopback redirect URI'
     report.run('authorization request from the app (PKCE S256)', authorize)
 
     # 5. sign in at Keycloak --------------------------------------------------------------
@@ -295,7 +291,6 @@ def steps(report, ctx, creds, facts):
         check(q.get('state') == ctx['state'], 'state changed on the way back')
         check(q.get('code'), 'no authorization code' + (f' (error {q.get("error")})' if q.get('error') else ''))
         ctx['callback_query'], ctx['code'] = urlsplit(loc).query, q['code']
-        return 'test user signed in with the password; redirected back with code + same state'
     report.run('test user signs in at Keycloak', signin)
 
     # 6. callback ---------------------------------------------------------------------------
@@ -317,7 +312,6 @@ def steps(report, ctx, creds, facts):
         check(AuditLog.objects.filter(action='sso_login', pk__gt=before, user=ident.user).exists(),
               'no sso_login audit entry')
         ctx['user'] = ident.user
-        return f'signed in as JIT account {ident.user.username!r}; staff role from the mapping; audited'
     report.run('callback: token exchange, ID token validation, JIT account, session', callback)
 
     # 7. claims ------------------------------------------------------------------------------
@@ -330,7 +324,6 @@ def steps(report, ctx, creds, facts):
         check('other-msp:technician' in raw, 'test realm did not send the other organization role')
         check(roles.staff == {'technician'} and not roles.customers, f'mapped roles {roles.staff}')
         ctx['id_token_alg'] = jwt.get_unverified_header(token).get('alg')
-        return f'{ctx["id_token_alg"]} ID token; other organization role discarded; MSP role kept'
     report.run('token claims: MSP pin and role prefix filtering', claims_check)
 
     # 8. 2FA gate --------------------------------------------------------------------------
@@ -363,8 +356,6 @@ def steps(report, ctx, creds, facts):
         check(r.status_code == 302 and urlsplit(r['Location']).path == '/core/dashboard/',
               f'a valid local code did not complete the sign-in ({r.status_code})')
         check(c.get('/core/dashboard/').status_code == 200, 'dashboard not reachable after the local code')
-        return ('IdP MFA not accepted: no authenticator -> 2FA setup; with one -> local code required, '
-                'refused until a valid code, then signed in')
     report.run('local 2FA still required after a password-only IdP sign-in', mfa_gate)
 
     # 9. state replay ------------------------------------------------------------------------
@@ -375,15 +366,14 @@ def steps(report, ctx, creds, facts):
         check(not c.session.get('_auth_user_id'), 'a replayed callback signed someone in')
         reason = denied_reason(before)
         check(reason == 'bad_state', f'audit reason {reason!r}, expected bad_state')
-        return 'refused (bad_state), audited'
     report.run('replayed callback (state) in another browser is refused', replay_state)
 
     # 10. code reuse -------------------------------------------------------------------------
     def reuse_code():
         try:
             oidc_client.exchange_code(ctx['provider'], ctx['code'], ctx['flow'])
-        except OPError as exc:
-            return f'Keycloak refused the used code ({exc})'
+        except OPError:
+            return
         raise StepFailed('Keycloak accepted an authorization code a second time')
     report.run('authorization code cannot be redeemed twice', reuse_code)
 
@@ -399,8 +389,8 @@ def steps(report, ctx, creds, facts):
         wrong = dict(flow, verifier=secrets.token_urlsafe(64)[:96])
         try:
             oidc_client.exchange_code(ctx['provider'], code, wrong)
-        except OPError as exc:
-            return f'wrong code_verifier refused ({exc})'
+        except OPError:
+            return
         raise StepFailed('Keycloak issued tokens for a wrong code_verifier')
     report.run('PKCE: a code with the wrong verifier is refused', pkce)
 
@@ -413,7 +403,6 @@ def steps(report, ctx, creds, facts):
         check(not c.session.get('_auth_user_id'), 'signed in although the MSP organization differs')
         reason = denied_reason(before)
         check(reason == 'org_mismatch', f'audit reason {reason!r}, expected org_mismatch')
-        return 'a valid token for another MSP organization is refused (org_mismatch)'
     report.run('MSP organization pin refuses another organization', org_pin)
 
     # 13. logout -----------------------------------------------------------------------------
@@ -435,7 +424,6 @@ def steps(report, ctx, creds, facts):
         # The Keycloak session is gone: a new sign-in asks for the password again.
         r = browser.get(start_login(app(), SLUG), allow_redirects=False, timeout=20)
         check(r.status_code == 200 and 'kc-form-login' in r.text, 'Keycloak session survived the logout')
-        return 'local session ended, RP-initiated logout at Keycloak, OP session gone'
     report.run('sign-out ends the Keycloak session (RP-initiated logout)', logout)
 
 
