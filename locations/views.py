@@ -28,6 +28,10 @@ from core.tenancy import is_cross_tenant_user
 
 logger = logging.getLogger('locations')
 
+_AI_REFUSAL = (
+    'The AI request was refused. Check the request size, AI settings and usage limits before trying again.'
+)
+
 
 def _in_reach(request, qs):
     """Locations owned by a client this request may touch
@@ -595,8 +599,7 @@ def generate_floor_plan(request, location_id):
             length_feet = 80.0
 
         try:
-            logger.info(f"Starting floor plan generation for location {location.id} ({location.name})")
-            logger.info(f"Parameters: {width_feet}x{length_feet} ft, {num_employees} employees, departments: {departments}")
+            logger.info("Starting floor plan generation for location %s", location.id)
 
             # Outside the transaction: the audit entry and the counted tokens of the
             # request stay when saving the plan fails.
@@ -625,9 +628,8 @@ def generate_floor_plan(request, location_id):
                     width_feet = float(width_feet)
                     length_feet = float(length_feet)
                     total_sqft = int(width_feet * length_feet)
-                except (ValueError, TypeError) as e:
-                    logger.error(f"Type conversion error: width={width_feet}, length={length_feet}, error={e}")
-                    raise Exception(f"Invalid dimensions: width={width_feet}, length={length_feet}")
+                except (ValueError, TypeError, OverflowError) as e:
+                    raise ValueError("Invalid floor plan dimensions") from e
 
                 # Create or update floor plan record. A floor plan belongs to
                 # its location (and so to the location's customer); it has no
@@ -659,6 +661,7 @@ def generate_floor_plan(request, location_id):
                 location.floorplan_generated = True
                 location.floorplan_generated_at = timezone.now()
                 location.floorplan_generation_status = 'completed'
+                location.floorplan_error = ''
                 location.save()
 
                 messages.success(
@@ -674,26 +677,16 @@ def generate_floor_plan(request, location_id):
                     return redirect('docs:diagram_detail', slug=diagram.slug)
                 return redirect('locations:location_detail', location_id=location.id)
 
-        except AIRequestRefused as e:
-            messages.error(request, str(e))
+        except AIRequestRefused:
+            messages.error(request, _AI_REFUSAL)
             return redirect('locations:location_detail', location_id=location.id)
 
-        except Exception as e:
-            logger.error(f"Floor plan generation failed: {e}", exc_info=True)
+        except Exception:
+            logger.error("Floor plan generation failed for location %s", location.id)
             location.floorplan_generation_status = 'failed'
-            location.floorplan_error = str(e)
-            location.save()
-
-            # Check if it's an API key issue
-            if 'api key' in str(e).lower() or 'anthropic' in str(e).lower():
-                messages.error(
-                    request,
-                    f"Floor plan generation failed: {e}. "
-                    f"Please check your Anthropic API key in Settings → AI & LLM."
-                )
-            else:
-                messages.error(request, f"Floor plan generation failed: {e}")
-
+            location.floorplan_error = 'Floor plan generation failed. Check Settings → AI and try again.'
+            location.save(update_fields=['floorplan_generation_status', 'floorplan_error'])
+            messages.error(request, location.floorplan_error)
             return redirect('locations:location_detail', location_id=location.id)
 
     else:
@@ -860,8 +853,8 @@ def import_property_from_url(request, location_id):
 
     The URL is user-supplied and fetched server-side, so it goes through
     core.safe_http (public addresses on 80/443 only, redirects re-checked,
-    size and time capped). Errors returned to the browser are generic;
-    detail goes to the log.
+    size and time capped). Use local error messages and log only the
+    failed stage and location ID.
     """
     from core.safe_http import FetchError, UnsafeURLError, validate_public_url
     from locations.services.property_url_importer import PropertyImportError, get_property_url_importer
@@ -898,28 +891,28 @@ def import_property_from_url(request, location_id):
         url = validate_public_url(url)
         importer = get_property_url_importer(location.organization, request.user)
         property_data = importer.import_from_url(url)
-    except UnsafeURLError as e:
-        logger.warning("Property URL import refused for location %s: %s", location.id, e)
+    except UnsafeURLError:
+        logger.warning("Property URL import refused for location %s", location.id)
         return JsonResponse({
             'success': False,
             'error': 'That URL is not allowed. Use a public http:// or https:// address.'
         }, status=400)
-    except FetchError as e:
-        logger.warning("Property URL import fetch failed for location %s: %s", location.id, e)
+    except FetchError:
+        logger.warning("Property URL import fetch failed for location %s", location.id)
         return JsonResponse({
             'success': False,
             'error': 'Could not retrieve that page. Check the URL and try again.'
         }, status=502)
-    except AIRequestRefused as e:
-        return JsonResponse({'success': False, 'error': str(e)}, status=429)
-    except PropertyImportError as e:
-        logger.error("Property URL import extraction failed for location %s: %s", location.id, e)
+    except AIRequestRefused:
+        return JsonResponse({'success': False, 'error': _AI_REFUSAL}, status=429)
+    except PropertyImportError:
+        logger.error("Property URL import extraction failed for location %s", location.id)
         return JsonResponse({
             'success': False,
             'error': 'Could not extract property data from that page.'
         }, status=502)
     except Exception:
-        logger.exception("Property URL import failed for location %s", location.id)
+        logger.error("Property URL import failed for location %s", location.id)
         return JsonResponse({
             'success': False,
             'error': 'Import failed. Please try again later.'
@@ -959,13 +952,13 @@ def import_property_from_url(request, location_id):
     try:
         location.save()
     except Exception:
-        logger.exception("Saving imported property data failed for location %s", location.id)
+        logger.error("Saving imported property data failed for location %s", location.id)
         return JsonResponse({
             'success': False,
             'error': 'Import failed. Please try again later.'
         }, status=500)
 
-    logger.info(f"Successfully imported property data from URL for location {location.id}: {', '.join(updates_made)}")
+    logger.info("Imported property data for location %s", location.id)
 
     return JsonResponse({
         'success': True,

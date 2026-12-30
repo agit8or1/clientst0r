@@ -176,3 +176,29 @@ class GenerateFloorPlanOrganizationTests(TestCase):
         self.assertFalse(LocationFloorPlan.objects.exists())
         self.assertFalse(Diagram.objects.exists())
         self.generator.generate_floor_plan.assert_not_called()
+
+    def test_refusal_uses_local_guidance(self):
+        from django.contrib.messages import get_messages
+        from docs.services.ai_guard import AIRequestRefused
+
+        self.generator.generate_floor_plan.side_effect = AIRequestRefused('private refusal detail')
+        response = self._post(self._client(self.editor, self.alpha), self.loc)
+        self.assertEqual(response.status_code, 302)
+        notices = ' '.join(str(m) for m in get_messages(response.wsgi_request))
+        self.assertIn('limit', notices)
+        self.assertNotIn('private refusal detail', notices)
+        self.assertFalse(LocationFloorPlan.objects.exists())
+
+    def test_generation_failure_keeps_details_out_of_messages_storage_and_logs(self):
+        from django.contrib.messages import get_messages
+
+        self.generator.generate_floor_plan.side_effect = RuntimeError('private-provider-detail')
+        with self.assertLogs('locations', level='INFO') as logs:
+            response = self._post(self._client(self.editor, self.alpha), self.loc, departments=['private-team'])
+        self.assertEqual(response.status_code, 302)
+        self.loc.refresh_from_db()
+        self.assertEqual(self.loc.floorplan_generation_status, 'failed')
+        notices = ' '.join(str(m) for m in get_messages(response.wsgi_request))
+        self.assertTrue(self.loc.floorplan_error)
+        self.assertIn(self.loc.floorplan_error, notices)
+        self.assertNotIn('private-', ' '.join([self.loc.floorplan_error, notices, *logs.output]))

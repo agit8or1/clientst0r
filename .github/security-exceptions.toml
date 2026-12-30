@@ -1068,15 +1068,6 @@ expires = 2027-06-10
 
 [[finding]]
 tool = "codeql"
-rule = "py/clear-text-logging-sensitive-data"
-path = "locations/views.py"
-count = 1
-reason = "Logs floor-plan generation parameters (dimensions, head count, department names) entered by staff; no secrets."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "codeql"
 rule = "py/polynomial-redos"
 path = "hardware/export.py"
 count = 4

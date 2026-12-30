@@ -430,3 +430,42 @@ class ImportPropertyFromURLTests(TestCase):
             resp = self._post('http://sneaky.example/parcel')
         self.assertEqual(resp.status_code, 400)
         connect.assert_not_called()
+
+    def test_ai_limit_does_not_echo_exception(self):
+        from docs.services.ai_guard import AIRequestRefused
+
+        self._login(self.editor)
+        patcher, importer = self._importer()
+        importer.import_from_url.side_effect = AIRequestRefused('private refusal detail')
+        with patcher:
+            resp = self._post('https://example.com/parcel')
+        self.assertEqual(resp.status_code, 429)
+        self.assertFalse(resp.json()['success'])
+        self.assertIn('limit', resp.json()['error'])
+        self.assertNotIn('private refusal detail', resp.content.decode())
+        self.location.refresh_from_db()
+        self.assertFalse(self.location.external_data)
+
+    def test_fetch_errors_stay_out_of_logs(self):
+        self._login(self.editor)
+        patcher, importer = self._importer()
+        importer.import_from_url.side_effect = FetchError('private fetch detail')
+        with patcher, self.assertLogs('locations', level='WARNING') as captured:
+            resp = self._post('https://example.com/parcel')
+        self.assertEqual(resp.status_code, 502)
+        self.assertNotIn('private fetch detail', ' '.join(captured.output))
+
+    def test_importer_does_not_log_url_or_provider_output(self):
+        from locations.services.property_url_importer import PropertyURLImporter
+
+        importer = PropertyURLImporter.__new__(PropertyURLImporter)
+        importer.model = 'test'
+        importer.client = mock.Mock()
+        importer.client.messages.create.return_value.content = [mock.Mock(text='{"property_id": "private-parcel"}')]
+        with mock.patch.object(importer, '_fetch_html', return_value='sample'), \
+                mock.patch.object(importer, '_check_limits'), mock.patch.object(importer, '_record') as record, \
+                self.assertLogs('locations', level='DEBUG') as logs:
+            data = importer.import_from_url('https://example.com/?parcel=private-query')
+        record.assert_called_once()
+        self.assertEqual(data['property_id'], 'private-parcel')
+        self.assertNotIn('private-', ' '.join(logs.output))
