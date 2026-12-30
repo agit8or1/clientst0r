@@ -5,6 +5,19 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.935] - 2026-12-30
+
+The connection to a database on another host can be encrypted and its certificate checked.
+
+### Added
+- **Encrypted database connection.** `DB_TLS=verify` with `DB_TLS_CA` encrypts the connection to a database on another
+  host and checks its certificate and name, for the application, backups and restores. Off by default; System Status
+  shows what the connection uses (157.14).
+
+### Changed
+- **Feature list brought up to date.** `FEATURES.md`, the README, the comparison page and several guides describe what is
+  released now, and mark what was never tried with the real service.
+
 ## [3.17.934] - 2026-12-30
 
 Snyk container scans check the image you name.

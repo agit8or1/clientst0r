@@ -51,12 +51,13 @@ from django.utils import timezone
 from . import journal
 # Imported now, not inside the restore functions: a restore puts an older code revision back on disk before it
 # copies the database, and that revision may not have this module (it was added in v3.17.745).
+from config.db_tls import driver_options, option_file_lines
 from core import sqlite_copy
 
 FORMAT = 1
 REQUIRED_KEYS = ('SECRET_KEY', 'APP_MASTER_KEY', 'API_KEY_SECRET')
 OPTIONAL_KEYS = ('APP_MASTER_KEY_PREVIOUS', 'EMERGENCY_RESTART_SECRET', 'AI_GATEWAY_KEY_DIR')
-DB_ENV = ('DB_ENGINE', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT')
+DB_ENV = ('DB_ENGINE', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'DB_TLS', 'DB_TLS_CA')
 VAULT_SAMPLE = 5
 
 
@@ -189,6 +190,26 @@ def current_revision():
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def _tls_ca():
+    return ((_db().get('OPTIONS') or {}).get('ssl') or {}).get('ca')
+
+
+def _tools_are_mariadb():
+    if not _tls_ca():
+        return False
+    tool = next((t for t in mysql_tools() if t), None)
+    if not tool:
+        return False
+    r = subprocess.run([tool, '--no-defaults', '--version'], capture_output=True, text=True, timeout=30)
+    return 'mariadb' in r.stdout.lower()
+
+
+def _connect(defaults, **kwargs):
+    """A direct connection with the option file, under the same TLS rule as the application."""
+    import MySQLdb
+    return MySQLdb.connect(read_default_file=defaults, charset='utf8mb4', **driver_options(_tls_ca()), **kwargs)
+
+
 def _mysql_defaults_file(directory):
     """A 0600 option file so the password never appears on a command line."""
     db = _db()
@@ -202,6 +223,8 @@ def _mysql_defaults_file(directory):
         f.write(f"password={q(db.get('PASSWORD', ''))}\n")
         f.write(f"host={q(db.get('HOST') or 'localhost')}\n")
         f.write(f"port={int(db.get('PORT') or 3306)}\n")
+        for line in option_file_lines(_tls_ca(), _tools_are_mariadb()):
+            f.write(line + '\n')
     os.chmod(path, 0o600)
     return path
 
@@ -831,7 +854,7 @@ def _verify_mysql(snap, manifest, key_values, checks):
     defaults = _mysql_defaults_file(work)
     created = False
     try:
-        conn = MySQLdb.connect(read_default_file=defaults, charset='utf8mb4')
+        conn = _connect(defaults)
         try:
             cur = conn.cursor()
             try:
@@ -858,7 +881,7 @@ def _verify_mysql(snap, manifest, key_values, checks):
             checks.append(('restore test', False, r.stderr.decode(errors='replace')[:500]))
             return False
         checks.append(('restore test', True, f'dump restored into scratch database {scratch}'))
-        conn = MySQLdb.connect(read_default_file=defaults, db=scratch, charset='utf8mb4')
+        conn = _connect(defaults, db=scratch)
         try:
             cur = conn.cursor()
             cur.execute('SHOW TABLES')
@@ -887,7 +910,7 @@ def _verify_mysql(snap, manifest, key_values, checks):
     finally:
         if created:
             try:
-                conn = MySQLdb.connect(read_default_file=defaults, charset='utf8mb4')
+                conn = _connect(defaults)
                 cur = conn.cursor()
                 if getattr(settings, 'UPGRADE_VERIFY_DB_NAME', ''):
                     cur.execute(f'USE `{scratch}`')

@@ -34,6 +34,7 @@
                                     <span class="badge bg-success mb-1">Connected</span><br>
                                     {{ db_info.version|truncatewords:2 }}<br>
                                     Size: {{ db_info.size_mb }} MB
+                                    {% if db_info.tls %}<br>Connection: {{ db_info.tls }}{% endif %}
                                     {% else %}
                                     <span class="badge bg-danger">Disconnected</span>
                                     {% if db_info.error %}

@@ -28,13 +28,16 @@ set -e
 echo "Clientst0r container starting..."
 
 if [ "${DB_ENGINE:-mysql}" != "sqlite3" ]; then
+    # A wrong TLS setting ends the start here, with its reason, instead of waiting forever.
+    python -c "from config.db_tls import ca_file; ca_file()"
     echo "Waiting for database at ${DB_HOST}:${DB_PORT:-3306}..."
     until python - <<'PY' 2>/dev/null
 import os, MySQLdb
+from config.db_tls import ca_file, driver_options
 MySQLdb.connect(host=os.environ.get('DB_HOST', 'localhost'),
                 port=int(os.environ.get('DB_PORT') or 3306),
                 user=os.environ.get('DB_USER', ''), passwd=os.environ.get('DB_PASSWORD', ''),
-                db=os.environ.get('DB_NAME', '')).close()
+                db=os.environ.get('DB_NAME', ''), **driver_options(ca_file())).close()
 PY
     do
         echo "  DB unavailable — sleeping 2s"

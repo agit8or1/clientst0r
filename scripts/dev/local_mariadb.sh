@@ -60,6 +60,7 @@ start() {
         --max-allowed-packet=256M --innodb-buffer-pool-size="$MARIADB_BUFFER_POOL" \
         --innodb-log-file-size=128M --innodb-flush-log-at-trx-commit=2 \
         --max-connections=200 --local-infile=0 --skip-name-resolve \
+        ${MARIADB_TLS_CERT:+--ssl-cert="$MARIADB_TLS_CERT" --ssl-key="$MARIADB_TLS_KEY"} \
         </dev/null >/dev/null 2>&1 &
     for _ in $(seq 1 60); do
         if [ -S "$MARIADB_SOCKET" ] && client -e 'SELECT 1' >/dev/null 2>&1; then break; fi

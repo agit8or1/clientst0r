@@ -99,9 +99,8 @@ Click a quote number (`/psa/quotes/<id>/`).
 - **Customer progress** shows Sent, Viewed, Signed and Accepted with their times.
 - **Convert to PO** appears on an accepted quote if you may create purchase orders; it starts a purchase
   order from the quote (see Procurement).
-- A quote has no "convert to invoice" or "convert to contract" button. On acceptance it can create a
-  ticket and, optionally, a project with one task per line. Invoicing and contracts are separate work: see
-  [Billing](BILLING.md).
+- An accepted quote can become a draft invoice (one-off lines) and a draft billing contract (recurring lines). On
+  acceptance it can also create a ticket and, optionally, a project with one task per line. See [Billing](BILLING.md).
 
 ## Customer acceptance and e-signature
 

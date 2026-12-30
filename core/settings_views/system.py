@@ -18,6 +18,16 @@ from datetime import timedelta
 from .common import is_superuser, logger
 
 
+def _database_tls(cursor):
+    """What this connection really uses, asked from the server, not from the setting."""
+    cursor.execute("SHOW SESSION STATUS LIKE 'Ssl_cipher'")
+    row = cursor.fetchone()
+    if not (row and row[1]):
+        return 'Not encrypted'
+    checked = connection.settings_dict['OPTIONS'].get('ssl_mode') == 'VERIFY_IDENTITY'
+    return 'Encrypted, server certificate checked' if checked else 'Encrypted, server certificate not checked'
+
+
 @login_required
 @user_passes_test(is_superuser)
 def system_status(request):
@@ -57,6 +67,7 @@ def system_status(request):
                 cursor.execute("SELECT SUM(data_length + index_length) / 1024 / 1024 AS size_mb FROM information_schema.tables WHERE table_schema = DATABASE()")
                 size_result = cursor.fetchone()
                 db_info['size_mb'] = round(size_result[0], 2) if size_result[0] else 0
+                db_info['tls'] = _database_tls(cursor)
             elif 'postgresql' in db_engine:
                 cursor.execute("SELECT version()")
                 db_info['version'] = cursor.fetchone()[0].split(',')[0]

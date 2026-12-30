@@ -190,8 +190,8 @@ editor. These are for text documents; for Word, Excel and PowerPoint, see
 ## Files, import and export
 
 - **Upload files** (`/docs/upload/`) stores each file as its own document of type *Uploaded File*, using the
-  file name as the title. There is no separate "attachment" on a text document: to keep a PDF next to a
-  runbook, upload it as a document in the same category and link to it.
+  file name as the title. To keep a PDF with a runbook instead, attach it to the document: see
+  [Attachments and share links](#attachments-and-share-links).
 - Up to **50 MB** per file. Executables, installers, scripts and web pages (`.exe`, `.msi`, `.bat`, `.ps1`,
   `.js`, `.html` and similar, anywhere in the name) are refused, as are files whose content does not match
   their extension. The type shown comes from the file name.

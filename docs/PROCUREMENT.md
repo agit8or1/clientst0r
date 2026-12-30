@@ -254,15 +254,10 @@ manufacturers elsewhere in the application.
 
 ## Distributors
 
-Distributors (Ingram, Pax8 and Synnex) appear in two places, both as labels:
-
-- A **vendor** can name a distributor, which shows as a badge in the vendor list.
-- Each requisition and order **line** has a distributor choice with the same three options, shown on the order
-  page.
-
-These labels are for your own reference. Procurement does not look up prices or stock from a distributor, place
-orders with one, or fill in a SKU for you. Distributor connections for catalogue and pricing are set up
-separately under their own integration pages.
+Distributors (Ingram, Pax8 and Synnex) appear on a **vendor** (a badge in the vendor list) and on each requisition and
+order **line**. With a distributor connection set up under Integrations, Clientst0r can look up catalog, price and
+availability and place an order from a purchase order. This is tested with simulated answers only, never with a real
+distributor account.
 
 ### Distributor prices in the price book
 
@@ -296,7 +291,7 @@ Both automatic routes only create **drafts**; a person still submits, approves a
 ## Limits to know about
 
 - One approval step, no spending limits, no per-vendor approval rules.
-- Receiving does not touch stock quantities, tickets or invoices.
+- Receiving can add to stock and create assets (see Receiving); it does not change tickets or invoices.
 - Prices and costs are plain numbers in one currency per document (default USD); there is no exchange rate.
 - Requisitions and orders belong to the MSP organization you were working in when you created them, and the
   lists show that organization's records.

@@ -153,7 +153,7 @@ tmp="$(mktemp)"
 chmod 600 "$tmp"
 {
     echo "# Written by deploy/setup-ai-gateway-user.sh. DB_* from $APP_ENV and nothing else secret."
-    for name in DB_ENGINE DB_NAME DB_USER DB_PASSWORD DB_HOST DB_PORT DEBUG; do
+    for name in DB_ENGINE DB_NAME DB_USER DB_PASSWORD DB_HOST DB_PORT DB_TLS DB_TLS_CA DEBUG; do
         value="$(env_value "$name")"
         [ -n "$value" ] || continue
         # Single-quoted: systemd takes the value literally (install.sh's

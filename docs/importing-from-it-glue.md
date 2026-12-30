@@ -19,11 +19,11 @@ for before switching.
 
 | Capability | Status in Clientst0r |
 | --- | --- |
-| Asset management (fixed asset types, tags, photos, relationships) | Available; per-type custom fields are not in the UI yet |
+| Asset management (fixed asset types, tags, photos, relationships) | Available, with custom types and fields |
 | Encrypted password vault (AES-256-GCM, audited reveals) | Available |
 | Knowledge base, runbooks and per-client documents | Available |
 | IPAM, VLANs and rack elevations | Available |
-| Built-in service desk with SLAs, contracts and invoicing | Available (opt-in) |
+| Built-in service desk with SLAs, contracts and invoicing | Available |
 | PSA integrations | Available — ConnectWise Manage, Autotask, HaloPSA, Kaseya BMS, Syncro, Freshservice, Zendesk, ITFlow (companies, contacts, tickets); RangerMSP and Alga PSA Limited (newly added) |
 | RMM integrations | Available — Tactical RMM, NinjaOne, Datto RMM, Atera, ConnectWise Automate and Rem0te (devices, alerts, software; Rem0te syncs computers and adds a Connect button); read-only Syncro RMM, N-able N-central, N-able N-sight, Kaseya VSA 10, ConnectWise RMM, Pulseway and MeshCentral (not yet confirmed against a live account; see the [integration guide](INTEGRATION_SETUP_GUIDE.md) for what each one syncs) |
 | Multi-organization with customer logins | Available |

@@ -105,7 +105,8 @@ and customer users are limited to their own organizations.
 Azure AD / Microsoft Entra ID single sign-on is supported, and so is LDAP / Active Directory
 sign-in (Administration → Users & Access → Directory Services, with a Test connection button). LDAP needs the optional
 `django-auth-ldap` and `python-ldap` packages from `requirements-optional.txt`. Local
-accounts keep working alongside it. SAML and generic OIDC are not available.
+accounts keep working alongside it. OIDC sign-in for MSP staff is
+available and was checked live with Keycloak: see [OIDC_SSO.md](OIDC_SSO.md). SAML is not available.
 
 **Is 2FA supported?**
 Yes. TOTP 2FA is enforced for every account by default. It is set install-wide with

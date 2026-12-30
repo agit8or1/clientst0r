@@ -28,8 +28,8 @@ Be clear about how they feed Clientst0r, because the provider list is longer tha
 - **Every connection receives alerts through its own signed webhook.** The vendor (or a script, or a SIEM)
   posts JSON to the connection's URL. The fields are `external_id`, `title`, `severity`, `description` and
   `asset_hint`; anything else is kept in the alert's raw payload.
-- **Clientst0r does not poll any of these vendors' own APIs today.** The Microsoft Defender entry is a reference
-  stub that returns nothing, and the others have no adapter at all. Such connections show a **Webhook only**
+- **Only Microsoft Defender for Endpoint can also be polled** (see below). For the other vendors Clientst0r does not
+  read their APIs; there is no adapter. Such connections show a **Webhook only**
   badge, and the Test and Sync buttons are hidden for them. The five-minute poller skips them, so a connection
   never shows a false "OK".
 - Posts are checked: a new connection or endpoint **requires a signature** (`X-Cst0r-Signature`, an HMAC-SHA256

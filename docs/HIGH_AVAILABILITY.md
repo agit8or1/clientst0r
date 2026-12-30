@@ -305,6 +305,20 @@ to expect, **not tested in this project**:
   guarantees no loss if that matters.
 - Point `DB_HOST` at an address that follows the primary (a managed endpoint, a
   virtual IP, or a proxy), so hosts need no change at failover.
+- Encrypt the connection when the database is on another host:
+
+  ```ini
+  DB_TLS=verify
+  DB_TLS_CA=/etc/clientst0r/db-ca.pem
+  ```
+
+  `DB_TLS_CA` is the CA certificate that signed the server's certificate, readable by the service user. The
+  certificate must carry the name in `DB_HOST`, also after a failover. The application, its backups, restores and
+  the AI gateway then connect only with TLS and only to that server; a wrong value stops the start with its reason.
+  These two stand in `.env` with the other `DB_*` values, because they are needed before the database can be read.
+  In Docker, mount the file into the `app`, `scheduler` and other application containers. After a change, run
+  `deploy/setup-ai-gateway-user.sh` again if the AI gateway has its own user. Settings → System Status shows what
+  the connection uses. Client certificates are not supported.
 
 This stays a readiness gap of 59.12 until a database failover is run and
 recorded.

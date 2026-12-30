@@ -1,8 +1,9 @@
 # Device management (MDM) integrations
 
 Clientst0r reads managed-device inventory and compliance from the MDM provider each customer already uses and
-puts it next to the asset, RMM and ticket data. It does not run an MDM server and it **never sends a device
-command** (lock, retire, wipe): approved device actions are a later roadmap item (106.4).
+puts it next to the asset, RMM and ticket data. It does not run an MDM server. The only device commands are
+**lock** and **retire** for Microsoft Intune, each approved by a second person (106.4); there is no wipe. They have not
+been tried against a live tenant.
 
 Menu: **Assets → Device Management** (MSP technicians with *View integrations* at a customer;
 connections need *Configure integrations*). Switch the module off in **Settings → Modules** to hide every page

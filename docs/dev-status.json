@@ -1,7 +1,7 @@
 {
   "areas": [
     {
-      "active": 4,
+      "active": 3,
       "completed": 8,
       "counts": {
         "awaiting_verification": 1,
@@ -145,7 +145,7 @@
       "total": 9
     },
     {
-      "active": 4,
+      "active": 3,
       "completed": 5,
       "counts": {
         "awaiting_verification": 0,
@@ -295,12 +295,12 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 93.9,
+        "development_pct": 94.1,
         "features": 487,
         "implementation": {
-          "complete": 445,
+          "complete": 446,
           "early": 0,
-          "not_started": 24,
+          "not_started": 23,
           "partial": 4,
           "substantial": 14
         },
@@ -309,9 +309,9 @@
         "label": "Security",
         "readiness_pct": 64.5,
         "ready": 314,
-        "tested": 459,
+        "tested": 460,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.3
+        "testing_pct": 94.5
       },
       {
         "development_pct": 76.3,
@@ -380,12 +380,12 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 92.4,
+      "development_pct": 92.5,
       "features": 1515,
       "implementation": {
-        "complete": 1369,
+        "complete": 1370,
         "early": 0,
-        "not_started": 97,
+        "not_started": 96,
         "partial": 22,
         "substantial": 27
       },
@@ -397,7 +397,7 @@
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1410,
+      "tested": 1411,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.1,
       "total": 1645
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 39,
-      "inactive": 20,
+      "active": 37,
+      "inactive": 22,
       "not_started": 6
     },
     "completed": 56,
@@ -518,7 +518,7 @@
       "workstream": "D"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "psa"
       ],
@@ -1743,7 +1743,7 @@
       "workstream": "I"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "usability"
       ],
@@ -1792,13 +1792,13 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.934",
+      "last_activity_version": "3.17.935",
       "number": "157",
       "title": "Security transparency and installation health",
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.934",
+  "reference_version": "3.17.935",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -95,6 +95,8 @@ services:
       DB_ENGINE: mysql
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-3306}
+      DB_TLS: ${DB_TLS:-}
+      DB_TLS_CA: ${DB_TLS_CA:-}
       DB_NAME: ${DB_NAME:-clientst0r}
       DB_USER: ${DB_USER:-clientst0r}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -177,6 +179,8 @@ services:
       DB_ENGINE: mysql
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-3306}
+      DB_TLS: ${DB_TLS:-}
+      DB_TLS_CA: ${DB_TLS_CA:-}
       DB_NAME: ${DB_NAME:-clientst0r}
       DB_USER: ${DB_USER:-clientst0r}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -236,6 +240,8 @@ services:
       DB_ENGINE: mysql
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-3306}
+      DB_TLS: ${DB_TLS:-}
+      DB_TLS_CA: ${DB_TLS_CA:-}
       DB_NAME: ${DB_NAME:-clientst0r}
       DB_USER: ${DB_USER:-clientst0r}
       DB_PASSWORD: ${DB_PASSWORD}

@@ -245,6 +245,7 @@ def _child_env(scratch: Path) -> dict:
 # directory, so a rehearsal never writes to the live database, uploads, logs
 # or backups.
 _DOTENV_OVERRIDES = ('DB_ENGINE', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT',
+                     'DB_TLS', 'DB_TLS_CA',
                      'UPLOAD_ROOT', 'ITDOCS_LOG_DIR', 'CLIENTST0R_BACKUP_DIR',
                      'UPDATE_PROGRESS_DIR', 'MAINTENANCE_FLAG_FILE', 'UPGRADE_REHEARSAL_DIR')
 

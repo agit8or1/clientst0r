@@ -6,7 +6,7 @@ but nothing in Clientst0r is Keycloak-specific except the default claim
 paths, which are configurable.
 
 Status: **in progress** — the client side is built and unit-tested against a
-fake OP; it has not yet been verified against a live Keycloak (see
+fake OP; sign-in was also checked live with Keycloak 26.8 on 2026-12-09, except for some parts (see
 [What still needs a live OP](#what-still-needs-a-live-op)).
 
 - Settings: **Administration → Security → Single sign-on (OIDC)**

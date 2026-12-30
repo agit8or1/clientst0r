@@ -50,7 +50,7 @@ from .directory import (
     settings_directory_ldap_test,
 )
 from .system import (
-    system_status, AUDIT_PURGE_MIN_DAYS, AUDIT_PURGE_MAX_DAYS, maintenance,
+    _database_tls, system_status, AUDIT_PURGE_MIN_DAYS, AUDIT_PURGE_MAX_DAYS, maintenance,
 )
 from .ai import (
     AI_SECRET_FIELDS, _LLM_PROVIDER_KEY_ENV, _read_ai_env, _saved_ai_key, _env_line_value,

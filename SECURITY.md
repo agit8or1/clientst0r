@@ -602,8 +602,10 @@ DB_PASSWORD=<strong-password>
 DB_HOST=localhost
 DB_PORT=3306
 
-# There is no setting for TLS to the database. Keep the database on this host
-# or on a private network, or put the connection in an encrypted tunnel.
+# Database on another host: encrypt the connection and check the server's
+# certificate and name. See docs/HIGH_AVAILABILITY.md. Off by default.
+# DB_TLS=verify
+# DB_TLS_CA=/etc/clientst0r/db-ca.pem
 
 # ========================================
 # ENCRYPTION & SECRETS

@@ -157,8 +157,8 @@ superusers and MSP staff, and lists requests only for customers where you hold *
   characters. It is marked *BG* in Recent decisions, logged as `vault_break_glass` and emailed to every
   superuser. New requests are emailed to superusers too.
 - **Limits.** The *requires approval* flag is not on the entry form; a superuser sets it on the entry in the
-  Django admin (`/admin/vault/password/`). The entry page has no *Request approval* or *Break-glass* button
-  yet: Reveal on an approval-gated entry only says that approval is required. Requests are made through the
+  Django admin (`/admin/vault/password/`). The entry page has *Request approval* and *Emergency access
+  (break-glass)* for such entries. Integrations can use the
   request endpoint (`POST /vault/<id>/request-reveal/` with a `justification`, or `/break-glass/`).
 
 ## Vault access rules

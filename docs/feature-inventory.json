@@ -33256,16 +33256,24 @@
    "title": "Snyk schedule and scan types follow the settings page"
   },
   "157.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "A setting for an encrypted connection to a MariaDB server on another host, with certificate checking.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "config/db_tls.py",
+    "config/settings.py",
+    "core/upgrade/snapshot.py"
+   ],
+   "implementation_note": "DB_TLS=verify with DB_TLS_CA for the application, backups, restores, the AI gateway and the container start.",
    "phase": "157",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Checked against local MariaDB servers only, not a hosted database or a MySQL server.",
    "reviewed": "2026-12-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_db_tls_157.py::SettingTests",
+    "core/tests/test_db_tls_157.py::ToolTests",
+    "core/tests/test_db_tls_157.py::StatusTests"
+   ],
+   "testing": "automated",
    "title": "TLS for the database connection"
   },
   "157.15": {

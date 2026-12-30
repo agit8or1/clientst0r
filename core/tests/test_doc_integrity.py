@@ -169,7 +169,7 @@ class SecurityStatementTests(SimpleTestCase):
     def test_security_policy_shows_only_variables_and_workflows_that_exist(self):
         """An example for a setting nothing reads (database TLS, until 2026-12) suggests protection that is missing."""
         text = (ROOT / 'SECURITY.md').read_text()
-        settings_code = (ROOT / 'config' / 'settings.py').read_text()
+        settings_code = ''.join((ROOT / 'config' / name).read_text() for name in ('settings.py', 'db_tls.py'))
         shown = {name for block in _FENCE.findall(text)
                  for name in re.findall(r'^(?:# ?)?([A-Z][A-Z0-9_]+)=', block, re.M)}
         self.assertIn('APP_MASTER_KEY', shown)

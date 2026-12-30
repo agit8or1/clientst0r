@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from django.utils.translation import gettext_lazy as _
+from config import db_tls
 from .version import get_version
 
 # Load environment variables.
@@ -328,6 +329,7 @@ else:
             'OPTIONS': {
                 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
                 'charset': 'utf8mb4',
+                **db_tls.driver_options(db_tls.ca_file()),  # DB_TLS, DB_TLS_CA (157.14)
             },
             'CONN_MAX_AGE': 600,  # Keep connections open for 10 minutes (connection pooling)
         }

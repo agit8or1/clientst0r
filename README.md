@@ -479,7 +479,7 @@ Guides: [AI, automation and communications](docs/AI_AUTOMATION_AND_COMMUNICATION
 
 ## Unified service desk and business operations
 
-The service desk is opt-in (`psa_enabled`). Once it is on, tickets, scheduling, projects, the portal, contracts and
+The service desk is on for new installs and can be switched off (`psa_enabled`). Tickets, scheduling, projects, the portal, contracts and
 invoices share one customer record, so billing review starts from the work that was done.
 
 <table>
@@ -770,8 +770,8 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.4%** | 1369 complete, 27 substantial, 22 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1410 of 1515 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **92.5%** | 1370 complete, 27 substantial, 22 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1411 of 1515 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **69.6%** | 1055 of 1515 features implemented, tested and without a known gap |
 
 1515 current features counted; 125 future and 5 withdrawn features are excluded (1645 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
@@ -783,7 +783,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 138 | 81.3% | 81.9% | 62.3% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 487 | 93.9% | 94.3% | 64.5% |
+| Security | 487 | 94.1% | 94.5% | 64.5% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -799,6 +799,9 @@ live AI providers). Each gap is listed per feature in the inventory and the [roa
 Release-by-release detail is in the [changelog](CHANGELOG.md) and on the
 [releases page](https://github.com/agit8or1/clientst0r/releases). Highlights since v3.17.908:
 
+- **Encrypted database connection** to a server on another host, with certificate check (v3.17.935).
+- **Customer sentiment** (OPTIONAL AI, off by default): the tone of customer messages on the ticket, in the list and in a
+  report (v3.17.914).
 - **Billing:** quote options and templates, deposits, payment schedules and change orders, vendor bills with
   three-way match, and usage counts checked against what you bill (v3.17.926).
 - **Microsoft 365 and security integrations:** tenant users, groups and license history, onboarding and offboarding,
@@ -847,36 +850,28 @@ Status comes from the [roadmap](docs/ROADMAP.md); nothing below has a date. Idea
 - License management and revenue assurance (Phase 154).
 - Microsoft 365 and Google Workspace administration from the customer record (Phase 155).
 - Clientst0r Cloud Security Engine: tenant settings compared with published baselines (Phase 156).
-- Rem0te ticket actions: read-only diagnostics, remediation proposals approved in Rem0te, results returned to the
-  ticket.
-- Shared event foundation (Phase 82, remainder) and NOC/SOC wallboards with presentation mode (Phase 83).
-- Accounting sync completion (Phase 71): payment posting, credit memos and refunds.
-- First-install setup and guided tours (Phase 96).
+- Phone system: missed calls, voicemail to ticket, queues and more providers (Phase 99, remainder).
 
 **Planned**
-- Customer command center portal (Phase 77) and customer approvals, deposits and change orders (Phase 104).
-- Security connector framework, Operations Center and SOAR Lite (Phases 84–86); alert routing, on-call and
-  escalation (Phase 87).
-- Service dependency and impact mapping (Phase 88); posture scorecards and service reviews (Phase 89).
-- Documentation search, attachments, sharing and asset history (Phase 107).
-- AI Operations Analyst (Phase 90, OPTIONAL AI); prospect IT assessment and service estimator (Phases 97–98);
-  phone system integration (Phase 99).
+- Customer command center portal: IT health, licensing and maintenance on one page (Phase 77).
+- More security vendor connectors, Operations Center and SOAR Lite (Phases 84–86); on-call and escalation (Phase 87).
+- Wallboard presentation mode (Phase 83) and posture scorecards (Phase 89).
+- AI Operations Analyst (Phase 90, OPTIONAL AI); assessments for leads and a service estimator (Phases 97–98).
 
 ## Supported versions and limitations
 
 - Security fixes land on the current **3.17.x** line. See [SECURITY.md](SECURITY.md).
-- **Single server by design.** One VM or container host per MSP; no clustering.
+- **One server is the normal setup.** Several application servers behind a load balancer are supported, but failover was
+  tested on one test machine only. See [HIGH_AVAILABILITY.md](docs/HIGH_AVAILABILITY.md).
 - **Self-hosted only.** There is no public demo instance. Optional managed hosting is offered separately.
-- **The service desk is opt-in** (`psa_enabled`) and **AI is optional** (`psa_ai_enabled`, off by default).
+- **AI is optional** (`psa_ai_enabled`, off by default).
 - **Not an RMM, SIEM or accounting package.** It works with them.
 - **Office document editing works** (confirmed by the owner 2026-12-10); each editor service still has its own
   provider check to complete.
-- **Some integrations are not verified against live services:** payments (Stripe, GoCardless), sales tax (Avalara,
-  TaxJar), OIDC with real identity providers,
-  distributor ordering, some backup providers, and AI features against live providers. Warranty lookups (Dell, HPE,
-  Lenovo) are stubs; enter warranty dates by hand.
-- **Search matches every word** in document, ticket and asset text, but body-only matches are ordered by title, not
-  by a relevance score.
+- **Many integrations are not verified against live services,** among them payments (Stripe, GoCardless), sales tax
+  (Avalara, TaxJar), accounting, most RMM and PSA syncs, Microsoft 365, distributor ordering, warranty lookups (Dell,
+  HP, Lenovo), some backup products and AI features. [FEATURES.md](FEATURES.md) marks each one as *Limited*.
+- **Global search takes several seconds** with about a million tickets.
 - **Known security limitations** (audit entries can be cleaned up with a second administrator's approval; single sign-on
   can stand in for the local second factor; mobile tokens last 90 days by default):
   [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations) and

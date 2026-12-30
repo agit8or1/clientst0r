@@ -1,6 +1,6 @@
 # Phone system integration (Phase 99)
 
-Status: in development on `dev/telephony` (owner go-ahead 2026-12-24). Off by default. Nothing in this document
+Status: partly built, released in v3.17.926. Off by default. Nothing in this document
 is verified against a live provider account: every provider interaction is covered by mocked tests only.
 
 Clientst0r connects to a phone provider or PBX the MSP already runs. It never carries call audio, never routes
