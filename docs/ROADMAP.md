@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.5%** | 1366 complete, 28 substantial, 22 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1407 of 1512 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.7%** | 1054 of 1512 features implemented, tested and without a known gap |
+| **Development completion** | **92.5%** | 1367 complete, 27 substantial, 22 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1408 of 1512 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.8%** | 1055 of 1512 features implemented, tested and without a known gap |
 
 1512 current features counted; 125 future and 5 withdrawn features are excluded (1642 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 138 | 81.3% | 81.9% | 62.3% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 484 | 94.1% | 94.2% | 64.7% |
+| Security | 484 | 94.1% | 94.4% | 64.9% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -154,7 +154,7 @@ Work being implemented now or approved as the next P0 task.
 | 8 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
-| 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.2 first release with files, checksums and provenance | 117, 151 |
+| 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
 
 <!-- /generated:now -->
 
@@ -346,7 +346,7 @@ unchanged. Click a feature for its details.
 | 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | 🔵 In progress | 111, 117 | 151.25 mobile app refusal guidance; 151.18 backup restore test and finalize; 151.23 MySQL and hardware-key tests |
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
-| 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.2 first release with files, checksums and provenance |
+| 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5780,9 +5780,9 @@ The engine only reads; changes go through the approval path of 155.5.
 <a id="phase-157"></a>
 
 ## Phase 157 — Security transparency and installation health **(L · P1 · security)** [in progress]
-<!-- phase: ws=F view=now deps="117, 151" next="157.2 first release with files, checksums and provenance" -->
+<!-- phase: ws=F view=now deps="117, 151" next="157.10 encrypted country lookup and choice for address lookups" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 117, 151  
-**Next:** 157.2 first release with files, checksums and provenance
+**Next:** 157.10 encrypted country lookup and choice for address lookups
 
 <details markdown="1">
 <summary>Details and acceptance criteria</summary>
@@ -5793,8 +5793,8 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 
 - **157.1 Security statements as data** *(shipped v3.17.932)* —
   `security/trust-v1.json` holds each published statement, check, connection and release file with version, commit, date, evidence and limits; [EVIDENCE.md](security/trust/EVIDENCE.md) is generated from it. A statement turns stale when its code changes in a release.
-- **157.2 Release files with checksums, component lists and provenance** *(partial — shipped v3.17.932; first run on a release is open)* —
-  a workflow adds source archive, extension ZIP, component lists, checksums and provenance to each published release. It has not run on a release yet.
+- **157.2 Release files with checksums, component lists and provenance** *(shipped v3.17.932)* —
+  a workflow adds source archive, extension ZIP, component lists, checksums and provenance to each published release. v3.17.932 is the first release with them; checksums, attestations and a rebuild of the source archive were checked on 2026-12-30. [How to verify a release](security/trust/VERIFY_A_RELEASE.md).
 - **157.3 Who sees what, per surface** *(shipped v3.17.932)* —
   [customer visibility](security/trust/CUSTOMER_VISIBILITY.md) of tickets, notes, time, expenses, files, AI notes and RMM details in the portal, APIs, exports and e-mail, with tests for two customers and delegated staff.
 - **157.4 Vault gates and key recovery** *(shipped v3.17.932)* —
