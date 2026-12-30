@@ -298,20 +298,20 @@
         "development_pct": 94.1,
         "features": 484,
         "implementation": {
-          "complete": 442,
+          "complete": 443,
           "early": 0,
           "not_started": 23,
           "partial": 4,
-          "substantial": 15
+          "substantial": 14
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 64.7,
-        "ready": 313,
-        "tested": 456,
+        "readiness_pct": 64.9,
+        "ready": 314,
+        "tested": 457,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.2
+        "testing_pct": 94.4
       },
       {
         "development_pct": 76.3,
@@ -383,21 +383,21 @@
       "development_pct": 92.5,
       "features": 1512,
       "implementation": {
-        "complete": 1366,
+        "complete": 1367,
         "early": 0,
         "not_started": 96,
         "partial": 22,
-        "substantial": 28
+        "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 69.7,
-      "ready": 1054,
+      "readiness_pct": 69.8,
+      "ready": 1055,
       "scope": {
         "current": 1512,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1407,
+      "tested": 1408,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.1,
       "total": 1642

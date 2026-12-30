@@ -216,12 +216,12 @@
     "summary": "When a vault password is checked against Have I Been Pwned, the server sends the first five characters of its SHA-1 hash and compares the answers itself. The password and the full hash are not sent.",
     "defaultState": "on",
     "setup": "None. It can be turned off with HIBP_ENABLED.",
-    "method": "source review; vault.tests_release_652, vault.tests_server_use and vault.tests_log_secrets, tests run 2026-12-29 on a development branch based on this build",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any change to vault/breach_checker.py or the check command",
     "evidence": [
@@ -261,12 +261,12 @@
     "summary": "The web pages load their scripts, styles and fonts from the installation itself. Map tiles and the diagram editor are loaded from outside when a page uses them.",
     "defaultState": "on",
     "setup": "None",
-    "method": "core.tests.test_no_cdn and core.tests.test_csp, tests run 2026-12-29 on a development branch based on this build",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Map tiles come from OpenStreetMap and the diagram editor from diagrams.net, so these services see the visitor address. Pictures in documents and pages added by an administrator were not part of the test.",
     "status": "verified",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any template, static file or Content Security Policy change",
     "evidence": [
@@ -315,12 +315,12 @@
     "summary": "Ticket AI, documentation AI and the other AI features check one master switch, which is off on a new installation. The product works without it.",
     "defaultState": "off",
     "setup": "A superuser turns AI on under Settings and sets up a provider.",
-    "method": "source review; core.tests.test_ai_gate, tests run 2026-12-29 on a development branch based on this build",
-    "limitations": "Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it is also off until configured. Documentation AI has no switch of its own: the master switch and a provider are enough.",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
+    "limitations": "Documentation AI has no switch of its own: the master switch and a provider are enough. Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it was also off until configured.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any new AI feature or change to core/ai_gate.py",
     "evidence": [
@@ -338,7 +338,7 @@
       },
       {
         "path": "api_mobile/views_ocr.py",
-        "lines": "34-72"
+        "lines": "42-80"
       }
     ],
     "publishedIn": [
@@ -360,12 +360,12 @@
     "summary": "Ticket AI sends the subject, description and public conversation of a ticket and what the customer policy allows about its device. Documentation AI sends the text the user chose. With a cloud provider this leaves your server; with a local model it goes to the address you configured.",
     "defaultState": "off",
     "setup": "Set a policy for each customer before using ticket AI.",
-    "method": "source review; psa_ai.tests_ai_security and docs.tests_ollama_outbound, tests run 2026-12-29 on a development branch based on this build",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Receipt photos and pages for property import are sent when those features are used. What a provider keeps, and for how long, depends on your contract with it and is unknown to the project. No live provider was contacted in this review.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any change to psa_ai/services/evidence.py, psa_ai/services/gateway.py or docs/services/llm_providers.py",
     "evidence": [
@@ -375,15 +375,15 @@
       },
       {
         "path": "docs/services/llm_providers.py",
-        "lines": "262-440"
+        "lines": "260-471"
       },
       {
         "path": "docs/services/llm_providers.py",
-        "lines": "604-690"
+        "lines": "629-715"
       },
       {
         "path": "docs/services/ai_guard.py",
-        "lines": "106-150"
+        "lines": "186-284"
       },
       {
         "path": "docs/tests_ollama_outbound.py",
@@ -407,12 +407,12 @@
     "summary": "The code that prepares AI requests does not read vault entries. If it tried to decrypt one, the request would be refused.",
     "defaultState": "on",
     "setup": "None",
-    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "This covers stored vault entries. A password that someone typed into a ticket or a document is ordinary text to the software and is only caught when it matches a known pattern.",
     "status": "verified",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any change to vault/ai_boundary.py or to a prompt builder",
     "evidence": [
@@ -442,12 +442,12 @@
     "summary": "Before ticket text goes to a provider, text that looks like a private key, access key, token or \"password: ...\" is replaced. Documentation AI refuses text that contains such a pattern.",
     "defaultState": "on",
     "setup": "None",
-    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Pattern matching, not a guarantee: a secret in ordinary words can be missed, and names in running text stay. The installation-wide setting AI_PII_REDACTION_ENABLED has no effect in this build.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any change to the pattern lists",
     "evidence": [
@@ -479,12 +479,12 @@
     "summary": "Each customer has an AI policy. Without one, ticket AI is not available for that customer. An excluded customer is refused, and a customer limited to local models is refused for a cloud provider.",
     "defaultState": "on",
     "setup": "A superuser sets the policy for each customer.",
-    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Tested for ticket AI and documentation AI only. Receipt reading is not tied to a customer, so a customer policy does not apply to it.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any new AI feature",
     "evidence": [
@@ -494,7 +494,7 @@
       },
       {
         "path": "docs/services/ai_guard.py",
-        "lines": "106-150"
+        "lines": "186-284"
       },
       {
         "path": "psa_ai/tests_ai_security.py",
@@ -519,12 +519,12 @@
     "summary": "AI output is a suggestion. A person sends a reply or applies a change, and the server sets the risk level of a suggested action. Clientst0r gives AI no way to run a command on a device.",
     "defaultState": "on",
     "setup": "None",
-    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Tested for suggested ticket actions and replies. Message sentiment, when turned on, stores a label on a ticket without a review step, and generated notes are stored for the technician until someone reviews them.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any new action type or automation that uses AI output",
     "evidence": [
@@ -552,21 +552,21 @@
   {
     "id": "ai-usage-limits",
     "title": "AI use is limited and recorded",
-    "summary": "Ticket AI has request, token and budget limits and records its use. Listed AI pages in the web application also have a daily request limit per user and per customer.",
+    "summary": "AI features a person starts have a request limit per minute for each user and per day for each user and customer. Ticket AI, documentation AI, floor plans, receipts and property import also have token limits. Ticket AI keeps a run history; the other four write an audit entry for each request, without the text.",
     "defaultState": "on",
     "setup": "Limits can be changed in the AI settings and the server settings.",
-    "method": "source review; core.tests.test_ai_gate, tests run 2026-12-29 on a development branch based on this build",
-    "limitations": "Up to 3.17.931 documentation AI requests were counted but did not get an audit entry of their own. Costs are the business of your contract with the provider.",
+    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
+    "limitations": "The AI check of a drafted reply has the limits of service insights instead. The budget per customer does not cover documentation AI, floor plans, receipts and property import. Requests sent at the same moment can pass a daily token limit by the size of those requests. Up to 3.17.931 documentation AI, floor plans, receipts and property import had no token limit and no audit entry. Set a spending limit at your provider too.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any change to core/ai_abuse_control.py or psa_ai/services/guardrails.py",
     "evidence": [
       {
         "path": "core/ai_abuse_control.py",
-        "lines": "21-35"
+        "lines": "118-150"
       },
       {
         "path": "core/tests/test_ai_gate.py",
@@ -629,9 +629,9 @@
     "method": "source review; integrations.tests_credential_destination, tests run 2026-12-29 on a development branch based on this build",
     "limitations": "The server needs the key to use a credential, so someone who controls the running server can use it too. Disconnecting in Clientst0r does not withdraw the access at every provider; do that at the provider as well.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.932",
+    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+    "reviewedAt": "2026-12-30T14:06:54Z",
     "ownerRole": "maintainer",
     "retest": "Any new integration or change to core/credential_destination.py",
     "evidence": [

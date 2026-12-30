@@ -1,11 +1,11 @@
 # Verify a release
 
-Check what you install before you install it. Replace `3.17.930` with your version.
+Check what you install before you install it. Replace `3.17.932` with your version.
 
 | What you use | Command | What it proves |
 |---|---|---|
-| Source from git | `git -c gpg.ssh.allowedSignersFile=deploy/root-helper/allowed_signers verify-tag v3.17.930` | The maintainer's key signed this version |
-| Container image | `scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.930` | This repository's image workflow published it. The script prints the digest to pin |
+| Source from git | `git -c gpg.ssh.allowedSignersFile=deploy/root-helper/allowed_signers verify-tag v3.17.932` | The maintainer's key signed this version |
+| Container image | `scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.932` | This repository's image workflow published it. The script prints the digest to pin |
 | Files on a release page | `sha256sum -c SHA256SUMS`, then `gh attestation verify FILE -R agit8or1/clientst0r --signer-workflow agit8or1/clientst0r/.github/workflows/release-evidence.yml` | The files are complete, and this repository's workflow built them |
 | In-app update | Nothing to do | The root helper refuses a release tag without a valid signature |
 
@@ -14,9 +14,11 @@ For a first install, compare that file with the one on GitHub, or with one from 
 
 ## What is missing
 
-- **Release files:** v3.17.930 has none, and on 2026-12-29 only 39 of 325 releases had any. A new workflow adds them
-  after publication, starting with the next release. It has not run on a release yet.
-- **Browser extension:** it is unsigned and not in a browser store. Releases will carry a ZIP with a checksum.
+- **Release files before v3.17.932:** most earlier releases have none. A workflow adds them after publication, and
+  v3.17.932 is the first release with the full set. The files can appear up to about an hour after the release.
+- **Image reports named after the commit:** these are extra copies from the image workflow and are not in `SHA256SUMS`.
+- **Browser extension:** it is not signed for browsers and not in a browser store. Releases since v3.17.932 have a ZIP
+  with a checksum. The ZIP the app itself offers is built on request and has a different checksum.
 - **Mobile app:** it is built outside this repository. No component list or build provenance is published.
 - **Container image:** only linux/amd64.
 
@@ -24,7 +26,7 @@ For a first install, compare that file with the one on GitHub, or with one from 
 
 ```bash
 git clone https://github.com/agit8or1/clientst0r && cd clientst0r
-python3 scripts/security/release_files.py build v3.17.930 3.17.930 /tmp/check
+python3 scripts/security/release_files.py build v3.17.932 3.17.932 /tmp/check
 sha256sum /tmp/check/*
 ```
 
