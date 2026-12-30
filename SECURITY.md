@@ -432,9 +432,6 @@ API_KEY_SECRET=<generate-separate-secret>
 # Database password (strong, unique)
 DB_PASSWORD=<strong-password>
 
-# Anthropic API key (if using AI features)
-ANTHROPIC_API_KEY=sk-ant-...
-
 # ===== SECURITY SETTINGS =====
 DEBUG=False
 SECURE_SSL_REDIRECT=True
@@ -605,9 +602,8 @@ DB_PASSWORD=<strong-password>
 DB_HOST=localhost
 DB_PORT=3306
 
-# Optional: Enable TLS for remote database
-DB_TLS_ENABLED=True
-DB_TLS_CA=/path/to/ca-cert.pem
+# There is no setting for TLS to the database. Keep the database on this host
+# or on a private network, or put the connection in an encrypted tunnel.
 
 # ========================================
 # ENCRYPTION & SECRETS
@@ -647,11 +643,8 @@ CSP_REPORT_ONLY=False  # default: enforce; True = report only (fallback)
 # APP_MASTER_KEY_PREVIOUS=<old key>[,<older key>]
 
 # ========================================
-# AI (Anthropic)
+# AI (keys and models are set under Administration → AI Configuration, not here)
 # ========================================
-ANTHROPIC_API_KEY=sk-ant-...
-CLAUDE_MODEL=claude-sonnet-4-5-20250929
-
 # Daily request limits of the listed AI pages
 AI_MAX_DAILY_REQUESTS_PER_USER=100
 AI_MAX_DAILY_REQUESTS_PER_ORG=1000
@@ -667,7 +660,7 @@ HIBP_BLOCK_BREACHED=False  # Set to True to block breached passwords
 # ========================================
 # EXTERNAL APIS (Optional)
 # ========================================
-GOOGLE_MAPS_API_KEY=
+# The Google Maps key is set under Administration → AI Configuration
 MAPBOX_ACCESS_TOKEN=
 BING_MAPS_API_KEY=
 ```
@@ -1267,30 +1260,21 @@ api_key.delete()  # Or mark inactive
 ### SSO (Azure AD)
 
 **Configuration:**
-Set in the application under **Administration**, not in Django admin:
+Set at **Administration → Users & Access → Directory Services** (`/core/settings/directory/`), not in Django admin and not
+in environment variables: tenant ID, client ID, client secret (stored encrypted), redirect URI and whether a first sign-in
+creates an account. The redirect URI is `https://clientst0r.example.com/accounts/auth/azure/callback/`.
 
-```python
-AZURE_AD_TENANT_ID=<your-tenant-id>
-AZURE_AD_CLIENT_ID=<your-client-id>
-AZURE_AD_CLIENT_SECRET=<your-client-secret>
-AZURE_AD_REDIRECT_URI=https://clientst0r.example.com/accounts/azure/callback/
-AZURE_AD_AUTO_CREATE_USERS=True  # Auto-create on first login
-```
-
-**Flow:**
-1. User clicks "Login with Microsoft"
-2. Redirects to Azure AD
-3. User authenticates with Microsoft
-4. Callback to Clientst0r with OAuth code
-5. Exchange code for access token
-6. Fetch user info from Microsoft Graph API
-7. Create/update user in Clientst0r
-8. Log in user
+**Flow:** OpenID Connect, authorization code with PKCE.
+1. The user chooses to sign in with Microsoft and authenticates there.
+2. Clientst0r exchanges the code and checks the ID token: signature, audience, issuer, expiry and nonce.
+3. The account linked to that tenant and object ID is signed in.
 
 **Security:**
-- OAuth 2.0 / OpenID Connect
+- An e-mail address never selects an account. A user links Microsoft sign-in from their profile after confirming their
+  password, or an administrator confirms the link.
+- Automatic account creation is optional. A new account has no customer access and no staff rights.
+- Name and e-mail are taken over when the account is created, not at later sign-ins.
 - Microsoft passwords are not stored in Clientst0r (an account can still have a local password)
-- Updates user info on each login
 - Audit logged
 
 ### LDAP / Active Directory
@@ -1384,72 +1368,28 @@ AuditLog.objects.filter(organization=org).order_by('-timestamp')
 
 ### Snyk Vulnerability Scanning
 
-**Configuration:**
-```python
-# Administration → Security → Scan Configuration (/core/settings/snyk/)
-SNYK_API_TOKEN=<your-snyk-token>  # Optional for enhanced features
-SNYK_ENABLED=True
-SNYK_SCAN_SCHEDULE='daily'  # Options: daily, weekly, monthly
-SNYK_AUTO_FIX=False  # Enable automated dependency updates
-SNYK_SEVERITY_THRESHOLD='low'  # Alert on: critical, high, medium, low
-```
+Optional and off by default. It needs a Snyk account, an API token and the Snyk CLI on the server.
 
-**What Gets Scanned:**
-- **Python Dependencies** - All packages in requirements.txt and installed packages
-- **JavaScript Dependencies** - package.json, package-lock.json, node_modules
-- **Docker Images** - Container security scanning (if using Docker deployment)
-- **Infrastructure as Code** - Kubernetes/Terraform configs (if present)
-- **License Compliance** - Check for problematic licenses
+**Configuration:** Administration → Security → Scan Configuration (`/core/settings/snyk/`), superusers only: switch, API
+token (stored encrypted), Snyk organization and lowest severity to report. These are not environment variables.
 
-**Scan Process:**
-1. **Automatic Scans** - Runs on configured schedule via systemd timer
-2. **Manual Scans** - One-click from Administration → Security → Scan Configuration → Run Scan
-3. **GitHub Integration** - Automatic scans on pull requests (if GitHub Actions enabled)
-4. **Result Processing**:
-   - Parses JSON output from Snyk CLI
-   - Categorizes by severity (critical, high, medium, low)
-   - Stores in database with timestamp
-   - Tracks trends and changes over time
-   - Generates remediation recommendations
-
-**Web UI Dashboard (Administration → Security → Vulnerability Scans, `/core/settings/snyk/scans/`):**
-- **Total Vulnerability Count** - Current known vulnerabilities
-- **Severity Breakdown** - Critical, high, medium, low counts with color coding
-- **Trend Analysis** - Graph showing vulnerability trends (improving/worsening)
-- **Recent Scan History** - List of recent scans with timestamps and results
-- **Detailed Findings** - Package name, current version, vulnerable version, fixed version
-- **Remediation Advice** - Specific upgrade commands and breaking change warnings
-- **Severity Filters** - Filter view by severity level
-- **Export Options** - Download scan results as JSON/CSV
-
-**Features:**
-- **Zero-Config Mode** - Works without API token (limited features)
-- **Enhanced Mode** - With API token: deeper scans, more context, automated fixes
-- **Email Alerts** - Notify admins when critical vulnerabilities found
-- **Threshold Alerts** - Only alert on specified severity levels
-- **Ignore List** - Mark specific vulnerabilities as accepted risk
-- **Scheduled Reports** - Weekly/monthly summary emails
-
-**Run Scan:**
+**Run a scan:**
 ```bash
-# Manual scan via CLI
-python manage.py run_snyk_scan
-
-# With options
-python manage.py run_snyk_scan --severity-threshold high --json
-
-# Or via Web UI
-# Administration → Security → Scan Configuration → Run Scan Now button (/core/settings/snyk/)
+python manage.py run_snyk_scan                    # dependencies
+python manage.py run_snyk_scan --scan-type code   # or container, iac
 ```
+The Scan Configuration page starts the same scans.
+
+**Scheduled scans:** the "Automated Security Scan" task, off by default, checks operating system packages and runs the
+Snyk dependency, code and infrastructure scans. Superusers get an e-mail when it finds something.
+
+**Results:** Administration → Security → Vulnerability Scans (`/core/settings/snyk/scans/`) lists the scans with counts by
+severity. The page of a scan shows what is new, recurring or resolved since the scan before.
 
 **Apply fix (v3.17.890):** the "Apply fix" buttons install only a fix version that a recent Snyk scan reported,
 and only as an upgrade of a package that is already installed.
 
-**Integration with CI/CD:**
-- GitHub Actions workflow included (`.github/workflows/snyk.yml`)
-- Automatic scans on push to main branch
-- PR checks for new vulnerabilities
-- Fail build on critical vulnerabilities (configurable)
+The project's own CI does not use Snyk; see [Scanner gates](#scanner-gates-and-the-exceptions-register).
 
 ### Log Files
 
@@ -1555,11 +1495,9 @@ user.save()
 
 1. **Patch Vulnerabilities:**
 ```bash
-# Check Snyk dashboard for recommendations
+# Install the newest release: Settings → Updates.
+# A single Python package, when no release has the fix yet:
 pip install --upgrade <vulnerable-package>
-
-# Or apply Snyk automated PR
-git pull origin snyk-fix-<vuln-id>
 ```
 
 2. **Rotate Secrets:**

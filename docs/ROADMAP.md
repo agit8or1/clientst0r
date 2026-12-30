@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.5%** | 1367 complete, 27 substantial, 22 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1408 of 1512 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.8%** | 1055 of 1512 features implemented, tested and without a known gap |
+| **Development completion** | **92.4%** | 1367 complete, 27 substantial, 22 partial, 0 early, 98 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.0%** | 1408 of 1514 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.7%** | 1055 of 1514 features implemented, tested and without a known gap |
 
-1512 current features counted; 125 future and 5 withdrawn features are excluded (1642 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1514 current features counted; 125 future and 5 withdrawn features are excluded (1644 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 138 | 81.3% | 81.9% | 62.3% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 484 | 94.1% | 94.4% | 64.9% |
+| Security | 486 | 93.7% | 94.0% | 64.6% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -5805,7 +5805,7 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 - **157.7 Security Center for this installation** *(shipped v3.17.932)* —
   `/core/security/center/`, superusers only: 40 read-only checks with reason, steps and a way back, exceptions with an end date, a redacted report and JSON export. Nothing is sent anywhere.
 - **157.8 Corrected public statements** *(shipped v3.17.932)* —
-  README, security policy, About page, privacy policy and data protection guide say what the code does; statements that did not hold were withdrawn or narrowed.
+  README, security policy, About page, privacy policy and data protection guide say what the code does; statements that did not hold were withdrawn or narrowed. Examples for database TLS, Microsoft sign-in, AI keys and Snyk were corrected on 2026-12-30.
 - **157.9 One AI switch and one set of limits for every AI feature (OPTIONAL AI)** *(shipped v3.17.932)* —
   receipt reading with Google Cloud Vision follows the master switch; documentation, floor plans, receipts and property import have the request, token and size limits and an audit entry without the text.
 - **157.11 Limits and confirmation around stored secrets** *(shipped v3.17.932)* —
@@ -5814,6 +5814,10 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
   a request with a Microsoft 365 token goes to graph.microsoft.com only, next-page links included, and a repeated page link ends the read.
 - **157.10 Encrypted country lookup and choice for address lookups** *(planned)* —
   the online country lookup used without a database goes over HTTPS or is removed, and address lookups get an installation-wide switch.
+- **157.13 Snyk schedule and scan types follow the settings page** *(planned)* —
+  the scan frequency and the scan types chosen on the Snyk page are saved but not used: scheduled scans follow the Automated Security Scan task and always run the same three types.
+- **157.14 TLS for the database connection** *(planned)* —
+  a setting for an encrypted connection to a MariaDB server on another host, with certificate checking. Until then the security policy recommends a private network or a tunnel.
 
 </details>
 

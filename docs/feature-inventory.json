@@ -33233,6 +33233,32 @@
    ],
    "testing": "automated",
    "title": "Microsoft 365 requests stay on Microsoft Graph"
+  },
+  "157.13": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "The scan frequency and scan types on the Snyk page are saved but not used; scheduled scans follow the Automated Security Scan task with three fixed types.",
+   "phase": "157",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-30 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Snyk schedule and scan types follow the settings page"
+  },
+  "157.14": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "A setting for an encrypted connection to a MariaDB server on another host, with certificate checking.",
+   "phase": "157",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-30 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "TLS for the database connection"
   }
  },
  "schema": 1

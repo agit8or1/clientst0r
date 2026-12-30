@@ -165,3 +165,14 @@ class SecurityStatementTests(SimpleTestCase):
         self.assertIn('not published until ExploitHound repository scanning is configured', held)
         for doc in ('README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'docs/TESTING.md', 'templates/core/about.html'):
             self.assertNotIn('exploithound', (ROOT / doc).read_text().lower(), doc)
+
+    def test_security_policy_shows_only_variables_and_workflows_that_exist(self):
+        """An example for a setting nothing reads (database TLS, until 2026-12) suggests protection that is missing."""
+        text = (ROOT / 'SECURITY.md').read_text()
+        settings_code = (ROOT / 'config' / 'settings.py').read_text()
+        shown = {name for block in _FENCE.findall(text)
+                 for name in re.findall(r'^(?:# ?)?([A-Z][A-Z0-9_]+)=', block, re.M)}
+        self.assertIn('APP_MASTER_KEY', shown)
+        self.assertEqual(sorted(n for n in shown if f"'{n}'" not in settings_code), [])
+        workflows = set(re.findall(r'\.github/workflows/([\w.-]+\.yml)', text))
+        self.assertEqual(sorted(w for w in workflows if not (ROOT / '.github' / 'workflows' / w).is_file()), [])
