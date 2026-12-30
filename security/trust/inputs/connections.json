@@ -10,9 +10,9 @@
   "disable": "Turn off \"System Update Check\" under Settings, Scheduled Tasks, and do not open the Updates page.",
   "offlineImpact": "No update notices. Everything else works.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "verified",
   "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
   "evidence": [
@@ -45,9 +45,9 @@
   "disable": "Leave automatic updates off and do not press Apply; or point git and pip at your own mirrors.",
   "offlineImpact": "Updates cannot be downloaded. The running version keeps working.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Package index addresses are pip defaults and can be changed on the server. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -80,9 +80,9 @@
   "disable": "Install from your own mirrors or a prepared image. The installer has no switch to leave out the Snyk tool; it can be removed afterwards with npm uninstall -g snyk.",
   "offlineImpact": "A new online installation cannot finish.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "What the npm and Snyk installers contact beyond the registry was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -115,9 +115,9 @@
   "disable": "Do not start a mobile build.",
   "offlineImpact": "Mobile builds fail.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "What the Expo build tools send was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -137,9 +137,9 @@
   "disable": "Do not set up the timer (Settings, Security), or stop clientst0r-package-scanner.timer.",
   "offlineImpact": "The last package list is used and may be old.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -160,9 +160,9 @@
   "disable": "Turn off \"GeoIP Country Database Refresh\" under Settings, Scheduled Tasks.",
   "offlineImpact": "Countries are unknown or come from an old file.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "verified",
   "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
   "evidence": [
@@ -191,9 +191,9 @@
   "disable": "Keep the country firewall off, or keep the local database in place: with it, no lookup is made.",
   "offlineImpact": "The country is unknown for that visitor.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -222,9 +222,9 @@
   "disable": "Set HIBP_ENABLED=False in .env, which also stops the check on save, or turn off \"Password Breach Scanning\" under Settings, Scheduled Tasks.",
   "offlineImpact": "Items are not checked; saving still works.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "verified",
   "limitations": "The switch does not cover the check in the browser, listed separately. Third party: Have I Been Pwned answers with every hash suffix for the prefix, so it is not told which one was meant. What it logs is not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
   "evidence": [
@@ -249,9 +249,9 @@
   "disable": "No setting. Remove the address from the connect-src rule of the content security policy or block it on your network.",
   "offlineImpact": "No warning in the form.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: as for the server check. Read from the source; not observed on the network.",
   "evidence": [
@@ -276,9 +276,9 @@
   "disable": "Turn off \"Python Dependency Vulnerability Scan\" under Settings, Scheduled Tasks.",
   "offlineImpact": "The last result stays and shows its date.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "verified",
   "limitations": "The address is chosen by pip-audit, a separate program. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
   "evidence": [
@@ -296,22 +296,26 @@
   "id": "snyk",
   "group": "Security checks",
   "component": "core/snyk_cli.py, core/settings_views/snyk.py, core/management/commands/run_snyk_scan.py, child process snyk",
-  "destination": "https://api.snyk.io and other Snyk addresses chosen by its tool; https://registry.npmjs.org for the version check, TCP 443",
+  "destination": "https://api.snyk.io and other Snyk addresses chosen by its tool; for a container scan the registry of the image an administrator entered; https://registry.npmjs.org for the version check, TCP 443",
   "purpose": "Scans dependencies, and if selected code, containers and configuration, of the Clientst0r installation. Optional.",
   "trigger": "After an administrator enters a Snyk token and turns it on: on request, and at the chosen frequency while automated security scans are switched on (off by default).",
-  "data": "The Snyk token and what the ticked scan types need: the dependency list, and with Snyk Code the source code of the installation folder. The tool may send its own usage data.",
+  "data": "The Snyk token and what the ticked scan types need: the dependency list, with Snyk Code the source code of the installation folder, and with a container scan what the tool reads from the image entered. The tool may send its own usage data.",
   "disable": "Settings, Snyk: turn it off. The automatic scans alone: Security Dashboard, or the frequency Manual Only.",
   "offlineImpact": "No Snyk results.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The Snyk tool is separate software; what it sends was not captured, and the project does not switch off its usage reporting. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
    {
     "path": "core/management/commands/run_snyk_scan.py",
-    "lines": "132-174"
+    "lines": "28-43"
+   },
+   {
+    "path": "core/management/commands/run_snyk_scan.py",
+    "lines": "152-175"
    },
    {
     "path": "core/snyk_cli.py",
@@ -319,15 +323,18 @@
    },
    {
     "path": "core/settings_views/snyk.py",
-    "lines": "319"
+    "lines": "332"
    },
    {
     "path": "core/models/settings.py",
-    "lines": "250"
+    "lines": "251"
    },
    {
     "path": "core/snyk_schedule.py",
     "lines": "17-54"
+   },
+   {
+    "path": "core/container_images.py"
    }
   ]
  },
@@ -342,9 +349,9 @@
   "disable": "Remove the destination under Settings.",
   "offlineImpact": "Records wait locally and are sent later.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -365,9 +372,9 @@
   "disable": "Untick \"auto geocode\" on the location form and leave the address out of the organization form. There is no global switch for the organization form.",
   "offlineImpact": "The site has no coordinates; saving still works.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -400,9 +407,9 @@
   "disable": "Remove the map widget, or turn off location maps under Settings, Modules.",
   "offlineImpact": "Markers show on an empty background.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The content security policy also allows server.arcgisonline.com; no page of the reviewed version loads from it. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -431,9 +438,9 @@
   "disable": "Remove the key under Settings, AI & LLM. Restrict the key to your site at Google.",
   "offlineImpact": "OpenStreetMap is used for geocoding; no pictures.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -466,9 +473,9 @@
   "disable": "Remove the key.",
   "offlineImpact": "No picture.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -493,9 +500,9 @@
   "disable": "Untick the option and remove the keys.",
   "offlineImpact": "No building data.",
   "enabledByDefault": null,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -523,9 +530,9 @@
   "disable": "Set routing to off (field operations settings).",
   "offlineImpact": "Straight-line estimates are used.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "A public server chosen here would receive technician positions. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -546,9 +553,9 @@
   "disable": "Turn off diagrams under Settings, Modules.",
   "offlineImpact": "Diagrams cannot be edited; stored pictures still show.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The editor is code served by diagrams.net at the time of use, so what it does with the diagram cannot be fixed or verified here. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -577,9 +584,9 @@
   "disable": "Do not run the command.",
   "offlineImpact": "No new preview pictures.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -599,9 +606,9 @@
   "disable": "Choose no background, a colour or an uploaded picture, or set one for everyone as administrator.",
   "offlineImpact": "Plain background.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The default content security policy does not list these hosts, so a browser is expected to block them unless CSP_IMG_SRC_EXTRA adds them; this was not tried in a browser. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -630,9 +637,9 @@
   "disable": "Remove the extension.",
   "offlineImpact": "The extension does not work.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The extension asks the browser for access to all sites so that it can fill forms. None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -656,9 +663,9 @@
   "disable": "Do not use the app; refuse notifications and location.",
   "offlineImpact": "The app does not work without the server.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The app source was read on a development computer on 2026-12-29; it is not public, so readers cannot check this entry. The source has a crash reporting option (Sentry) that acts only when a build is made with an address for it and with its library, which is not in the dependency list of that source. The builds in the app store were not examined. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -682,9 +689,9 @@
   "disable": "Settings, SMTP: turn it off.",
   "offlineImpact": "Messages are not sent; ticket mail is retried.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: your mail provider, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -694,7 +701,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "172"
+    "lines": "173"
    }
   ]
  },
@@ -709,9 +716,9 @@
   "disable": "Turn off or remove the mailbox.",
   "offlineImpact": "No tickets from mail until it is back.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: your mail provider, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -732,9 +739,9 @@
   "disable": "Remove the mailbox or the connection.",
   "offlineImpact": "Mail is retried later.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -759,9 +766,9 @@
   "disable": "Sign out of the app or refuse notifications on the phone. There is no server switch.",
   "offlineImpact": "No push; the notification still shows in the application.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The text is readable by Expo and by the Google or Apple push service. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -790,9 +797,9 @@
   "disable": "Turn notifications off in the browser or in the profile.",
   "offlineImpact": "No push; the notification still shows in the application.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the push service cannot read the text, which is encrypted for the browser; it sees time, size and subscription. Read from the source; not observed on the network.",
   "evidence": [
@@ -817,9 +824,9 @@
   "disable": "Settings, SMS: turn it off.",
   "offlineImpact": "No text messages.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The provider libraries are not in the locked requirements, and they choose the exact address. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -833,7 +840,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "313"
+    "lines": "317"
    }
   ]
  },
@@ -848,9 +855,9 @@
   "disable": "Turn telephony or the connection off.",
   "offlineImpact": "No click to call.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -875,9 +882,9 @@
   "disable": "Remove the webhook, or turn webhooks off under Settings, Modules.",
   "offlineImpact": "Deliveries are retried, then marked as failed.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the recipient you choose. Read from the source; not observed on the network.",
   "evidence": [
@@ -887,7 +894,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "325"
+    "lines": "329"
    }
   ]
  },
@@ -902,9 +909,9 @@
   "disable": "Remove the partner address.",
   "offlineImpact": "Sharing fails with a message.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the partner you choose. Read from the source; not observed on the network.",
   "evidence": [
@@ -925,9 +932,9 @@
   "disable": "Do not use the form.",
   "offlineImpact": "The report cannot be sent.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Only patterns that look like secrets are removed; the text is otherwise sent as written. Third party: GitHub publishes issues to everyone. Read from the source; not observed on the network.",
   "evidence": [
@@ -956,9 +963,9 @@
   "disable": "Remove the site or turn monitoring off under Settings, Modules.",
   "offlineImpact": "Sites show as down.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "verified",
   "limitations": "Third party: the monitored site. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
   "evidence": [
@@ -979,9 +986,9 @@
   "disable": "Turn monitoring off for the line.",
   "offlineImpact": "Lines show as down.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the owner of the address. Read from the source; not observed on the network.",
   "evidence": [
@@ -1002,9 +1009,9 @@
   "disable": "Turn discovery off on the domain, or turn off \"Customer Domain Discovery and Findings\" under Settings, Scheduled Tasks.",
   "offlineImpact": "The last results stay with their date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "verified",
   "limitations": "Third party: DNS and registry operators see the query. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
   "evidence": [
@@ -1037,9 +1044,9 @@
   "disable": "Turn off \"KB Dead Link Check\" under Settings, Scheduled Tasks.",
   "offlineImpact": "Links are not checked.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "verified",
   "limitations": "Third party: the linked sites. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
   "evidence": [
@@ -1068,9 +1075,9 @@
   "disable": "Turn the device off.",
   "offlineImpact": "No new copies.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -1093,9 +1100,9 @@
   "disable": "Stop the collector.",
   "offlineImpact": "Nothing is reported.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -1115,9 +1122,9 @@
   "disable": "Settings: leave firmware checks off.",
   "offlineImpact": "No firmware notices.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -1127,7 +1134,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "582"
+    "lines": "586"
    }
   ]
  },
@@ -1142,9 +1149,9 @@
   "disable": "Leave warranty checks off or remove the connection.",
   "offlineImpact": "Dates are entered by hand.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -1162,7 +1169,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "583"
+    "lines": "587"
    }
   ]
  },
@@ -1177,9 +1184,9 @@
   "disable": "Do not start the import.",
   "offlineImpact": "The built-in models are used.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -1204,9 +1211,9 @@
   "disable": "Do not run the command.",
   "offlineImpact": "No sample articles from there.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -1226,9 +1233,9 @@
   "disable": "Settings, Directory: turn it off.",
   "offlineImpact": "Directory users cannot sign in; local accounts can.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "StartTLS is on by default but can be turned off. None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -1241,7 +1248,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "192-202"
+    "lines": "193-203"
    }
   ]
  },
@@ -1256,9 +1263,9 @@
   "disable": "Settings, Directory: turn it off.",
   "offlineImpact": "Microsoft users cannot sign in; local accounts can.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1268,7 +1275,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "232"
+    "lines": "233"
    }
   ]
  },
@@ -1283,9 +1290,9 @@
   "disable": "Remove or turn off the provider.",
   "offlineImpact": "Users of the provider cannot sign in; local accounts can.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the provider you choose. Read from the source; not observed on the network.",
   "evidence": [
@@ -1306,9 +1313,9 @@
   "disable": "Turn off or delete the connection.",
   "offlineImpact": "The last data stays with its sync time.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1337,9 +1344,9 @@
   "disable": "Turn off or delete the connection.",
   "offlineImpact": "The last data stays with its sync time.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "N-able N-sight takes its key in the query string, as its vendor requires. Third party: the vendor, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1363,9 +1370,9 @@
   "disable": "Turn off or remove the connection.",
   "offlineImpact": "Local work continues; remote requests fail with a message.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -1390,9 +1397,9 @@
   "disable": "Settings, Integrations, Agit8or Connect: turn it off.",
   "offlineImpact": "Events wait up to 7 days.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the application you pair. Read from the source; not observed on the network.",
   "evidence": [
@@ -1402,7 +1409,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "378"
+    "lines": "382"
    },
    {
     "path": "docs/CONNECTED_APPLICATIONS.md",
@@ -1421,9 +1428,9 @@
   "disable": "Delete the connection and remove the application in the tenant.",
   "offlineImpact": "The last data stays with its date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1448,9 +1455,9 @@
   "disable": "Turn administration off on the connection and remove that application in the tenant.",
   "offlineImpact": "Changes are made in the Microsoft portal instead.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1471,9 +1478,9 @@
   "disable": "Disconnect the account, or remove the connection.",
   "offlineImpact": "Those documents cannot be opened.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1497,9 +1504,9 @@
   "disable": "Turn the editor off under Settings.",
   "offlineImpact": "Documents can be downloaded and uploaded instead.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -1526,9 +1533,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "The last data stays with its date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Certificate checking can be turned off for a local controller. Third party: the vendor, when its cloud is used. Read from the source; not observed on the network.",
   "evidence": [
@@ -1554,9 +1561,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "The last data stays with its date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1591,9 +1598,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "Results show as out of date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -1622,9 +1629,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "No new alerts.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1649,9 +1656,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "The last data stays with its date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: Google, under the customer contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1672,9 +1679,9 @@
   "disable": "Do not start an import; delete the stored source.",
   "offlineImpact": "The import stops and can be repeated.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the vendor you leave or keep. Read from the source; not observed on the network.",
   "evidence": [
@@ -1700,9 +1707,9 @@
   "disable": "Turn it off under Settings.",
   "offlineImpact": "Backups stay on this server only.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -1726,9 +1733,9 @@
   "disable": "Turn off or delete the connection, and disconnect the application at the vendor.",
   "offlineImpact": "Documents wait in the queue.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1753,9 +1760,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "Payments cannot be started.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the payment provider, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1780,9 +1787,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "The tax rates entered here are used.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "What happens to a document when the service is down was not tested in this review. Third party: the tax service, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1809,9 +1816,9 @@
   "disable": "Delete the connection.",
   "offlineImpact": "Prices and orders are not available.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the distributor, under your contract. Read from the source; not observed on the network.",
   "evidence": [
@@ -1839,9 +1846,9 @@
   "disable": "Turn off the source or the module.",
   "offlineImpact": "The last data stays with its date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "The complete list of addresses is in threat_exposure/sources/builtin.py and in the allow-list of the drift check. Third party: public sources see the server address and the software version in the client name. Read from the source; not observed on the network.",
   "evidence": [
@@ -1855,7 +1862,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "372"
+    "lines": "376"
    }
   ]
  },
@@ -1870,9 +1877,9 @@
   "disable": "Turn off or delete the connector.",
   "offlineImpact": "The last data stays with its date.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the source you choose. Read from the source; not observed on the network.",
   "evidence": [
@@ -1895,9 +1902,9 @@
   "disable": "Turn off the rule.",
   "offlineImpact": "Alerts show in the application only.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the chat service you choose. Read from the source; not observed on the network.",
   "evidence": [
@@ -1918,9 +1925,9 @@
   "disable": "Settings, AI: turn it off; or exclude the customer.",
   "offlineImpact": "AI features say they are unavailable; tickets work as before.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -1938,7 +1945,7 @@
    },
    {
     "path": "core/models/settings.py",
-    "lines": "568"
+    "lines": "572"
    }
   ]
  },
@@ -1953,9 +1960,9 @@
   "disable": "Settings, AI: turn it off or remove the key.",
   "offlineImpact": "The buttons say AI is unavailable.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -1984,9 +1991,9 @@
   "disable": "Settings, AI: turn it off.",
   "offlineImpact": "AI features say they are unavailable.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "An address on another machine sends the text there, without encryption when it starts with http. None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [
@@ -2007,9 +2014,9 @@
   "disable": "Settings, AI: turn it off or remove the Anthropic key.",
   "offlineImpact": "Building details are entered by hand.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "It always uses Anthropic, also when another provider is selected. Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. Refused for a customer that is excluded from AI or limited to local models.",
   "evidence": [
@@ -2034,9 +2041,9 @@
   "disable": "Settings, AI: turn it off, or remove OCR_PROVIDER from .env.",
   "offlineImpact": "The user types the values.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Up to 3.17.931 this setting was separate from the AI switch. Third party: Google, under your contract. Its retention is not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -2057,9 +2064,9 @@
   "disable": "Do not press Test.",
   "offlineImpact": "The key cannot be tested.",
   "enabledByDefault": false,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
   "evidence": [
@@ -2080,9 +2087,9 @@
   "disable": "Not applicable.",
   "offlineImpact": "The application does not start without its database.",
   "enabledByDefault": true,
-  "version": "3.17.933",
-  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-  "reviewedAt": "2026-12-30T18:49:00Z",
+  "version": "3.17.934",
+  "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+  "reviewedAt": "2026-12-30T21:33:00Z",
   "status": "partial",
   "limitations": "If the database is on another host, the connection leaves this server; encrypting it is up to the operator. None; the work is done on a system you run. Read from the source; not observed on the network.",
   "evidence": [

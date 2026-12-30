@@ -146,9 +146,9 @@
     "method": "source review of the storage settings and of every connection in the outbound list",
     "limitations": "Stored locally does not mean never sent. Site addresses go to an address lookup service, notifications to push and mail services, and integrations, off-host backups and AI send what their entry in the list describes.",
     "status": "partial",
-    "version": "3.17.931",
-    "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
-    "reviewedAt": "2026-12-30T04:57:40Z",
+    "version": "3.17.934",
+    "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+    "reviewedAt": "2026-12-30T21:33:00Z",
     "ownerRole": "maintainer",
     "retest": "Any new connection that carries customer data",
     "evidence": [
@@ -201,7 +201,7 @@
       },
       {
         "path": "core/models/settings.py",
-        "lines": "568"
+        "lines": "572"
       }
     ],
     "publishedIn": [
@@ -318,9 +318,9 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Documentation AI has no switch of its own: the master switch and a provider are enough. Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it was also off until configured.",
     "status": "partial",
-    "version": "3.17.932",
-    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-    "reviewedAt": "2026-12-30T14:06:54Z",
+    "version": "3.17.934",
+    "reviewedCommit": "f9c4a0d33d385c26520873f7fd9a4ca6810fa0c1",
+    "reviewedAt": "2026-12-30T21:33:00Z",
     "ownerRole": "maintainer",
     "retest": "Any new AI feature or change to core/ai_gate.py",
     "evidence": [
@@ -330,7 +330,7 @@
       },
       {
         "path": "core/models/settings.py",
-        "lines": "568"
+        "lines": "572"
       },
       {
         "path": "core/tests/test_ai_gate.py",
