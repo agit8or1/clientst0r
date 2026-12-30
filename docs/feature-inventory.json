@@ -874,16 +874,17 @@
     "psa/management/commands/psa_generate_recurring_invoices.py",
     "templates/psa/recurring_billing.html"
    ],
-   "implementation_note": "No arrears billing, failed-billing alerts or in-app auto-billing dry run found. v3.17.885: Contract.bill_in_arrears (billing_due_on/billing_periods_due used by the generator and consolidated fee); RecurringBillingIssue alerts (system warnings + digest, resolved when billed, per-agreement failures no longer stop the run); RecurringBillingRun dry run page; automatic billing switch requires a dry run from the last 24 h.",
+   "implementation_note": "No arrears billing, failed-billing alerts or in-app auto-billing dry run found. v3.17.885: Contract.bill_in_arrears (billing_due_on/billing_periods_due used by the generator and consolidated fee); RecurringBillingIssue alerts (system warnings + digest, resolved when billed, per-agreement failures no longer stop the run); RecurringBillingRun dry run page; automatic billing switch requires a dry run from the last 24 h. Recurring invoice generation logs fixed messages and uses local failure descriptions for exceptions and accounting push errors. Main verification pending.",
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.885",
+   "reviewed": "2026-12-30 recurring billing diagnostics",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_finish_102.py::ArrearsTests",
     "psa/tests/test_billing_finish_102.py::FailedBillingAlertTests",
-    "psa/tests/test_billing_finish_102.py::DryRunAndSwitchTests"
+    "psa/tests/test_billing_finish_102.py::DryRunAndSwitchTests",
+    "psa/tests/test_recurring_diagnostics.py::RecurringDiagnosticsTests"
    ],
    "testing": "automated",
    "title": "Recurring billing gaps"

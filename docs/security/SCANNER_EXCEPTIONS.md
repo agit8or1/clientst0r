@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 187 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
+Totals: 186 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -204,7 +204,6 @@ Totals: 187 code findings and 3 dependency advisories in the register, 29 in-cod
 | py/full-ssrf | `office/net.py` | 1 | check_url runs on every hop against the editor instance's allowed origin, the address is resolved and pinned by the adapter, redirects are followed by hand and capped, and the response is size- and time-limited. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `office/test_data/managed/fake-docker` | 1 | Test fixture: a stand-in docker command that prints a dummy value from the test's environment so the office log-redaction tests can check it is removed; never installed or run outside tests. | security maintainers | 2027-06-11 |
 | py/stack-trace-exposure | `psa/field_mode.py` | 1 | WebPushError configuration message for staff. | security maintainers | 2027-06-10 |
-| py/clear-text-logging-sensitive-data | `psa/management/commands/psa_generate_recurring_invoices.py` | 2 | Logs a contract primary key and billing period only. | security maintainers | 2027-06-10 |
 | py/weak-sensitive-data-hashing | `psa/models.py` | 1 | Integrity digest, not password storage: SHA-256 fingerprints quote content so a change after sending or signing is detected; the flagged input is quote text CodeQL links to the vault entry model through the customer. | security maintainers | 2027-06-11 |
 | py/weak-sensitive-data-hashing | `psa/quote_options.py` | 1 | Integrity digest, not password storage: SHA-256 fingerprints the quote content and line costs a send approval covers; the flagged input is quote text CodeQL links to the vault entry model through the customer. | security maintainers | 2027-06-11 |
 | py/regex-injection | `psa/subject_pattern.py` | 1 | The subject pattern is an administrator setting by design; check_pattern refuses patterns over 200 characters, back-references and repeated groups that contain a repetition, and only the first 998 characters of a subject are searched. | security maintainers | 2027-06-10 |

@@ -48,8 +48,12 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 # How many skipped contracts to name in the CommandError (and so in the
-# scheduled task's last_error); the full list always goes to the log.
+# scheduled task's last_error); the command reports each skip on stdout.
 _REPORT_LIMIT = 20
+
+# Provider responses and tracebacks can contain credentials and customer data.
+# Use the local billing issue to identify the agreement and period.
+_PUSH_FAILURE = 'Accounting push unconfirmed. Check reconciliation before retrying.'
 
 
 class _NothingToBill(Exception):
@@ -144,8 +148,7 @@ class Command(BaseCommand):
                     rb.raise_issue(contract, 'unsigned', contract.next_billing_date, esign['message'])
                     rows.append(rb._row(contract, action='skip', kind='unsigned',
                                         period=contract.next_billing_date.isoformat(), reason=esign['message']))
-                logger.warning('Recurring invoices: contract %s (org %s) not billed: %s',
-                               contract.pk, contract.organization_id, esign['message'])
+                logger.warning('Recurring invoice skipped pending customer signature.')
                 self.stdout.write(self.style.WARNING(
                     f'Skipped {contract.name}: needs the customer\'s e-signature — {esign["message"]}'))
                 continue
@@ -159,12 +162,7 @@ class Command(BaseCommand):
                         rb.raise_issue(contract, 'behind', contract.next_billing_date, msg)
                         rows.append(rb._row(contract, action='skip', kind='behind',
                                             period=contract.next_billing_date.isoformat(), reason=msg))
-                    logger.warning(
-                        'Recurring invoices: skipped contract %s (org %s): '
-                        'next billing date %s leaves %d periods due (%d missed); '
-                        'not back-billed.',
-                        contract.pk, contract.organization_id,
-                        contract.next_billing_date, due, due - 1)
+                    logger.warning('Recurring invoice skipped due to missed billing periods.')
                     self.stdout.write(self.style.WARNING(
                         f'Skipped {contract.name}: next billing date '
                         f'{contract.next_billing_date} leaves {due} periods due '
@@ -226,17 +224,18 @@ class Command(BaseCommand):
                                                      'updated_at'])
                         cycles += 1
                         continue
-                    except Exception as exc:  # noqa: BLE001 - recorded and alerted, the run goes on
+                    except Exception:  # noqa: BLE001 - recorded and alerted, the run goes on
                         # Phase 102.6: one agreement failing never stops the
                         # others; it is an open issue (system warning) until
                         # a later run bills the period.
-                        logger.exception('Recurring invoices: contract %s period %s failed', contract.pk, period)
-                        msg = f'{type(exc).__name__}: {exc}'[:1000]
+                        logger.error('Recurring invoice generation failed. Review recurring billing issues.')
+                        msg = 'Invoice generation failed. Review the agreement and billing settings.'
                         failed.append((contract, msg))
                         rb.raise_issue(contract, 'failed', period, msg)
                         rows.append(rb._row(contract, action='skip', kind='failed', period=period.isoformat(),
                                             reason=msg))
-                        self.stdout.write(self.style.ERROR(f'{contract.name}: period {period} not invoiced: {msg}'))
+                        self.stdout.write(self.style.ERROR(
+                            f'Agreement #{contract.pk}: period {period} not invoiced: {msg}'))
                         break
 
                     spawned += 1
@@ -263,10 +262,7 @@ class Command(BaseCommand):
                             rb.raise_issue(contract, 'held', period,
                                            f'{inv.invoice_number} was not pushed to accounting: approval required '
                                            f'({inv.approval_reason or "no reason given"}).')
-                            logger.warning(
-                                'Recurring invoices: %s not auto-pushed; '
-                                'approval required (%s).',
-                                inv.invoice_number, inv.approval_reason)
+                            logger.warning('Recurring invoice held for approval before accounting push.')
                             self.stdout.write(self.style.WARNING(
                                 f'  {inv.invoice_number} requires approval '
                                 f'({inv.approval_reason or "no reason given"}); '
@@ -274,11 +270,11 @@ class Command(BaseCommand):
                         else:
                             try:
                                 self._auto_push(inv)
-                            except Exception as exc:
+                            except Exception:
                                 rb.raise_issue(contract, 'push_failed', period,
-                                               f'{inv.invoice_number}: {exc}'[:1000])
+                                               f'{inv.invoice_number}: {_PUSH_FAILURE}')
                                 self.stdout.write(self.style.WARNING(
-                                    f'auto-push failed for {inv.invoice_number}: {exc}'))
+                                    f'{inv.invoice_number}: {_PUSH_FAILURE}'))
                 cycles += 1
 
         self.stdout.write(self.style.SUCCESS(
@@ -296,7 +292,7 @@ class Command(BaseCommand):
         failed_msg = ''
         if failed:
             failed_msg = (f'{len(failed)} invoice(s) not generated: '
-                          + '; '.join(f'{c.name} (#{c.pk}): {m[:120]}' for c, m in failed[:_REPORT_LIMIT]) + '.')
+                          + '; '.join(f'Agreement #{c.pk}: {m[:120]}' for c, m in failed[:_REPORT_LIMIT]) + '.')
 
         unsigned_msg = ''
         if unsigned:
@@ -375,14 +371,14 @@ class Command(BaseCommand):
             # Phase 102.6: a failed push is an open issue until resolved.
             from psa.billing import recurring as rb
             rb.raise_issue(invoice.source_contract, 'push_failed', invoice.billing_period_start,
-                           f'{invoice.invoice_number}: {result.get("error")}'[:1000])
+                           f'{invoice.invoice_number}: {_PUSH_FAILURE}')
         if result.get('success'):
             self.stdout.write(self.style.SUCCESS(
                 f'  pushed {invoice.invoice_number} → {conn.provider_type} '
                 f'({result.get("invoice_id")})'))
         else:
             self.stdout.write(self.style.WARNING(
-                f'  push failed for {invoice.invoice_number}: {result.get("error")}'))
+                f'  {invoice.invoice_number}: {_PUSH_FAILURE}'))
             # 71.8: a push that did not complete is retried by the accounting
             # queue (it reconciles before creating, so it cannot duplicate)
             # instead of waiting for somebody to notice. A refusal (missing
