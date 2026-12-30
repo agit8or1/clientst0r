@@ -1,5 +1,7 @@
 """157.13: automatic Snyk scans follow the Snyk page, and a failed scan never looks clean."""
 import json
+import os
+from contextlib import contextmanager
 from datetime import timedelta
 from io import StringIO
 from unittest import mock
@@ -66,13 +68,32 @@ class ResultTests(SimpleTestCase):
                 self.read(code, answer)
 
 
+@contextmanager
+def system_snyk(result):
+    """Model a system install without NVM, even on runners that have both."""
+    exists = os.path.exists
+    nvm = os.path.expanduser('~/.nvm/versions/node')
+
+    def installed(path):
+        if path == '/usr/local/bin/snyk':
+            return True
+        if path == nvm:
+            return False
+        return exists(path)
+
+    with mock.patch('os.path.exists', side_effect=installed), mock.patch('subprocess.run', return_value=result) as cli:
+        yield cli
+
+
 class CommandTests(TestCase):
 
     def run_scan(self, code, answer, scan_type='open_source'):
         done = mock.Mock(returncode=code, stdout=json.dumps(answer), stderr='')
-        with mock.patch('os.path.exists', return_value=True), mock.patch('subprocess.run', return_value=done) as cli:
+        with system_snyk(done) as cli:
             call_command('run_snyk_scan', scan_id=f'auto-{scan_type}-{SnykScan.objects.count()}', scan_type=scan_type,
                          stdout=StringIO())
+        cli.assert_called_once()
+        self.assertEqual(cli.call_args.args[0][0], '/usr/local/bin/snyk')
         return SnykScan.objects.order_by('-pk').first(), cli.call_args.args[0]
 
     def test_failed_cli_is_a_failed_scan(self):
@@ -131,7 +152,7 @@ class ScheduleTests(TestCase):
         automatic()
         configure(snyk_test_open_source=False, snyk_test_iac=True)
         done = mock.Mock(returncode=0, stdout=json.dumps({'infrastructureAsCodeIssues': []}), stderr='')
-        with mock.patch('os.path.exists', return_value=True), mock.patch('subprocess.run', return_value=done) as cli:
+        with system_snyk(done) as cli:
             call_command('snyk_scan_queue', stdout=StringIO())
             call_command('snyk_scan_queue', stdout=StringIO())
         self.assertEqual(cli.call_count, 1)
