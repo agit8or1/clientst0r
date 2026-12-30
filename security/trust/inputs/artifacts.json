@@ -2,17 +2,17 @@
  {
   "id": "source-tag",
   "kind": "Signed source tag",
-  "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.930",
+  "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.932",
   "sha256": null,
-  "verification": "git tag -v v3.17.930 with the key in the repository; the in-app updater makes the same check.",
+  "verification": "git tag -v v3.17.932 with the key in the repository; the in-app updater makes the same check.",
   "limitations": "Signed by the maintainer. It proves who made the tag, not that someone else reviewed it.",
   "status": "partial",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T22:45:00Z",
+  "version": "3.17.932",
+  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+  "reviewedAt": "2026-12-30T15:49:00Z",
   "evidence": [
    {
-    "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.930"
+    "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.932"
    }
   ]
  },
@@ -20,50 +20,56 @@
   "id": "container",
   "kind": "Container image (linux/amd64)",
   "url": "https://ghcr.io/agit8or1/clientst0r",
-  "sha256": "sha256:e306e8267bff91bbf5fabe996c621e062b0e3cd9cac1c5bd83a75d32998a70c8",
-  "verification": "scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.930",
-  "limitations": "Signed by the image workflow. SBOM and provenance travel with the image digest. Only linux/amd64 is built.",
+  "sha256": "sha256:ab4e4223243adf9e96c74064f7e47e8bbd0d7d366b50735b1fe6ce1605867a5d",
+  "verification": "scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.932",
+  "limitations": "Signed by the image workflow, which also checked the signature. The digest was compared with the registry on 2026-12-30; the signature check was not repeated outside the workflow. SBOM and provenance travel with the image digest. Only linux/amd64 is built.",
   "status": "partial",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T22:45:00Z",
+  "version": "3.17.932",
+  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+  "reviewedAt": "2026-12-30T15:49:00Z",
   "evidence": [
    {
     "path": ".github/workflows/docker-image.yml"
    },
    {
     "path": "scripts/verify_image_signature.sh"
+   },
+   {
+    "url": "https://github.com/agit8or1/clientst0r/actions/runs/52765987266"
    }
   ]
  },
  {
   "id": "release-files",
   "kind": "Release files: source archive, component list, checksums",
-  "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.930",
+  "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.932",
   "sha256": null,
-  "verification": "sha256sum -c SHA256SUMS, then gh attestation verify FILE -R agit8or1/clientst0r",
-  "limitations": "v3.17.930 has none of these files. On 2026-12-29, 39 of 325 releases had any. The workflow that adds them after publication is new and has not run on a release yet.",
-  "status": "failed",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T22:45:00Z",
+  "verification": "sha256sum -c SHA256SUMS, then gh attestation verify FILE -R agit8or1/clientst0r --signer-workflow agit8or1/clientst0r/.github/workflows/release-evidence.yml",
+  "limitations": "Checked on 2026-12-30: checksums and attestations of all files, and a rebuild of the source archive with the same bytes. v3.17.932 is the first release with the full set; most earlier releases have none of these files. The component lists were not compared with the code by hand. The image reports are attached twice, and the copies named after the commit are not in SHA256SUMS.",
+  "status": "verified",
+  "version": "3.17.932",
+  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+  "reviewedAt": "2026-12-30T15:49:00Z",
   "evidence": [
    {
-    "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.930"
+    "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.932"
+   },
+   {
+    "url": "https://github.com/agit8or1/clientst0r/actions/runs/52765999029"
    }
   ]
  },
  {
   "id": "browser-extension",
   "kind": "Browser extension",
-  "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.930/clientst0r-extension",
-  "sha256": null,
-  "verification": "Compare the files with the signed tag.",
-  "limitations": "Unsigned and not in a browser store. The app builds the ZIP on request from its own copy, so there is no fixed checksum.",
+  "url": "https://github.com/agit8or1/clientst0r/releases/download/v3.17.932/clientst0r-3.17.932-browser-extension.zip",
+  "sha256": "sha256:497971388396a7462a8e9d56edab0635b6858ab26a609264ee67f0a47b5f029c",
+  "verification": "Check the ZIP on the release page like the other release files, or compare the files with the signed tag.",
+  "limitations": "Not signed for browsers and not in a browser store. The checksum is for the ZIP on the release page. The app builds its own ZIP on request, and that one has a different checksum.",
   "status": "partial",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T22:45:00Z",
+  "version": "3.17.932",
+  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+  "reviewedAt": "2026-12-30T15:49:00Z",
   "evidence": [
    {
     "path": "core/views/mobile.py",
@@ -79,9 +85,9 @@
   "verification": "Google Play checks the signature of installs from the store.",
   "limitations": "Built outside this repository. No component list, checksum or build provenance is published.",
   "status": "unknown",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T22:45:00Z",
+  "version": "3.17.932",
+  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
+  "reviewedAt": "2026-12-30T15:49:00Z",
   "evidence": []
  }
 ]
