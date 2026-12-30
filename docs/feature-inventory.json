@@ -33023,19 +33023,21 @@
    "title": "Security statements as data"
   },
   "157.2": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "scripts/security/release_files.py",
     ".github/workflows/release-evidence.yml"
    ],
-   "implementation_note": "A workflow adds source archive, extension ZIP, component lists, checksums and provenance to each published release. It has not run on a release yet.",
+   "implementation_note": "A workflow adds source archive, extension ZIP, component lists, checksums and provenance to each published release. v3.17.932 is the first release with them; checksums, attestations and a rebuild of the source archive were checked on 2026-12-30.",
    "phase": "157",
-   "readiness": "not_ready",
-   "readiness_gap": "The workflow has not run on a published release.",
-   "reviewed": "2026-12-29 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-30 v3.17.932",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/security/tests/test_release_files.py::ReleaseFilesTests"
+   ],
+   "testing": "automated",
    "title": "Release files with checksums, component lists and provenance"
   },
   "157.3": {
