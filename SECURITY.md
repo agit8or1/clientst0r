@@ -1380,8 +1380,9 @@ python manage.py run_snyk_scan --scan-type code   # or container, iac
 ```
 The Scan Configuration page starts the same scans.
 
-**Scheduled scans:** the "Automated Security Scan" task, off by default, checks operating system packages and runs the
-Snyk dependency, code and infrastructure scans. Superusers get an e-mail when it finds something.
+**Scheduled scans:** off until automated scans are switched on at Administration → Security → Security Dashboard. The
+frequency and the scan types come from the Scan Configuration page. Superusers get an e-mail when a scan finds something.
+A scan that could not finish is shown as failed, not as clean.
 
 **Results:** Administration → Security → Vulnerability Scans (`/core/settings/snyk/scans/`) lists the scans with counts by
 severity. The page of a scan shows what is new, recurring or resolved since the scan before.

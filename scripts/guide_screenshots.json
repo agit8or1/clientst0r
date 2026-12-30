@@ -5288,7 +5288,7 @@
       "annotate": [
         {
           "selector": "#runFullScanBtn",
-          "note": "Run Full Scan: Snyk Open Source, Code and IaC scans (when Snyk is on) plus an OS package scan, in the background."
+          "note": "Run Full Scan: the Snyk scans ticked on the Snyk page (when Snyk is on) plus an OS package scan, in the background."
         },
         {
           "selector": "main .card:has(h6:has-text('Vulnerability Status'))",
@@ -5304,7 +5304,7 @@
         },
         {
           "selector": "main .card:has(h6:has-text('Automated Security Scans'))",
-          "note": "The automated security scan task: off by default, daily once switched on, mails superusers when it finds something."
+          "note": "The switch for automatic scans: off by default. OS packages run daily, Snyk at its own frequency. Mails superusers when it finds something."
         }
       ],
       "caption": "Administration → Security → Security Dashboard."

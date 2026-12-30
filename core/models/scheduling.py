@@ -481,7 +481,8 @@ class ScheduledTask(models.Model):
             },
             {
                 'task_type': 'security_scan',
-                'description': 'Run automated security scan (OS packages + Snyk) and alert superusers if vulnerabilities are found',
+                'description': 'Run automated security scan and alert superusers if vulnerabilities are found. '
+                               'Switches automatic Snyk scans on too; their frequency is set on the Snyk page',
                 'interval_minutes': 1440,  # Once per day
                 'enabled': False,  # Opt-in
             },
@@ -1271,7 +1272,7 @@ class ScheduledTask(models.Model):
             # process started (or whose worker died mid-scan).
             'task_type': 'snyk_scan_queue',
             'description': 'Run Snyk scans started from the browser that are still queued, or whose worker '
-                           'stopped (does nothing when none is waiting)',
+                           'stopped; run the automatic Snyk scans when they are due',
             'interval_minutes': 1,
             'enabled': True,
         },

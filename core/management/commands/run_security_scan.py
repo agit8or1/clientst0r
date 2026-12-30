@@ -35,6 +35,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from core import snyk_schedule
         from core.models import SystemSetting, SnykScan, SystemPackageScan
 
         dry_run = options['dry_run']
@@ -75,8 +76,8 @@ class Command(BaseCommand):
 
         # ── Snyk Scans ────────────────────────────────────────────────────────
         if not os_only and settings.snyk_enabled and settings.snyk_api_token:
-            for scan_type in ('open_source', 'code', 'iac'):
-                scan_id = f'auto-{scan_type}-{uuid.uuid4().hex[:8]}'
+            for scan_type in snyk_schedule.selected_types(settings):
+                scan_id = f'{snyk_schedule.AUTO_PREFIX}{scan_type}-{uuid.uuid4().hex[:8]}'
                 self.stdout.write(f'  Running Snyk {scan_type} scan...')
                 try:
                     call_command('run_snyk_scan', scan_id=scan_id,

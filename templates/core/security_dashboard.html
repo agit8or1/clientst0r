@@ -115,7 +115,7 @@
             <strong id="scanHeaderText">Full Security Scan Running</strong>
         </span>
         <span class="d-flex align-items-center gap-3">
-            <span id="scanProgressText" class="small">0 / 4 complete</span>
+            <span id="scanProgressText" class="small">0 / 5 complete</span>
             <span class="badge bg-white text-dark" id="scanElapsedBadge">0s</span>
         </span>
     </div>
@@ -127,9 +127,9 @@
     </div>
 
     <div class="card-body pt-3">
-        <!-- 4 scan tiles -->
+        <!-- One tile per scan type -->
         <div class="row g-3 mb-3">
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
                 <div class="card border scan-tile h-100" id="tile-open_source">
                     <div class="card-body text-center py-3 px-2">
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-cube"></i></div>
@@ -144,7 +144,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
                 <div class="card border scan-tile h-100" id="tile-code">
                     <div class="card-body text-center py-3 px-2">
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-code"></i></div>
@@ -159,7 +159,22 @@
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
+                <div class="card border scan-tile h-100" id="tile-container">
+                    <div class="card-body text-center py-3 px-2">
+                        <div class="tile-icon mb-2 text-muted"><i class="fas fa-box"></i></div>
+                        <div class="fw-semibold small mb-1">Container</div>
+                        <div class="tile-badge"></div>
+                        <div class="tile-result mt-1 js-hidden"></div>
+                        <div class="tile-bar mt-2 js-hidden">
+                            <div class="progress u-h-3px">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
                 <div class="card border scan-tile h-100" id="tile-iac">
                     <div class="card-body text-center py-3 px-2">
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-server"></i></div>
@@ -174,7 +189,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
                 <div class="card border scan-tile h-100" id="tile-os">
                     <div class="card-body text-center py-3 px-2">
                         <div class="tile-icon mb-2 text-muted"><i class="fas fa-hdd"></i></div>
@@ -425,7 +440,7 @@
                     </span>
                 </div>
                 <small class="text-muted mt-2 d-block">
-                    Runs {{ auto_scan_every }}.
+                    OS packages: {{ auto_scan_every }}. Snyk: {{ snyk_frequency|lower }}, set on the <a href="{% url 'core:settings_snyk' %}">Snyk page</a>.
                     Emails all superusers when findings are detected.
                 </small>
             </div>
@@ -561,7 +576,7 @@ function loadPkgWidget() {
 // ── Full scan ────────────────────────────────────────────────────────────────
 let _poll = null, _elapsedTick = null, _start = null, _snykIds = {}, _doneCount = 0, _pkgDone = false;
 
-const TILES = ['open_source','code','iac','os'];
+const TILES = ['open_source','code','container','iac','os'];
 
 function log(msg, cls) {
     const el = document.getElementById('scanLog');
@@ -571,9 +586,9 @@ function log(msg, cls) {
 }
 
 function setProgress(done) {
-    const pct = Math.round((done / 4) * 100);
+    const pct = Math.round((done / TILES.length) * 100);
     document.getElementById('scanProgressBar').style.width = pct + '%';
-    document.getElementById('scanProgressText').textContent = done + ' / 4 complete';
+    document.getElementById('scanProgressText').textContent = done + ' / ' + TILES.length + ' complete';
 }
 
 function setTile(type, state, label, url) {
@@ -593,7 +608,7 @@ function setTile(type, state, label, url) {
         error:   {icon:'text-danger',   badge:'<span class="badge bg-danger">Error</span>',        iconCls:'fas fa-exclamation-circle'},
         skipped: {icon:'text-muted',    badge:'<span class="badge bg-secondary">N/A</span>',       iconCls:'fas fa-minus-circle'},
     };
-    const iconMap = {open_source:'fa-cube', code:'fa-code', iac:'fa-server', os:'fa-hdd'};
+    const iconMap = {open_source:'fa-cube', code:'fa-code', container:'fa-box', iac:'fa-server', os:'fa-hdd'};
     const c = cfg[state] || cfg.skipped;
 
     icon.className = 'tile-icon mb-2 ' + c.icon;
@@ -651,14 +666,14 @@ function startFullScan() {
         _snykIds = d.snyk_scan_ids || {};
         log('Scan jobs dispatched — polling for results…', 'log-info');
 
-        if (!d.snyk_enabled) {
-            ['open_source','code','iac'].forEach(t => {
-                setTile(t, 'skipped', 'Snyk not configured');
-                log(t + ': skipped (Snyk not configured)', '');
-                _doneCount++;
-            });
-            setProgress(_doneCount);
-        }
+        // Types not ticked on the Snyk page, or all of them without Snyk, are not run.
+        const why = d.snyk_enabled ? 'Not selected' : 'Snyk not configured';
+        TILES.filter(t => t !== 'os' && !_snykIds[t]).forEach(t => {
+            setTile(t, 'skipped', why);
+            log(t + ': skipped (' + why + ')', '');
+            _doneCount++;
+        });
+        setProgress(_doneCount);
 
         _poll = setInterval(pollScans, 3000);
     })

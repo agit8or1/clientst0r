@@ -40,7 +40,7 @@ class SecurityAdminPagesTests(TestCase):
         with mock.patch('core.system_warnings.collect_system_warnings', return_value=[]):
             r = self.client.get('/core/security/')
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'Runs every day.')
+        self.assertContains(r, 'OS packages: every day. Snyk: daily,')
         self.assertNotContains(r, 'every 1440day')
 
     def test_firewall_page_names_the_local_geoip_database_and_staff_flag(self):
@@ -50,10 +50,11 @@ class SecurityAdminPagesTests(TestCase):
         self.assertNotContains(r, '45 requests/minute')
         self.assertContains(r, 'is_staff')
 
-    def test_snyk_page_says_frequency_is_not_used(self):
+    def test_snyk_page_says_automatic_scans_are_off_by_default(self):
         r = self.client.get('/core/settings/snyk/')
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'Saved, but not used yet')
+        self.assertContains(r, 'Automatic scans are off')
+        self.assertNotContains(r, 'not used yet')
 
     def test_pages_stay_superuser_only(self):
         tech = User.objects.create_user('sec-tech', 'sec-tech@example.com', 'x-Long-passw0rd!')

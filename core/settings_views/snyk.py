@@ -2,6 +2,7 @@
 
 core.settings_views.snyk: moved verbatim from core/settings_views.py (roadmap 153.71).
 """
+from core import snyk_schedule
 from core.error_responses import public_error
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -104,6 +105,8 @@ def settings_snyk(request):
         'has_token': has_token,
         'vuln_stats': vuln_stats,
         'snyk_cli_update_available': settings.snyk_cli_update_available,
+        'automatic_scans_on': snyk_schedule.automatic_scans_on(),
+        'next_automatic_scan': snyk_schedule.next_run(settings),
     })
 
 
@@ -477,7 +480,7 @@ def snyk_scan_status(request, scan_id):
 @user_passes_test(is_superuser)
 def run_full_scan(request):
     """
-    Trigger a full security scan: Snyk open_source + code + iac, plus OS package scan.
+    Trigger a full security scan: the Snyk types ticked on the Snyk page, plus OS package scan.
     The Snyk scans are queued rows (core.snyk_queue) started at once in background
     threads; the OS package scan is a delivery outbox row (core.operator_alerts).
     Returns a JSON envelope with IDs to poll via full_scan_status.
@@ -493,7 +496,7 @@ def run_full_scan(request):
     # Build list of Snyk scan types to run (only if Snyk is enabled + configured)
     snyk_scan_types = []
     if settings.snyk_enabled and settings.snyk_api_token:
-        snyk_scan_types = ['open_source', 'code', 'iac']
+        snyk_scan_types = snyk_schedule.selected_types(settings)
 
     pkg_scan_id = f'pkg-{uuid.uuid4().hex[:8]}'
 
@@ -512,7 +515,7 @@ def run_full_scan(request):
         'success': True,
         'snyk_scan_ids': scan_ids,      # {scan_type: scan_id}
         'pkg_scan_id': pkg_scan_id,
-        'snyk_enabled': bool(snyk_scan_types),
+        'snyk_enabled': bool(settings.snyk_enabled and settings.snyk_api_token),
     })
 
 

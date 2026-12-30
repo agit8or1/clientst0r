@@ -76,6 +76,7 @@ def security_dashboard(request):
         'trend_direction': trend_direction,
         'snyk_enabled': settings.snyk_enabled,
         'snyk_configured': bool(settings.snyk_api_token),
+        'snyk_frequency': settings.get_snyk_scan_frequency_display(),
         # Stored by the daily snyk_cli_update_check task / Settings -> Snyk.
         'snyk_cli_update_available': settings.snyk_cli_update_available,
         'snyk_cli_installed_version': settings.snyk_cli_installed_version,

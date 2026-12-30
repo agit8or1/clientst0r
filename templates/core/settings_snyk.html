@@ -274,13 +274,19 @@
                                 <option value="manual" {% if settings.snyk_scan_frequency == 'manual' %}selected{% endif %}>Manual Only</option>
                             </select>
                             <div class="form-text">
-                                Saved, but not used yet: automatic scans run on the <em>Automated Security Scan</em> task's interval (Administration → Automation → Task Scheduler).
+                                {% if not automatic_scans_on %}
+                                Automatic scans are off. Turn them on with <em>Automated Security Scans</em> on the <a href="{% url 'core:security_dashboard' %}">Security Dashboard</a>.
+                                {% elif next_automatic_scan %}
+                                Next automatic scan: {{ next_automatic_scan|date:"Y-m-d H:i" }} or shortly after.
+                                {% else %}
+                                No automatic scan is planned with the saved settings.
+                                {% endif %}
                             </div>
                         </div>
 
                         <h5 class="mb-3 mt-4">Snyk Products</h5>
                         <div class="alert alert-info">
-                            <i class="fas fa-info-circle"></i> These decide which scans the <em>Run Scan Now</em> menu offers. Run Full Scan (Security Dashboard) and the automated scan always run Open Source, Code and Infrastructure as Code, whatever is ticked here.
+                            <i class="fas fa-info-circle"></i> These decide which scans run: automatic scans, Run Full Scan on the Security Dashboard, and the choices in the <em>Run Scan Now</em> menu. Snyk Code sends the source code of this installation to Snyk.
                         </div>
 
                         <div class="form-check form-switch mb-3">

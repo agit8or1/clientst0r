@@ -643,7 +643,8 @@ class SnykViewTests(TestCase):
         self.assertEqual((scan.status, scan.scan_type, scan.triggered_by_id), ('pending', 'code', self.admin.pk))
         start.assert_called_once_with(scan.pk)
 
-    def test_full_scan_queues_three_rows(self):
+    def test_full_scan_queues_the_types_ticked_on_the_snyk_page(self):
+        SystemSetting.objects.update(snyk_test_code=True, snyk_test_container=False, snyk_test_iac=True)
         with mock.patch('core.delivery_outbox._kick') as kick:  # the OS package scan row (59.23)
             r, start = self._post(self.admin, 'core:run_full_scan', '')
         self.assertEqual(r.status_code, 200, r.content[:300])

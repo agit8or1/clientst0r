@@ -707,9 +707,10 @@ class Command(BaseCommand):
         call_command('check_scheduled_task_alerts', verbosity=1)
 
     def run_security_scan(self):
-        """Run automated security scan and alert superusers on findings."""
+        """Scan the OS packages and alert superusers on findings. The Snyk part has
+        its own frequency and runs from `snyk_scan_queue` (core.snyk_schedule)."""
         from django.core.management import call_command
-        call_command('run_security_scan', verbosity=1)
+        call_command('run_security_scan', os_only=True, verbosity=1)
 
     def run_asset_age_check(self):
         """Evaluate asset age warnings against configured thresholds."""

@@ -29,22 +29,23 @@ scanner and the Python dependency scanner, plus the system warnings collected ac
 <!-- guide-figure: guide-setsec-dashboard -->
 ![The Security Dashboard with numbered callouts on Run Full Scan, the Vulnerability Status card, the OS Package Security and Python Dependency Security tiles and the Automated Security Scans card](images/guides/guide-setsec-dashboard.png "Administration → Security → Security Dashboard.")
 
-1. Run Full Scan: Snyk Open Source, Code and IaC scans (when Snyk is on) plus an OS package scan, in the background.
+1. Run Full Scan: the Snyk scans ticked on the Snyk page (when Snyk is on) plus an OS package scan, in the background.
 2. The newest completed Snyk scan: counts by severity and the change from the scan before it.
 3. The latest OS package scan. Details opens the package scanner.
 4. The latest pip-audit scan of the Python packages Clientst0r runs on.
-5. The automated security scan task: off by default, daily once switched on, mails superusers when it finds something.
+5. The switch for automatic scans: off by default. OS packages run daily, Snyk at its own frequency. Mails superusers when it finds something.
 <!-- /guide-figure -->
 
 - **System Warnings** lists everything the install currently warns about (an overdue off-host backup,
   Python vulnerabilities, a degraded connected application, expiring domains or certificates), worst first,
   each with a button to the page that fixes it.
 - **Run Full Scan** starts, in the background, an OS package scan and, when Snyk is switched on and has an
-  API token, Snyk Open Source, Code and Infrastructure as Code scans. Progress shows on the page. It does not
+  API token, the Snyk scans ticked on the [Snyk page](#vulnerability-scans). Progress shows on the page. It does not
   install or upgrade anything.
 - **Automated Security Scans** is the *Automated Security Scan* scheduler task. It is **off** by default;
-  the switch turns it on or off, and it then runs once a day (change the interval in **Administration →
-  Automation → Task Scheduler**). When it finds security updates or Snyk issues it e-mails every superuser.
+  the switch turns it on or off for OS packages and Snyk together. The OS packages are then scanned once a day
+  (change the interval in **Administration → Automation → Task Scheduler**); Snyk runs at the *Scan Frequency* of
+  the Snyk page. Security updates or Snyk issues are e-mailed to every superuser.
 - When Snyk has no token, a yellow banner says so and links to the Snyk settings. The OS package and Python
   tiles have their own pages, described in [the package scanner guide](PACKAGE_SCANNER.md).
 - **Who may use the OS package scanner:** superusers only. Its pages, *Run Scan Now* and the *update
@@ -343,12 +344,14 @@ Snyk settings (all superuser-only, no second administrator):
 | API token | Your Snyk token, kept encrypted; left blank when saving, the stored one is kept. | Empty |
 | Organization ID | Passed to the Snyk CLI when set. | Empty |
 | Severity Threshold | Only issues at or above this severity are reported. | High |
-| Snyk Products | Which scans the *Run Scan Now* menu offers: Open Source, Code, Container, Infrastructure as Code. | Open Source only |
-| Scan Frequency | Saved, but not used: see below. | Daily |
+| Snyk Products | Which scans run: automatic scans, *Run Full Scan* and the *Run Scan Now* menu. Open Source, Code, Container, Infrastructure as Code. Code sends the source code of this installation to Snyk. | Open Source only |
+| Scan Frequency | How often the automatic scans run: every hour, daily, weekly, or manual only. | Daily |
 
-- **Scan Frequency is not used yet.** Automatic scans follow the *Automated Security Scan* task (see
-  [Security Dashboard](#security-dashboard)). The product checkboxes only shape the *Run Scan Now* menu: Run
-  Full Scan and the automated scan always run Open Source, Code and Infrastructure as Code.
+- **Automatic scans need the switch on the [Security Dashboard](#security-dashboard).** The page says whether they are
+  off, or when the next one is due. The time counts from the last automatic scan, also when that one failed.
+- **A scan that could not finish is shown as failed**, with a short reason, and never as clean. Results are compared
+  with the last completed scan of the same type.
+- **Container scans fail for now:** the scan names no image.
 - The Snyk CLI must be installed on the server. The page shows its version and can upgrade it or install
   Node.js; those buttons change the server, so use them deliberately.
 
@@ -358,4 +361,4 @@ Snyk settings (all superuser-only, no second administrator):
   listed at the top of this guide need a second administrator.
 - *Bypass for Staff Users* goes by Django's staff flag (`is_staff`), which is separate from the MSP *Staff*
   user type. Check who has it on the user form.
-- *Scan Frequency* on the Snyk settings is saved but not read.
+- Snyk container scans always fail, because the scan names no image.

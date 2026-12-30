@@ -3,10 +3,10 @@ Management command to run Snyk security scan.
 """
 import logging
 import subprocess
-import json
 import uuid
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+from core import snyk_results
 from core.models import SnykScan, SystemSetting
 
 logger = logging.getLogger(__name__)
@@ -18,6 +18,8 @@ def failure_message(exc) -> str:
     """What the scan page shows for a failed scan."""
     if isinstance(exc, FileNotFoundError) and str(exc) == SNYK_MISSING:
         return SNYK_MISSING
+    if isinstance(exc, snyk_results.ScanFailed):
+        return str(exc)
     return f'The scan failed ({type(exc).__name__}). Details are in the server log.'
 
 
@@ -131,7 +133,10 @@ class Command(BaseCommand):
             if scan_type == 'open_source':
                 cmd = [snyk_path, 'test', '--json', f'--severity-threshold={settings.snyk_severity_threshold}']
             elif scan_type == 'code':
-                cmd = [snyk_path, 'code', 'test', '--json', f'--severity-threshold={settings.snyk_severity_threshold}']
+                # Snyk Code knows no 'critical' level; its highest is 'high'.
+                threshold = settings.snyk_severity_threshold
+                cmd = [snyk_path, 'code', 'test', '--json',
+                       f'--severity-threshold={"high" if threshold == "critical" else threshold}']
             elif scan_type == 'container':
                 # For container, we need a Docker image reference - use project name
                 cmd = [snyk_path, 'container', 'test', '--json', f'--severity-threshold={settings.snyk_severity_threshold}', '.']
@@ -168,25 +173,19 @@ class Command(BaseCommand):
                 env=env
             )
             
-            # Parse JSON output
-            try:
-                output_data = json.loads(result.stdout) if result.stdout else {}
-            except json.JSONDecodeError:
-                output_data = {}
-            
+            if result.returncode not in (0, 1):
+                logger.warning('Snyk scan %s ended with exit code %s: %s', scan.scan_id, result.returncode,
+                               (result.stderr or result.stdout or '')[-1000:])
+            output_data = snyk_results.read(result.returncode, result.stdout)
+
             # Calculate duration
             end_time = timezone.now()
             duration = (end_time - start_time).total_seconds()
             
             # Extract vulnerability counts
             vulnerabilities = output_data.get('vulnerabilities', [])
-            severity_counts = {'low': 0, 'medium': 0, 'high': 0, 'critical': 0}
-            
-            for vuln in vulnerabilities:
-                severity = vuln.get('severity', '').lower()
-                if severity in severity_counts:
-                    severity_counts[severity] += 1
-            
+            severity_counts = snyk_results.severity_counts(vulnerabilities)
+
             # Update scan record
             scan.status = 'completed'
             scan.completed_at = end_time

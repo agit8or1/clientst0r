@@ -118,7 +118,7 @@ class SnykScan(models.Model):
 
     def compare_with_previous_scan(self):
         """
-        Compare this scan's vulnerabilities with the previous completed scan.
+        Compare this scan's vulnerabilities with the previous completed scan of the same type.
 
         Returns:
             dict: {
@@ -130,6 +130,7 @@ class SnykScan(models.Model):
         # Get the previous completed scan
         previous_scan = SnykScan.objects.filter(
             status='completed',
+            scan_type=self.scan_type,
             completed_at__lt=self.started_at
         ).order_by('-completed_at').first()
 

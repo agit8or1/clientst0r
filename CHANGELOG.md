@@ -5,6 +5,24 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.933] - 2026-12-30
+
+Automatic Snyk scans follow the settings page, and a failed scan no longer looks clean.
+
+### Changed
+- **Automatic Snyk scans follow the Snyk page.** Scan frequency and scan types were saved but not used. They now apply
+  while Automated Security Scans is switched on (Security Dashboard, off by default). Run Full Scan uses the same types.
+  **Check your ticks after the update:** by default only Open Source is ticked, so Code and Infrastructure as Code scans
+  stop unless you tick them (157.13).
+
+### Fixed
+- **A Snyk scan that failed is no longer shown as clean.** Failed scans and answers that can't be read are shown as
+  failed, with a reason. Code and infrastructure findings are counted; they were shown as 0 before.
+- New, recurring and resolved findings are compared with the last scan of the same type.
+- `SECURITY.md` showed settings for database TLS, Microsoft sign-in, AI keys and Snyk that nothing reads. There is no
+  setting for TLS to the database: keep it on the same host or a private network, or use a tunnel. A setting is planned
+  (157.14).
+
 ## [3.17.932] - 2026-12-30
 
 What Clientst0r protects, how to check it, and the state of your own installation.
