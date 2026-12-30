@@ -61,7 +61,8 @@ class GuideRegistryTests(SimpleTestCase):
             (folder / 'nested').symlink_to(folder, target_is_directory=True)
             for rel in ('images/alias.png', 'images/nested/image.png', 'images/dir.png',
                         str(image), 'images/../images/image.png', 'images//image.png',
-                        'images/./image.png', 'images/missing.png', 'images/image.png\x00'):
+                        'images/./image.png', 'images', 'image.png',
+                        'images/missing.png', 'images/image.png\x00'):
                 with self.subTest(rel=rel), self.assertRaises(Http404):
                     self._guide_image(rel)
 

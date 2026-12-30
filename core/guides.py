@@ -199,6 +199,7 @@ _BY_PATH = {g.path: g for g in GUIDES}
 
 # Folders images may be served from, relative to the repository root.
 ASSET_DIRS = ('docs/images', 'docs/screenshots', 'docs/media')
+_ASSET_FOLDERS = {folder.removeprefix('docs/'): folder for folder in ASSET_DIRS}
 ASSET_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
                '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml'}
 
@@ -213,17 +214,40 @@ def _asset_entry(parent: int, component: str):
         return next((entry for entry in entries if entry.name == component), None)
 
 
-def open_asset(rel: str) -> tuple[BinaryIO, str] | None:
-    """Return an open regular image and its media type, or None. The caller owns the stream."""
+def _asset_location(rel: str) -> tuple[str, list[str], str] | None:
     if not rel or '\x00' in rel or '\\' in rel:
         return None
     parts = rel.split('/')
     if len(parts) < 2 or any(part in ('', '.', '..') for part in parts):
         return None
-    folder = next((d for d in ASSET_DIRS if d == 'docs/' + parts[0]), None)
+    folder = _ASSET_FOLDERS.get(parts[0])
     media_type = ASSET_TYPES.get(Path(parts[-1]).suffix.lower())
     if not folder or not media_type:
         return None
+    return folder, parts[1:], media_type
+
+
+def _open_image(parent: int, name: str) -> BinaryIO | None:
+    image = _asset_entry(parent, name)
+    if image is None or not image.is_file(follow_symlinks=False):
+        return None
+    fd = os.open(image.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+    try:
+        if stat.S_ISREG(os.fstat(fd).st_mode):
+            return os.fdopen(fd, 'rb')
+    except OSError:
+        os.close(fd)
+        raise
+    os.close(fd)
+    return None
+
+
+def open_asset(rel: str) -> tuple[BinaryIO, str] | None:
+    """Return an open regular image and its media type, or None. The caller owns the stream."""
+    location = _asset_location(rel)
+    if location is None:
+        return None
+    folder, names, media_type = location
 
     # Pin each directory as we descend. A name selected from the directory can
     # change before open, so refuse symlinks at open time and check the open file.
@@ -238,24 +262,14 @@ def open_asset(rel: str) -> tuple[BinaryIO, str] | None:
             for name in folder.split('/'):
                 parent = os.open(name, directory, dir_fd=parent)
                 stack.callback(os.close, parent)
-            for component in parts[1:-1]:
+            for component in names[:-1]:
                 entry = _asset_entry(parent, component)
                 if entry is None:
                     return None
                 parent = os.open(entry.name, directory, dir_fd=parent)
                 stack.callback(os.close, parent)
-            image = _asset_entry(parent, parts[-1])
-            if image is None or not image.is_file(follow_symlinks=False):
-                return None
-            fd = os.open(image.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
-            try:
-                if stat.S_ISREG(os.fstat(fd).st_mode):
-                    return os.fdopen(fd, 'rb'), media_type
-            except OSError:
-                os.close(fd)
-                raise
-            os.close(fd)
-            return None
+            stream = _open_image(parent, names[-1])
+            return (stream, media_type) if stream is not None else None
     except OSError:
         return None
 
