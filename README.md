@@ -26,6 +26,28 @@ infrastructure documentation, Service Intelligence and business operations, in o
 
 <p align="center"><sub>The operations dashboard in the Professional Dark theme, with synthetic demo data. Click for the full screenshot gallery.</sub></p>
 
+## Security & Transparency
+
+**One concrete protection:** showing a vault password needs its own permission at that customer, and the audit entry is
+written before the password appears. If the entry can't be written, the password is not shown.
+**Its most important limit:** the server holds the keys. Anyone with full control of the server can read what the
+application can read. **What you set up:** keep a copy of the encryption key off the server, put HTTPS in front of the
+application, and give each person only the role they need.
+
+[Overview](docs/security/trust/OVERVIEW.md) ·
+[Architecture](docs/VAULT_SECURITY.md) ·
+[Who sees what](docs/security/trust/CUSTOMER_VISIBILITY.md) ·
+[Outbound connections](docs/security/trust/OUTBOUND_CONNECTIONS.md) ·
+[AI data flows](docs/security/trust/AI_DATA_FLOWS.md) ·
+[Hardening checklist](docs/security/trust/HARDENING.md) ·
+[Evidence and test results](docs/security/trust/EVIDENCE.md) ·
+[Supported versions and advisories](docs/security/trust/SUPPORT_AND_ADVISORIES.md) ·
+[Verify a release](docs/security/trust/VERIFY_A_RELEASE.md) ·
+[Report a vulnerability privately](https://github.com/agit8or1/clientst0r/security/advisories/new) ·
+[MSP Zero security page](https://mspzero.com/security)
+
+There has been no independent audit or penetration test. The checks linked here are the project's own.
+
 ## In development
 
 Being built and tested now. **Not in a release yet**, and there is no release date.
@@ -109,7 +131,8 @@ Dispatch, SLAs, projects, portal, quotes, contracts with e-signature, billing re
 <td valign="top">
 
 **[Ownership](#your-infrastructure-your-data-your-software)**<br>
-MIT licensed and self-hosted, with your data in your database. No license keys, seat counts or telemetry.
+MIT licensed and self-hosted, with your data in your database. No license keys or seat counts, and no usage statistics
+sent to the project.
 
 </td>
 </tr>
@@ -240,14 +263,14 @@ fixed answer, and the output names itself "Demo fixture (no model called)". See
   trigger chosen under *When automatic internal notes are written*, and a customer AI policy that shares ticket text.
 - **Suggestions wait for review.** A generated note stays *AI-generated · unverified* in the technician panel until
   someone presses **Accept as internal note** or **Dismiss**. Accepted notes become internal ticket notes labelled
-  *AI-generated — reviewed by* that technician. Customers never see either.
+  *AI-generated — reviewed by* that technician. Customers do not see either.
 - **The assigned technician's permissions bound the context.** Automatic notes run with the assigned technician's
   Ticket AI access. **Unassigned tickets get no automatic note.** A ticket with a note awaiting review, or with
   nothing new since the last note, is skipped. A minimum gap between notes and a per-run cap apply.
 - **Customer exclusions and sharing rules apply.** Excluded customers are never sent to a provider, and only what
   the technician may see is used, never another customer's data.
-- **Redaction first.** Passwords, tokens and other secrets are removed before anything reaches a provider. Ticket
-  content is treated as untrusted data.
+- **Redaction first.** Text that looks like a password, token or key is replaced before it reaches a provider. This is
+  pattern matching and can miss one written in ordinary words. Ticket content is treated as untrusted data.
 - **Limits and retention are configurable.** Requests per user per hour, per installation per day, tokens per month,
   and how long unreviewed outputs are kept (90 days by default). Every generation, acceptance and dismissal is
   audited.
@@ -381,9 +404,10 @@ configure devices. Guide: **[docs/HARDWARE_INVENTORY.md](docs/HARDWARE_INVENTORY
 
 ## Control access without compromising productivity
 
-Every record belongs to a customer, and a technician can be authorized for different things at different customers:
-L1 at one, L2 at another, nothing at a third. Staff have broader access than customer users by design. The
-credential vault, Ticket AI and RMM tools are stricter and need an explicit grant at each customer.
+Most records belong to a customer; global articles and settings do not. A technician can be authorized for different
+things at different customers: L1 at one, L2 at another, nothing at a third. Staff reach only the customers their grants
+cover, and superusers reach all of them. Ticket AI and RMM tools also need a technician access assignment at each
+customer. The credential vault follows its own role permissions.
 
 <table>
 <tr>
@@ -398,15 +422,16 @@ credential vault, Ticket AI and RMM tools are stricter and need an explicit gran
 </tr>
 </table>
 
-- **Credentials:** AES-256-GCM envelope encryption with per-customer keys bound to customer and record, reveal as
-  its own permission, optional per-entry reveal approval by a second person and access rules (country, address
-  range, time), optional hardware-key step-up, break-glass access, every reveal audited before the secret is shown
-  in a tamper-evident chain, and an optional high-security mode that encrypts entries in the browser
+- **Credentials:** AES-256-GCM encryption at rest; optional envelope encryption with per-customer keys, once you set up
+  a root key; reveal as its own permission, optional per-entry reveal approval by a second person and access rules (country, address
+  range, time), optional hardware-key step-up, break-glass access, every reveal audited before the secret is shown,
+  in an audit log that is sealed into a tamper-evident chain, and an optional high-security mode that encrypts entries in the browser
   ([vault security](docs/VAULT_SECURITY.md), [recovery](docs/vault_security/RECOVERY.md)).
-- **Sign-in:** TOTP two-factor authentication required by default, Argon2 password hashes, lockout and session
-  limits; LDAP / Active Directory and Entra ID sign-in.
-- **Governance:** technician access that expires, effective-access explanations, **Superuser Approval** and protected
-  changes that a second administrator must approve, deleting audit entries only with a second administrator.
+- **Sign-in:** two-factor sign-in (authenticator app or passkey) required by default, Argon2 password hashes, lockout
+  and session limits; LDAP / Active Directory and Entra ID sign-in.
+- **Governance:** technician access that expires, effective-access explanations, optional **Superuser Approval** and
+  protected changes that a second administrator must approve. Deleting audit entries in the application always needs a
+  second administrator.
 - **Network and API:** application-level IP and GeoIP rules, API Access Control (allow and deny rules for the API
   and webhooks), scoped API keys with expiry, rotation and optional mutual TLS, signed webhooks with timestamps and
   replay protection.
@@ -438,13 +463,15 @@ the core product.
 
 - **Providers:** Ticket AI and Service Intelligence use Anthropic Claude, OpenAI or a local **Ollama** model.
   Documentation AI also supports Moonshot and MiniMax. External providers charge their own API fees.
-- **Control:** each AI feature has its own switch. Customers can be excluded entirely, each customer's AI policy sets
-  what may be shared, and technicians need AI access at that customer.
-- **Privacy:** credentials and tokens are redacted before submission; vault data is never sent. With a cloud
-  provider configured, the ticket text you allow **does leave your server** for that provider. With Ollama it stays
-  on your network.
-- **Oversight:** requests are audited, usage limits and budgets are configurable, and a person reviews every output
-  before it becomes a note or a reply.
+- **Control:** one master switch, off at first, and separate switches for ticket AI and Service Intelligence. Customers
+  can be excluded entirely, each customer's AI policy sets what ticket AI may share, and technicians need AI access at
+  that customer.
+- **Privacy:** text that looks like a credential or token is redacted by pattern (best effort), and vault entries are
+  never read for a request. With a cloud provider configured, the text you allow **does leave your server** for that
+  provider. With Ollama it goes to the address you enter, usually on your own network. What each feature sends:
+  [AI data flows](docs/security/trust/AI_DATA_FLOWS.md).
+- **Oversight:** AI use is recorded and has configurable request and token limits; ticket AI also has budgets. A person reviews an output
+  before it becomes a note or a reply; the optional sentiment label is set without a review.
 - **No autonomy:** AI cannot run commands, approve endpoint actions or send anything to a customer.
 
 Guides: [AI, automation and communications](docs/AI_AUTOMATION_AND_COMMUNICATIONS.md) ·
@@ -614,9 +641,11 @@ on the comparison page.
 - **No per-technician or per-customer licensing**, no paid first-party feature tiers and no license activation:
   every feature works on every self-hosted install.
 - **No mandatory cloud subscription.** It runs on your server, as a Docker Compose stack or a native install.
-- **Your data stays in your database**, under your backup policy, with whole-install export.
-- **No usage telemetry.** The code makes outbound calls only for the GitHub update check and the integrations and
-  AI providers you configure.
+- **Your records are stored in your database**, under your backup policy, with whole-install export. Integrations and
+  cloud AI you switch on send parts of them to those services.
+- **No usage statistics are sent to the project.** The server does make other connections after installation: the update
+  check, breached-password and Python package checks, a country database, address lookups and map tiles. Each one, and how
+  to turn it off, is in the [list of outbound connections](docs/security/trust/OUTBOUND_CONNECTIONS.md).
 - **Optional commercial hosting and support** are offered separately by [MSP Reboot](#licensing-and-commercial-support).
   They buy time and infrastructure, not features.
 
@@ -673,7 +702,7 @@ in `deploy/nginx-clientst0r.conf`. Full guide: **[INSTALL.md](INSTALL.md)**.
 
 ### First steps
 
-1. Sign in, change the default password and enrol 2FA.
+1. Sign in with the generated password and set up two-factor sign-in.
 2. Create your first client under **Clients**.
 3. Add technicians under **Administration → Users & Access → Access Management** and set their **User Type** to
    **Staff**. Everyone else is a customer user.
@@ -741,11 +770,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.5%** | 1356 complete, 27 substantial, 22 partial, 0 early, 95 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1397 of 1500 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.6%** | 1044 of 1500 features implemented, tested and without a known gap |
+| **Development completion** | **92.5%** | 1366 complete, 28 substantial, 22 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1407 of 1512 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.7%** | 1054 of 1512 features implemented, tested and without a known gap |
 
-1500 current features counted; 125 future and 5 withdrawn features are excluded (1630 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1512 current features counted; 125 future and 5 withdrawn features are excluded (1642 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -754,7 +783,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 138 | 81.3% | 81.9% | 62.3% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 472 | 94.2% | 94.5% | 64.2% |
+| Security | 484 | 94.1% | 94.2% | 64.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -848,8 +877,10 @@ Status comes from the [roadmap](docs/ROADMAP.md); nothing below has a date. Idea
   Lenovo) are stubs; enter warranty dates by hand.
 - **Search matches every word** in document, ticket and asset text, but body-only matches are ordered by title, not
   by a relevance score.
-- **Known security limitations** (audit log deletable by superusers with each deletion recorded and a second
-  administrator required; Azure AD sign-in skips local TOTP; mobile tokens last until revoked): [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations).
+- **Known security limitations** (audit entries can be cleaned up with a second administrator's approval; single sign-on
+  can stand in for the local second factor; mobile tokens last 90 days by default):
+  [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations) and
+  [SECURITY.md](SECURITY.md#known-limitations).
 
 ## Security & Code Quality
 
@@ -886,22 +917,26 @@ If you discover a potential security concern, please report it privately as desc
 [docs/TESTING.md](docs/TESTING.md). Results of the automated checks:
 [GitHub Actions](https://github.com/agit8or1/clientst0r/actions).
 
+<a id="security-assurance"></a>
+
+[![Security checks](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml) [![Source security evidence](https://github.com/agit8or1/clientst0r/actions/workflows/msz-source-evidence.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/msz-source-evidence.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agit8or1/clientst0r/badge)](https://scorecard.dev/viewer/?uri=github.com/agit8or1/clientst0r)
+
+Development standard: [SECURITY-ASSURANCE.md](SECURITY-ASSURANCE.md). Workflow badges report actual runs, not a guarantee of security or certification. Source SBOMs and attestations apply to their identified source snapshot, not separate release binaries.
+
 ## Security
 
-- **Customers see the shared conversation, never your working notes.** Internal notes, time entries, expenses, AI
-  notes and the RMM's view stay with technicians; posting to technician-only URLs returns 403.
+- **Customers see the shared conversation, not internal notes.** Time entries, expenses, AI notes and RMM details are
+  not shown to customers in the portal or on ticket pages. Invoices show billed work, including the text of time lines,
+  and a resolution summary is written for the customer. Technician-only pages refuse customer accounts.
 - **Revealing a credential is its own permission, and every reveal is recorded.** The web vault, REST and mobile
   APIs and the browser extension use the same check.
-- **Sign-in defaults:** TOTP 2FA required for everyone, Argon2 hashes, 12+ character passwords, lockout after 5
-  failures for 30 minutes, sign-out after 60 minutes idle or 8 hours. Set in **Administration → Security → Security
-  Settings** (environment variables take precedence).
-- **Encryption:** vault passwords, TOTP seeds and stored integration credentials use AES-256-GCM with per-purpose
-  keys; tokens are stored as HMAC-SHA256 hashes. Ticket text and attachments are not encrypted by the app.
-  `manage.py rotate_encryption_key` and `manage.py check_secrets_storage` are provided.
-- **Content-Security-Policy** with per-request nonces, enforced by default (`CSP_REPORT_ONLY=True` falls back to
-  report-only).
-- **Access comes only from explicit grants**, with every endpoint listed in an authorization inventory that CI checks.
-- **CodeQL, Semgrep, Bandit, dependency, secret and container scans** run in CI and fail when a scan is incomplete.
+- **Sign-in defaults:** a second factor for everyone (authenticator app or passkey), Argon2 hashes, 12+ character
+  passwords, a 30-minute lock of a username and address after 5 failures, sign-out after 60 minutes idle or 8 hours. Set
+  in **Administration → Security → Security Settings** (environment variables take precedence).
+- **Encryption:** vault passwords, authenticator seeds and stored integration credentials use AES-256-GCM with
+  per-purpose keys; tokens are stored as HMAC-SHA256 hashes. Ticket text and attachments are not encrypted by the app.
+- **Access to customer data comes from explicit grants.** Superusers have full access. Every route is in an
+  authorization inventory that CI checks.
 
 Full walkthrough with evidence and known gaps: [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md).
 Administrators can check each protection per customer under **Administration → Security → Security Features**.
@@ -980,9 +1015,3 @@ If Clientst0r saves you time, a star helps other MSPs find it.
 <sub>Built by a small team and one German Shepherd. Luna supervises.</sub>
 
 </div>
-
-## Security assurance
-
-[![Security checks](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/security.yml) [![Source security evidence](https://github.com/agit8or1/clientst0r/actions/workflows/msz-source-evidence.yml/badge.svg?branch=main)](https://github.com/agit8or1/clientst0r/actions/workflows/msz-source-evidence.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agit8or1/clientst0r/badge)](https://scorecard.dev/viewer/?uri=github.com/agit8or1/clientst0r)
-
-See the [secure development standard](SECURITY-ASSURANCE.md), [vulnerability disclosure policy](SECURITY.md), and [CI evidence](https://github.com/agit8or1/clientst0r/actions). Workflow badges report actual runs, not a guarantee of security or certification. Source SBOMs and attestations apply to their identified source snapshot, not separate release binaries.

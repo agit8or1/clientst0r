@@ -1,0 +1,25 @@
+/* Printable, redacted Security Center report: always light, no application frame. */
+body { margin: 0; font-family: system-ui, sans-serif; font-size: 1rem; line-height: 1.5; color: var(--cs-color-text-primary); background: var(--cs-color-bg-surface); }
+main, nav { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-bottom: 1px solid var(--cs-color-border-default); }
+a { color: var(--cs-color-text-link); }
+h1 { font-size: 1.6rem; line-height: 1.25; }
+h2 { font-size: 1.25rem; margin-top: 2rem; }
+h3 { font-size: 1rem; margin: 0 0 .25rem; }
+section { border-top: 1px solid var(--cs-color-border-default); padding: .75rem 0; break-inside: avoid; }
+.facts { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .2rem 1rem; margin: 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts ol { margin: 0; padding-left: 1.2rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid var(--cs-color-border-default); padding: .35rem .5rem; text-align: left; vertical-align: top; }
+@media (max-width: 575.98px) {
+    .facts { grid-template-columns: minmax(0, 1fr); }
+    .facts dd { margin-bottom: .4rem; }
+}
+@media print {
+    .no-print { display: none; }
+    main { max-width: none; padding: 0; }
+    .scroll { overflow: visible; }
+}

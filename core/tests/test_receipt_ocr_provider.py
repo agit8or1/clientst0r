@@ -45,6 +45,12 @@ PROVIDER_REPLY = {
 
 class ReceiptOcrUsesConfiguredProviderTests(TestCase):
 
+    def setUp(self):
+        from core.models import SystemSetting
+        ss = SystemSetting.get_settings()
+        ss.psa_ai_enabled = True   # nothing is read while AI is off (157.9)
+        ss.save()
+
     def test_it_asks_the_configured_provider_not_anthropic_directly(self):
         provider = mock.Mock()
         provider.extract_receipt_fields.return_value = PROVIDER_REPLY

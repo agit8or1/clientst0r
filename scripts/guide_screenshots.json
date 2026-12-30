@@ -5488,6 +5488,33 @@
       "caption": "Administration → Security → Vulnerability Scans."
     },
     {
+      "name": "guide-security-center",
+      "guide": "docs/SECURITY_CENTER.md",
+      "route": "/core/security/center/",
+      "theme": "light",
+      "max_h": 1500,
+      "alt": "The Security Center with numbered callouts on Check everything again, Export JSON, the summary of results and the first check",
+      "annotate": [
+        {
+          "selector": "form[action$='/center/recheck/'] button:has-text('everything')",
+          "note": "Check everything again: measures every item now. It changes nothing."
+        },
+        {
+          "selector": "a[href$='/center/export.json']",
+          "note": "Export JSON, next to the printable report. Both are redacted."
+        },
+        {
+          "selector": "section[aria-labelledby='sc-installation']",
+          "note": "This installation: how many items need attention, and what each result means."
+        },
+        {
+          "selector": "#check-mfa_required",
+          "note": "One check: its result in words, what was observed and why it matters. Details and steps holds the rest."
+        }
+      ],
+      "caption": "Administration → Security → Security Center."
+    },
+    {
       "name": "guide-setx-psa-switch",
       "guide": "docs/AI_AUTOMATION_AND_COMMUNICATIONS.md",
       "route": "/core/settings/psa/",
@@ -5529,7 +5556,7 @@
         },
         {
           "selector": ".provider-tile[data-provider=\"anthropic\"] .provider-tile-add",
-          "note": "Configure opens the provider's own screen with only its key, model, Test button and setup help. Keys are stored in the .env file as plain text, not encrypted."
+          "note": "Configure opens the provider's own screen with only its key, model, Test button and setup help. Keys are stored encrypted in the database."
         },
         {
           "selector": "#llm_provider",
@@ -5537,7 +5564,7 @@
         },
         {
           "selector": "#saveSettingsBtn",
-          "note": "Save writes the .env file and reloads the application."
+          "note": "Save stores the settings; they apply at once."
         }
       ],
       "caption": "Administration → AI Configuration → AI & LLM.",

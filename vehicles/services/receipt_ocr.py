@@ -12,7 +12,7 @@ import logging
 logger = logging.getLogger('vehicles')
 
 
-def extract_receipt_data(image_file):
+def extract_receipt_data(image_file, user=None):
     """
     Extract structured data from a receipt image via the configured LLM.
 
@@ -32,7 +32,7 @@ def extract_receipt_data(image_file):
     Returns the same shape as before: {'success': bool, 'data': {...}} or
     {'success': False, 'error': str}.
     """
-    from docs.services.llm_providers import get_configured_provider
+    from docs.services.ai_guard import RECEIPT_FEATURE, guarded_provider
 
     try:
         image_file.seek(0)
@@ -45,7 +45,7 @@ def extract_receipt_data(image_file):
         content_type = 'image/jpeg'
 
     try:
-        provider = get_configured_provider()
+        provider = guarded_provider(None, user, RECEIPT_FEATURE)  # a company vehicle, no customer
     except Exception as exc:
         logger.warning(f'[receipt_ocr] LLM provider load failed: {exc}')
         provider = None

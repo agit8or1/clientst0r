@@ -28,9 +28,29 @@ class GraphPagingError(Exception):
 
 
 def is_graph_link(link: str) -> bool:
+    """Whether `link` is an HTTPS address on graph.microsoft.com. The whole
+    authority has to match, so other ports and embedded credentials fail, and
+    text that URL parsers read differently is refused before parsing."""
     from urllib.parse import urlsplit
-    parts = urlsplit(link or '')
-    return parts.scheme == 'https' and (parts.hostname or '').lower() == GRAPH_HOST and parts.port in (None, 443)
+    link = str(link or '')
+    if (not link.startswith('https://') or '\\' in link or '#' in link
+            or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in link)):
+        return False
+    try:
+        return urlsplit(link).netloc.lower() in (GRAPH_HOST, f'{GRAPH_HOST}:443')
+    except ValueError:
+        return False
+
+
+def graph_url(path: str) -> str:
+    """The address for a Graph path or paging link. Raises before a request
+    (and so the access token) can go to another host."""
+    path = str(path or '')
+    if path.startswith('/'):
+        return f'{GRAPH_BASE}{path}'
+    if not is_graph_link(path):
+        raise GraphPagingError('A paging link left graph.microsoft.com.')
+    return path
 
 
 class M365Provider:
@@ -81,7 +101,7 @@ class M365Provider:
 
     def _get(self, path: str, params: dict = None, *, prefer_immutable=False) -> dict:
         headers = self._headers(consistency=True, prefer_immutable=prefer_immutable)
-        url = path if path.startswith('http') else f'{GRAPH_BASE}{path}'
+        url = graph_url(path)
         resp = requests.get(url, headers=headers, params=params, timeout=20)
         resp.raise_for_status()
         return resp.json()
@@ -89,7 +109,7 @@ class M365Provider:
     def _get_raw(self, path: str, *, prefer_immutable=False) -> bytes:
         """GET returning the raw response body (e.g. a message's MIME /$value)."""
         headers = self._headers(accept_json=False, prefer_immutable=prefer_immutable)
-        url = path if path.startswith('http') else f'{GRAPH_BASE}{path}'
+        url = graph_url(path)
         resp = requests.get(url, headers=headers, timeout=30)
         resp.raise_for_status()
         return resp.content
@@ -97,7 +117,7 @@ class M365Provider:
     def _patch(self, path: str, json_body: dict, *, prefer_immutable=False) -> None:
         """PATCH a Graph resource (e.g. mark a message read)."""
         headers = self._headers(content_json=True, prefer_immutable=prefer_immutable)
-        url = path if path.startswith('http') else f'{GRAPH_BASE}{path}'
+        url = graph_url(path)
         resp = requests.patch(url, headers=headers, json=json_body, timeout=20)
         resp.raise_for_status()
 
@@ -108,16 +128,21 @@ class M365Provider:
         Retry-After, and the request-id header for retry/audit (Graph send
         actions return 202 Accepted with an empty body)."""
         headers = self._headers(content_json=True, prefer_immutable=prefer_immutable)
-        url = path if path.startswith('http') else f'{GRAPH_BASE}{path}'
+        url = graph_url(path)
         return requests.post(url, headers=headers, json=json_body, timeout=timeout)
 
     def _get_all(self, path: str, params: dict = None, *, prefer_immutable=False) -> list:
-        """Follow @odata.nextLink to page through all results."""
-        results = []
+        """Follow @odata.nextLink to page through all results. _get refuses a
+        link to another host; a link that repeats ends in an error, not a loop."""
+        results, seen = [], set()
         data = self._get(path, params, prefer_immutable=prefer_immutable)
         results.extend(data.get('value', []))
-        while '@odata.nextLink' in data:
-            data = self._get(data['@odata.nextLink'], prefer_immutable=prefer_immutable)
+        while data.get('@odata.nextLink'):
+            link = str(data['@odata.nextLink'])
+            if link in seen:
+                raise GraphPagingError('Microsoft Graph repeated a paging link.')
+            seen.add(link)
+            data = self._get(link, prefer_immutable=prefer_immutable)
             results.extend(data.get('value', []))
         return results
 

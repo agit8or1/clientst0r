@@ -1647,7 +1647,7 @@ def receipt_ocr_extract(request, vehicle_id):
             ),
         })
 
-    result = extract_receipt_data(image)
+    result = extract_receipt_data(image, user=request.user)
     if result.get('success'):
         result['image_hash'] = image_hash  # pass back so the form can embed it
     return JsonResponse(result)

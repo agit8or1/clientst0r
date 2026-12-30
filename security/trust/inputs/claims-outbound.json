@@ -1,0 +1,748 @@
+[
+  {
+    "id": "outbound-no-usage-analytics",
+    "title": "No usage analytics or crash reporting found in the server and web application",
+    "summary": "The review of the server code, web pages and locked Python packages found no component that sends usage statistics or crash reports to the project. The server does make other outside connections, which are listed separately.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review of tracked code and the locked package list; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
+    "limitations": "Covers the server and web application of this build. Package internals were not read line by line. Helper programs such as the Snyk command line tool can have their own usage reporting, which was not checked. The mobile app has an optional crash reporter that only works in builds made with an address for it; published app builds were not examined.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new package, page script or outbound call site (scripts/security/outbound_scan.py)",
+    "evidence": [
+      {
+        "path": "requirements-lock.txt"
+      },
+      {
+        "path": "core/tests/test_no_cdn.py",
+        "test": "NoCdnTests.test_no_template_or_static_file_references_a_cdn_host"
+      },
+      {
+        "path": "core/upgrade/discovery.py",
+        "lines": "56-58"
+      },
+      {
+        "path": "core/upgrade/discovery.py",
+        "lines": "89-94"
+      },
+      {
+        "path": "core/upgrade/channels.py",
+        "lines": "86-93"
+      },
+      {
+        "path": "core/models/scheduling.py",
+        "lines": "769"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"No license keys, seat counts or telemetry.\"",
+      "README.md: \"**No usage telemetry.**\""
+    ],
+    "correction": "The old wording had no scope. It now names what was reviewed and separates analytics from the operational connections the server makes."
+  },
+  {
+    "id": "outbound-default-connections",
+    "title": "A fresh installation makes some outside connections by itself",
+    "summary": "Without any integration or AI provider, the server looks for updates, checks saved passwords against a breach list by a short hash prefix, checks its Python packages, downloads a country database and looks up the address of a customer or site when someone saves it. The full list shows what each connection sends and how to turn it off.",
+    "defaultState": "on",
+    "setup": "None. Each entry in the list says how to disable it.",
+    "method": "source review; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
+    "limitations": "An observation covers only the scenarios listed with it. Connections that need customer data or an account do not appear on an empty installation.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to scheduled task defaults or to the outbound allow-list",
+    "evidence": [
+      {
+        "path": "core/upgrade/discovery.py",
+        "lines": "56-58"
+      },
+      {
+        "path": "core/upgrade/discovery.py",
+        "lines": "89-94"
+      },
+      {
+        "path": "core/upgrade/channels.py",
+        "lines": "86-93"
+      },
+      {
+        "path": "core/models/scheduling.py",
+        "lines": "769"
+      },
+      {
+        "path": "vault/breach_checker.py",
+        "lines": "17-66"
+      },
+      {
+        "path": "core/models/scheduling.py",
+        "lines": "447"
+      },
+      {
+        "path": "core/management/commands/scan_python_packages.py",
+        "lines": "64-110"
+      },
+      {
+        "path": "core/models/scheduling.py",
+        "lines": "489"
+      },
+      {
+        "path": "core/geoip_db.py",
+        "lines": "32"
+      },
+      {
+        "path": "core/geoip_db.py",
+        "lines": "103-130"
+      },
+      {
+        "path": "core/models/scheduling.py",
+        "lines": "762"
+      },
+      {
+        "path": "locations/services/geocoding.py",
+        "lines": "22-23"
+      },
+      {
+        "path": "locations/services/geocoding.py",
+        "lines": "123-181"
+      },
+      {
+        "path": "accounts/views/organizations.py",
+        "lines": "153-164"
+      },
+      {
+        "path": "locations/forms.py",
+        "lines": "12-16"
+      },
+      {
+        "path": "docs/services/link_check.py",
+        "lines": "37"
+      },
+      {
+        "path": "docs/services/link_check.py",
+        "lines": "163-200"
+      },
+      {
+        "path": "core/models/scheduling.py",
+        "lines": "838"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"The code makes outbound calls only for the GitHub update check and the integrations and AI providers you configure.\""
+    ],
+    "correction": "Withdrawn: the old sentence said outbound calls were limited to the update check and the integrations and AI providers you configure. Other connections are on after installation: breached-password lookups, the Python package check, the country database download, address lookups, map tiles, the diagram editor and article link checks."
+  },
+  {
+    "id": "outbound-data-location",
+    "title": "Records are stored in your own database",
+    "summary": "Tickets, documents, assets and vault entries are stored in the database and folders of your installation. Features and integrations you use can send parts of them elsewhere.",
+    "defaultState": "on",
+    "setup": "Choose where the server and its backups run.",
+    "method": "source review of the storage settings and of every connection in the outbound list",
+    "limitations": "Stored locally does not mean never sent. Site addresses go to an address lookup service, notifications to push and mail services, and integrations, off-host backups and AI send what their entry in the list describes.",
+    "status": "partial",
+    "version": "3.17.931",
+    "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+    "reviewedAt": "2026-12-30T04:57:40Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new connection that carries customer data",
+    "evidence": [
+      {
+        "path": "locations/services/geocoding.py",
+        "lines": "22-23"
+      },
+      {
+        "path": "locations/services/geocoding.py",
+        "lines": "123-181"
+      },
+      {
+        "path": "accounts/views/organizations.py",
+        "lines": "153-164"
+      },
+      {
+        "path": "locations/forms.py",
+        "lines": "12-16"
+      },
+      {
+        "path": "api_mobile/push.py",
+        "lines": "33-64"
+      },
+      {
+        "path": "api_mobile/push.py",
+        "lines": "77-120"
+      },
+      {
+        "path": "api_mobile/signals.py",
+        "lines": "44"
+      },
+      {
+        "path": "core/offhost_backup/destinations.py",
+        "lines": "47-240"
+      },
+      {
+        "path": "core/offhost_backup/archive.py"
+      },
+      {
+        "path": "psa_ai/services/gateway.py",
+        "lines": "59"
+      },
+      {
+        "path": "psa_ai/services/gateway.py",
+        "lines": "235-310"
+      },
+      {
+        "path": "core/ai_gate.py",
+        "lines": "29-57"
+      },
+      {
+        "path": "core/models/settings.py",
+        "lines": "568"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"MIT licensed and self-hosted, with your data in your database.\"",
+      "README.md: \"**Your data stays in your database**, under your backup policy, with whole-install export.\""
+    ],
+    "correction": "Narrowed: the old sentence could be read as \"data never leaves the server\". It now says where records are stored and that enabled features send parts of them."
+  },
+  {
+    "id": "outbound-breached-password-lookup",
+    "title": "Breached-password lookups send five characters of a hash",
+    "summary": "When a vault password is checked against Have I Been Pwned, the server sends the first five characters of its SHA-1 hash and compares the answers itself. The password and the full hash are not sent.",
+    "defaultState": "on",
+    "setup": "None. It can be turned off with HIBP_ENABLED.",
+    "method": "source review; vault.tests_release_652, vault.tests_server_use and vault.tests_log_secrets, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/breach_checker.py or the check command",
+    "evidence": [
+      {
+        "path": "vault/breach_checker.py",
+        "lines": "17-66"
+      },
+      {
+        "path": "core/models/scheduling.py",
+        "lines": "447"
+      },
+      {
+        "path": "templates/vault/password_form.html",
+        "lines": "639"
+      },
+      {
+        "path": "config/settings.py",
+        "lines": "719"
+      },
+      {
+        "path": "vault/tests_release_652.py",
+        "test": "BreachCheckTests.test_saving_a_vault_entry_records_a_breach_check"
+      }
+    ],
+    "publishedIn": [
+      "templates/core/about.html: \"All passwords in the vault are automatically checked against the HaveIBeenPwned database of 600+ million compromised passwords.\"",
+      "templates/core/about.html: \"<strong>Your passwords never leave your server</strong> - we use k-anonymity where only 5 characters of a SHA-1 hash are transmitted.\"",
+      "templates/core/about.html: \"Automatic breach detection on password save\"",
+      "templates/core/about.html: \"Only the first 5 characters of a SHA-1 hash are sent\"",
+      "SECURITY.md: \"**Password Breach Detection**: HaveIBeenPwned k-anonymity integration\""
+    ],
+    "correction": "Narrowed: \"all passwords\" becomes the entries the server may read. \"Your passwords never leave your server\" is limited to this check, because revealed passwords go to the person who asked and some integrations use stored credentials."
+  },
+  {
+    "id": "outbound-page-assets",
+    "title": "Page scripts, styles and fonts come from your server",
+    "summary": "The web pages load their scripts, styles and fonts from the installation itself. Map tiles and the diagram editor are loaded from outside when a page uses them.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "core.tests.test_no_cdn and core.tests.test_csp, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Map tiles come from OpenStreetMap and the diagram editor from diagrams.net, so these services see the visitor address. Pictures in documents and pages added by an administrator were not part of the test.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any template, static file or Content Security Policy change",
+    "evidence": [
+      {
+        "path": "core/tests/test_no_cdn.py",
+        "test": "NoCdnTests.test_no_template_or_static_file_references_a_cdn_host"
+      },
+      {
+        "path": "core/tests/test_no_cdn.py",
+        "test": "NoCdnTests.test_csp_allows_no_cdn_host"
+      },
+      {
+        "path": "static/js/dashboard_map.js",
+        "lines": "411"
+      },
+      {
+        "path": "config/settings.py",
+        "lines": "675"
+      },
+      {
+        "path": "locations/dashboard_map.py",
+        "lines": "107"
+      },
+      {
+        "path": "templates/docs/diagram_editor.html",
+        "lines": "45"
+      },
+      {
+        "path": "templates/docs/diagram_editor.html",
+        "lines": "63"
+      },
+      {
+        "path": "config/settings.py",
+        "lines": "723"
+      }
+    ],
+    "publishedIn": [
+      "docs/CLIENT_DATA_PROTECTION.md: \"Images load only from this server and the dashboard map tiles; add other image hosts with `CSP_IMG_SRC_EXTRA`.\"",
+      "SECURITY.md: \"style-src 'self' 'unsafe-inline' + CDNs\""
+    ],
+    "correction": "The policy printed in SECURITY.md still names CDNs and allows any HTTPS image. The policy of this build has no CDN host and lists image hosts one by one."
+  },
+  {
+    "id": "ai-off-by-default",
+    "title": "AI features are off after installation",
+    "summary": "Ticket AI, documentation AI and the other AI features check one master switch, which is off on a new installation. The product works without it.",
+    "defaultState": "off",
+    "setup": "A superuser turns AI on under Settings and sets up a provider.",
+    "method": "source review; core.tests.test_ai_gate, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it is also off until configured. Documentation AI has no switch of its own: the master switch and a provider are enough.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new AI feature or change to core/ai_gate.py",
+    "evidence": [
+      {
+        "path": "core/ai_gate.py",
+        "lines": "29-57"
+      },
+      {
+        "path": "core/models/settings.py",
+        "lines": "568"
+      },
+      {
+        "path": "core/tests/test_ai_gate.py",
+        "test": "AIMasterSwitchTests.test_doc_generation_is_refused_when_ai_is_off"
+      },
+      {
+        "path": "api_mobile/views_ocr.py",
+        "lines": "34-72"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"Every AI feature in Clientst0r is **OPTIONAL AI**: off by default, switched on per feature, and never required for the core product.\"",
+      "README.md: \"Off by default. Anthropic, OpenAI or a local Ollama model, with customer exclusions, redaction, limits and audit.\"",
+      "README.md: \"**AI is optional** (`psa_ai_enabled`, off by default)\"",
+      "README.md: \"**Control:** each AI feature has its own switch.\"",
+      "README.md: \"Most of it works without AI.\"",
+      "README.md: \"**Only the parts marked OPTIONAL AI use a model**; the rest is rule-based and works with AI switched off.\"",
+      "SECURITY.md: \"AI features are off unless enabled (`psa_ai_enabled`)\"",
+      "SECURITY.md: \"AI providers optional\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"**OPTIONAL AI.** Ticket AI is off until an administrator turns it on.\""
+    ],
+    "correction": "Narrowed: \"switched on per feature\" and \"each AI feature has its own switch\" hold for ticket AI and Service Intelligence, not for documentation AI, floor plans, property import and receipt reading."
+  },
+  {
+    "id": "ai-data-sent",
+    "title": "What an AI request contains",
+    "summary": "Ticket AI sends the subject, description and public conversation of a ticket and what the customer policy allows about its device. Documentation AI sends the text the user chose. With a cloud provider this leaves your server; with a local model it goes to the address you configured.",
+    "defaultState": "off",
+    "setup": "Set a policy for each customer before using ticket AI.",
+    "method": "source review; psa_ai.tests_ai_security and docs.tests_ollama_outbound, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Receipt photos and pages for property import are sent when those features are used. What a provider keeps, and for how long, depends on your contract with it and is unknown to the project. No live provider was contacted in this review.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to psa_ai/services/evidence.py, psa_ai/services/gateway.py or docs/services/llm_providers.py",
+    "evidence": [
+      {
+        "path": "psa_ai/services/evidence.py",
+        "lines": "106-160"
+      },
+      {
+        "path": "docs/services/llm_providers.py",
+        "lines": "262-440"
+      },
+      {
+        "path": "docs/services/llm_providers.py",
+        "lines": "604-690"
+      },
+      {
+        "path": "docs/services/ai_guard.py",
+        "lines": "106-150"
+      },
+      {
+        "path": "docs/tests_ollama_outbound.py",
+        "test": "OllamaOutboundPolicyTests.test_redirect_is_not_followed"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"With a cloud provider configured, the ticket text you allow **does leave your server** for that provider.\"",
+      "README.md: \"With Ollama it stays on your network.\"",
+      "README.md: \"**Providers:** Ticket AI and Service Intelligence use Anthropic Claude, OpenAI or a local **Ollama** model.\"",
+      "README.md: \"Documentation AI also supports Moonshot and MiniMax.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"The ticket's subject, description and public conversation (up to 20 replies), plus a summary of its asset and RMM status when the asset is verified as the customer's own.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"It goes to the provider of the chosen profile (Anthropic or OpenAI in the cloud, or an approved on-premises Ollama).\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"Vault entries, keys and backup credentials, attachments, internal-note bodies, raw RMM payloads, and session or remote-access data.\""
+    ],
+    "correction": "Narrowed: \"with Ollama it stays on your network\" is true when the configured Ollama address is on your network."
+  },
+  {
+    "id": "ai-vault-boundary",
+    "title": "Vault entries are not an input to AI requests",
+    "summary": "The code that prepares AI requests does not read vault entries. If it tried to decrypt one, the request would be refused.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "This covers stored vault entries. A password that someone typed into a ticket or a document is ordinary text to the software and is only caught when it matches a known pattern.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/ai_boundary.py or to a prompt builder",
+    "evidence": [
+      {
+        "path": "vault/ai_boundary.py"
+      },
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "SecretScrubTests.test_evidence_does_not_read_the_vault_and_counts_reveal_nothing"
+      },
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "SecretScrubTests.test_troubleshoot_observations_never_decrypt"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"vault data is never sent.\"",
+      "SECURITY.md: \"and a customer's stored vault secrets are removed from every AI request\"",
+      "SECURITY.md: \"**OPTIONAL AI.** A customer's stored vault secrets are removed from AI requests;\"",
+      "SECURITY.md: \"exact occurrences of the customer's stored vault passwords and license keys are removed;\""
+    ],
+    "correction": "Withdrawn from SECURITY.md: the statement that stored vault secrets are looked up and removed from AI text. That method was replaced: requests are built without vault data, and free text is checked by pattern only. \"Never sent\" is narrowed to stored vault entries."
+  },
+  {
+    "id": "ai-redaction",
+    "title": "Common credential patterns are removed from AI text",
+    "summary": "Before ticket text goes to a provider, text that looks like a private key, access key, token or \"password: ...\" is replaced. Documentation AI refuses text that contains such a pattern.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Pattern matching, not a guarantee: a secret in ordinary words can be missed, and names in running text stay. The installation-wide setting AI_PII_REDACTION_ENABLED has no effect in this build.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to the pattern lists",
+    "evidence": [
+      {
+        "path": "psa_ai/services/evidence.py",
+        "lines": "30-56"
+      },
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "SecretScrubTests.test_policy_call_still_redacts_credential_patterns"
+      },
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "DocumentationAIGuardTests.test_credential_patterns_not_sent"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"**Privacy:** credentials and tokens are redacted before submission;\"",
+      "README.md: \"**Redaction first.** Passwords, tokens and other secrets are removed before anything reaches a provider.\"",
+      "SECURITY.md: \"pattern-based redaction removes credentials and personal data (ticket AI, Customer 360 summaries and RMM endpoint output);\"",
+      "SECURITY.md: \"the documentation assistant, document import review and AI asset documentation refuse text containing a credential.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"It is redacted first: private keys, API keys and tokens, `password: …`-style values, card numbers, e-mail addresses and phone numbers.\""
+    ],
+    "correction": "Narrowed: the old sentences read as if every secret were removed. The text now says that known patterns are replaced."
+  },
+  {
+    "id": "ai-customer-policy",
+    "title": "A customer can be excluded from AI",
+    "summary": "Each customer has an AI policy. Without one, ticket AI is not available for that customer. An excluded customer is refused, and a customer limited to local models is refused for a cloud provider.",
+    "defaultState": "on",
+    "setup": "A superuser sets the policy for each customer.",
+    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Tested for ticket AI and documentation AI only. Receipt reading is not tied to a customer, so a customer policy does not apply to it.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new AI feature",
+    "evidence": [
+      {
+        "path": "psa_ai/services/tenant_rules.py",
+        "lines": "15-28"
+      },
+      {
+        "path": "docs/services/ai_guard.py",
+        "lines": "106-150"
+      },
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "DocumentationAIGuardTests.test_excluded_customer_never_reaches_provider"
+      },
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "DocumentationAIGuardTests.test_local_only_customer_refused_for_cloud_provider"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"Customers can be excluded entirely, each customer's AI policy sets what may be shared, and technicians need AI access at that customer.\"",
+      "README.md: \"Excluded customers are never sent to a provider, and only what the technician may see is used, never another customer's data.\"",
+      "SECURITY.md: \"and follow each customer's AI policy (excluded, local models only, analysis and comparison switches), checked again when a queued job runs.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"Without a customer policy nothing is allowed there.\""
+    ],
+    "correction": "Narrowed: the sentences are tied to the features that work for a named customer."
+  },
+  {
+    "id": "ai-no-autonomous-action",
+    "title": "AI output does not act by itself",
+    "summary": "AI output is a suggestion. A person sends a reply or applies a change, and the server sets the risk level of a suggested action. Clientst0r gives AI no way to run a command on a device.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Tested for suggested ticket actions and replies. Message sentiment, when turned on, stores a label on a ticket without a review step, and generated notes are stored for the technician until someone reviews them.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new action type or automation that uses AI output",
+    "evidence": [
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "ModelOutputNeverActsTests.test_injected_actions_are_drafts_and_change_nothing"
+      },
+      {
+        "path": "psa_ai/tests_ai_security.py",
+        "test": "ModelOutputNeverActsTests.test_risk_level_is_server_side"
+      },
+      {
+        "path": "psa_ai/services/sentiment.py"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"**AI advises; it does not act.** It cannot run commands, contact the customer or send a reply.\"",
+      "README.md: \"**No autonomy:** AI cannot run commands, approve endpoint actions or send anything to a customer.\"",
+      "README.md: \"and a person reviews every output before it becomes a note or a reply.\"",
+      "SECURITY.md: \"Model output never acts on its own: a person applies it.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"No AI output closes a ticket, sends a reply or changes a device by itself.\""
+    ],
+    "correction": "Narrowed: \"a person reviews every output\" holds for notes and replies, not for the optional sentiment label."
+  },
+  {
+    "id": "ai-usage-limits",
+    "title": "AI use is limited and recorded",
+    "summary": "Ticket AI has request, token and budget limits and records its use. Listed AI pages in the web application also have a daily request limit per user and per customer.",
+    "defaultState": "on",
+    "setup": "Limits can be changed in the AI settings and the server settings.",
+    "method": "source review; core.tests.test_ai_gate, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "Up to 3.17.931 documentation AI requests were counted but did not get an audit entry of their own. Costs are the business of your contract with the provider.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to core/ai_abuse_control.py or psa_ai/services/guardrails.py",
+    "evidence": [
+      {
+        "path": "core/ai_abuse_control.py",
+        "lines": "21-35"
+      },
+      {
+        "path": "core/tests/test_ai_gate.py",
+        "test": "AIRequestCapTests.test_the_user_request_cap_refuses_once_it_is_reached"
+      },
+      {
+        "path": "core/tests/test_ai_gate.py",
+        "test": "AIRequestCapTests.test_the_org_request_cap_refuses_once_it_is_reached"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"**Oversight:** requests are audited, usage limits and budgets are configurable,\"",
+      "SECURITY.md: \"**Request Limits**: Per-user (100/day) and per-org (1000/day)\"",
+      "SECURITY.md: \"**Spend Caps**: Per-user ($10/day) and per-org ($100/day)\"",
+      "SECURITY.md: \"**Burst Protection**: 10 requests/minute\"",
+      "SECURITY.md: \"**Size Limits**: 10,000 characters per prompt\"",
+      "SECURITY.md: \"**Usage Tracking**: Redis-backed counters with 24-hour TTL\"",
+      "SECURITY.md: \"**Audit Logging**: All AI requests logged\"",
+      "SECURITY.md: \"- ✅ AI requests\"",
+      "SECURITY.md: \"- Per-user and per-org spend caps (budget protection)\"",
+      "SECURITY.md: \"AI requests: 100/day + 10/min burst\""
+    ],
+    "correction": "Withdrawn from SECURITY.md: the 10 requests per minute and 10,000 character figures, daily spend caps in dollars as an installation-wide control, Redis as a requirement, and \"all AI requests logged\". The daily request limits stay, and ticket AI is described with its own limits."
+  },
+  {
+    "id": "ai-development-use",
+    "title": "AI tools are used in developing the project",
+    "summary": "AI-assisted development and review tools are used on the project itself. This is separate from the AI features in the product.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review of the published contributor rules and commit trailers",
+    "limitations": "The amount of AI-assisted work is not measured. Automated review is not an independent security assessment.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "A change to the development process",
+    "evidence": [
+      {
+        "path": "CLAUDE.md"
+      },
+      {
+        "path": "AGENTS.md"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"**AI-assisted code review** — AI-assisted development and review tools are used alongside conventional engineering review and automated analysis.\"",
+      "SECURITY.md: \"AI-assisted code review alongside conventional review\"",
+      "templates/core/about.html: \"AI-assisted development and review tools are used alongside conventional review.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "integration-credentials-encrypted",
+    "title": "Integration credentials are encrypted in the database",
+    "summary": "Credentials of integrations are encrypted with AES-256-GCM before they are stored, and forms do not show them again. A saved credential is not reused when the address of the connection is changed to another host.",
+    "defaultState": "on",
+    "setup": "Keep APP_MASTER_KEY outside the database backup.",
+    "method": "source review; integrations.tests_credential_destination, tests run 2026-12-29 on a development branch based on this build",
+    "limitations": "The server needs the key to use a credential, so someone who controls the running server can use it too. Disconnecting in Clientst0r does not withdraw the access at every provider; do that at the provider as well.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new integration or change to core/credential_destination.py",
+    "evidence": [
+      {
+        "path": "integrations/models/connections.py",
+        "lines": "18-40"
+      },
+      {
+        "path": "core/credential_destination.py"
+      },
+      {
+        "path": "docs/CLIENT_DATA_PROTECTION.md"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"**Encryption:** vault passwords, TOTP seeds and stored integration credentials use AES-256-GCM with per-purpose keys;\"",
+      "SECURITY.md: \"**No secret echo**: forms never show a stored secret back; leave a secret field blank to keep it.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"| Vault passwords, TOTP seeds, stored integration credentials | AES-256-GCM, with a separate HKDF-derived key per purpose, from `APP_MASTER_KEY` |\"",
+      "templates/core/about.html: \"Vault passwords, TOTP seeds and stored integration credentials are encrypted with <strong>AES-256-GCM</strong>.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "integration-live-verification",
+    "title": "Which integrations were tried against real services",
+    "summary": "Most integrations are tested with simulated answers. The README names the ones that were not checked against a live service.",
+    "defaultState": "unknown",
+    "setup": "Test a connection with a restricted account before relying on it.",
+    "method": "source review; no live service was contacted in this review",
+    "limitations": "The project has no complete record of live checks for each provider and version.",
+    "status": "unknown",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "A recorded live check of a provider",
+    "evidence": [
+      {
+        "path": "integrations/provider_catalog.py",
+        "lines": "311-760"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"**Some integrations are not verified against live services:**\"",
+      "README.md: \"checked against a live AI provider**, so the feature inventory does not count them as production ready.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "integration-rmm-authority",
+    "title": "The remote management system decides about device actions",
+    "summary": "For paired remote management, Clientst0r sends and records requests. The remote management system approves and carries out the action.",
+    "defaultState": "off",
+    "setup": "Pair a remote management system and give technicians access per customer.",
+    "method": "source review",
+    "limitations": "What the other system does was not reviewed here. Connections made with other providers read data; their exact permissions depend on the key you create there.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:28:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to integrations/rem0te or psa_ai/services/rmm_actions.py",
+    "evidence": [
+      {
+        "path": "integrations/rem0te/client.py",
+        "lines": "70-200"
+      },
+      {
+        "path": "psa_ai/services/processor.py",
+        "lines": "65-215"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"**Separation of authority:** Clientst0r requests and records; the RMM authorizes and executes.\"",
+      "README.md: \"No endpoint action is approved in Clientst0r or by AI.\"",
+      "SECURITY.md: \"Clientst0r requests and records; Rem0te authorizes and\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"Clientst0r has no endpoint command path: the old `run_rmm_script` AI action was removed, and the RMM adapters only read.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "mobile-app-network",
+    "title": "What the mobile app connects to",
+    "summary": "The mobile app works with the server address you enter. When notifications are allowed it also uses the push services of Expo and of Google or Apple, which can read the text of a notification.",
+    "defaultState": "conditional",
+    "setup": "Refuse notifications on the device to avoid the push services.",
+    "method": "source review of the server code and of an app source tree at version 3.17.558 that is not public",
+    "limitations": "Published app builds were not examined and the app was not observed on a network. Since 3.17.931 internal note text is left out.",
+    "status": "partial",
+    "version": "3.17.931",
+    "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+    "reviewedAt": "2026-12-30T04:57:40Z",
+    "ownerRole": "maintainer",
+    "retest": "A new app release",
+    "evidence": [
+      {
+        "path": "api_mobile/push.py",
+        "lines": "33-64"
+      },
+      {
+        "path": "api_mobile/push.py",
+        "lines": "77-120"
+      },
+      {
+        "path": "api_mobile/signals.py",
+        "lines": "44"
+      }
+    ],
+    "publishedIn": [
+      "docs/PRIVACY_POLICY.md: \"Push notifications are the exception: they pass through the notification services of Expo and of Google or Apple\""
+    ],
+    "correction": "The privacy policy said that all traffic stays between the device and your server and that signing out clears everything on the device. Both sentences were corrected."
+  }
+]

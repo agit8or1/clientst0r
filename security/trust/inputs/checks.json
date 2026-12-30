@@ -1,0 +1,92 @@
+[
+ {
+  "id": "codeql",
+  "name": "CodeQL",
+  "scope": "Python and JavaScript source of the release commit.",
+  "workflow": "codeql.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "A passed run means the analysis finished. Findings are triaged separately; accepted ones are listed with a reason and an expiry date."
+ },
+ {
+  "id": "security-scans",
+  "name": "Security scans",
+  "scope": "Semgrep, Bandit, Ruff security rules, Trivy, pip-audit, Gitleaks, ShellCheck, Hadolint and actionlint.",
+  "workflow": "security.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "Blocks new findings at or above the set severity. Accepted findings and findings in test code are reported but do not block. On a push, Semgrep compares with the previous commit; the full scan runs weekly."
+ },
+ {
+  "id": "mariadb-tests",
+  "name": "Full test suite on MariaDB",
+  "scope": "Every automated test, permission and customer separation tests included.",
+  "workflow": "tests-mariadb.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "Outside services are replaced by recorded or simulated answers."
+ },
+ {
+  "id": "authz-inventory",
+  "name": "Authorization inventory",
+  "scope": "Every URL and API endpoint is listed with the permission check that guards it.",
+  "workflow": "authz-inventory.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "Static analysis: it shows that a check exists, not that the check is right. The tests cover behaviour."
+ },
+ {
+  "id": "install-upgrade",
+  "name": "Install and upgrade",
+  "scope": "A new install and an upgrade from an earlier release, on a fresh machine.",
+  "workflow": "install-upgrade.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "Runs only when files that affect installing change, and weekly. No run for a commit means not run."
+ },
+ {
+  "id": "container-image",
+  "name": "Container image scan and signature",
+  "scope": "Trivy scan before publishing, then signing and checking the signature by digest.",
+  "workflow": "docker-image.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "Blocks HIGH and CRITICAL problems that have a fix. Problems without a fix are reported only."
+ },
+ {
+  "id": "source-evidence",
+  "name": "Source snapshot and its component list",
+  "scope": "The tracked source of the commit, with a CycloneDX list, checksums and an attestation.",
+  "workflow": "msz-source-evidence.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "Covers the source snapshot only, not the container image. The run keeps its files for 30 days."
+ },
+ {
+  "id": "cross-app",
+  "name": "Test with a connected application",
+  "scope": "Pairing and message exchange with Rem0te test installs.",
+  "workflow": "cross-peer-e2e.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "Synthetic installs, one peer application."
+ },
+ {
+  "id": "scorecard",
+  "name": "OpenSSF Scorecard",
+  "scope": "Repository practices, scored by OpenSSF.",
+  "workflow": "scorecard.yml",
+  "event": "push",
+  "result": "unavailable",
+  "status": "unknown",
+  "limitations": "The run passing says the score was produced, not that it is high. Score on 2026-12-29: 7.3 of 10, with 0 for code review, fuzzing, signed releases, best-practices badge and contributors."
+ }
+]

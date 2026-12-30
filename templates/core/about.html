@@ -105,12 +105,12 @@
                     <li><strong>MSP User Types:</strong> Staff users (global access), Organization users (scoped access), Role templates</li>
                     <li><strong>Asset Management:</strong> Flexible device tracking with custom fields and relationships</li>
                     <li><strong>Password Vault:</strong> AES-GCM encrypted secrets with folder organization</li>
-                    <li><strong>Personal Vault:</strong> Private password storage per user</li>
+                    <li><strong>Personal Vault:</strong> entries only their owner can open in the app, encrypted with the server's key</li>
                     <li><strong>Documentation:</strong> Per-org docs with categories, tags, filtering, and version control</li>
                     <li><strong>Global Knowledge Base:</strong> Staff-only internal KB with full markdown support</li>
                     <li><strong>Website Monitoring:</strong> Uptime checks with SSL certificate tracking</li>
                     <li><strong>Infrastructure:</strong> NetBox-style rack visualization + IPAM with VLANs</li>
-                    <li><strong>Secure Notes:</strong> Encrypted ephemeral messaging with self-destruct</li>
+                    <li><strong>Secure Notes:</strong> encrypted messages that can expire or close after a number of views</li>
                     <li><strong>PSA Integrations:</strong> Multiple external PSA providers via the integrations framework (see Integrations table below)</li>
                     <li><strong>REST API:</strong> Full CRUD with API key authentication</li>
                     <li><strong>Audit Logging:</strong> Complete activity tracking with export</li>
@@ -301,17 +301,16 @@
                 </p>
                 <ul class="mb-3">
                     <li><strong>HKDF Key Derivation</strong>: Purpose-specific keys for passwords, TOTP secrets, API credentials</li>
-                    <li><strong>Associated Authenticated Data (AAD)</strong>: Context binding prevents ciphertext reuse attacks</li>
+                    <li><strong>Associated Authenticated Data (AAD)</strong>: a value copied to another customer does not decrypt</li>
                     <li><strong>Version Tagging</strong>: Graceful key rotation support with backward compatibility</li>
-                    <li><strong>Memory Clearing</strong>: Best-effort clearing of sensitive data from memory</li>
                 </ul>
                 <p class="small text-muted mb-3">Built on NIST-specified primitives (AES-GCM, SP 800-38D; HKDF). Clientst0r has
                     not been certified or independently assessed against a compliance standard.</p>
 
                 <h5><i class="fas fa-shield-virus"></i> Password Breach Detection</h5>
                 <p>
-                    All passwords in the vault are automatically checked against the HaveIBeenPwned database of 600+ million compromised passwords.
-                    <strong>Your passwords never leave your server</strong> - we use k-anonymity where only 5 characters of a SHA-1 hash are transmitted.
+                    Shared vault passwords are checked against the Have I Been Pwned list of leaked passwords, unless their policy forbids it.
+                    <strong>This check never sends the password</strong>, only the first 5 characters of its SHA-1 hash.
                 </p>
                 <ul class="mb-3">
                     <li>Automatic breach detection on password save</li>

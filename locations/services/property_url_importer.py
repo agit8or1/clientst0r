@@ -22,7 +22,10 @@ class PropertyImportError(Exception):
 class PropertyURLImporter:
     """Import property data from property appraiser URLs using AI."""
 
-    def __init__(self):
+    organization = user = None
+
+    def __init__(self, organization=None, user=None):
+        self.organization, self.user = organization, user
         if not ai_config.get('ANTHROPIC_API_KEY'):
             raise ValueError("Anthropic API key is required for URL import")
 
@@ -65,6 +68,37 @@ class PropertyURLImporter:
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         }
         return fetch_public_url(url, headers=headers).text
+
+    def _check_limits(self, prompt):
+        """The limits of every install-wide AI request (157.9); raises AIRequestRefused."""
+        from docs.services import ai_guard
+        why = ai_guard.usage_refusal(self.organization, self.user, len(prompt), 2000)
+        if why:
+            ai_guard.record_request(self.organization, self.user, ai_guard.PROPERTY_FEATURE, 'anthropic', self.model,
+                                    refused=why)
+            raise ai_guard.AIRequestRefused(why)
+
+    def _record(self, prompt, response):
+        """Audit entry and tokens of a request that was sent; `response` is None when it failed."""
+        from docs.services import ai_guard
+        usage = getattr(response, 'usage', None)
+        counts = [getattr(usage, name, None) for name in ('input_tokens', 'output_tokens')]
+        tokens = [c if isinstance(c, int) else guess for c, guess in zip(counts, (len(prompt) // 4, 0), strict=True)]
+        ai_guard.record_request(self.organization, self.user, ai_guard.PROPERTY_FEATURE, 'anthropic', self.model,
+                                tokens_in=tokens[0], tokens_out=tokens[1], success=response is not None)
+
+    @staticmethod
+    def _without_code_fence(text: str) -> str:
+        """The lines inside a Markdown code block, or the text itself when it doesn't start with one."""
+        if not text.startswith('```'):
+            return text
+        kept, inside = [], False
+        for line in text.split('\n'):
+            if line.strip().startswith('```'):
+                inside = not inside
+            elif inside:
+                kept.append(line)
+        return '\n'.join(kept)
 
     def _extract_with_ai(self, html_content: str, source_url: str) -> dict:
         """Use Claude AI to extract property data from HTML."""
@@ -125,6 +159,8 @@ Example format:
     "county": "Duval"
 }}"""
 
+        self._check_limits(prompt)
+        response = None
         try:
             logger.debug(f"Sending {len(html_content)} chars to Claude for extraction")
 
@@ -142,24 +178,9 @@ Example format:
             response_text = response.content[0].text.strip()
             logger.debug(f"Claude response: {response_text[:500]}")
 
-            # Try to parse JSON from response
-            # Handle markdown code blocks if present
-            if response_text.startswith('```'):
-                # Extract JSON from code block
-                lines = response_text.split('\n')
-                json_lines = []
-                in_code_block = False
-                for line in lines:
-                    if line.strip().startswith('```'):
-                        in_code_block = not in_code_block
-                        continue
-                    if in_code_block:
-                        json_lines.append(line)
-                response_text = '\n'.join(json_lines)
-
             # The model's answer is untrusted: only the expected fields, with
             # the expected types and lengths, are kept (117.21).
-            property_data = validate_property_data(json.loads(response_text))
+            property_data = validate_property_data(json.loads(self._without_code_fence(response_text)))
 
             # Add metadata
             property_data['source_url'] = source_url
@@ -178,6 +199,8 @@ Example format:
         except Exception as e:
             logger.error(f"AI extraction failed: {e}", exc_info=True)
             raise PropertyImportError("AI extraction failed") from e
+        finally:
+            self._record(prompt, response)
 
 
 # Fields the extraction may return, with their kind. Anything else is dropped.
@@ -222,6 +245,6 @@ def validate_property_data(raw) -> dict:
     return out
 
 
-def get_property_url_importer():
-    """Get PropertyURLImporter instance."""
-    return PropertyURLImporter()
+def get_property_url_importer(organization=None, user=None):
+    """An importer for `organization`'s location, asked for by `user`."""
+    return PropertyURLImporter(organization, user)

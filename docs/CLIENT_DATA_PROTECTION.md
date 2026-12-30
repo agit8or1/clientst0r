@@ -1,9 +1,11 @@
 # How Clientst0r protects client data
 
-This page describes what Clientst0r does as of v3.17.656, plus the
-ticket-to-RMM integration that ships in v3.17.658 (marked where it applies).
-Planned work is in [ROADMAP.md](ROADMAP.md), not here. Every statement below
-points to the code or test that backs it. Administrators can see whether each
+This page describes what Clientst0r does. Who can see what, sign-in, the audit
+log and the limitations were checked against the code of v3.17.930 on
+2026-12-29; other sections name the version they were written for. Planned work
+is in [ROADMAP.md](ROADMAP.md), not here. Each section names the code or tests
+behind it, and [CUSTOMER_VISIBILITY.md](security/trust/CUSTOMER_VISIBILITY.md)
+lists who sees each kind of data in the portal, APIs, exports and e-mail. Administrators can see whether each
 safeguard is actually in effect at a given customer under **Administration → Security →
 Security Features** (`/core/security/features/`).
 
@@ -27,12 +29,12 @@ Clientst0r has two kinds of users, and they get different reach on purpose.
 
 | | Customer users (User Type: Organization User) | MSP staff (User Type: Staff) and superusers |
 |---|---|---|
-| Customers they can open | Only organizations they're a member of (a parent organization covers its subsidiaries) | **Every customer.** Staff work across all clients by design (`core/tenancy.py`, `is_cross_tenant_user`) |
-| What they can do there | Their membership's role: Owner, Admin, Editor, Read-only, or a custom role | A staff global role, if one is set, narrows this; without one, staff have full reach. Superusers can do everything |
-| Tickets | Tickets shared with them, and only the public conversation | Every ticket, including internal notes and working data |
+| Customers they can open | Organizations they're a member of (a parent organization covers its subsidiaries) | Superusers: every customer. Staff: the customers their grants cover, that is a global role inside their client scope, memberships and access groups. No grant means no customers (since v3.17.890) |
+| What they can do there | Their membership's role: Owner, Admin, Editor, Read-only, or a custom role | What the role of the same grant allows. A permission held at one customer doesn't apply at another. Superusers can do everything |
+| Tickets | Tickets shared with the customer: their own, or the whole organization's when their role allows it. They get the public conversation | Tickets of the customers where they hold "view tickets". Internal notes also need "view internal notes" there |
 | Vault entries (titles, usernames, counts) | Customers where their role has "view vault" | Superusers always. Staff with a global role: every customer when it grants "view vault". Staff **without** a global role: only customers where a membership grants it (since v3.17.653) |
 | Vault values | Only with the reveal permission at that customer (below) | Superusers always; staff when their global role allows it |
-| Ticket AI and RMM tools | Never | Only with a technician access assignment at that customer (below). Staff, admin and superuser flags grant nothing on their own |
+| Ticket AI and RMM actions (OPTIONAL AI) | Not available | Only with a technician access assignment at that customer (below). Staff, admin and superuser flags grant nothing on their own |
 
 A vault title can say something about a customer by itself ("Payroll
 Administrator"), so seeing that an entry exists is limited the same way as
@@ -99,7 +101,7 @@ ticket action yet.
 
 | Safeguard | Default | Where to change it |
 |---|---|---|
-| Two-factor sign-in (TOTP) | Required for everyone | Administration → Security → Security Settings, or `REQUIRE_2FA` |
+| Two-factor sign-in (authenticator app or, for staff, a passkey) | Required for everyone; an administrator can turn the requirement off | Administration → Security → Security Settings, or `REQUIRE_2FA` |
 | Lockout | 5 failures (same username + address) → 30 minutes | Administration → Security → Security Settings, or `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_TIME` |
 | Passwords | 12+ characters with a special character; Argon2 hashes | Administration → Security → Security Settings, or `PASSWORD_MIN_LENGTH` / `PASSWORD_REQUIRE_SPECIAL` |
 | Sessions | 60 minutes idle, 8 hours after sign-in | Administration → Security → Security Settings, or `SESSION_IDLE_TIMEOUT` / `SESSION_COOKIE_AGE` |
@@ -111,7 +113,22 @@ An environment variable always wins over the saved setting, and the settings
 page shows that field read-only. Source: `core/security_policy.py`; tests
 `core/tests/test_security_policy.py`, `accounts/tests_release_650.py`.
 
-**Mobile app token lifetime** (v3.17.NEXT, roadmap 8.22). Each sign-in and each
+**What a new install and an upgrade do.** A new install requires two-factor
+sign-in: a user without a device is sent to set one up and can't open other
+pages first. An upgrade keeps the saved setting, so an install where "Require
+2FA" was unticked stays without the requirement. Someone who has a device must
+use it at each web sign-in, whatever the setting says, unless their single
+sign-on counts as the second factor (see [Limitations](#limitations)). API keys
+and mobile tokens don't ask for a code on each request: a key is created in a
+signed-in session, and the mobile app asks at sign-in. When 2FA is required, an
+account without a device gets no mobile token.
+
+**What the application doesn't cover.** Disk and database encryption, the TLS
+certificate, the server's own firewall, operating-system accounts and the
+backups' storage belong to whoever runs the server. Someone with a shell as the
+application user, or with the database and the keys, is outside these controls.
+
+**Mobile app token lifetime** (v3.17.915, roadmap 8.22). Each sign-in and each
 refresh issues a token that expires `MOBILE_TOKEN_TTL_DAYS` days later (default
 90). An expired token is refused with the same `401 Invalid token.` as a revoked
 or unknown one, so a caller can't tell which. `0` turns expiry off — tokens then
@@ -138,18 +155,24 @@ this model; use v2") and logs 45 minutes. The office manager opens the ticket:
 - **They see** the subject, the description and the public replies, and can
   reply, attach a photo and watch the ticket.
 - **They don't see** the internal note, the time entry, expenses, the kit
-  list, workflow runs, canned replies, similar tickets, the contract, or
+  list, internal attachments, workflow runs, canned replies, similar tickets, the contract, or
   what the RMM reports about the printer's PC, on the portal or on the staff
-  ticket page (`/psa/t/<number>/`). The mobile API also leaves out internal
-  notes.
+  ticket page (`/psa/t/<number>/`). The mobile API leaves out internal notes,
+  time and the contract.
+- **What does reach them.** When the ticket is closed, the resolution summary is
+  posted as a public comment. Billed work reaches the invoice, and the text of
+  an automatic time line is the technician's time note, so write time notes the
+  customer may read. Invoices are shown to the customer's billing contacts.
 - **They can't** merge, close by quick action, add expenses or kit, link
   knowledge-base articles or launch workflows, even by posting to those URLs
   directly (403).
 - Their attachment is always public. A customer can't mark it internal.
-- Tickets that aren't shared with the customer don't appear at all.
+- Tickets that aren't shared with the customer aren't listed and answer 404.
+  If one is invoiced, the invoice names it by its number, without the subject.
 
-Evidence: `psa/views.py` (`ticket_detail`, `STAFF_ONLY_TICKET_CONTEXT`,
-`_staff_or_403`), `assets/views.py`; tests
+Evidence: `psa/views/tickets.py` (`ticket_detail`, `STAFF_ONLY_TICKET_CONTEXT`),
+`psa/views/_common.py` (`_staff_or_403`), `assets/views.py`; tests
+`psa/tests/test_customer_visibility_matrix.py`,
 `psa/tests/test_customer_on_staff_ticket_page.py`,
 `psa/tests/test_internal_ticket_visibility.py`,
 `integrations/tests_rmm_association.py`
@@ -193,19 +216,20 @@ Evidence: `psa/ticket_secure.py` (`create_secure_message`, `secure_status`,
 Wi-Fi" and clicks Reveal.
 
 1. **Permission.** Clientst0r checks `vault_view_password` for the entry's
-   own customer. A Read-only member gets 403. Membership elsewhere doesn't
-   count.
+   own customer. A Read-only member gets 403. Membership at another
+   customer doesn't count; membership at the parent customer does.
 2. **Approval** (if the entry requires it). Without an unused, unexpired
    approval the reveal is refused. Break-glass lets the requester approve
    themselves only with a written justification, and that is recorded.
 3. **Access rules** (if any). Deny rules for a country, address range or time
    win. If the rules can't be evaluated the reveal is refused (503), not
    allowed.
-4. **Rate limit.** 30 reveals per hour per user, counted across the web vault
-   and the browser extension together; the mobile API has its own 30/hour.
+4. **Rate limit.** 30 reveals per hour per user, counted across the web vault,
+   browser extension, REST API and customer portal together; the mobile API has its own 30/hour.
 5. **Audit.** The reveal writes an audit event: action `reveal`, object
    type `password`, the user, the entry, the customer and the address. Copying
-   the value is recorded as a reveal. Browser-extension reveals are recorded
+   with the copy button is recorded as a reveal; copying a value that is
+   already shown is not recorded again. Browser-extension reveals are recorded
    the same way (since v3.17.652; before that, as action `read` with event
    `vault_extension_reveal`).
 
@@ -247,7 +271,7 @@ Evidence: `vault/permissions.py` (`gate_reveal`), `vault/access_rules.py`
 | API and mobile tokens | Stored only as HMAC-SHA256 hashes |
 | Sign-in passwords | Argon2 hashes |
 | AI provider keys | Sealed to the AI gateway's key (X25519 + HKDF + AES-GCM) |
-| Backups | Encrypted (Fernet) |
+| Backups | Encrypted (AES-256-GCM; older Fernet archives can still be restored) |
 | Ticket text, documents, attachments | **Not encrypted by the app.** Protect the database, disk and backups |
 
 `APP_MASTER_KEY` lives in the environment, not the database; production
@@ -375,15 +399,20 @@ Known gaps, stated plainly:
   requests it, a different one approves it under Technician Access, and the
   entries are archived before they are deleted. `manage.py audit_chain prune`
   on the server still works; each run is recorded and e-mailed to the other
-  administrators and the recovery contact. There is no automatic retention,
-  and audit-log exports aren't themselves recorded.
+  administrators and the recovery contact. Entries aren't deleted on a schedule.
+  A clean-up keeps at least the newest 30 days, and vault entries for seven
+  years by default (Audit log integrity page); it stops at the first entry that
+  must be kept. Audit-log exports are recorded before the file is sent. The
+  request log covers signed-in browser requests: changes and record pages, not
+  list pages. API keys and vault use write their own entries; most other changes
+  made in the mobile app don't.
 - **Single sign-on can stand in for TOTP.** A Microsoft (Azure AD) sign-in
   skips the TOTP step only when Microsoft reports MFA for it or
   `AZURE_SSO_TRUSTED_AS_2FA` is set (recorded as `azure_ad_2fa_bypass`); an OIDC
   sign-in only when its provider is set to accept the identity provider's MFA
   and the token shows it (recorded as `oidc_sso_2fa_accepted`). Other single
   sign-on sessions still need the code.
-- **Mobile app tokens expire after 90 days by default** (v3.17.NEXT). The
+- **Mobile app tokens expire after 90 days by default** (v3.17.915). The
   lifetime is `MOBILE_TOKEN_TTL_DAYS` in `.env`; `0` keeps tokens until revoked
   and is flagged on Security features. See [Sign-in](#sign-in).
 - **Content Security Policy is enforced by default** (v3.17.890). `CSP_REPORT_ONLY=True`
@@ -413,8 +442,9 @@ Known gaps, stated plainly:
    needed.
 4. Turn on reveal approval for high-value credentials, and add access rules if
    reveals should only happen from your office or country.
-5. Give MSP staff a global role if they shouldn't have full reach. Check
-   Administration → Security → Vault Visibility after upgrading to 3.17.653.
+5. Give each MSP staff member a global role with a client scope, or
+   memberships at the customers they work for; without either they see no
+   customer data. Superusers bypass customer limits, so keep them few.
 6. With two or more administrators, turn on Superuser Approval.
 7. If you use ticket AI, set `AI_GATEWAY_MODE=worker` and set each customer's
    AI policy deliberately.

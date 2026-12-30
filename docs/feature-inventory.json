@@ -33001,6 +33001,236 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Guides, sample tenants and acceptance tests"
+  },
+  "157.1": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/security/trust.py",
+    "security/trust-v1.json",
+    ".github/workflows/trust-evidence.yml"
+   ],
+   "implementation_note": "`security/trust-v1.json` holds each published statement, check, connection and release file with version, commit, date, evidence and limits; [EVIDENCE.md](security/trust/EVIDENCE.md) is generated from it. A statement turns stale when its code changes in a release.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/security/tests/test_trust.py::ContractTests",
+    "scripts/security/tests/test_trust.py::RunTests"
+   ],
+   "testing": "automated",
+   "title": "Security statements as data"
+  },
+  "157.2": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "scripts/security/release_files.py",
+    ".github/workflows/release-evidence.yml"
+   ],
+   "implementation_note": "A workflow adds source archive, extension ZIP, component lists, checksums and provenance to each published release. It has not run on a release yet.",
+   "phase": "157",
+   "readiness": "not_ready",
+   "readiness_gap": "The workflow has not run on a published release.",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Release files with checksums, component lists and provenance"
+  },
+  "157.3": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/security/trust/CUSTOMER_VISIBILITY.md"
+   ],
+   "implementation_note": "[customer visibility](security/trust/CUSTOMER_VISIBILITY.md) of tickets, notes, time, expenses, files, AI notes and RMM details in the portal, APIs, exports and e-mail, with tests for two customers and delegated staff.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_customer_visibility_matrix.py::PortalTests",
+    "psa/tests/test_customer_visibility_matrix.py::ApiSurfaceTests"
+   ],
+   "testing": "automated",
+   "title": "Who sees what, per surface"
+  },
+  "157.4": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/security/trust/VAULT_GATES.md",
+    "docs/security/trust/KEY_RECOVERY.md"
+   ],
+   "implementation_note": "[which operation passes which gate](security/trust/VAULT_GATES.md), and a [recovery run](security/trust/KEY_RECOVERY.md) on a disposable installation.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_vault_gates.py::ApprovalEndTests",
+    "vault/tests_vault_gates.py::NoValueOutsideRevealTests"
+   ],
+   "testing": "automated",
+   "title": "Vault gates and key recovery"
+  },
+  "157.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/security/outbound_scan.py",
+    "scripts/security/outbound_doc.py",
+    "security/trust/inputs/connections.json"
+   ],
+   "implementation_note": "[75 connections](security/trust/OUTBOUND_CONNECTIONS.md) with trigger, data, default and how to turn each off; CI stops a new destination that nobody reviewed.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_outbound_inventory.py::PythonScanTests",
+    "core/tests/test_outbound_inventory.py::WebAndShellScanTests"
+   ],
+   "testing": "automated",
+   "title": "List of outbound connections with a drift check"
+  },
+  "157.6": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/security/trust/AI_DATA_FLOWS.md",
+    "docs/security/trust/INTEGRATION_CREDENTIALS.md"
+   ],
+   "implementation_note": "[what each AI feature sends](security/trust/AI_DATA_FLOWS.md) (OPTIONAL AI), and [what each integration may do](security/trust/INTEGRATION_CREDENTIALS.md) and how to revoke it.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_outbound_inventory.py::PythonScanTests",
+    "core/tests/test_outbound_inventory.py::WebAndShellScanTests"
+   ],
+   "testing": "automated",
+   "title": "AI data flows and integration credentials"
+  },
+  "157.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/security_center/catalog.py",
+    "core/security_center_views.py"
+   ],
+   "implementation_note": "`/core/security/center/`, superusers only: 40 read-only checks with reason, steps and a way back, exceptions with an end date, a redacted report and JSON export. Nothing is sent anywhere.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_center.py::CatalogTests",
+    "core/tests/test_security_center.py::CenterBase",
+    "core/tests/test_security_center.py::AccessTests"
+   ],
+   "testing": "automated",
+   "title": "Security Center for this installation"
+  },
+  "157.8": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "SECURITY.md",
+    "README.md",
+    "docs/security/trust/OVERVIEW.md",
+    "docs/security/trust/HARDENING.md",
+    "docs/security/trust/SUPPORT_AND_ADVISORIES.md"
+   ],
+   "implementation_note": "README, security policy, About page, privacy policy and data protection guide say what the code does; statements that did not hold were withdrawn or narrowed.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_doc_integrity.py::SecurityStatementTests"
+   ],
+   "testing": "automated",
+   "title": "Corrected public statements"
+  },
+  "157.9": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/services/ai_guard.py",
+    "core/ai_abuse_control.py",
+    "api_mobile/views_ocr.py"
+   ],
+   "implementation_note": "Google Cloud Vision follows the master switch; the install-wide provider has request, token and size limits and an audit entry without the text.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-30 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_ai_limits_157.py::GuardLimitTests",
+    "core/tests/test_ai_limits_157.py::DailyTotalTests",
+    "core/tests/test_ai_limits_157.py::BurstTests",
+    "core/tests/test_ai_limits_157.py::ReceiptSwitchTests",
+    "core/tests/test_ai_limits_157.py::OtherFeatureTests"
+   ],
+   "testing": "automated",
+   "title": "One AI switch and one set of limits for every AI feature (OPTIONAL AI)"
+  },
+  "157.10": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "The online country lookup used without a database goes over HTTPS or is removed, and address lookups get an installation-wide switch.",
+   "phase": "157",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Encrypted country lookup and choice for address lookups"
+  },
+  "157.11": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/disclosure.py",
+    "core/settings_views/data.py",
+    "core/securenotes_views.py",
+    "api/key_views.py"
+   ],
+   "implementation_note": "Hourly limits on My Vault, vault attachments and API key issue; data export confirms identity; Secure Note views are audited first.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-30 code review",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_confirmed_export_157.py::ExportConfirmationTests",
+    "core/tests/test_confirmed_export_157.py::SecureNoteAuditTests",
+    "core/tests/test_confirmed_export_157.py::ApiKeyIssueLimitTests",
+    "vault/tests_disclosure_security.py::NoStoreHeadersTests",
+    "vault/tests_fin_151.py::AttachmentDownloadTests"
+   ],
+   "testing": "automated",
+   "title": "Limits and confirmation around stored secrets"
+  },
+  "157.12": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/providers/m365.py"
+   ],
+   "implementation_note": "Every request with a Microsoft 365 token is checked against the Graph host, next-page links included.",
+   "phase": "157",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-30 code review",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_graph_host.py::GraphHostTests"
+   ],
+   "testing": "automated",
+   "title": "Microsoft 365 requests stay on Microsoft Graph"
   }
  },
  "schema": 1

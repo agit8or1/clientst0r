@@ -1,0 +1,59 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Security report, Clientst0r {{ report.version }}</title>
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/pages/core__security_center_report.css' %}">
+</head>
+<body>
+<nav class="no-print" aria-label="Report"><a href="{% url 'core:security_center' %}">Back to the Security Center</a> <a href="{% url 'core:security_center_export' %}">Export JSON</a> <span>Use the print command of your browser to print or save as PDF.</span></nav>
+<main>
+    <h1>Security report of a Clientst0r installation</h1>
+    <p><strong>{{ report.statement }}</strong></p>
+    <dl class="facts">
+        <dt>Version</dt><dd>{{ report.version }}</dd>
+        <dt>Source revision</dt><dd>{{ report.commit|default:"Not known" }}</dd>
+        <dt>Report made</dt><dd>{{ generated|date:"Y-m-d H:i e" }}</dd>
+        <dt>Oldest result</dt><dd>{{ oldest|date:"Y-m-d H:i e" }}</dd>
+        <dt>Scope</dt><dd>{{ report.scope }}</dd>
+    </dl>
+
+    <h2>Summary</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Result</th><th scope="col">Checks</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>{% for label, count, meaning in summary %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td><td>{{ meaning }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p>{{ report.summary.coveredByException }} of {{ report.summary.total }} results are covered by an exception. An exception does not change the result.</p>
+
+    <h2>Limitations</h2>
+    <ul>{% for l in report.limitations %}<li>{{ l }}</li>{% endfor %}</ul>
+
+    <h2>Checks</h2>
+    {% for c in report.checks %}
+    <section>
+        <h3>{{ c.title }}: {{ c.stateLabel }}</h3>
+        <dl class="facts">
+            <dt>Observed</dt><dd>{{ c.observed }}</dd>
+            {% if c.reason %}<dt>Reason</dt><dd>{{ c.reason }}</dd>{% endif %}
+            <dt>Severity</dt><dd>{{ c.severity|capfirst }}</dd>
+            <dt>Affected</dt><dd>{{ c.affectedScope }}</dd>
+            <dt>Checked</dt><dd>{{ c.checked|date:"Y-m-d H:i e" }}</dd>
+            {% if c.state != 'ok' and c.state != 'not_applicable' %}
+            <dt>Recommended steps</dt><dd><ol>{% for s in c.recommendedSteps %}<li>{{ s }}</li>{% endfor %}</ol></dd>
+            <dt>How to verify</dt><dd>{{ c.verification }}</dd>
+            <dt>Rollback</dt><dd>{{ c.rollback }}</dd>{% endif %}
+            {% if c.coveredByException %}<dt>Exception</dt><dd>Accepted for a limited time.</dd>{% endif %}
+        </dl>
+    </section>
+    {% endfor %}
+
+    <h2>Exceptions</h2>
+    {% if report.exceptions %}<div class="scroll"><table>
+        <thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Accepted</th><th scope="col">Ends</th><th scope="col">Reason and owner</th></tr></thead>
+        <tbody>{% for e in report.exceptions %}<tr><th scope="row">{{ e.title }}</th><td>{{ e.statusLabel }}</td><td>{{ e.accepted|date:"Y-m-d" }}</td><td>{{ e.expires|date:"Y-m-d" }}</td><td>{% if e.reasonRecorded and e.ownerRecorded %}Recorded, left out here{% else %}Incomplete{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p>No exceptions have been recorded.</p>{% endif %}
+</main>
+</body>
+</html>

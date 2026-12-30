@@ -24,6 +24,7 @@ Start at the [README](../README.md) for positioning, screenshots and install ste
 * [Hardware catalog and visual inventory](HARDWARE_INVENTORY.md) — device artwork, ports, cables, racks, diagrams, labels
 * [FAQ](faq.md)
 * [Vault security](VAULT_SECURITY.md) — administrator guide: dashboard, setup guide, classifications, detection, lockdown, hardware keys, recovery kit and key rotation runbooks
+* [Security Center](SECURITY_CENTER.md) — read-only checks of this installation, exceptions with an end date, redacted report and JSON export
 * [Client data protection](CLIENT_DATA_PROTECTION.md) — who sees what, vault reveals, secure messages, ticket AI, RMM pairing, limitations
 * [Customer 360](CUSTOMER_360.md) — the customer page as a full IT profile: support policy and critical instructions on tickets, contact roles, sites, infrastructure, domains and DNS discovery, vendors, cloud, security, backup and DR, standards, lifecycle roadmap, record verification
 * [Clientst0r Service Intelligence](SERVICE_INTELLIGENCE.md) — reply rules, communication preferences, checklists with branching and templates, onsite visit sheets, closure requirements, OPTIONAL AI suggestions

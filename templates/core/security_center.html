@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Security Center{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/core__security_center.css' %}">{% endblock %}
+{% block content %}
+<div class="ui-page-head d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="ui-page-title h3 mb-0"><i class="fas fa-shield-halved" aria-hidden="true"></i> Security Center</h1>
+        <p class="ui-page-sub text-muted mb-0">What Clientst0r can observe about this installation. Checks only read; nothing is changed and no result leaves this server unless you export it.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{% url 'core:security_center_recheck' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary">Check everything again</button></form>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:security_center_report' %}">Printable report</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:security_center_export' %}">Export JSON</a>
+    </div>
+</div>
+
+<section class="card mb-3" aria-labelledby="sc-installation">
+    <div class="card-body">
+        <h2 class="h5" id="sc-installation">This installation</h2>
+        <p class="mb-2">{% if data.open %}<strong>{{ data.open }} item{{ data.open|pluralize }} need{{ data.open|pluralize:"s," }} attention.</strong>{% else %}<strong>No measured item needs attention.</strong>{% endif %}
+            {{ data.counts.unknown }} unknown. {{ data.covered }} covered by an exception.
+            Version {{ data.version }}. Oldest result: {{ data.checked_at|date:"Y-m-d H:i" }}. Results older than a day are measured again when this page opens.</p>
+        <dl class="sc-legend mb-0">
+            {% for key, label, tone, meaning, count in states %}
+            <div><dt><span class="ui-badge ui-badge--{{ tone }}">{{ label }}</span> <span class="fw-semibold">{{ count }}</span></dt><dd>{{ meaning }}</dd></div>
+            {% endfor %}
+        </dl>
+    </div>
+</section>
+
+{% for key, label, rows in data.areas %}
+<section class="card mb-3" aria-labelledby="sc-area-{{ key }}">
+    <div class="card-header py-2"><h2 class="h6 mb-0" id="sc-area-{{ key }}">{{ label }}</h2></div>
+    <div class="list-group list-group-flush">
+    {% for r in rows %}
+        <article class="list-group-item sc-check" id="check-{{ r.id }}" data-check="{{ r.id }}" data-state="{{ r.state }}">
+            <div class="sc-check__head">
+                <h3 class="h6 mb-0">{{ r.check.title }}</h3>
+                <span class="ui-badge ui-badge--{{ r.tone }}">{{ r.state_label }}</span>
+                {% if r.exception %}<span class="ui-badge ui-badge--neutral">Exception until {{ r.exception.expires_at|date:"Y-m-d" }}</span>{% endif %}
+            </div>
+            <p class="mb-1">{{ r.result.observed }}{% if r.result.reason %} <span class="text-muted">{{ r.result.reason }}</span>{% endif %}</p>
+            <details>
+                <summary>Details and steps<span class="visually-hidden"> for {{ r.check.title }}</span></summary>
+                <dl class="sc-facts">
+                    <dt>Severity</dt><dd>{{ r.check.severity|capfirst }}</dd>
+                    <dt>Affected</dt><dd>{{ r.result.scope }}</dd>
+                    <dt>Checked</dt><dd>{{ r.checked_at|date:"Y-m-d H:i" }}</dd>
+                    {% if r.result.details %}<dt>Shown to administrators only</dt><dd><ul class="mb-0">{% for d in r.result.details %}<li>{{ d }}</li>{% endfor %}</ul></dd>{% endif %}
+                    <dt>Recommended steps</dt><dd><ol class="mb-0">{% for s in r.check.steps %}<li>{{ s }}</li>{% endfor %}</ol></dd>
+                    <dt>How to verify</dt><dd>{{ r.check.verify }}</dd>
+                    <dt>Rollback</dt><dd>{{ r.check.rollback }}</dd>
+                    {% if r.exception %}<dt>Exception</dt><dd>{{ r.exception.reason }} Owner: {{ r.exception.owner_name }}. Result when accepted: {{ r.exception.observed_at_start }}</dd>{% endif %}
+                </dl>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    {% if r.check.link %}<a class="btn btn-sm btn-outline-primary" href="{% url r.check.link %}">Open {{ r.check.link_label }}</a>{% endif %}
+                    <form method="post" action="{% url 'core:security_center_recheck' %}">{% csrf_token %}<input type="hidden" name="check" value="{{ r.id }}"><button type="submit" class="btn btn-sm btn-outline-secondary">Check again<span class="visually-hidden">: {{ r.check.title }}</span></button></form>
+                    {% if r.exception %}<form method="post" action="{% url 'core:security_center_exception_end' r.exception.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">End exception<span class="visually-hidden">: {{ r.check.title }}</span></button></form>{% endif %}
+                </div>
+                {% if r.coverable and not r.exception %}
+                <form method="post" action="{% url 'core:security_center_exception_add' %}" class="sc-exception">
+                    {% csrf_token %}<input type="hidden" name="check" value="{{ r.id }}">
+                    <h4 class="h6">Accept this result for a limited time</h4>
+                    <div class="mb-2"><label class="form-label small mb-1" for="sc-reason-{{ r.id }}">Reason, without secrets</label>
+                        <textarea class="form-control form-control-sm" id="sc-reason-{{ r.id }}" name="reason" rows="2" minlength="{{ reason_min }}" maxlength="{{ reason_max }}" required></textarea></div>
+                    <div class="d-flex flex-wrap gap-2 align-items-end">
+                        <div><label class="form-label small mb-1" for="sc-owner-{{ r.id }}">Owner</label>
+                            <select class="form-select form-select-sm" id="sc-owner-{{ r.id }}" name="owner" required>{% for o in owners %}<option value="{{ o.pk }}"{% if o.pk == request.user.pk %} selected{% endif %}>{{ o.username }}</option>{% endfor %}</select></div>
+                        <div><label class="form-label small mb-1" for="sc-days-{{ r.id }}">Ends after days (at most {{ max_days }})</label>
+                            <input class="form-control form-control-sm" id="sc-days-{{ r.id }}" name="days" type="number" min="1" max="{{ max_days }}" value="30" required></div>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Record exception</button>
+                    </div>
+                </form>
+                {% endif %}
+            </details>
+        </article>
+    {% endfor %}
+    </div>
+</section>
+{% endfor %}
+
+<section class="card mb-3" aria-labelledby="sc-history">
+    <div class="card-header py-2"><h2 class="h6 mb-0" id="sc-history">Exceptions</h2></div>
+    {% if history %}
+    <div class="ui-table-wrap"><table class="table table-sm mb-0 align-middle">
+        <caption class="visually-hidden">Current and past exceptions, newest first</caption>
+        <thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Owner</th><th scope="col">Recorded</th><th scope="col">Ends</th></tr></thead>
+        <tbody>{% for e in history %}<tr>
+            <th scope="row" class="fw-normal"><a href="#check-{{ e.check_id }}">{{ e.check_id }}</a></th>
+            <td>{{ e.status_label }}{% if e.ended_at %} {{ e.ended_at|date:"Y-m-d" }} by {{ e.ended_by_name }}{% endif %}</td>
+            <td>{{ e.reason }}</td><td>{{ e.owner_name }}</td>
+            <td>{{ e.created_at|date:"Y-m-d" }} by {{ e.created_by_name }}</td><td>{{ e.expires_at|date:"Y-m-d" }}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    {% if history_total > history|length %}<p class="small text-muted m-2">Showing the newest {{ history|length }} of {{ history_total }}.</p>{% endif %}
+    {% else %}<div class="card-body text-muted">No exceptions have been recorded.</div>{% endif %}
+</section>
+
+<div class="row g-3">
+    <div class="col-md-6"><section class="card h-100" aria-labelledby="sc-release"><div class="card-body">
+        <h2 class="h6" id="sc-release">Evidence about the released product</h2>
+        <p class="small text-muted">Public pages about Clientst0r itself. They say nothing about how this installation is set up.</p>
+        <ul class="mb-0">{% for label, url in release_links %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}<span class="visually-hidden"> (opens in a new tab)</span></a></li>{% endfor %}</ul>
+    </div></section></div>
+    <div class="col-md-6"><section class="card h-100" aria-labelledby="sc-customers"><div class="card-body">
+        <h2 class="h6" id="sc-customers">Health of your customers</h2>
+        <p class="small text-muted">Customer systems are not part of the results above.</p>
+        {% if customer_links %}<ul class="mb-0">{% for label, name in customer_links %}<li><a href="{% url name %}">{{ label }}</a></li>{% endfor %}</ul>{% else %}<p class="mb-0">The customer health modules are switched off.</p>{% endif %}
+    </div></section></div>
+</div>
+{% endblock %}

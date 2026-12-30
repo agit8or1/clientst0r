@@ -1,0 +1,122 @@
+name: Release evidence
+# Adds the source archive, browser extension, component lists, checksums and attestations to a release after it is
+# published. The image workflow runs on the tag, before the release exists, so it can't attach them itself.
+# Started by hand it only builds and checks: nothing is attested or uploaded.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and check, such as v3.17.930 (nothing is uploaded)'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release-evidence-${{ github.event.release.tag_name || inputs.tag }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.ref.outputs.version }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is a release of this repository's main branch
+        id: ref
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a version tag"; exit 1; }
+          SHA=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$SHA" origin/main
+          { echo "SHA=$SHA"; echo "VERSION=${TAG#v}"; echo "OUT=$RUNNER_TEMP/files"; } >> "$GITHUB_ENV"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Source archive and browser extension
+        run: |
+          python3 scripts/security/release_files.py build "$SHA" "$VERSION" "$OUT"
+          mkdir "$RUNNER_TEMP/source"
+          tar -xzf "$OUT/clientst0r-$VERSION-source.tar.gz" -C "$RUNNER_TEMP/source"
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ runner.temp }}/source
+          format: cyclonedx-json
+          syft-version: v1.58.0
+          output-file: ${{ runner.temp }}/files/clientst0r-${{ steps.ref.outputs.version }}-source.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: Reports of the published container image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The image workflow's run for this tag and commit; it can take up to an hour.
+          for _ in $(seq 1 70); do
+            RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow docker-image.yml --commit "$SHA" --branch "$TAG" \
+                    --event push --limit 1 --json databaseId,status,conclusion --jq '.[0]')
+            [ "$(jq -r '.status?' <<<"${RUN:-null}")" = completed ] && break
+            sleep 60
+          done
+          test "$(jq -r .conclusion <<<"$RUN")" = success
+          mkdir "$RUNNER_TEMP/image"
+          gh run download "$(jq -r .databaseId <<<"$RUN")" -R "$GITHUB_REPOSITORY" -n "dependencies-$SHA" -D "$RUNNER_TEMP/image"
+          STEM="$RUNNER_TEMP/image/clientst0r-$SHA"
+          test "$(jq -r .commit "$STEM-manifest.json")" = "$SHA"
+          jq -e '.digest | test("^sha256:[0-9a-f]{64}$")' "$STEM-manifest.json" > /dev/null
+          for part in installed.txt pip-audit.json sbom.cdx.json manifest.json; do
+            cp "$STEM-$part" "$OUT/clientst0r-$VERSION-image-$part"
+          done
+      - name: Component lists are not empty; checksums
+        run: |
+          for f in "$OUT"/*.cdx.json; do
+            jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$f" > /dev/null
+          done
+          python3 scripts/security/release_files.py sums "$OUT"
+          python3 scripts/security/release_files.py verify "$OUT"
+          cat "$OUT/SHA256SUMS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/files/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write        # add the files to the release
+      id-token: write        # keyless signing identity of this workflow
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: files
+      - name: Files are the ones that were built
+        working-directory: files
+        run: sha256sum --strict -c SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: files/*
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: files/clientst0r-*-source.tar.gz
+          sbom-path: files/clientst0r-${{ needs.build.outputs.version }}-source.cdx.json
+      - name: Verify the attestations, then add the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          for f in files/*; do
+            gh attestation verify "$f" -R "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-evidence.yml" --source-ref "refs/tags/$TAG"
+          done
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" files/*

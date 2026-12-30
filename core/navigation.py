@@ -1240,6 +1240,9 @@ SECTIONS = (
     Section('settings_security', 'settings', _('Security'), icon='fa-shield-alt', render_tabs=False, tabs=(
         Tab(_('Security Dashboard'), 'core:security_dashboard', 'fa-chart-line', gate=_superuser,
             also=('core:package_scanner_dashboard', 'core:python_scanner_dashboard')),
+        Tab(_('Security Center'), 'core:security_center', 'fa-shield-halved', gate=_superuser,
+            keywords='posture checks mfa coverage exceptions report export insurance review hardening',
+            also=('core:security_center_report',)),
         # Offline Access is linked from the Security Settings page (tab budget).
         Tab(_('Security Settings'), 'core:settings_security', 'fa-shield-alt', gate=_superuser,
             keywords='password policy session 2fa mfa two-factor two factor authentication totp lockout login '

@@ -12,12 +12,13 @@ from core import ai_config
 class AIDocumentationGenerator:
     """Service for AI-powered documentation generation and enhancement."""
 
-    def __init__(self, organization=None):
+    def __init__(self, organization=None, user=None):
         """Initialize the LLM provider based on settings.
 
         `organization`: the customer whose data the requests carry. Every
         request then follows that customer's AI policy and refuses text that
-        contains a credential (docs.services.ai_guard, 117.21)."""
+        contains a credential (docs.services.ai_guard, 117.21). `user`: who asked,
+        for the token budget and the audit entry."""
         # Get provider configuration from settings
         provider_name = ai_config.get('LLM_PROVIDER')
 
@@ -73,7 +74,7 @@ class AIDocumentationGenerator:
 
         self.provider_name = provider_name
         from .ai_guard import GuardedProvider
-        self.provider = GuardedProvider(self.provider, organization, provider_name)
+        self.provider = GuardedProvider(self.provider, organization, provider_name, user=user)
 
     def generate_documentation(self, prompt, template_type=None, context=None, output_format='markdown'):
         """

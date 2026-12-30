@@ -197,10 +197,11 @@ class RegistryTests(NavbarTestBase):
     def test_tab_budget(self):
         """A pill row stays short: past STRIP_TABS the rest go into "More",
         and secondary tools into Configure. Settings categories are exempt:
-        their pages are a wrapping row of the settings header, with a search."""
+        their pages are a wrapping row of the settings header, with a search.
+        13 since the Security Center joined the Security category."""
         for section in navigation.SECTIONS:
             if section.menu == 'settings':
-                self.assertLessEqual(len(section.tabs), 12, section.key)
+                self.assertLessEqual(len(section.tabs), 13, section.key)
                 continue
             self.assertLessEqual(len(section.tabs), 9, section.key)
             self.assertLessEqual(len(section.configure), 6, section.key)

@@ -191,19 +191,29 @@ def _hardware_keys():
             'approved_models': ApprovedAuthenticator.objects.filter(enabled=True).count(), **keys}
 
 
+def msp_accounts():
+    """Active MSP staff and superusers."""
+    from django.contrib.auth import get_user_model
+
+    from accounts.models import UserProfile, UserType
+    return get_user_model().objects.filter(is_active=True).filter(
+        Q(is_superuser=True) | Q(pk__in=UserProfile.objects.filter(user_type=UserType.STAFF).values('user_id')))
+
+
+def without_second_factor(users):
+    """The accounts of `users` without a confirmed authenticator app or a passkey."""
+    from django_otp.plugins.otp_totp.models import TOTPDevice
+
+    from accounts.models import PasskeyCredential
+    return users.exclude(pk__in=TOTPDevice.objects.filter(confirmed=True).values('user_id')) \
+        .exclude(pk__in=PasskeyCredential.objects.values('user_id'))
+
+
 def _mfa():
     """Active MSP staff and superusers without a confirmed authenticator app or
     a passkey (vault reveals of MFA-classified entries need one)."""
-    from django.contrib.auth import get_user_model
-    from django_otp.plugins.otp_totp.models import TOTPDevice
-
-    from accounts.models import PasskeyCredential, UserProfile, UserType
-    User = get_user_model()
-    staff = User.objects.filter(is_active=True).filter(
-        Q(is_superuser=True) | Q(pk__in=UserProfile.objects.filter(user_type=UserType.STAFF).values('user_id')))
-    without = staff.exclude(pk__in=TOTPDevice.objects.filter(confirmed=True).values('user_id')) \
-        .exclude(pk__in=PasskeyCredential.objects.values('user_id'))
-    return {'staff': staff.count(), 'without_mfa': without.count()}
+    staff = msp_accounts()
+    return {'staff': staff.count(), 'without_mfa': without_second_factor(staff).count()}
 
 
 def _audit_chain():

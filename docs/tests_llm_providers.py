@@ -30,6 +30,9 @@ def _chat_ok(content='hello'):
                        'usage': {'prompt_tokens': 3, 'completion_tokens': 5}})
 
 
+CHAT_USAGE = {'input_tokens': 3, 'output_tokens': 5}   # what _chat_ok reports
+
+
 class _Block:
     def __init__(self, **kw):
         self.__dict__.update(kw)
@@ -183,7 +186,7 @@ class OpenAICompatibleProviderTests(SimpleTestCase):
             self.assertEqual(p.get_model_name(), model)
             with self._post(_chat_ok('answer')) as post:
                 result = p.generate('SYS', 'USER', max_tokens=77)
-            self.assertEqual(result, {'success': True, 'content': 'answer'})
+            self.assertEqual(result, {'success': True, 'content': 'answer', 'usage': CHAT_USAGE})
             self.assertEqual(post.call_count, 1)
             args, kwargs = post.call_args
             self.assertEqual(args[0], url)
@@ -251,7 +254,7 @@ class OpenAICompatibleProviderTests(SimpleTestCase):
         p = lp.OpenAIProvider(api_key=KEY, model='gpt-4o-mini')
         with self._post(_chat_ok('{"amount_total": 12.5}')) as post:
             result = p.extract_receipt_fields(b'img', 'image/jpeg')
-        self.assertEqual(result, {'success': True, 'extracted': {'amount_total': 12.5}})
+        self.assertEqual(result, {'success': True, 'extracted': {'amount_total': 12.5}, 'usage': CHAT_USAGE})
         body = post.call_args.kwargs['json']
         self.assertEqual(body['response_format'], {'type': 'json_object'})
         self.assertEqual(body['max_tokens'], 2048)
@@ -272,7 +275,7 @@ class OpenAICompatibleProviderTests(SimpleTestCase):
             with self._post(_http(status, text='slow down'), _chat_ok('ok')) as post, \
                     mock.patch('docs.services.llm_providers.time.sleep') as sleep:
                 result = lp.OpenAIProvider(api_key=KEY).generate('s', 'u')
-            self.assertEqual(result, {'success': True, 'content': 'ok'})
+            self.assertEqual(result, {'success': True, 'content': 'ok', 'usage': CHAT_USAGE})
             self.assertEqual(post.call_count, 2)
             sleep.assert_called_once_with(lp._HTTP_RETRY_BACKOFF)
 
@@ -310,11 +313,13 @@ class OpenAICompatibleProviderTests(SimpleTestCase):
             self.assertEqual(lp.MoonshotProvider(api_key=KEY).test_connection(),
                              {'success': False, 'error': 'not json'})
 
-    def test_usage_is_not_reported(self):
-        """Providers return text only; request accounting is the AI guard's job."""
-        with self._post(_chat_ok('a')):
-            result = lp.OpenAIProvider(api_key=KEY).generate('s', 'u')
-        self.assertEqual(set(result), {'success', 'content'})
+    def test_reported_tokens_are_passed_on(self):
+        """The provider's own counts reach the AI guard, which does the accounting (157.9)."""
+        ok = {'choices': [{'message': {'content': 'a'}}]}
+        for usage, expected in (({'prompt_tokens': 7, 'completion_tokens': 2}, {'input_tokens': 7, 'output_tokens': 2}),
+                                ({'prompt_tokens': 'x'}, None), (None, None)):
+            with self.subTest(usage=usage), self._post(_http(200, {**ok, 'usage': usage})):
+                self.assertEqual(lp.OpenAIProvider(api_key=KEY).generate('s', 'u').get('usage'), expected)
 
     def test_key_never_in_error_or_log(self):
         echo = _http(401, text=f'{{"error": "Incorrect API key provided: {KEY}"}}')

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.5%** | 1356 complete, 27 substantial, 22 partial, 0 early, 95 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1397 of 1500 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.6%** | 1044 of 1500 features implemented, tested and without a known gap |
+| **Development completion** | **92.5%** | 1366 complete, 28 substantial, 22 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1407 of 1512 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.7%** | 1054 of 1512 features implemented, tested and without a known gap |
 
-1500 current features counted; 125 future and 5 withdrawn features are excluded (1630 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1512 current features counted; 125 future and 5 withdrawn features are excluded (1642 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 138 | 81.3% | 81.9% | 62.3% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 472 | 94.2% | 94.5% | 64.2% |
+| Security | 484 | 94.1% | 94.2% | 64.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **122** in total |
-| Phases complete (records) | **45.9%** — 56 of 122 phases ([how this is counted](#maintaining)) |
+| Phases | **123** in total |
+| Phases complete (records) | **45.5%** — 56 of 123 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 42 |
+| 🔵 In progress | 43 |
 | 🟡 Partial | 8 |
 | ⬜ Planned | 13 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -154,6 +154,7 @@ Work being implemented now or approved as the next P0 task.
 | 8 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
+| 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.2 first release with files, checksums and provenance | 117, 151 |
 
 <!-- /generated:now -->
 
@@ -345,6 +346,7 @@ unchanged. Click a feature for its details.
 | 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | 🔵 In progress | 111, 117 | 151.25 mobile app refusal guidance; 151.18 backup restore test and finalize; 151.23 MySQL and hardware-key tests |
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
+| 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.2 first release with files, checksums and provenance |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5773,6 +5775,47 @@ The engine only reads; changes go through the approval path of 155.5.
 </details>
 
 ---
+
+<a id="phase-157"></a>
+
+## Phase 157 — Security transparency and installation health **(L · P1 · security)** [in progress]
+<!-- phase: ws=F view=now deps="117, 151" next="157.2 first release with files, checksums and provenance" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 117, 151  
+**Next:** 157.2 first release with files, checksums and provenance
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+Requested 2026-12-29. Someone who evaluates Clientst0r can read what is protected, from whom and with which limits, and
+check it. An administrator sees the state of the own installation. All results are the project's own; there has been no
+outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is prepared.
+
+- **157.1 Security statements as data** *(shipped v3.17.932)* —
+  `security/trust-v1.json` holds each published statement, check, connection and release file with version, commit, date, evidence and limits; [EVIDENCE.md](security/trust/EVIDENCE.md) is generated from it. A statement turns stale when its code changes in a release.
+- **157.2 Release files with checksums, component lists and provenance** *(partial — shipped v3.17.932; first run on a release is open)* —
+  a workflow adds source archive, extension ZIP, component lists, checksums and provenance to each published release. It has not run on a release yet.
+- **157.3 Who sees what, per surface** *(shipped v3.17.932)* —
+  [customer visibility](security/trust/CUSTOMER_VISIBILITY.md) of tickets, notes, time, expenses, files, AI notes and RMM details in the portal, APIs, exports and e-mail, with tests for two customers and delegated staff.
+- **157.4 Vault gates and key recovery** *(shipped v3.17.932)* —
+  [which operation passes which gate](security/trust/VAULT_GATES.md), and a [recovery run](security/trust/KEY_RECOVERY.md) on a disposable installation.
+- **157.5 List of outbound connections with a drift check** *(shipped v3.17.932)* —
+  [75 connections](security/trust/OUTBOUND_CONNECTIONS.md) with trigger, data, default and how to turn each off; CI stops a new destination that nobody reviewed.
+- **157.6 AI data flows and integration credentials** *(shipped v3.17.932)* —
+  [what each AI feature sends](security/trust/AI_DATA_FLOWS.md) (OPTIONAL AI), and [what each integration may do](security/trust/INTEGRATION_CREDENTIALS.md) and how to revoke it.
+- **157.7 Security Center for this installation** *(shipped v3.17.932)* —
+  `/core/security/center/`, superusers only: 40 read-only checks with reason, steps and a way back, exceptions with an end date, a redacted report and JSON export. Nothing is sent anywhere.
+- **157.8 Corrected public statements** *(shipped v3.17.932)* —
+  README, security policy, About page, privacy policy and data protection guide say what the code does; statements that did not hold were withdrawn or narrowed.
+- **157.9 One AI switch and one set of limits for every AI feature (OPTIONAL AI)** *(shipped v3.17.932)* —
+  receipt reading with Google Cloud Vision follows the master switch; documentation, floor plans, receipts and property import have the request, token and size limits and an audit entry without the text.
+- **157.11 Limits and confirmation around stored secrets** *(shipped v3.17.932)* —
+  My Vault items and vault attachments: 60 an hour per user. Data export asks for password and code. Opening a Secure Note writes an audit entry first. At most 20 API keys created or rotated an hour.
+- **157.12 Microsoft 365 requests stay on Microsoft Graph** *(shipped v3.17.932)* —
+  a request with a Microsoft 365 token goes to graph.microsoft.com only, next-page links included, and a repeated page link ends the read.
+- **157.10 Encrypted country lookup and choice for address lookups** *(planned)* —
+  the online country lookup used without a database goes over HTTPS or is removed, and address lookups get an installation-wide switch.
+
+</details>
 
 <a id="related-documents"></a>
 

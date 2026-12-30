@@ -1,0 +1,2075 @@
+[
+ {
+  "id": "access-explicit-grants",
+  "title": "Customer reach comes from explicit grants",
+  "summary": "A staff account reaches the customers its global role, memberships or access groups cover. Without a grant it reaches no customer data. Superusers reach every customer.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+  "limitations": "Superusers and host administrators are outside this limit. Tests cover the built-in roles and selected pages, not each page with each possible custom role. Some records belong to no customer: global articles, install settings, the fleet, unresolved RMM devices. Before 3.17.931 the mobile app could show and change tickets of customers a technician was not assigned to.",
+  "status": "verified",
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/permission_utils.py",
+    "lines": "440-471"
+   },
+   {
+    "path": "core/tests/security/test_role_matrix.py",
+    "test": "PendingCentralAuthorizationTests.test_bare_staff_without_grants_sees_nothing"
+   },
+   {
+    "path": "core/tests/security/test_role_matrix.py",
+    "test": "WebListAndDetailTests.test_detail_of_other_customer_refused"
+   },
+   {
+    "path": "core/tests/security/test_role_matrix.py",
+    "test": "ConcurrentRevocationTests"
+   },
+   {
+    "path": "psa/tests/test_customer_visibility_matrix.py",
+    "test": "MobileTests.test_delegated_technician_reach"
+   },
+   {
+    "path": "api_mobile/scoping.py"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"Every record belongs to a customer, and a technician can be authorized for different things at different customers: L1 at one, L2 at another, nothing at a third.\"",
+   "README.md: \"Staff have broader access than customer users by design.\"",
+   "README.md: \"**Access comes only from explicit grants**, with every endpoint listed in an authorization inventory that CI checks.\"",
+   "SECURITY.md: \"An account with no grant has no reach and no capability.\"",
+   "SECURITY.md: \"Superusers work across all organizations; customer users are limited to their own organizations, see only tickets shared with the client, and never see internal comments or attachments (v3.17.599–600)\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Staff: the customers their grants cover, that is a global role inside their client scope, memberships and access groups.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Customers they can open | Organizations they're a member of (a parent organization covers its subsidiaries) | Superusers: every customer. Staff: the customers their grants cover, that is a global role inside their client scope, memberships and access groups. No grant means no customers (since v3.17.890) |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| What they can do there | Their membership's role: Owner, Admin, Editor, Read-only, or a custom role | What the role of the same grant allows. A permission held at one customer doesn't apply at another. Superusers can do everything |\"",
+   "README.md: \"the technician's access is checked per customer.\"",
+   "SECURITY.md: \"Access to a customer's data comes only from:\"",
+   "SECURITY.md: \"a **global role** assigned to the account, applied inside the account's client scope with the role's record scope;\"",
+   "SECURITY.md: \"a **customer membership**, applied at that customer and its subsidiaries only;\"",
+   "SECURITY.md: \"an **access group** the account belongs to, applied per group.\"",
+   "SECURITY.md: \"Each grant is evaluated on its own: a permission, the customers it covers and its record scope always come from the same grant, and one grant's permission is never combined with another grant's customers.\"",
+   "SECURITY.md: \"The Django staff (admin-site) flag grants no customer data and does not make an API key's owner MSP staff.\"",
+   "SECURITY.md: \"The last active superuser cannot be deactivated, demoted or deleted.\"",
+   "SECURITY.md: \"Changes to roles, memberships, access groups and accounts apply to the next permission check.\"",
+   "SECURITY.md: \"Expired technician assignments are read live on each request.\"",
+   "SECURITY.md: \"To review the effect on existing accounts: `manage.py authz_impact` (read-only report; explicit, recorded `--restore`, `--assign-role` and `--revert`) and **Access Management → Roles → Review → Authorization review**.\""
+  ],
+  "correction": "README: \"Most records belong to a customer; install-wide ones, such as global articles and settings, do not. A technician can be authorized for different things at different customers. Staff reach only the customers their grants cover; superusers reach all of them.\" and \"Access to customer data comes from explicit grants. Superusers have full access. Routes are listed in an authorization inventory that CI checks.\""
+ },
+ {
+  "id": "access-authz-inventory",
+  "title": "Authorization inventory gate",
+  "summary": "CI fails when a route has no recognised authorization, when a public route is not on the reviewed list or when the inventory is out of date.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Static recognition of a check does not prove that the check is right for each record. Record-id lookups it cannot recognise are reviewed by hand and listed.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/tests/security/test_authz_inventory.py",
+    "test": "AuthzInventoryGateTests"
+   },
+   {
+    "path": "core/tests/security/test_authz_inventory.py",
+    "test": "AnonymousProbeTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"A test fails when an endpoint has no recognised authorization, a public endpoint is not on the reviewed list or the inventory is stale, and every protected endpoint is requested without credentials and must refuse.\"",
+   "SECURITY.md: \"lists every route with its methods, authentication, permission, customer boundary and record check, plus GraphQL fields, background tasks and AI workflows.\"",
+   "SECURITY.md: \"| Record-id URLs whose record check the authorization inventory does not recognise (reviewed lookups are listed in `docs/security/authz-object-review.json`) | 117.49 |\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-role-matrix",
+  "title": "Role matrix regression tests",
+  "summary": "Built-in roles are tested against two customers and a subsidiary on selected list, detail, search, count, export and write operations.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "It samples pages per surface; it does not run each role on each page. The portal and mobile parts are one check each.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/tests/security/test_role_matrix.py",
+    "test": "WebListAndDetailTests"
+   },
+   {
+    "path": "core/tests/security/test_role_matrix.py",
+    "test": "SearchCountExportWriteTests"
+   },
+   {
+    "path": "core/tests/security/test_role_matrix.py",
+    "test": "ApiAndGraphQLTests"
+   },
+   {
+    "path": "core/tests/security/test_role_matrix.py",
+    "test": "PortalTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"exercises every built-in role against two customers and a subsidiary on list, detail, search, count, export and write operations over the web UI, REST, GraphQL, the mobile API and the portal, together with API keys, expired and revoked access, and access removed between two requests.\""
+  ],
+  "correction": "\"exercises the built-in roles against two customers and a subsidiary on sample list, detail, search, count, export and write operations, with single checks for the mobile API and the portal\"."
+ },
+ {
+  "id": "access-tickets-shared-only",
+  "title": "Customers see tickets shared with them",
+  "summary": "A customer user sees tickets shared with the customer: their own, or the whole organization's when their role allows it. Others are not listed and answer 404.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "An invoice for a ticket that is not shared names the ticket by number. A technician who shares a ticket shares its public conversation. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "psa/visibility.py",
+    "lines": "155-168"
+   },
+   {
+    "path": "psa/visibility.py",
+    "lines": "54-65"
+   },
+   {
+    "path": "portal/tests_authz.py",
+    "test": "PortalTicketAudienceTests"
+   },
+   {
+    "path": "portal/tests_portal_access.py",
+    "test": "PortalRoleMatrixTests"
+   },
+   {
+    "path": "psa/tests/test_internal_ticket_visibility.py",
+    "test": "InternalTicketVisibilityTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"Tickets that aren't shared with the customer aren't listed and answer 404.\"",
+   "SECURITY.md: \"See tickets not marked as visible to the client, internal comments, or internal attachments (staff pages, portal and mobile app)\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Tickets | Tickets shared with the customer: their own, or the whole organization's when their role allows it. They get the public conversation | Tickets of the customers where they hold \"view tickets\". Internal notes also need \"view internal notes\" there |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**They see** the subject, the description and the public replies, and can reply, attach a photo and watch the ticket.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-internal-notes",
+  "title": "Internal notes stay with staff",
+  "summary": "Internal ticket notes are left out of the portal, the customer view of the ticket page, the mobile API and watcher e-mail for customer users.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "The resolution summary entered on closing is posted as a public comment. A comment on a ticket assigned to a technician is pushed to that technician through a third-party relay, internal ones included. Tests use a local mail backend. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "psa/visibility.py",
+    "lines": "87-99"
+   },
+   {
+    "path": "psa/visibility.py",
+    "lines": "102-106"
+   },
+   {
+    "path": "portal/tests.py",
+    "test": "PortalConversationPrivacyTests"
+   },
+   {
+    "path": "psa/tests/test_internal_ticket_visibility.py",
+    "test": "InternalTicketVisibilityTests"
+   },
+   {
+    "path": "psa/tests/test_customer_on_staff_ticket_page.py",
+    "test": "CustomerOnStaffTicketPageTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"**Customers see the shared conversation, never your working notes.**\"",
+   "README.md: \"Requests, approvals and shared conversations, never internal notes.\""
+  ],
+  "correction": "\"Customers see the shared conversation, not internal notes.\" The resolution summary and the text of billed time lines are written by technicians and do reach the customer."
+ },
+ {
+  "id": "access-time-expenses",
+  "title": "Time entries and expenses stay with staff, except billed work",
+  "summary": "The portal, the ticket pages and the mobile app do not show time entries, time totals or expenses to customer users, and their endpoints refuse them. Billed work appears on invoices, and an automatic time line carries the text of the time note.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+  "limitations": "Before 3.17.931 the mobile API gave customer users the time totals of their shared tickets. Invoices reach billing contacts, e-mail recipients and link holders.",
+  "status": "verified",
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "psa/tests/test_customer_on_staff_ticket_page.py",
+    "test": "CustomerOnStaffTicketPageTests"
+   },
+   {
+    "path": "api_mobile/tests_authz_tech.py",
+    "test": "MobileWriteScopeTests.test_customer_user_gets_no_fleet_and_no_time_entries"
+   },
+   {
+    "path": "psa/billing/invoicing.py",
+    "lines": "154-155"
+   },
+   {
+    "path": "psa/tests/test_customer_visibility_matrix.py",
+    "test": "MobileTests.test_customer_payload"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"Internal notes, time entries, expenses, AI notes and the RMM's view stay with technicians; posting to technician-only URLs returns 403.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**What does reach them.** When the ticket is closed, the resolution summary is posted as a public comment.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**They don't see** the internal note, the time entry, expenses, the kit list, internal attachments, workflow runs, canned replies, similar tickets, the contract, or what the RMM reports about the printer's PC, on the portal or on the staff ticket page (`/psa/t/<number>/`).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Billed work reaches the invoice, and the text of an automatic time line is the technician's time note, so write time notes the customer may read.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**They can't** merge, close by quick action, add expenses or kit, link knowledge-base articles or launch workflows, even by posting to those URLs directly (403).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"If one is invoiced, the invoice names it by its number, without the subject.\""
+  ],
+  "correction": "\"Internal notes, time entries, expenses, AI notes and RMM details are not shown to customers in the portal or on ticket pages. Invoices show billed work, including the text of time lines. Technician-only pages refuse customer accounts (403, 404 or a redirect to the portal).\""
+ },
+ {
+  "id": "access-attachments",
+  "title": "Stored files are permission-checked",
+  "summary": "A request for an uploaded file is checked against the record it belongs to. Customers cannot download internal ticket files, files on internal notes, expense receipts or files of other customers.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "A web server configured to serve the upload folder directly bypasses the check. Public branding files are readable without sign-in. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/media_views.py",
+    "lines": "122-143"
+   },
+   {
+    "path": "core/media_views.py",
+    "lines": "146-153"
+   },
+   {
+    "path": "portal/tests.py",
+    "test": "PortalConversationPrivacyTests.test_internal_attachment_downloads_are_refused"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"every `/media/` request is permission-checked against the record the file belongs to (v3.17.600)\"",
+   "SECURITY.md: \"Download an uploaded file attached to a record they cannot see\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Their attachment is always public. A customer can't mark it internal.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-search",
+  "title": "Search follows the reader's permissions",
+  "summary": "Global search lists tickets, documents and assets the reader may open. Ticket search reads subject, number and description, not comments.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Portal users have no ticket search. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/search_views.py",
+    "lines": "443-558"
+   },
+   {
+    "path": "core/tests/test_search_fulltext.py",
+    "test": "PermissionTests"
+   },
+   {
+    "path": "core/tests/test_search_permissions.py",
+    "test": "SearchPermissionTests"
+   },
+   {
+    "path": "api/tests_document_search.py",
+    "test": "DocumentSearchTests"
+   }
+  ],
+  "publishedIn": [],
+  "correction": ""
+ },
+ {
+  "id": "access-ai-notes",
+  "title": "AI notes are for staff (OPTIONAL AI)",
+  "summary": "AI suggestions, internal AI notes and sentiment results are shown to staff with AI access at that customer, not in the portal or on the customer view of a ticket.",
+  "defaultState": "off",
+  "setup": "AI must be switched on for the installation and the customer.",
+  "method": "Read the code. psa/tests/test_customer_visibility_matrix.py on this branch covers it too. It stores an AI suggestion and a sentiment result and checks that the customer pages do not contain them.",
+  "limitations": "Text a technician sends from a draft becomes an ordinary public reply. No live provider was used.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "psa/views/tickets.py"
+   },
+   {
+    "path": "psa/tests/test_customer_on_staff_ticket_page.py",
+    "test": "CustomerOnStaffTicketPageTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"Accepted notes become internal ticket notes labelled *AI-generated — reviewed by* that technician. Customers never see either.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Results are visible only to technicians.\"",
+   "README.md: \"A technician reviews each one, and customers never see them.\"",
+   "README.md: \"no internal or AI notes.\""
+  ],
+  "correction": "\"Customers do not see either.\""
+ },
+ {
+  "id": "access-rmm-details",
+  "title": "RMM details are for technicians",
+  "summary": "Customer users cannot open the RMM pages, and asset pages and the portal show them no RMM device details.",
+  "defaultState": "on",
+  "setup": "Applies when an RMM is connected.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Tests use mock RMM data. An asset imported from an RMM is an ordinary asset record and follows the asset rules.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "integrations/tests_rmm_scope.py",
+    "test": "RMMScopeTests"
+   },
+   {
+    "path": "integrations/tests_rmm_association.py",
+    "test": "TicketAssetTests.test_asset_page_offers_rmm_to_technicians_only"
+   },
+   {
+    "path": "integrations/tests_rmm_association.py",
+    "test": "TicketAssetTests.test_rmm_summary_for_technicians_only"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"answer 403 to customer users, whatever role they hold at their own organization.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The RMM pages themselves (`/integrations/rmm/`: devices, software, alerts, console links, connections, sync) answer 403 to customer users, whatever role they hold at their own organization.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Among technicians, deleting a device or changing a connection needs an administrator, a sync needs write access, and a device outside the selected customer answers 404.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Evidence: `accounts/middleware.py` (`STAFF_ONLY_PREFIXES`), `integrations/views.py` (`rmm_staff_only`, `rmm_device_delete`); tests `integrations/tests_rmm_scope.py`.\"",
+   "README.md: \"the RMM's view stay with technicians\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-exports",
+  "title": "Reports and exports are for staff",
+  "summary": "Report pages and their files, the payroll file and RMM exports refuse customer users. The service report on an invoice does not read ticket comments.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Checked on the data behind invoices, not on the text of a rendered PDF. A technician can still send a file or a scheduled report to any address the page allows.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/middleware.py",
+    "lines": "278-529"
+   },
+   {
+    "path": "core/tests/security/test_advisory_org_targets.py",
+    "test": "ReportScopeTests.test_customer_users_are_refused"
+   },
+   {
+    "path": "psa/tests/test_invoice_presentation_102_5.py",
+    "test": "ServiceReportTests.test_report_rows_and_privacy"
+   }
+  ],
+  "publishedIn": [],
+  "correction": ""
+ },
+ {
+  "id": "access-email",
+  "title": "Customer e-mail holds the public reply",
+  "summary": "Internal notes are not e-mailed to customers. Each watcher is checked again when a message is sent.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Tests use a local mail backend, not a mail server. Cc addresses are chosen by the technician. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "psa/visibility.py",
+    "lines": "189-194"
+   },
+   {
+    "path": "psa/tests/test_ticket_cc_secure.py",
+    "test": "SecureMessageTests.test_internal_note_never_creates_a_secure_message"
+   },
+   {
+    "path": "psa/tests/test_authz_ops.py",
+    "test": "NotificationRecipientTests.test_internal_note_not_mailed_to_customer_watcher"
+   },
+   {
+    "path": "psa/tests/test_authz_ops.py",
+    "test": "NotificationRecipientTests.test_watcher_who_lost_access_gets_nothing"
+   }
+  ],
+  "publishedIn": [],
+  "correction": ""
+ },
+ {
+  "id": "access-api-surfaces",
+  "title": "REST and GraphQL carry no ticket working data",
+  "summary": "The REST API offers organizations, assets, contacts, documents, passwords, tags, hardware and, to MSP staff, Customer 360 records. Neither it nor GraphQL offers tickets, notes, time, expenses, AI output or RMM devices.",
+  "defaultState": "conditional",
+  "setup": "None.",
+  "method": "Read the route list and the schema. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
+  "limitations": "A customer user whose role holds API access can read notes and custom fields on their own assets and contacts through a key.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "api/urls.py"
+   },
+   {
+    "path": "api/graphql/schema.py"
+   },
+   {
+    "path": "api/tests_graphql_tenancy.py",
+    "test": "CrossCustomerReadTests"
+   }
+  ],
+  "publishedIn": [],
+  "correction": ""
+ },
+ {
+  "id": "access-comanaged",
+  "title": "Co-managed IT access is off by default",
+  "summary": "When it is switched on for a customer, that customer's IT staff see their own organization's shared tickets, assets and shared documentation. Internal notes, internal documentation, billing, staff pages and other customers are refused, and their requests are audited.",
+  "defaultState": "off",
+  "setup": "Switch it on per customer and give the person the Co-managed IT role.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Tests cover the built-in role. Asset notes, cost and custom fields are not shown.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "portal/tests_comanaged.py",
+    "test": "CoManagedPortalTests"
+   },
+   {
+    "path": "portal/tests_comanaged.py",
+    "test": "CoManagedRoleSeedTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"**Co-managed IT access:** a customer's own IT staff work their tickets, assets and documentation in the portal\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-technician-levels",
+  "title": "Technician access levels per customer",
+  "summary": "Ticket AI and RMM actions need an L1, L2, L3 or custom preset at that customer. Staff, owner and superuser flags alone do not give them.",
+  "defaultState": "off",
+  "setup": "Assign a preset to the technician at the customer.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Approved overrides on the RMM Permissions page can widen RMM actions. The vault follows role permissions, not these presets: superusers have it everywhere, and a global role can grant it for its whole client scope.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "tech_access/tests.py",
+    "test": "ResolverTests.test_superuser_staff_and_owner_flags_never_imply_access"
+   },
+   {
+    "path": "tech_access/tests.py",
+    "test": "ResolverTests.test_portal_users_are_outside_presets_even_with_an_assignment"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"The credential vault, Ticket AI and RMM tools are stricter and need an explicit grant at each customer.\"",
+   "README.md: \"AI access granted per technician per customer.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Staff, admin and superuser flags grant nothing on their own\"",
+   "docs/SECURITY_SETTINGS.md: \"**Administration → Security → Technician Access** (`/settings/security/technician-access/`).\"",
+   "docs/SECURITY_SETTINGS.md: \"Which technicians may use ticket AI (OPTIONAL AI) and RMM tools at which customers (L1/L2/L3 presets and assignments), the \"why can this technician do this?\" explainer, theft-detection thresholds and containment, and the protected changes waiting for approval.\"",
+   "docs/SECURITY_SETTINGS.md: \"Superusers only.\"",
+   "docs/SECURITY_SETTINGS.md: \"Widening access above the L1 baseline and changing theft-detection limits are protected changes; narrowing applies at once.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Ticket AI and RMM actions (OPTIONAL AI) | Not available | Only with a technician access assignment at that customer (below). Staff, admin and superuser flags grant nothing on their own |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"A technician needs an L1, L2 or L3 preset (or a custom one) **at each customer**.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"An assignment at one customer gives nothing at another.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Full detail: [TECHNICIAN_ACCESS.md](TECHNICIAN_ACCESS.md).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Source: `tech_access/catalog.py`.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Capability | L1 Help Desk | L2 Technician | L3 Senior | Who finally decides |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Analyze ticket (one model) | yes | yes | yes | Clientst0r |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Editable AI reply drafts | yes | yes | yes | Clientst0r |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Send a reply that started as an AI draft (customer reply) | – | yes | yes | The technician presses Send |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Compare models | – | yes | yes | Clientst0r (customer policy must allow it) |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Apply AI-suggested ticket changes | – | yes | yes | The technician |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Other technicians' tickets | – | – | yes | Clientst0r |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Private RMM handoff | – | yes | yes | Clientst0r sends it; the RMM confirms receipt |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Read-only diagnostics | – | standard workstations | standard workstations (advanced diagnostics: see below) | The RMM runs only diagnostics it advertises |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Remote session (view / control / elevation) | – | may **request** view or control | may request view, control or elevation | **The paired RMM** grants each session |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Request a catalog fix | – | low-risk | low- and higher-risk | **The paired RMM** approves and runs it |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Approve an endpoint fix | locked | locked | locked | Only the paired RMM, on its own approval page |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Vault data, bulk export, cross-customer access, security administration | locked | locked | locked | Never through a preset |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The RMM, diagnostics, remote-session and fix rows act only through a paired RMM (v3.17.658, [below](#rmm-pairing-and-ticket-actions)).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Each shows **Unavailable** at a customer until that customer's paired RMM advertises the matching capability.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Read-only diagnostics cover standard workstations only; advanced diagnostics (servers) and elevation are capability switches with no ticket action yet.\""
+  ],
+  "correction": "README: \"Ticket AI and RMM tools also need a technician access assignment at each customer. The credential vault follows its own role permissions.\""
+ },
+ {
+  "id": "access-2fa-default",
+  "title": "Two-factor sign-in is required on a new install",
+  "summary": "A new install requires a second factor. A web user without one is sent to set it up before other pages open. An administrator can switch the requirement off.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "API keys and mobile requests do not ask for a code each time. Single sign-on can count as the second factor. No full install was run for this review.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/middleware.py",
+    "lines": "122-275"
+   },
+   {
+    "path": "core/security_policy.py",
+    "lines": "151-152"
+   },
+   {
+    "path": "core/tests/test_security_policy.py",
+    "test": "Require2FATests"
+   },
+   {
+    "path": "core/tests/test_security_policy.py",
+    "test": "ResolutionTests.test_defaults_without_saved_row"
+   },
+   {
+    "path": "api_mobile/tests_authz_tech.py",
+    "test": "MobileLogin2FAPolicyTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"TOTP two-factor authentication required by default, Argon2 password hashes, lockout and session limits; LDAP / Active Directory and Entra ID sign-in.\"",
+   "README.md: \"TOTP 2FA required for everyone, Argon2 hashes, 12+ character passwords, lockout after 5 failures for 30 minutes, sign-out after 60 minutes idle or 8 hours.\"",
+   "README.md: \"Sign in, change the default password and enrol 2FA.\"",
+   "SECURITY.md: \"Mandatory TOTP via django-otp (Google Authenticator, Authy, etc.)\"",
+   "SECURITY.md: \"2FA required on every login\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"A new install requires two-factor sign-in: a user without a device is sent to set one up and can't open other pages first.\"",
+   "docs/SECURITY_SETTINGS.md: \"| Require 2FA for all users | A user with neither an authenticator app nor a passkey is sent to set one up and can't skip it. When off, they are asked once per session and may skip. | On | — |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Two-factor sign-in (authenticator app or, for staff, a passkey) | Required for everyone; an administrator can turn the requirement off | Administration → Security → Security Settings, or `REQUIRE_2FA` |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**What a new install and an upgrade do.** A new install requires two-factor sign-in: a user without a device is sent to set one up and can't open other pages first.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"When 2FA is required, an account without a device gets no mobile token.\"",
+   "SECURITY.md: \"**Require 2FA** is set in Administration → Security → Security Settings (on by default).\"",
+   "SECURITY.md: \"The `REQUIRE_2FA` environment variable, if set, overrides it and locks the field.\"",
+   "SECURITY.md: \"LDAP users follow the same rule.\"",
+   "SECURITY.md: \"User scans QR code with authenticator app (Google Authenticator, Authy, etc.)\"",
+   "SECURITY.md: \"Enters 6-digit code to verify\"",
+   "SECURITY.md: \"Backup codes generated (10 single-use codes)\""
+  ],
+  "correction": "README: \"Two-factor sign-in (authenticator app or passkey) required by default\". First step: \"Sign in with the generated password and set up 2FA\" (the installer makes a random one). SECURITY.md: \"2FA: required by default, by authenticator app or passkey; an administrator can turn the requirement off\" and \"A second factor is asked at each web sign-in, unless single sign-on counts as one\"."
+ },
+ {
+  "id": "access-2fa-upgrade",
+  "title": "Upgrades keep the saved two-factor setting",
+  "summary": "An upgrade does not switch the requirement on or off. The saved setting applies, or the REQUIRE_2FA environment variable when it is set.",
+  "defaultState": "conditional",
+  "setup": "None.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "From versions before 3.17.610 the saved value starts to count, which can change behaviour. No upgrade from an old version was run for this review.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/security_policy.py",
+    "lines": "151-152"
+   },
+   {
+    "path": "core/models/settings.py"
+   },
+   {
+    "path": "core/tests/test_security_policy.py",
+    "test": "Require2FATests.test_env_required_overrides_saved_optional"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"without `AXES_COOLOFF_TIME` the lockout becomes the saved value (default 30 minutes), and an install with \"Require 2FA\" unticked and no `REQUIRE_2FA` variable stops requiring 2FA\"",
+   "docs/SECURITY_SETTINGS.md: \"An upgrade keeps the saved switch: it doesn't turn the requirement on for an install where it was off.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Set by environment.** When the server's `.env` sets `SESSION_IDLE_TIMEOUT`, `SESSION_COOKIE_AGE`, `REQUIRE_2FA`, `PASSWORD_MIN_LENGTH`, `PASSWORD_REQUIRE_SPECIAL`, `AXES_FAILURE_LIMIT` or `AXES_COOLOFF_TIME`, that value wins: the field is read-only with a *Set by environment* badge and saving the form leaves it alone.\"",
+   "docs/SECURITY_SETTINGS.md: \"Remove the line from `.env` (and restart) to manage it here.\"",
+   "docs/SECURITY_SETTINGS.md: \"The two session variables are in seconds and `AXES_COOLOFF_TIME` in hours; the page shows them in minutes.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"An upgrade keeps the saved setting, so an install where \"Require 2FA\" was unticked stays without the requirement.\"",
+   "SECURITY.md: \"**Security settings precedence** (v3.17.610): the saved Administration → Security → Security Settings values (idle timeout, maximum session length, require 2FA, password minimum length and special-character rule, failed-login limit, lockout duration) take effect.\"",
+   "SECURITY.md: \"An environment variable, if set, wins — `SESSION_IDLE_TIMEOUT` and `SESSION_COOKIE_AGE` (seconds), `REQUIRE_2FA`, `PASSWORD_MIN_LENGTH`, `PASSWORD_REQUIRE_SPECIAL`, `AXES_FAILURE_LIMIT`, `AXES_COOLOFF_TIME` (hours) — and the field shows \"set by environment\" and can't be changed in the UI.\"",
+   "SECURITY.md: \"**Before updating an older install, check Administration → Security**: without `AXES_COOLOFF_TIME` the lockout becomes the saved value (default 30 minutes), and an install with \"Require 2FA\" unticked and no `REQUIRE_2FA` variable stops requiring 2FA\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-2fa-existing-device",
+  "title": "A person with a second factor must use it",
+  "summary": "A web session of someone who has an authenticator app or passkey reaches no application page until it is verified, even when 2FA is optional.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Sign-in, sign-out and static paths stay reachable. Recovery codes work in place of the device. An administrator can remove a device from an account.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/tests/security/test_dashboard_controls.py",
+    "test": "DashboardMfaTests"
+   },
+   {
+    "path": "accounts/tests_passkeys.py",
+    "test": "PasskeySignInTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"Someone who has a device must use it at each web sign-in, whatever the setting says, unless their single sign-on counts as the second factor\"",
+   "docs/SECURITY_SETTINGS.md: \"Apart from those sign-ins, a user who already has a second factor is asked for it at each web sign-in, whatever this switch says.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Someone who has a device must use it at each web sign-in, whatever the setting says, unless their single sign-on counts as the second factor (see [Limitations](#limitations)).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"API keys and mobile tokens don't ask for a code on each request: a key is created in a signed-in session, and the mobile app asks at sign-in.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-passkeys",
+  "title": "Passkeys as a second factor",
+  "summary": "Users other than portal accounts can register up to ten passkeys and use them after the password.",
+  "defaultState": "off",
+  "setup": "The user registers a passkey in their profile; the site needs a host name and HTTPS.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Tests use a software authenticator, not physical keys or phones. Passkeys do not replace the password.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/tests_passkeys.py",
+    "test": "PasskeyRegistrationViewTests"
+   },
+   {
+    "path": "accounts/tests_passkeys.py",
+    "test": "PasskeySignInTests"
+   },
+   {
+    "path": "accounts/tests_passkeys.py",
+    "test": "PasskeyDeleteViewTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/SECURITY_SETTINGS.md: \"Users other than customer portal accounts can add up to ten passkeys\"",
+   "docs/SECURITY_SETTINGS.md: \"**Passkeys.** Users other than customer portal accounts can add up to ten passkeys under *My Profile → 2FA Settings → Passkeys* after confirming their password (and authenticator code, if they have one).\"",
+   "docs/SECURITY_SETTINGS.md: \"A passkey counts as the second factor: after the password, the sign-in asks for the passkey (or a recovery code) and nothing else is reachable until it verifies.\"",
+   "docs/SECURITY_SETTINGS.md: \"Sensitive actions that ask for the password and code can be confirmed with *Confirm with a passkey* (password plus the passkey with its PIN or biometric); a user whose only second factor is a passkey can no longer confirm with the password alone.\"",
+   "docs/SECURITY_SETTINGS.md: \"Passkeys are tied to the site's host name: the origin is `WEBAUTHN_ORIGIN` when set, else *Site URL* in General settings, else the address in the browser; changing it makes existing passkeys unusable.\"",
+   "docs/SECURITY_SETTINGS.md: \"Browsers do not offer passkeys on a bare IP address.\"",
+   "docs/SECURITY_SETTINGS.md: \"Only ES256 and RS256 keys are accepted; attestation is not used to vouch for the make of an authenticator.\"",
+   "docs/SECURITY_SETTINGS.md: \"A passkey whose signature counter goes backwards (a possible copy) is blocked until its owner removes it and adds it again.\"",
+   "docs/SECURITY_SETTINGS.md: \"Registration, removal, every use and every refusal are in the audit log (object type *passkey*).\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-sso-second-factor",
+  "title": "When single sign-on counts as the second factor",
+  "summary": "A Microsoft sign-in counts when Microsoft reports MFA or AZURE_SSO_TRUSTED_AS_2FA is set. An OIDC sign-in counts when the provider is set to accept its MFA and the token shows it. Otherwise the local code is asked.",
+  "defaultState": "conditional",
+  "setup": "Configure single sign-on.",
+  "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+  "limitations": "Tested against a simulated provider, not a real tenant. AZURE_SSO_TRUSTED_AS_2FA trusts the tenant without proof of MFA. Accepted sign-ins are written to the audit log.",
+  "status": "verified",
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/sso_mfa.py"
+   },
+   {
+    "path": "oidc_sso/tests.py",
+    "test": "MFATests"
+   },
+   {
+    "path": "accounts/tests_security_660.py",
+    "test": "AzureSsoTwoFactorTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"Azure AD sign-in skips local TOTP;\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"A Microsoft (Azure AD) sign-in skips the TOTP step only when Microsoft reports MFA for it or `AZURE_SSO_TRUSTED_AS_2FA` is set\"",
+   "docs/SECURITY_SETTINGS.md: \"**2FA and single sign-on.** A Microsoft sign-in counts as the second factor only when Microsoft reports MFA for it (or `AZURE_SSO_TRUSTED_AS_2FA` is set); an OIDC sign-in only when its provider is set to accept the identity provider's MFA.\"",
+   "docs/SECURITY_SETTINGS.md: \"Otherwise the user still enters their code.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Administration → Security → Single sign-on (OIDC)** (`/accounts/sso/oidc/settings/`).\"",
+   "docs/SECURITY_SETTINGS.md: \"Sign-in through an OpenID Connect identity provider: providers, how accounts are matched, role and membership rules, and whether the provider's MFA replaces Clientst0r's 2FA.\"",
+   "docs/SECURITY_SETTINGS.md: \"Open to superusers and to MSP staff whose global role holds *Manage SSO settings*.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Single sign-on can stand in for TOTP.** A Microsoft (Azure AD) sign-in skips the TOTP step only when Microsoft reports MFA for it or `AZURE_SSO_TRUSTED_AS_2FA` is set (recorded as `azure_ad_2fa_bypass`); an OIDC sign-in only when its provider is set to accept the identity provider's MFA and the token shows it (recorded as `oidc_sso_2fa_accepted`).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Other single sign-on sessions still need the code.\""
+  ],
+  "correction": "\"single sign-on can stand in for the local code when the provider reports MFA, or when the operator chooses to trust it\""
+ },
+ {
+  "id": "access-ldap",
+  "title": "LDAP and Active Directory sign-in",
+  "summary": "Optional. Directory users follow the same second-factor and lockout rules. It does not make anyone a superuser or take over an existing local account.",
+  "defaultState": "off",
+  "setup": "Install the optional packages and configure Directory Services.",
+  "method": "Read the code and ran the mock directory tests on 2026-12-29.",
+  "limitations": "No real directory was used. Certificate checking can be switched off by an administrator.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/ldap_backend.py"
+   },
+   {
+    "path": "accounts/tests_ldap.py",
+    "test": "LDAPTwoFactorTests"
+   },
+   {
+    "path": "accounts/tests_ldap.py",
+    "test": "LDAPSignInTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"never creates superusers or takes over an existing local account; same 2FA and lockout rules as local users (v3.17.608)\"",
+   "SECURITY.md: \"a local superuser can always sign in if the directory is down\"",
+   "SECURITY.md: \"Since v3.17.608, configured at **Administration → Users & Access → Directory Services** (`/core/settings/directory/`).\"",
+   "SECURITY.md: \"Off until enabled, and it won't switch on with missing or invalid settings.\"",
+   "SECURITY.md: \"Requires the optional packages `django-auth-ldap` and `python-ldap` (`pip install --require-hashes -r requirements-lock.txt -r requirements-optional-lock.txt`, hash-locked; `python-ldap` needs the system packages listed in requirements-optional.txt).\"",
+   "SECURITY.md: \"The settings page says if they're missing.\"",
+   "SECURITY.md: \"Several servers; LDAPS or StartTLS with certificate checking (on by default, optional CA file).\"",
+   "SECURITY.md: \"User search with attribute mapping; a required group (nested Active Directory groups included); an optional MSP staff group that decides at each sign-in whether a user is Staff or a customer user.\"",
+   "SECURITY.md: \"**Test connection** checks the bind and an optional user lookup without saving anything or showing secrets.\"",
+   "SECURITY.md: \"The bind password is stored encrypted.\"",
+   "SECURITY.md: \"Local accounts keep working, and a local superuser can always sign in if the directory is down.\"",
+   "SECURITY.md: \"LDAP users get the same 2FA rules and lockout as local users.\"",
+   "SECURITY.md: \"LDAP never makes anyone a superuser and never takes over an existing local account with the same username.\""
+  ],
+  "correction": "\"local accounts, including a local superuser, do not depend on the directory\"."
+ },
+ {
+  "id": "access-sessions",
+  "title": "Session limits",
+  "summary": "Web sessions end after 60 minutes idle and 8 hours after sign-in by default. Both can be changed.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Pages that refresh themselves count as activity unless the endpoint is exempt. These limits do not apply to API keys or mobile tokens. Secure cookies depend on the operator keeping DEBUG off and using HTTPS.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/middleware.py",
+    "lines": "13-58"
+   },
+   {
+    "path": "core/tests/test_security_policy.py",
+    "test": "SessionTimeoutTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"idle timeout (default 60 minutes) and a real maximum session length (default 8 hours) set in Administration → Security → Security Settings\"",
+   "docs/SECURITY_SETTINGS.md: \"A web session with no request for this long is signed out on its next request.\"",
+   "docs/SECURITY_SETTINGS.md: \"| Idle Timeout | A web session with no request for this long is signed out on its next request. | 60 minutes | 5–1440 |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Maximum Session Length | A web session ends this long after sign-in, active or not. | 480 minutes (8 hours) | 15–10080 |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Sessions | 60 minutes idle, 8 hours after sign-in | Administration → Security → Security Settings, or `SESSION_IDLE_TIMEOUT` / `SESSION_COOKIE_AGE` |\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-session-revocation",
+  "title": "Signing out other sessions",
+  "summary": "A password change, an administrator reset, a suspended account or a removed customer membership ends existing web sessions.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "A session ends on its next request. Changes made directly in the database are not covered.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/tests_session_epoch.py",
+    "test": "SelfServiceTests"
+   },
+   {
+    "path": "accounts/tests_session_epoch.py",
+    "test": "AdminSignOutTests"
+   },
+   {
+    "path": "accounts/tests_session_epoch.py",
+    "test": "EpochMechanicsTests"
+   }
+  ],
+  "publishedIn": [],
+  "correction": ""
+ },
+ {
+  "id": "access-lockout",
+  "title": "Failed sign-in lockout",
+  "summary": "Five failures for the same username and address lock that pair for 30 minutes by default. A successful sign-in resets the count.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "The account stays usable from other addresses, so attempts spread over many addresses are not stopped by this. The address is right only when the proxy is listed as trusted.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/tests/test_security_policy.py",
+    "test": "LockoutTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"by username + real client IP behind the proxies in `TRUSTED_PROXY_CIDRS` (v3.17.890; defaults: 5 attempts, 30-minute lockout, set in Administration → Security → Security Settings)\"",
+   "SECURITY.md: \"Locks the account for the lockout duration after the failure limit\"",
+   "docs/SECURITY_SETTINGS.md: \"Failed sign-ins for the same username *and* address before that pair is locked out.\"",
+   "docs/SECURITY_SETTINGS.md: \"| Failed Login Attempts | Failed sign-ins for the same username *and* address before that pair is locked out. A successful sign-in resets the count. | 5 | 3–20 |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Lockout Duration | How long the lockout lasts. | 30 minutes | 5–1440 |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Lockout | 5 failures (same username + address) → 30 minutes | Administration → Security → Security Settings, or `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_TIME` |\"",
+   "SECURITY.md: \"The failed-login limit (default 5) and lockout duration (default 30 minutes) are set in **Administration → Security → Security Settings**.\"",
+   "SECURITY.md: \"`AXES_FAILURE_LIMIT` and `AXES_COOLOFF_TIME` (hours), if set in the environment, override them and lock the fields.\"",
+   "SECURITY.md: \"Tracks failed login attempts per username + IP combo (LDAP users included); the IP is the real client address behind the proxies in `TRUSTED_PROXY_CIDRS` (v3.17.890)\"",
+   "SECURITY.md: \"Resets counter on successful login\"",
+   "SECURITY.md: \"Stored in database (persistent across restarts)\""
+  ],
+  "correction": "\"Locks that username and address pair\", not the account. The command is `axes_reset_username`, not `axes_reset_user`. The setting shown is now AXES_LOCKOUT_PARAMETERS = [[\"username\", \"ip_address\"]]."
+ },
+ {
+  "id": "access-passwords",
+  "title": "Password rules and hashing",
+  "summary": "New passwords need 12 characters and a special character by default, and are stored as Argon2 hashes.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Existing passwords are not checked again when the rule changes. Older hashes are upgraded at the next sign-in. Rules for directory and single sign-on accounts belong to the provider.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/tests/test_security_policy.py",
+    "test": "PasswordPolicyTests"
+   },
+   {
+    "path": "accounts/tests_release_650.py",
+    "test": "PasswordHasherTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"Argon2 (OWASP recommended, resists GPU attacks)\"",
+   "SECURITY.md: \"Minimum length — 12 by default, set in Administration → Security → Security Settings (`PASSWORD_MIN_LENGTH` overrides)\"",
+   "docs/SECURITY_SETTINGS.md: \"| Minimum Password Length | Checked whenever a password is set or changed. | 12 | 8–128 |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Require special characters | The password must contain a character that is not a letter or digit. | On | — |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Passwords | 12+ characters with a special character; Argon2 hashes | Administration → Security → Security Settings, or `PASSWORD_MIN_LENGTH` / `PASSWORD_REQUIRE_SPECIAL` |\"",
+   "SECURITY.md: \"✅ Minimum length — 12 by default, set in Administration → Security → Security Settings (`PASSWORD_MIN_LENGTH` overrides)\"",
+   "SECURITY.md: \"✅ Special-character rule — Administration → Security → Security Settings (`PASSWORD_REQUIRE_SPECIAL` overrides)\"",
+   "SECURITY.md: \"✅ Not similar to username/email/first name/last name\"",
+   "SECURITY.md: \"✅ Not in common password list (10,000+ passwords)\"",
+   "SECURITY.md: \"✅ Not entirely numeric\"",
+   "SECURITY.md: \"✅ Argon2 hashing (OWASP recommended)\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-no-default-password",
+  "title": "No shared default password",
+  "summary": "The installer creates the administrator with a random 24-character password shown once. The password published with older versions is refused at sign-in.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "The installer part was read, not run. The username is admin. Terminal logging on the server may keep the printed password. Docker installs use the password the operator sets.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/tests_default_password.py",
+    "test": "BackendTests"
+   },
+   {
+    "path": "accounts/tests_default_password.py",
+    "test": "StaffSignInTests"
+   },
+   {
+    "path": "accounts/tests_default_password.py",
+    "test": "MobileSignInTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"`install.sh` creates a superuser named **`admin`** with a random password, printed once at the end of the install\"",
+   "SECURITY.md: \"Admin username changed from default\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-mobile-tokens",
+  "title": "Mobile app tokens expire",
+  "summary": "A mobile token ends 90 days after sign-in or refresh by default and can be revoked earlier. A password change revokes it.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "MOBILE_TOKEN_TTL_DAYS=0 removes the expiry. A stolen token works until it expires or is revoked, without a second factor.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "api_mobile/tests_token_ttl.py",
+    "test": "ExpiryAtAuthBoundaryTests"
+   },
+   {
+    "path": "api_mobile/tests_token_ttl.py",
+    "test": "UpgradeMigrationTests"
+   },
+   {
+    "path": "api_mobile/tests_authz_tech.py",
+    "test": "MobileWriteScopeTests.test_password_change_revokes_mobile_tokens"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"mobile tokens last until revoked): [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Mobile app tokens expire after 90 days by default** (v3.17.915).\"",
+   "SECURITY.md: \"Mobile sign-in second-factor tokens are held per worker process\"",
+   "docs/SECURITY_SETTINGS.md: \"**Limits.** The session limits apply to browser sessions, not to API keys.\"",
+   "docs/SECURITY_SETTINGS.md: \"API keys end on their expiry date if they have one, or when they are switched off.\"",
+   "docs/SECURITY_SETTINGS.md: \"Mobile app tokens expire 90 days after sign-in or refresh; set `MOBILE_TOKEN_TTL_DAYS` in `.env` to change it (1–3650 days, or `0` for no expiry, which the security features page shows as a warning).\"",
+   "docs/SECURITY_SETTINGS.md: \"Existing passwords are not re-checked when you raise the minimum length; the rule applies at the next change.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| Mobile app tokens | Expire 90 days after sign-in or refresh; revocable any time | `MOBILE_TOKEN_TTL_DAYS` in `.env` (1–3650 days; `0` = until revoked) |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Mobile app token lifetime** (v3.17.915, roadmap 8.22).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Each sign-in and each refresh issues a token that expires `MOBILE_TOKEN_TTL_DAYS` days later (default 90).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"An expired token is refused with the same `401 Invalid token.` as a revoked or unknown one, so a caller can't tell which.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"`0` turns expiry off — tokens then last until revoked — and is only used when written explicitly; Security features then shows the sign-in row as Partial.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"A value that isn't a whole number from 1 to 3650 (or 0) is ignored: the default applies, a warning is logged at startup and Security features names the bad value.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Revocation is unchanged (sign-out, \"sign out all devices\", deactivating the user).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Tokens issued before the upgrade (or while the value was 0) had no expiry.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"They are not cut off: the upgrade migration (`api_mobile` 0004) — or, for a token that still has none, its next use — sets the expiry to its last use (or issue) plus the lifetime, but never sooner than 7 days from that moment.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Someone using the app keeps working for a full lifetime; a token unused for longer than the lifetime stops after the 7-day grace.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Source: `api_mobile/token_ttl.py`; tests `api_mobile/tests_token_ttl.py`.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The lifetime is `MOBILE_TOKEN_TTL_DAYS` in `.env`; `0` keeps tokens until revoked and is flagged on Security features.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"See [Sign-in](#sign-in).\""
+  ],
+  "correction": "README: \"mobile tokens last 90 days by default\". SECURITY.md: remove the row for 117.73; those tokens have used the shared cache since 3.17.891."
+ },
+ {
+  "id": "access-api-keys",
+  "title": "API key limits",
+  "summary": "A key's reach is the overlap of its level, scope, resource limits and its owner's current permissions. Keys are stored as hashes, can expire and stop when their owner or customer is deactivated. Read-Only keys cannot write.",
+  "defaultState": "conditional",
+  "setup": "A role with API access creates the key.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Expiry is optional and a key uses no second factor. Keys made before resource limits existed stay unrestricted until limited. Mutual TLS relies on headers from a trusted proxy.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "api/tests_sec_apikeys.py",
+    "test": "KeyIntersectionTests"
+   },
+   {
+    "path": "api/tests_sec_apikeys.py",
+    "test": "ReadOnlyKeyTests"
+   },
+   {
+    "path": "api/tests_sec_apikeys.py",
+    "test": "KeyLifecycleTests"
+   },
+   {
+    "path": "api/tests_sec_apikeys.py",
+    "test": "NoPlaintextKeyTests"
+   },
+   {
+    "path": "api/tests_key_lifecycle.py",
+    "test": "ExpiryTests"
+   },
+   {
+    "path": "api/tests_key_lifecycle.py",
+    "test": "MutualTLSTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"scoped API keys with expiry, rotation and optional mutual TLS, signed webhooks with timestamps and replay protection.\"",
+   "SECURITY.md: \"stored as HMAC-SHA256 hashes (only a prefix in plaintext); stop working when the owning user is deactivated; reach is the intersection of key level, scope, the owner's grants and API access, and record scope (v3.17.890)\"",
+   "SECURITY.md: \"Read-Only keys are refused on every write request; an unknown level or scope is refused\"",
+   "SECURITY.md: \"**Legacy unrestricted API keys** (51.92): keys made before resource limits are listed with their observed usage at `/api/keys/legacy/`, limited through an audited guided migration, reviewed on an interval, and can be retired from a chosen date (off by default; refused calls get 403 and are audited).\"",
+   "SECURITY.md: \"New keys start with no resources.\"",
+   "SECURITY.md: \"See [docs/API_ACCESS_CONTROL.md](docs/API_ACCESS_CONTROL.md#resources-and-legacy-unrestricted-keys)\"",
+   "SECURITY.md: \"**Security Notes:**\"",
+   "SECURITY.md: \"API keys hashed with HMAC-SHA256 using `API_KEY_SECRET` (separate from `SECRET_KEY`)\"",
+   "SECURITY.md: \"Keys can be revoked without changing user password\"",
+   "SECURITY.md: \"Every endpoint that accepts a key, including inbound lead capture, goes through the same validation: expiry, certificate pinning, network rules, level, deactivated customers and the owner's API access (v3.17.890)\"",
+   "SECURITY.md: \"Rate-limited via DRF throttles\"",
+   "SECURITY.md: \"Audit logged; write requests are refused (503) when their audit entry cannot be written\"",
+   "SECURITY.md: \"Separate from user passwords\"",
+   "SECURITY.md: \"Can be revoked without changing password\"",
+   "SECURITY.md: \"Stop working when the owning user is deactivated, or when a customer user no longer belongs to the key's organization\"",
+   "SECURITY.md: \"Optional expiry date; delete keys you no longer use\"",
+   "SECURITY.md: \"Audit logged; creation, rotation, changes, switching on/off and deletion are recorded before they happen\"",
+   "SECURITY.md: \"A key switched off by an administrator or offboarding can be switched back on only by a key administrator; a rotated key can never be switched back on\"",
+   "SECURITY.md: \"Named (e.g., \"Mobile App\", \"CI/CD\")\"",
+   "SECURITY.md: \"Created from the web UI at `/api/keys/`\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-superuser-power",
+  "title": "What a superuser can do",
+  "summary": "A superuser reaches every customer and every setting, and can change roles, 2FA rules and other accounts. The last active superuser cannot be removed in the application.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "Some actions still ask for a second administrator, a fresh password or a customer assignment (ticket AI and RMM actions). A superuser can grant themselves such an assignment, subject to protected changes.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/permission_utils.py",
+    "lines": "440-471"
+   },
+   {
+    "path": "docs/SECURITY_SETTINGS.md"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"Superusers keep full access.\"",
+   "SECURITY.md: \"Superusers work across every organization.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Superusers can do everything\"",
+   "docs/SECURITY_SETTINGS.md: \"**Who sees it.** Superusers.\"",
+   "docs/SECURITY_SETTINGS.md: \"Two pages are the exceptions: **Single sign-on (OIDC)** is also open to MSP staff whose global role holds *Manage SSO settings*, and **RMM Permissions** to anyone holding *Manage RMM policy and roles* or *Review the audit log* in the RMM permission model (superusers hold the first).\"",
+   "docs/SECURITY_SETTINGS.md: \"Anyone else gets a 403 page or is sent back to sign in.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Who may use the OS package scanner:** superusers only.\"",
+   "docs/SECURITY_SETTINGS.md: \"Its pages, *Run Scan Now* and the *update packages* action refuse every other account, including ones with the Django admin staff flag.\"",
+   "docs/SECURITY_SETTINGS.md: \"The Python dependency scanner pages, scans and upgrades follow the same rule.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Who may change it:** superusers.\"",
+   "docs/SECURITY_SETTINGS.md: \"No second administrator is needed.\"",
+   "docs/SECURITY_SETTINGS.md: \"The new values apply within about 30 seconds on every worker, without a restart.\"",
+   "docs/SECURITY_SETTINGS.md: \"Values outside the range are clamped to it.\""
+  ],
+  "correction": "None needed; keep the number of superusers small."
+ },
+ {
+  "id": "access-owner-power",
+  "title": "What an organization owner can do",
+  "summary": "A customer's Owner or Admin manages their own organization: members, settings and, without the portal, its audit log. The role gives no reach to other customers and no internal notes.",
+  "defaultState": "conditional",
+  "setup": "None.",
+  "method": "Read the code and ran the cited tests on 2026-12-29.",
+  "limitations": "A role template can widen or narrow this. Portal accounts are kept off these pages.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/decorators.py",
+    "lines": "241-270"
+   },
+   {
+    "path": "psa/tests/test_customer_boundary.py",
+    "test": "CustomerBoundaryTests"
+   },
+   {
+    "path": "core/tests/security/test_advisory_org_targets.py",
+    "test": "OrganizationTargetTests"
+   }
+  ],
+  "publishedIn": [],
+  "correction": ""
+ },
+ {
+  "id": "access-superuser-approval",
+  "title": "Second administrator for new superusers",
+  "summary": "Optional. When it is on, a superuser grant made in the application waits for a different administrator.",
+  "defaultState": "off",
+  "setup": "Two eligible administrators switch it on.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Commands on the server bypass it; they are recorded and announced by e-mail when mail works.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "tech_access/tests_superuser_653.py",
+    "test": "SuperuserApprovalTests"
+   }
+  ],
+  "publishedIn": [
+   "README.md: \"**Superuser Approval** and protected changes that a second administrator must approve, deleting audit entries only with a second administrator.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The account is not a superuser until the approval.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Revoking superuser is never held for approval.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Administration → Security → Superuser Approval** (`/settings/security/technician-access/superusers/`).\"",
+   "docs/SECURITY_SETTINGS.md: \"An optional policy: when it is on, making an account a superuser (on the user page or in Django admin) only records a request, and the account becomes a superuser when a different administrator approves it.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Default:** off.\"",
+   "docs/SECURITY_SETTINGS.md: \"Turning it on needs two eligible administrators (active superusers who approve protected changes) and applies at once.\"",
+   "docs/SECURITY_SETTINGS.md: \"Turning it off is itself a protected change.\"",
+   "docs/SECURITY_SETTINGS.md: \"Approving needs your password (and authenticator code) within the last five minutes.\"",
+   "docs/SECURITY_SETTINGS.md: \"Nobody can approve their own request or a grant to themselves.\"",
+   "docs/SECURITY_SETTINGS.md: \"Superusers created on the server (`manage.py createsuperuser`, the Django shell) are outside the application: they are recorded and announced, not blocked.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"A superuser controls the whole installation.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Administration → Security → **Superuser Approval** turns on an optional policy (off on upgrade): one administrator requests the grant and a different one approves it, both re-entering their password (and authenticator code).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The policy covers creating a superuser and promoting an existing account on the user page and in Django admin.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Turning it on** needs two different eligible administrators (active superusers who approve protected changes); with one, nobody could approve.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Turning it off** is itself a protected change: one administrator can't do it alone.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Refused:** approving your own request; the target approving their own grant; approving before the requester confirms; approving twice (the second finds it already applied).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Asking again for the same account returns the open request.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Logged:** each request, confirmation, approval, rejection and cancellation, with the requester, approver, target account and outcome (audit events `superuser_grant_requested`, `superuser_grant_approved`, and protected-change entries).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Host-level commands.** Anyone with a shell on the server as the application user already controls the installation, so the application can't stop `manage.py createsuperuser` or the Django shell.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Every superuser grant made outside the approval is recorded (`superuser_granted_outside_approval`) and, while the policy is on, e-mailed to the other superusers and the verified recovery contact.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"If only one eligible administrator is left, `manage.py superuser_policy --disable --reason \"...\"` turns the policy off from the host; that is audited (`superuser_policy_disabled_on_host`) and announced the same way.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"`enable_superuser_policy`, `propose_disable_superuser_policy`), `tech_access/signals.py`, `tech_access/admin.py`, `accounts/views.py` (`user_create`, `user_edit`), `tech_access/management/commands/superuser_policy.py`; tests `tech_access/tests_superuser_653.py`.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**Superuser approval is optional and off by default.** See\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"[Granting superuser](#granting-superuser).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Commands run on the host\""
+  ],
+  "correction": "README should say \"optional **Superuser Approval**\" and \"deleting audit entries in the application needs a second administrator\"."
+ },
+ {
+  "id": "access-host-administrator",
+  "title": "Host administrators are outside the application's controls",
+  "summary": "Anyone with a shell as the application user, the database with its keys, or a backup with its key can read and change what the application protects.",
+  "defaultState": "unknown",
+  "setup": "None.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "This is a boundary, not a control. Some host actions are recorded, but a host administrator can prevent or alter that.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "docs/CLIENT_DATA_PROTECTION.md"
+   },
+   {
+    "path": "tech_access/tests_superuser_653.py",
+    "test": "SuperuserApprovalTests.test_host_grant_outside_the_application_is_recorded"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"Anyone with a shell on the server as the application user already controls the installation, so the application can't stop `manage.py createsuperuser` or the Django shell.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Someone with a shell as the application user, or with the database and the keys, is outside these controls.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**What the application doesn't cover.** Disk and database encryption, the TLS certificate, the server's own firewall, operating-system accounts and the backups' storage belong to whoever runs the server.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-operator-duties",
+  "title": "Protections that belong to the operator",
+  "summary": "TLS certificates, disk and database encryption, the server firewall, operating-system accounts, backup storage and patching of the operating system are the operator's work.",
+  "defaultState": "unknown",
+  "setup": "None.",
+  "method": "Scope statement; nothing to test in the application.",
+  "limitations": "The application warns about some of these but cannot confirm them.",
+  "status": "not_applicable",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [],
+  "publishedIn": [
+   "SECURITY.md: \"Database requires TLS (if remote)\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Disk and database encryption, the TLS certificate, the server's own firewall, operating-system accounts and the backups' storage belong to whoever runs the server.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-app-firewall",
+  "title": "Address and country rules",
+  "summary": "Optional rules by address and country for web requests. Both are off by default.",
+  "defaultState": "off",
+  "setup": "Switch them on in Firewall & GeoIP.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "Requests reach the server before they are checked. Private addresses, payment webhooks and, by default, accounts with the admin-site flag are let through.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/firewall_views.py"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"| IP / country firewall | Off |\"",
+   "README.md: \"application-level IP and GeoIP rules\"",
+   "docs/SECURITY_SETTINGS.md: \"**Administration → Security → Firewall & GeoIP** (`/core/settings/firewall/`).\"",
+   "docs/SECURITY_SETTINGS.md: \"Address and country rules that Clientst0r itself applies to web requests, before they reach any page.\"",
+   "docs/SECURITY_SETTINGS.md: \"This is not the server's operating-system firewall, and saving here never changes it.\"",
+   "docs/SECURITY_SETTINGS.md: \"| Setting | What it does | Default |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Enable IP Firewall | Checks the caller's address against the IP rules. | Off |\"",
+   "docs/SECURITY_SETTINGS.md: \"| IP firewall mode | *Block list*: refuse listed addresses. *Allow list*: refuse everything not listed. | Block list |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Enable GeoIP Firewall | Checks the caller's country against the staff country rules. | Off |\"",
+   "docs/SECURITY_SETTINGS.md: \"| GeoIP firewall mode | *Block list* or *Allow list*, as above, by country. | Block list |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Portal policy | Country policy for the customer portal, its sign-in and the links sent to customers (quote signing, surveys, secure replies and notes, status pages, unsubscribe): the same as staff, no country restriction, or its own allow or block list (which applies even when the staff GeoIP switch is off). | Same as the staff backend |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Bypass for Staff Users | Signed-in accounts with the Django admin staff flag (`is_staff`, the *User can access Django admin site* box on the user form) skip both checks. The MSP *Staff* user type alone does not count. | On |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Bypass for API Requests | Requests to `/api/...` skip both checks. API network rules have their own page, [API Access Control](#api-access-control). | Off |\"",
+   "docs/SECURITY_SETTINGS.md: \"| Log Blocked Requests | Records each refusal (address, country, reason, path, surface) in the firewall log. | On |\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"| IP / country firewall | Off | Administration → Security → Firewall & GeoIP |\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-audit-events",
+  "title": "What the audit log records",
+  "summary": "Signed-in browser requests that change something or open a record page are logged with user, time, address and path. API key, vault, sign-in policy and protected changes write their own entries. A refused web sign-in is logged as failed.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+  "limitations": "List pages, files under /media/ and public link pages are not in the request log. Requests made with a mobile token are logged only where the endpoint writes an entry. An ordinary change is kept when its entry cannot be written. Refused requests appear as failed requests, not as a separate cross-customer event. The AI statement was not reviewed here. Up to 3.17.930 a wrong password on the sign-in page was logged as a success.",
+  "status": "partial",
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "audit/middleware.py",
+    "lines": "65-396"
+   },
+   {
+    "path": "audit/tests_guard.py",
+    "test": "AuditEventContentTests"
+   },
+   {
+    "path": "audit/tests_guard.py",
+    "test": "LowRiskReadsContinueTests"
+   },
+   {
+    "path": "audit/tests_guard.py",
+    "test": "SignInOutcomeTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"a request log that records every POST/PUT/DELETE and detail-page view (method, path, status, redacted form fields).\"",
+   "SECURITY.md: \"Cross-org access attempts (should be 0)\"",
+   "SECURITY.md: \"Login/logout (success and failure)\"",
+   "SECURITY.md: \"All AI requests logged\"",
+   "docs/SECURITY_SETTINGS.md: \"Form posts on these pages are also written to the audit log, with password-like fields left out.\"",
+   "docs/SECURITY_SETTINGS.md: \"A setting is saved even if that entry can't be written; the failure is reported as a system warning.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The request log covers signed-in browser requests: changes and record pages, not list pages.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"API keys and vault use write their own entries; most other changes made in the mobile app don't.\"",
+   "SECURITY.md: \"Entries come from two sources: explicit audit events, and a request log that records every POST/PUT/DELETE and detail-page view (method, path, status, redacted form fields).\"",
+   "SECURITY.md: \"Items below may be covered by either.\"",
+   "SECURITY.md: \"Most changes are stored without before/after values.\"",
+   "SECURITY.md: \"✅ Login/logout (success and failure)\"",
+   "SECURITY.md: \"✅ Password changes\"",
+   "SECURITY.md: \"✅ 2FA setup/changes\"",
+   "SECURITY.md: \"✅ API key operations (create, revoke)\"",
+   "SECURITY.md: \"✅ Data exports\"",
+   "SECURITY.md: \"✅ Permission changes\"",
+   "SECURITY.md: \"✅ User creation/deletion\"",
+   "SECURITY.md: \"✅ Organization changes\"",
+   "SECURITY.md: \"✅ Cross-org access attempts (should be 0)\"",
+   "SECURITY.md: \"✅ AI requests\"",
+   "SECURITY.md: \"✅ Configuration changes\"",
+   "SECURITY.md: \"Cross-org access attempts (should be 0, check audit logs)\"",
+   "SECURITY.md: \"AuditLog.objects.filter(action='login', success=False)\""
+  ],
+  "correction": "\"a request log of signed-in browser requests: changes and record pages\". Replace \"Cross-org access attempts\" with \"Refused requests to record pages\". For failed web sign-ins, query action \"login_failed\"."
+ },
+ {
+  "id": "access-audit-first",
+  "title": "Sensitive actions are recorded before they run",
+  "summary": "API writes with a key, credential reveals, key changes and file exports are refused with 503 when their audit entry cannot be written.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+  "limitations": "The export list comes from recognised file routes plus a reviewed exception list. Other changes continue when their entry fails.",
+  "status": "verified",
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "audit/guard.py",
+    "lines": "258-296"
+   },
+   {
+    "path": "audit/tests_guard.py",
+    "test": "SensitiveOperationsFailClosedTests"
+   },
+   {
+    "path": "audit/tests_audit_first_exports.py",
+    "test": "ExportInventoryTests"
+   },
+   {
+    "path": "audit/tests_audit_first_exports.py",
+    "test": "ExportsAuditedFirstTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"Audit-log exports are recorded before the file is sent.\"",
+   "SECURITY.md: \"If the entry cannot be written, the operation is refused (HTTP 503) and no secret is shown; a single-use reveal approval is kept for the next attempt.\"",
+   "SECURITY.md: \"Sensitive operations write their audit entry first, in the same transaction as the operation where possible:\"",
+   "SECURITY.md: \"API writes made with a key, API credential reveals and one-time codes, API key creation, rotation, changes and deletion, audit exports and audit clean-ups;\"",
+   "SECURITY.md: \"vault reveals, TOTP codes and TOTP setup QR codes in the web app, browser extension and REST API.\"",
+   "SECURITY.md: \"Ordinary reads continue and the failure is reported.\"",
+   "SECURITY.md: \"Administrators are alerted by e-mail (at most every 30 minutes) and a system warning, and an \"audit write failed\" entry records the gap once writing works again.\"",
+   "SECURITY.md: \"Audit entries carry a correlation id (`X-Request-ID`), and passwords, tokens, keys and bearer credentials are masked in every new entry.\"",
+   "SECURITY.md: \"Audit entries are not changed when their customer or user is deleted, so the hash chain stays verifiable.\"",
+   "SECURITY.md: \"**Durable audit (v3.17.890):** sensitive API operations and vault disclosures write their entry first and are refused when it cannot be written; see [Durable audit before disclosure](#durable-audit-before-disclosure).\"",
+   "SECURITY.md: \"Secrets are masked in every new entry, and each entry written during a request carries a correlation id (`X-Request-ID`).\"",
+   "SECURITY.md: \"Entries stay unchanged when their customer or user is deleted.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-audit-retention",
+  "title": "Audit entries are kept until someone cleans them up",
+  "summary": "There is no scheduled deletion. A clean-up archives entries first, keeps at least the newest 30 days and keeps vault entries for seven years by default.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "The database grows until someone cleans up. Shortening a period needs an administrator. Backups and archives follow the operator's own retention.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "audit/retention.py"
+   },
+   {
+    "path": "audit/chain.py",
+    "lines": "452-505"
+   },
+   {
+    "path": "audit/tests_chain.py",
+    "test": "RetentionTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"Entries aren't deleted on a schedule.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"A clean-up keeps at least the newest 30 days, and vault entries for seven years by default (Audit log integrity page); it stops at the first entry that must be kept.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-audit-integrity",
+  "title": "Changes to the audit log are detectable",
+  "summary": "Entries are sealed into a hash chain, and Django admin cannot delete them. A clean-up in the application needs a second administrator.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+  "limitations": "The key and the chain are on the same server. Someone with both can rewrite them; an external copy, off by default, exposes that. Entries newer than the last seal, about five minutes, are not yet covered.",
+  "status": "verified",
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "audit/tests_chain.py",
+    "test": "ChainTests"
+   },
+   {
+    "path": "audit/tests_chain.py",
+    "test": "AdminAndWiringTests"
+   },
+   {
+    "path": "audit/tests_guard.py",
+    "test": "AuditIntegrityTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"**The audit log is tamper-evident, not tamper-proof.**\"",
+   "README.md: \"audit log deletable by superusers with each deletion recorded and a second administrator required;\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Django admin can't delete entries.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"**The audit log is tamper-evident, not tamper-proof.** Entries are hash-chained and sealed every 5 minutes, so an edit or a gap shows up as a critical system warning, but the chain lives in the same database: someone holding the database and the key can still rewrite it there.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"An external copy (Users & Access → External audit copy, docs/AUDIT_LOG_EXTERNAL_COPY.md) sends every sealed entry to a syslog collector or HTTPS endpoint outside the server, where a rewrite shows; without one configured, the server's own copy is the only one.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The Maintenance clean-up is a protected change: one administrator requests it, a different one approves it under Technician Access, and the entries are archived before they are deleted.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"`manage.py audit_chain prune` on the server still works; each run is recorded and e-mailed to the other administrators and the recovery contact.\"",
+   "README.md: \"deleting audit entries only with a second administrator.\""
+  ],
+  "correction": "\"superusers cannot delete audit entries in the admin site; a clean-up needs a second administrator, and a server administrator can run it on the host\""
+ },
+ {
+  "id": "access-isolation-wording",
+  "title": "How customer separation is enforced",
+  "summary": "Separation is enforced by application code: permission helpers, scoped queries and checks in each view. The database does not enforce it.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran the cited tests on 2026-12-29.",
+  "limitations": "A view that forgets its check would not be stopped by the database. CI looks for such views, and tests cover samples.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/permission_utils.py",
+    "lines": "499-516"
+   },
+   {
+    "path": "core/tests/test_tenant_isolation.py",
+    "test": "TenantIsolationTestCase"
+   },
+   {
+    "path": "core/tests/test_tenant_isolation.py",
+    "test": "TenantIsolationAPITestCase"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"✅ **Users CANNOT**:\"",
+   "SECURITY.md: \"Database-level filtering (OrganizationManager)\"",
+   "SECURITY.md: \"**BaseModel**: All models inherit, adds `organization` ForeignKey\"",
+   "SECURITY.md: \"**OrganizationManager**: Custom manager that auto-filters by `organization_id`\"",
+   "SECURITY.md: \"**Object-Level Permissions**: All views check `organization` before allowing access\"",
+   "SECURITY.md: \"# All 11 tests must pass before production deployment\"",
+   "SECURITY.md: \"Organization-based with automated isolation tests.\"",
+   "SECURITY.md: \"**Role view permissions**: View passwords / documents / assets are enforced in the web UI, search, dashboards, REST and GraphQL APIs, mobile app and browser extension (v3.17.600).\"",
+   "SECURITY.md: \"View files / monitors / integrations are enforced the same way since v3.17.664\"",
+   "SECURITY.md: \"Clientst0r uses **single-database multi-tenancy** with `organization_id` filtering:\"",
+   "SECURITY.md: \"**CurrentOrganizationMiddleware**: Sets organization context from authenticated user\"",
+   "SECURITY.md: \"Access passwords from other organizations\"",
+   "SECURITY.md: \"Access assets from other organizations\"",
+   "SECURITY.md: \"Access documents, tickets, contacts from other organizations\"",
+   "SECURITY.md: \"See audit logs from other organizations\"",
+   "SECURITY.md: \"Make API requests for other organizations' data\"",
+   "SECURITY.md: \"✅ **Customer users additionally CANNOT** (v3.17.599–600):\"",
+   "SECURITY.md: \"Open or edit another customer's contracts, invoices, projects, quotes, recurring schedules, purchase records, email-to-ticket configs, canned replies or client account by changing an ID, or create records for another customer by changing the client in a form\"",
+   "SECURITY.md: \"Open the global dashboard, edit global document templates, or read the MSP's global knowledge base through the APIs\"",
+   "SECURITY.md: \"MSP staff (**User Type** *Staff*) reach only the customers their explicit grants cover (global role inside the client scope, customer memberships, access groups); an account without a grant sees no customer data, and Django's staff flag on its own grants none (v3.17.890).\"",
+   "SECURITY.md: \"A technician whose client scope resolves to no customer sees nothing until given one.\"",
+   "SECURITY.md: \"✅ **Enforced By**:\"",
+   "SECURITY.md: \"View-level permissions (organization check, customer-user scoping)\"",
+   "SECURITY.md: \"Role view permissions (View passwords / documents / assets)\"",
+   "SECURITY.md: \"API-level filtering (DRF permissions)\"",
+   "SECURITY.md: \"A permission-checked view for every `/media/` download\"",
+   "SECURITY.md: \"Automated test suite\"",
+   "SECURITY.md: \"⚠️ **Known gaps**: see [Known Limitations](#known-limitations) (117.4, 117.40, 117.49).\"",
+   "SECURITY.md: \"Since v3.17.890 a permission on one membership no longer applies at other customers.\"",
+   "SECURITY.md: \"Financial reports: grant **View financial reports** to MSP staff only.\"",
+   "SECURITY.md: \"Gaps are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).\"",
+   "SECURITY.md: \"Automated suite: `core/tests/test_tenant_isolation.py`\"",
+   "SECURITY.md: \"Verifies org boundary enforcement across:\"",
+   "SECURITY.md: \"passwords, assets, documents, audit logs\"",
+   "SECURITY.md: \"API endpoints (403/404 cross-org)\"",
+   "SECURITY.md: \"bulk operations\"",
+   "SECURITY.md: \"manager filtering and foreign key constraints\""
+  ],
+  "correction": "Replace the \"CANNOT\" list with \"The application refuses customer users access to other customers' records; tests cover ...\" and state that superusers and staff with several customers are not limited this way. \"Application-level query filtering\" instead of \"Database-level filtering\". The manager filters when code calls for_organization; it does not filter by itself. Not all models inherit BaseModel. The isolation suite has 10 tests, not 11."
+ },
+ {
+  "id": "access-security-md-limitations",
+  "title": "Published known limitations are out of date",
+  "summary": "Several rows of the Known Limitations table in SECURITY.md describe gaps closed before 3.17.930.",
+  "defaultState": "unknown",
+  "setup": "None.",
+  "method": "Compared the table with the code and the shipped roadmap items.",
+  "limitations": "Vault and content policy rows belong to other reviewers; they were only compared with the roadmap.",
+  "status": "failed",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "psa/visibility.py",
+    "lines": "11-22"
+   },
+   {
+    "path": "psa/tests/test_authz_117_40_42.py",
+    "test": "DjangoStaffFlagIsNotMspStaffTests"
+   },
+   {
+    "path": "requirements-lock.txt"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"The Django admin-site flag still classifies an account as MSP staff for internal content (internal notes, internal documents)\"",
+   "SECURITY.md: \"Application dependencies are not installed from a hash-locked constraints file\"",
+   "SECURITY.md: \"A single-use vault reveal approval is not yet claimed atomically before the secret is returned\"",
+   "SECURITY.md: \"The CSP still allows inline styles and any HTTPS image source, and uses `report-uri`\""
+  ],
+  "correction": "Remove the rows for 117.40 (3.17.892), 117.55 (3.17.892), 117.72 (3.17.891) and 117.73 (3.17.891). In 117.74, images are limited to this server and the map tiles; inline styles remain."
+ },
+ {
+  "id": "access-security-md-snippets",
+  "title": "Published commands that do not match the code",
+  "summary": "Some examples in SECURITY.md name commands, models or settings that do not exist or have moved.",
+  "defaultState": "unknown",
+  "setup": "None.",
+  "method": "Looked up each command, import and setting in the code and the installed packages.",
+  "limitations": "Only the access and sign-in examples were checked.",
+  "status": "failed",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "config/settings.py"
+   },
+   {
+    "path": "core/models/settings.py"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"python manage.py axes_reset_user username # Clear specific user\"",
+   "SECURITY.md: \"from two_factor.models import Device\"",
+   "SECURITY.md: \"AXES_LOCK_OUT_BY_COMBINATION_USER_AND_IP = True\"",
+   "SECURITY.md: \"# Azure AD settings in Django admin\"",
+   "SECURITY.md: \"No passwords stored in Clientst0r\"",
+   "SECURITY.md: \"OAuth 2.0 / OpenID Connect\"",
+   "SECURITY.md: \"Updates user info on each login\""
+  ],
+  "correction": "`axes_reset_username <name>`; an administrator resets 2FA on the user page; AXES_LOCKOUT_PARAMETERS; Azure settings are under Administration, not Django admin; \"Microsoft passwords are not stored in Clientst0r\" (an account can still have a local password)."
+ },
+ {
+  "id": "access-mobile-transport",
+  "title": "Mobile traffic",
+  "summary": "The server accepts mobile sign-in and requests at the address the user enters. HTTPS there depends on how the operator set up the server.",
+  "defaultState": "unknown",
+  "setup": "None.",
+  "method": "Looked for the app source; none is published here.",
+  "limitations": "The app source is not in this repository, so app-side statements cannot be checked from it.",
+  "status": "unknown",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Mobile app maintainer",
+  "retest": "When the app source can be reviewed.",
+  "evidence": [],
+  "publishedIn": [
+   "docs/PRIVACY_POLICY.md: \"All transmission uses TLS (HTTPS).\"",
+   "docs/PRIVACY_POLICY.md: \"All network traffic from the app goes directly to the user-configured server URL and stays within the user's organization.\"",
+   "docs/PRIVACY_POLICY.md: \"never receives data entered into the app.\""
+  ],
+  "correction": "\"The app connects to the server address you enter. Use an HTTPS address.\" Add that push notifications go through Expo and the phone platform."
+ },
+ {
+  "id": "access-mobile-push",
+  "title": "Push notifications use a third-party relay",
+  "summary": "The server sends push notifications through Expo's relay. They hold a title, a short text and a link. The push for a public ticket comment includes its start; for an internal note it says only that a note was added. Signing out of the app ends the notifications of that phone.",
+  "defaultState": "conditional",
+  "setup": "The user allows notifications in the app.",
+  "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931. The content was not captured on a phone.",
+  "limitations": "A secret typed into a public comment or a ticket subject would be in the push text. Up to 3.17.930 the text of internal notes was included. The content was read in code and tests, not captured on a phone. A phone signed in before 3.17.931 follows the sign-out rule once the app registers again.",
+  "status": "partial",
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "ownerRole": "Mobile app maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "api_mobile/signals.py",
+    "lines": "52-126"
+   },
+   {
+    "path": "api_mobile/push.py"
+   },
+   {
+    "path": "api_mobile/tests_push_privacy.py",
+    "test": "PushPrivacyTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/PRIVACY_POLICY.md: \"The app does not transmit data to any third-party service, advertising network, or analytics provider.\"",
+   "docs/PRIVACY_POLICY.md: \"Network traffic flows only between the device and the server URL you entered.\"",
+   "docs/PRIVACY_POLICY.md: \"Push payloads contain only the notification text and a deep-link route within the app — they do not contain credential or vault data.\"",
+   "docs/PRIVACY_POLICY.md: \"You can revoke notifications at any time by signing out (the server forgets your push token)\""
+  ],
+  "correction": "\"Notifications are delivered through Expo and the phone's push service. They can contain the start of a ticket comment. Vault reveal notifications do not name the entry.\" \"Turn notifications off in the app or in Android Settings; the server keeps the registration until the app removes it.\""
+ },
+ {
+  "id": "access-mobile-device-storage",
+  "title": "What the app keeps on the phone",
+  "summary": "The policy says the token, server address and profile are kept in the Android Keystore and that passwords are not stored.",
+  "defaultState": "unknown",
+  "setup": "None.",
+  "method": "Looked for the app source; none is published here.",
+  "limitations": "The app source is not in this repository, so app-side statements cannot be checked from it.",
+  "status": "unknown",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Mobile app maintainer",
+  "retest": "When the app source can be reviewed.",
+  "evidence": [],
+  "publishedIn": [
+   "docs/PRIVACY_POLICY.md: \"The app does **not** store passwords on the device.\"",
+   "docs/PRIVACY_POLICY.md: \"Vault secrets retrieved through the reveal flow are held in memory only and are not written to disk.\"",
+   "docs/PRIVACY_POLICY.md: \"Signing out (or uninstalling the app) clears all on-device storage.\"",
+   "docs/PRIVACY_POLICY.md: \"do not phone home.\"",
+   "docs/PRIVACY_POLICY.md: \"The app does not integrate any third-party SDKs that collect user data.\""
+  ],
+  "correction": "Keep only what a review of the published app build confirms."
+ },
+ {
+  "id": "access-mobile-location",
+  "title": "Location from the app",
+  "summary": "The server drops a location sent outside the person's working hours or shifts. Someone without working hours or shifts counts as always on shift.",
+  "defaultState": "off",
+  "setup": "None.",
+  "method": "Read the server code that receives location.",
+  "limitations": "The app source is not in this repository, so what the app reads and when cannot be checked from it.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Mobile app maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "api_mobile/views_field_ops.py"
+   }
+  ],
+  "publishedIn": [
+   "docs/PRIVACY_POLICY.md: \"Off-shift pings are dropped at the API layer by the server and never stored.\"",
+   "docs/PRIVACY_POLICY.md: \"Each capture happens only at the moment of that action — not in the background, not continuously.\""
+  ],
+  "correction": "\"Pings outside your configured working hours or shifts are dropped by the server. Without working hours or shifts, all pings are kept.\" The sentence \"not in the background\" conflicts with the background option; say \"except background location, when you turn it on\"."
+ },
+ {
+  "id": "access-protected-changes",
+  "title": "Changes that need a second administrator",
+  "summary": "Widening technician access, lifting RMM restrictions, turning off Superuser Approval and cleaning up the audit log wait for a different administrator.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Most security settings apply as soon as a superuser saves them. Someone with a server shell is not bound by this.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "tech_access/tests.py",
+    "test": "ProtectedChangeTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/SECURITY_SETTINGS.md: \"**Which changes take a second administrator.** Most settings on these pages apply as soon as a superuser saves them.\"",
+   "docs/SECURITY_SETTINGS.md: \"A *protected change* (proposed by one administrator, confirmed with their password, approved by a different administrator) is needed only where this guide says so: widening technician access, allow overrides on RMM permissions and lifting RMM restrictions, turning Superuser Approval off and, while it is on, granting superuser.\"",
+   "docs/SECURITY_SETTINGS.md: \"See [Technician access → Protected changes](TECHNICIAN_ACCESS.md#protected-changes).\"",
+   "README.md: \"protected changes that a second administrator must approve\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-secure-message",
+  "title": "Secret sent with a ticket reply",
+  "summary": "A secure message is stored encrypted, opens by link once by default and expires after three days by default. The link goes to the requester only.",
+  "defaultState": "off",
+  "setup": "The technician adds it to a reply that is e-mailed.",
+  "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
+  "limitations": "Whoever has the link can open the message. The link travels by ordinary e-mail.",
+  "status": "verified",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "psa/ticket_secure.py"
+   },
+   {
+    "path": "psa/tests/test_ticket_cc_secure.py",
+    "test": "SecureMessageTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/CLIENT_DATA_PROTECTION.md: \"*Example.* Ridgeline's new starter needs a temporary password.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The technician ticks \"Email this reply\", opens **Add a secure message** and types it.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The secret is stored encrypted as a link-only Secure Note.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"It opens once by default and expires after 1, 3 or 7 days (3 by default).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The link goes only into the e-mail to the requester, so a secure message can't be combined with Cc.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"Only a hash of the link token is stored, and stored copies of the sent e-mail have the link replaced with a placeholder.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"If the e-mail fails, the message is withdrawn.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The ticket never shows the secret, only its state: sent and not opened yet, opened by the recipient, expired unopened, or withdrawn.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The customer's portal view says it was sent to their e-mail.\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"The link opens a page with a **Show the message** button, so mail scanners and link previews that fetch links don't use up a one-time message (this applies to every read-once or view-limited Secure Note link since v3.17.654).\"",
+   "docs/CLIENT_DATA_PROTECTION.md: \"`scrub_secret_links`); tests `psa/tests/test_ticket_cc_secure.py`.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-record-scope",
+  "title": "Record scope",
+  "summary": "A grant can be limited to records assigned to the account or created by it. The REST API and the web asset, document and password pages apply it.",
+  "defaultState": "conditional",
+  "setup": "Set the record scope on the role.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "Other pages do not all apply it yet; see the known limitations.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "accounts/permission_utils.py"
+   },
+   {
+    "path": "api/tests_sec_apikeys.py",
+    "test": "KeyIntersectionTests.test_record_scope_own_limits_key"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"A grant can be limited to the whole customer, to records assigned to the account, or to records the account created.\"",
+   "SECURITY.md: \"The REST API (including API keys) and the web asset, documentation and password pages apply the same record scope on lists, detail and edit pages, so a list and a detail page give the same answer.\"",
+   "SECURITY.md: \"Other web pages still to be moved to record scope are listed under [Known Limitations](#known-limitations).\"",
+   "SECURITY.md: \"| Some views still treat any MSP staff member as covering every customer for rows unless they go through the per-grant helpers; remaining web pages (monitoring and others) do not yet apply record scope; some capability checks still need org-wide rights for members limited to own or assigned records (117.41). Navigation links can lag a time-based expiry by up to 30 seconds (every page re-checks) | 117.4 (partial) |\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-client-address",
+  "title": "Client address behind a proxy",
+  "summary": "Lockouts and rate limits use the forwarded address only when the request comes from a listed proxy.",
+  "defaultState": "on",
+  "setup": "List the proxy in TRUSTED_PROXY_CIDRS.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "With an unlisted proxy, callers share its address. Docker Compose needs the container address added.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "config/settings.py"
+   },
+   {
+    "path": "api_access/tests.py"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"The client address for sign-in lockouts and API rate limits is taken from `X-Forwarded-For` only when the request comes from an address in `TRUSTED_PROXY_CIDRS` (default: this host).\"",
+   "SECURITY.md: \"Forwarded scheme and host headers from other peers are ignored and logged (`STRICT_PROXY_HEADERS`, on by default since 117.70; nginx on the same host over TCP loopback or the unix socket is always trusted; `STRICT_PROXY_HEADERS=False` only logs them, which the Docker Compose file uses until the proxy's address is listed).\"",
+   "SECURITY.md: \"Rate-limit and lockout counters are shared by all workers in a private directory (`RATELIMIT_CACHE_DIR`).\"",
+   "SECURITY.md: \"On Docker Compose with the nginx container, add the container's address to `TRUSTED_PROXY_CIDRS`.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-api-limits",
+  "title": "API rate limits",
+  "summary": "Anonymous API requests are limited to 50 an hour per address and signed-in ones to 1000 an hour per user. A key can have its own lower limit.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "These limits cover the REST and mobile APIs, not web pages. AI limits belong to the AI review.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "config/settings.py"
+   },
+   {
+    "path": "api/throttles.py"
+   },
+   {
+    "path": "api/tests_key_lifecycle.py",
+    "test": "RateLimitTests"
+   }
+  ],
+  "publishedIn": [
+   "SECURITY.md: \"**Throttling**: 6 granular scopes (anon, user, login, password_reset, token, AI)\"",
+   "SECURITY.md: \"**Permissions**: IsAuthenticated by default\"",
+   "SECURITY.md: \"| `anon` | 50/hour | Per-IP limit for unauthenticated users | All API endpoints |\"",
+   "SECURITY.md: \"| `user` | 1000/hour | Per-user limit for authenticated users | All API endpoints |\"",
+   "SECURITY.md: \"| `login` | 10/hour | Brute force protection | Login endpoint |\"",
+   "SECURITY.md: \"| `password_reset` | 5/hour | Abuse prevention | Password reset endpoint |\"",
+   "SECURITY.md: \"| `token` | 20/hour | API key operation limits | Token create/refresh/revoke |\""
+  ],
+  "correction": "List the limits that apply: anonymous, signed-in user, per key and vault reveals. Web sign-in is limited by the lockout; the password-reset form of the portal has its own limits."
+ },
+ {
+  "id": "access-firewall-details",
+  "title": "Firewall page details",
+  "summary": "The page describes rule types, exceptions, logging and the country lookup of the address and country rules.",
+  "defaultState": "off",
+  "setup": "Switch the rules on in Firewall & GeoIP.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "Read, not exercised over a network for this review.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/firewall_views.py"
+   }
+  ],
+  "publishedIn": [
+   "docs/SECURITY_SETTINGS.md: \"Changes apply on the next request; there is no second-administrator step.\"",
+   "docs/SECURITY_SETTINGS.md: \"**IP rules** (*Manage IP Rules*) take a single IPv4 or IPv6 address or a CIDR range (for example `203.0.113.50`, `192.168.1.0/24`, `2001:db8::/32`) and can be switched off without deleting them.\"",
+   "docs/SECURITY_SETTINGS.md: \"Anything else is refused with an error under the field.\"",
+   "docs/SECURITY_SETTINGS.md: \"A range with host bits set is saved as its network (`10.0.0.5/24` becomes `10.0.0.0/24`).\"",
+   "docs/SECURITY_SETTINGS.md: \"Rules saved before this check that are not an address or range are kept, marked *Invalid — never matches* in the list; they match nothing, which in allow-list mode lets nobody in through them, so delete them and add the address again.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Audit:** adding, switching on or off and deleting an IP or country rule, saving the firewall settings (with the switches that changed), and clearing the firewall log each write their own audit entry.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Country rules** (*Manage Country Rules* and *Manage Portal Country Rules*) are picked on a world map or added by two-letter code.\"",
+   "docs/SECURITY_SETTINGS.md: \"Whether a country with a rule is blocked or allowed depends on the mode.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Always let through:** requests from private, loopback and link-local addresses when they really come from the local network (not forwarded by an unlisted proxy), and Stripe and GoCardless payment webhooks, which skip the country check and an IP allow list (an IP block list still applies; the webhook is checked by its signature).\"",
+   "docs/SECURITY_SETTINGS.md: \"**Sign-in stays reachable through the IP rules** (`/account/login/` and sign-out), so an administrator whose address changed can still sign in; with *Bypass for Staff Users* on and the staff flag on their account they can then fix the list.\"",
+   "docs/SECURITY_SETTINGS.md: \"The country check covers the sign-in page too.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Country lookups** read a local copy of the DB-IP \"IP to Country Lite\" database, refreshed by `manage.py update_geoip_db` during each update.\"",
+   "docs/SECURITY_SETTINGS.md: \"Without the file the lookup asks ip-api.com and caches each answer for a day.\"",
+   "docs/SECURITY_SETTINGS.md: \"In allow-list mode an address whose country can't be found is refused.\"",
+   "docs/SECURITY_SETTINGS.md: \"The client address comes from the reverse proxy's forwarding headers only when the proxy is listed as trusted; see [API access control → Client address and reverse proxies](API_ACCESS_CONTROL.md#client-address-and-reverse-proxies).\"",
+   "docs/SECURITY_SETTINGS.md: \"**Firewall logs** (*View Firewall Logs*, `/core/settings/firewall/logs/`) show the refusals, 50 per page, with the most-blocked addresses and countries.\"",
+   "docs/SECURITY_SETTINGS.md: \"*Clear* deletes the whole log.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-fail2ban",
+  "title": "Fail2ban page",
+  "summary": "Superusers can see fail2ban on the server, remove a ban, start it and install it through the root helper.",
+  "defaultState": "unknown",
+  "setup": "The server needs fail2ban and the root helper.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "Not run for this review. Bans and jails are fail2ban's own.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/fail2ban_views.py"
+   }
+  ],
+  "publishedIn": [
+   "docs/SECURITY_SETTINGS.md: \"**Administration → Security → Fail2ban** (`/core/settings/fail2ban/`).\"",
+   "docs/SECURITY_SETTINGS.md: \"The state of fail2ban on the server Clientst0r runs on: whether it is installed and running, each jail with its current and total bans and the banned addresses.\"",
+   "docs/SECURITY_SETTINGS.md: \"There is no screenshot: the page reads the real host's fail2ban.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Unban** removes one address from one jail; **Unban all** empties a jail.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Start** starts the service.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Install** installs and enables fail2ban.\"",
+   "docs/SECURITY_SETTINGS.md: \"Everything runs through the Clientst0r root helper, which allows only these actions and checks the jail name and address.\"",
+   "docs/SECURITY_SETTINGS.md: \"If the helper is not installed, the page asks for the one-time setup (**Administration → System → Updates**, or a sudo password on this page for the install).\"",
+   "docs/SECURITY_SETTINGS.md: \"Without the helper, an older passwordless sudo rule for `fail2ban-client` is used if present.\"",
+   "docs/SECURITY_SETTINGS.md: \"No second administrator.\"",
+   "docs/SECURITY_SETTINGS.md: \"Each unban, *Unban all*, start and install writes its own audit entry (jail, address, and whether it worked).\"",
+   "docs/SECURITY_SETTINGS.md: \"**Addresses.** Unban and the *check an address* box take IPv4 and IPv6 addresses.\"",
+   "docs/SECURITY_SETTINGS.md: \"The address is checked before it reaches the root helper, and the check compares whole addresses, so `1.2.3.4` does not match a ban on `11.2.3.45`.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Limits.** Bans are made by fail2ban itself; this page does not add them.\"",
+   "docs/SECURITY_SETTINGS.md: \"Jails and their settings are not edited here; configure them in `/etc/fail2ban` on the server.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-rmm-permissions",
+  "title": "RMM Permissions page",
+  "summary": "One check decides each RMM action: locked actions, then denials, then grants. Overrides that widen access wait for a second administrator.",
+  "defaultState": "on",
+  "setup": "Applies to a connected RMM.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "The order of the checks was read from the guide and the preset tests, not tested end to end here.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "docs/SECURITY_SETTINGS.md"
+   },
+   {
+    "path": "tech_access/tests.py",
+    "test": "PermissionMatrixTests"
+   }
+  ],
+  "publishedIn": [
+   "docs/SECURITY_SETTINGS.md: \"**Administration → Security → RMM Permissions** (`/settings/security/rmm-permissions/`).\"",
+   "docs/SECURITY_SETTINGS.md: \"The one check every RMM action goes through (viewing devices, running diagnostics, deploying patches, requesting remote control and so on), and the overrides that tighten or widen it per customer, technician or role.\"",
+   "docs/SECURITY_SETTINGS.md: \"How a decision is made, in order; the first block wins and a deny always beats an allow:\"",
+   "docs/SECURITY_SETTINGS.md: \"Locked safeguards are never available: an unrestricted shell or free-form scripts, device access at every customer at once, approving your own request, and approving endpoint work (only the paired RMM does that).\"",
+   "docs/SECURITY_SETTINGS.md: \"Only active MSP technicians qualify; customer portal users never do.\"",
+   "docs/SECURITY_SETTINGS.md: \"A technician under theft-detection containment is refused.\"",
+   "docs/SECURITY_SETTINGS.md: \"The device, ticket and connection must belong to the customer.\"",
+   "docs/SECURITY_SETTINGS.md: \"A live **deny** override, then technician-access denies and restrictions, then what the paired RMM can do.\"",
+   "docs/SECURITY_SETTINGS.md: \"A grant: the technician's role tier (*L1 Tech*, *L2 Tech*, *L3 Tech* or *Platform Administrator* as their global role) where they also have a technician-access assignment at that customer; a technician-access preset; the permissions these actions always used; or an approved **allow** override.\"",
+   "docs/SECURITY_SETTINGS.md: \"Second-person approval: the level the grant needs, raised by any **require approval** override.\"",
+   "docs/SECURITY_SETTINGS.md: \"High-impact actions (patching, scoped scripts, device administration, deploying automation) always need at least a peer.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Deny** and **Require approval** apply as soon as they are saved, for one action or every action (`*`), at one customer or every customer, and for one technician, one role or everyone.\"",
+   "docs/SECURITY_SETTINGS.md: \"They can carry an expiry.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Allow** names one action and one customer, never covers revealing a credential, and waits under *Waiting for a second administrator* until a different administrator (not the person it grants to, and not someone holding the role it widens) approves it with their password.\"",
+   "docs/SECURITY_SETTINGS.md: \"Ending an allow applies at once.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Request lift** on a deny or require-approval override leaves it in force until a second administrator confirms the lift.\"",
+   "docs/SECURITY_SETTINGS.md: \"The two pickers open the effective permissions of one technician at one of their customers, or every technician at one customer, each answer with the chain that decided it.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Pending approvals** lists the second-person approvals technicians have asked for; any technician can open it, and the approval itself checks that the approver qualifies.\"",
+   "docs/SECURITY_SETTINGS.md: \"**Who may change it:** holders of *Manage RMM policy and roles* (superusers, and the Platform Administrator tier).\"",
+   "docs/SECURITY_SETTINGS.md: \"Holders of *Review the audit log* can read the page.\"",
+   "docs/SECURITY_SETTINGS.md: \"Every step is in the audit log.\"",
+   "docs/SECURITY_SETTINGS.md: \"When the device is managed by Rem0te, Rem0te makes its own decision afterwards and its refusal wins.\""
+  ],
+  "correction": ""
+ },
+ {
+  "id": "access-features-page",
+  "title": "Security Features page",
+  "summary": "A read-only list of safeguards with their default and their state at the customer you pick.",
+  "defaultState": "on",
+  "setup": "None.",
+  "method": "Read the code named in the evidence.",
+  "limitations": "It reports settings. It is not proof that a safeguard was tested.",
+  "status": "partial",
+  "version": "3.17.930",
+  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "reviewedAt": "2026-12-29T23:09:24Z",
+  "ownerRole": "Access and identity maintainer",
+  "retest": "When a cited file changes, and before each release.",
+  "evidence": [
+   {
+    "path": "core/tests/test_security_admin_pages.py"
+   }
+  ],
+  "publishedIn": [
+   "docs/SECURITY_SETTINGS.md: \"**Administration → Security → Security Features** (`/core/security/features/`).\"",
+   "docs/SECURITY_SETTINGS.md: \"A read-only list of every safeguard: what it protects, how it ships, its default and prerequisites, and whether it is actually in effect at the customer you pick.\"",
+   "docs/SECURITY_SETTINGS.md: \"The groups are Sign-in, Client access, Vault and secrets, Tickets and AI (OPTIONAL AI), and Audit.\"",
+   "docs/SECURITY_SETTINGS.md: \"The last column reads the same settings the code enforces.\"",
+   "docs/SECURITY_SETTINGS.md: \"*Partly* means the safeguard is on but not complete there: for example 2FA is required but some members have no authenticator yet.\"",
+   "docs/SECURITY_SETTINGS.md: \"Values fixed by an environment variable name the variable.\"",
+   "docs/SECURITY_SETTINGS.md: \"Nothing can be changed on this page; a safeguard's title links to the page where it is set.\"",
+   "docs/SECURITY_SETTINGS.md: \"The public **About** page shows the same descriptions without the effective state.\""
+  ],
+  "correction": ""
+ }
+]

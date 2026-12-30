@@ -213,7 +213,8 @@ class ExportPolicyTests(_Base):
 
     def export(self):
         import json
-        resp = self.c.post('/core/settings/data-export/export/', {'type': 'passwords', 'format': 'json'})
+        resp = self.c.post('/core/settings/data-export/export/', {'type': 'passwords', 'format': 'json',
+                                                                      'confirm_password': 'x' * 16})
         self.assertEqual(resp.status_code, 200, resp.content[:300])
         return json.loads(resp.content)
 

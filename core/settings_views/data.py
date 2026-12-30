@@ -3,12 +3,14 @@
 core.settings_views.data: moved verbatim from core/settings_views.py (roadmap 153.71).
 """
 from core.error_responses import public_error
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import redirect, render
 from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 from django.utils import timezone
+from vault.disclosure import no_store_view
 from ..models import Organization
 from .common import is_superuser, logger
 
@@ -128,6 +130,8 @@ def delete_global_kb_articles(request):
 @user_passes_test(is_superuser)
 def settings_data_export(request):
     """Data export settings and options."""
+    from accounts.passkeys import has_passkey
+    from tech_access.protected import has_fresh_auth
     from assets.models import Asset, Contact
     from docs.models import Document
     from vault.models import Password
@@ -154,6 +158,8 @@ def settings_data_export(request):
         'current_tab': 'data_export',
         'stats': stats,
         'export_organization': org,
+        'has_passkey': has_passkey(request.user),
+        'identity_confirmed': has_fresh_auth(request),
     }
 
     return render(request, 'core/settings_data_export.html', context)
@@ -161,14 +167,22 @@ def settings_data_export(request):
 
 @login_required
 @user_passes_test(is_superuser)
+@no_store_view
 @audited_export('data_export')
 def export_data(request):
-    """Export data in specified format."""
+    """Export data in specified format, after the superuser confirmed their
+    identity with this form or within the last five minutes."""
     from django.http import JsonResponse, HttpResponse
     import json
 
     if request.method != 'POST':
         return JsonResponse({'success': False, 'message': 'Invalid request method'})
+
+    from tech_access.protected import confirm_identity
+    refused = confirm_identity(request)
+    if refused:
+        messages.error(request, f'{refused} Nothing was exported.')
+        return redirect('core:settings_data_export')
 
     export_format = request.POST.get('format', 'json')  # 'json', 'hudu', 'itglue'
     export_type = request.POST.get('type', 'all')  # 'all', 'assets', 'contacts', 'docs', 'passwords'

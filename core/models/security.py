@@ -1,8 +1,9 @@
-"""Snyk scans, firewall settings, rules and log, the secure note access log.
+"""Snyk scans, firewall settings, rules and log, the secure note access log, Security Center exceptions.
 
 core.models.security: moved verbatim from core/models.py (roadmap 153.71).
 """
 from django.db import models
+from django.utils import timezone
 from .base import BaseModel, SecureNote
 
 
@@ -588,3 +589,50 @@ class SecureNoteAccessLog(BaseModel):
     
     def __str__(self):
         return f"Access to {self.secure_note.title} at {self.accessed_at}"
+
+
+class SecurityCheckException(models.Model):
+    """An accepted Security Center result (core.security_center): one check, a
+    reason, an owner who answers for it and an end date.
+
+    It never changes what the check reports; the result only stops counting as
+    open. It ends by itself at ``expires_at``, when an administrator ends it,
+    or when the owner is no longer an active administrator. Rows are kept as
+    history and never deleted by the application."""
+    check_id = models.CharField(max_length=60, db_index=True)
+    reason = models.TextField(max_length=500)
+    owner = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, related_name='+')
+    owner_name = models.CharField(max_length=150, help_text='Kept when the account is deleted')
+    state_at_start = models.CharField(max_length=20)
+    observed_at_start = models.CharField(max_length=600, blank=True)
+    created_by = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, related_name='+')
+    created_by_name = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ended_by = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    ended_by_name = models.CharField(max_length=150, blank=True)
+
+    class Meta:
+        db_table = 'core_security_check_exceptions'
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'{self.check_id} until {self.expires_at:%Y-%m-%d}'
+
+    def status(self, now=None):
+        """active, ended, expired or no_owner."""
+        if self.ended_at:
+            return 'ended'
+        if self.expires_at <= (now or timezone.now()):
+            return 'expired'
+        if self.owner is None or not (self.owner.is_active and self.owner.is_superuser):
+            return 'no_owner'
+        return 'active'
+
+    STATUS_LABELS = {'active': 'Active', 'ended': 'Ended', 'expired': 'Expired',  # noqa: RUF012
+                     'no_owner': 'Not counted: the owner is no longer an active administrator'}
+
+    @property
+    def status_label(self):
+        return self.STATUS_LABELS[self.status()]

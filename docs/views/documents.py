@@ -743,7 +743,7 @@ def ai_review_import(request):
                 and can_edit(request.user, document)):
             return JsonResponse({'success': False, 'error': 'Document not found.'}, status=404)
 
-        generator = AIDocumentationGenerator(organization=get_request_organization(request))
+        generator = AIDocumentationGenerator(organization=get_request_organization(request), user=request.user)
         result = generator.review_imported_document(
             document.title, document.body, standard=standard, output_format='html'
         )

@@ -34,16 +34,18 @@ class AIFloorPlanGenerator:
         'object describing the floor plan and nothing else.'
     )
 
-    def __init__(self, provider=_UNSET):
+    def __init__(self, provider=_UNSET, organization=None, user=None):
         """`provider` is injectable; omitted, the configured one is used.
 
         The sentinel default keeps "not supplied" distinct from an explicit
         `provider=None`, which means "no provider available" and takes the
-        fallback design.
+        fallback design. `organization` and `user`: whose AI policy, limits
+        and audit entry the request falls under (docs.services.ai_guard).
         """
-        from docs.services.llm_providers import get_configured_provider
-
-        self.provider = get_configured_provider() if provider is _UNSET else provider
+        if provider is _UNSET:
+            from docs.services.ai_guard import FLOOR_PLAN_FEATURE, guarded_provider
+            provider = guarded_provider(organization, user, FLOOR_PLAN_FEATURE)
+        self.provider = provider
 
     def generate_floor_plan(
         self,
@@ -185,38 +187,42 @@ Conference rooms near reception, private offices along perimeter, open space in 
 """
         return prompt
 
+    @staticmethod
+    def _parse_design(response_text: str) -> dict:
+        """The JSON object in the model's answer."""
+        json_start = response_text.find('{')
+        json_end = response_text.rfind('}') + 1
+        if json_start == -1 or json_end == 0:
+            raise ValueError("No JSON found in AI response")
+        return json.loads(response_text[json_start:json_end])
+
     def _get_ai_design(self, prompt: str) -> dict:
-        """Get a floor plan design from the configured LLM provider."""
+        """Get a floor plan design from the configured LLM provider. Raises
+        AIRequestRefused when a limit or policy refuses the request."""
+        from docs.services.ai_guard import AIRequestRefused
         try:
             if self.provider is None:
                 raise ValueError('No LLM provider is configured')
 
-            # Vault boundary (151.15): this provider is not wrapped by the
-            # documentation AI guard, so the prompt is checked here.
+            # Vault boundary (151.15), also for a provider passed in without the guard.
             from vault.ai_boundary import check_outbound, no_vault_decrypt
             check_outbound(self.SYSTEM_PROMPT, prompt, where='floor_plan_ai')
             with no_vault_decrypt('floor_plan_ai'):
                 result = self.provider.generate(
                     self.SYSTEM_PROMPT, prompt, max_tokens=4096,
                 )
+            if result.get('refused'):
+                raise AIRequestRefused(result.get('error') or 'The AI request was refused.')
             if not result.get('success'):
                 raise ValueError(result.get('error') or 'LLM returned no content')
 
-            response_text = result.get('content') or ''
-
-            # Try to find JSON in the response
-            json_start = response_text.find('{')
-            json_end = response_text.rfind('}') + 1
-
-            if json_start == -1 or json_end == 0:
-                raise ValueError("No JSON found in AI response")
-
-            json_text = response_text[json_start:json_end]
-            design = json.loads(json_text)
+            design = self._parse_design(result.get('content') or '')
 
             logger.info(f"AI generated design with {len(design.get('rooms', []))} rooms")
             return design
 
+        except AIRequestRefused:
+            raise
         except Exception as e:
             logger.error(f"AI design generation failed: {e}")
             # Fallback to basic design

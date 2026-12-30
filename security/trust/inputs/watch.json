@@ -1,0 +1,72 @@
+{
+ "accounts/permission_utils.py": {
+  "sha256": "e807e25679c5958df19c0fbd7777fbffbede3e87a35e9bac67c3a1359b1944f0",
+  "reviewedAt": "2026-12-29T23:38:50Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "api_mobile/scoping.py": {
+  "sha256": "54be36fcccedb623b0d08c4cd64e909ed34c57c8845d3d6b6375a171b69c12c0",
+  "reviewedAt": "2026-12-29T23:38:50Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "audit/guard.py": {
+  "sha256": "8b93eb6b1a5e17a28ec95f08d3b720990f8366678aa3da1990486757bf4f8984",
+  "reviewedAt": "2026-12-29T23:38:50Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "audit/middleware.py": {
+  "sha256": "1ceb5d701de9a89d98a268ac94ebcfc63cf537040dfbf6b4a8d990fe0fe7f5ee",
+  "reviewedAt": "2026-12-29T23:38:50Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "core/ai_gate.py": {
+  "sha256": "b0f63ba466a75fe166fa648778b8a7852ad5a6d0b58463b3c00d05f1c27da50a",
+  "reviewedAt": "2026-12-29T23:38:50Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "core/csp_middleware.py": {
+  "sha256": "f359b248fe49477966e885e123a9757254f42edd048d403d238a1f32da3e7d7e",
+  "reviewedAt": "2026-12-29T23:38:51Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "core/security_center/catalog.py": {
+  "sha256": "b0ce1b64a02f28262c7ea925168eee0c005b01c49076a13705b27fd29efcf90e",
+  "reviewedAt": "2026-12-29T23:38:51Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "core/security_policy.py": {
+  "sha256": "97334025b7806a46811e77546da6120e0b7eb36fde2aa889d593613aa4c9b628",
+  "reviewedAt": "2026-12-29T23:38:51Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "psa/visibility.py": {
+  "sha256": "f7ae9e3f81969dce85f39648ac2adf1f8f5956e9fb21d408d0d30cddda698bd1",
+  "reviewedAt": "2026-12-29T23:38:50Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "vault/ai_boundary.py": {
+  "sha256": "1082d451dbb80a50286f8ba955ba93d7d2e0dc6d24d168ebd5dd06fd8568fefe",
+  "reviewedAt": "2026-12-29T23:38:50Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "vault/approvals.py": {
+  "sha256": "d66de4e9745d477d0cf99a53c7d55c1d752008e41048ea3b52edc54d6ce93c3b",
+  "reviewedAt": "2026-12-29T23:38:49Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "vault/disclosure.py": {
+  "sha256": "e4d6e0511abfe4096b56da94476b88c3ac1287cdf1345ab00958f40940cf2b52",
+  "reviewedAt": "2026-12-30T11:54:12Z",
+  "note": "Hourly counter helper added; reveal order and audit unchanged"
+ },
+ "vault/permissions.py": {
+  "sha256": "bd0846c00c0424356d2640404d2dd540f7210ecb0e8acb7f7cc0d3f1a63e8566",
+  "reviewedAt": "2026-12-29T23:38:49Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ },
+ "vault/policy.py": {
+  "sha256": "c019fcf8b60eb41399feaec31d1005afc6261a55c0f01edb1372196b48dc4c20",
+  "reviewedAt": "2026-12-29T23:38:49Z",
+  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+ }
+}

@@ -90,6 +90,20 @@ def no_store_view(view_func):
     return _wrapped
 
 
+def disclosure_rate_limited(request, group, rate) -> bool:
+    """Count one allowed disclosure for the signed-in user; True when over the limit."""
+    from django_ratelimit.core import is_ratelimited
+    return bool(is_ratelimited(request, group=group, key='user', rate=rate, increment=True))
+
+
+def rate_limited_page(message):
+    """The 429 answer for a page or download over its hourly limit."""
+    from django.http import HttpResponse
+    response = no_store(HttpResponse(message, status=429, content_type='text/plain'))
+    response['Retry-After'] = '3600'
+    return response
+
+
 def _client_ip(request):
     try:
         from core.client_ip import get_client_ip

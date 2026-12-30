@@ -29,7 +29,8 @@ from .encryption import EncryptionError
 from accounts.permission_utils import can_view_row, user_has_org_perm
 from .permissions import (RevealDenied, can_access_password, denial_body,
                           gate_reveal, personal_scope, visible_passwords)
-from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store_view
+from .disclosure import (DisclosureAuditError, DisclosureReadError, disclose, disclosure_rate_limited,
+                         no_store_view, rate_limited_page)
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
 from django.conf import settings
@@ -1521,6 +1522,10 @@ def personal_vault_list(request):
 # before the decrypt, and changes are audited with the change. Audit rows
 # never carry the note's title or content (object_repr is the item number).
 
+# Opening items is counted per user, on its own counter (the shared vault has 30 reveals per hour).
+PERSONAL_RATE = '60/h'
+
+
 def _personal_item(request, pk):
     from .models import PersonalVault
     return get_object_or_404(PersonalVault, pk=pk, user=request.user)
@@ -1575,6 +1580,15 @@ def _personal_content_or_answer(request, item):
     access, decision = _decide_web(request, 'reveal_secure_notes', item)
     if not decision.allowed:
         return None, _personal_refused(request, decision)
+    if disclosure_rate_limited(request, 'vault.personal', PERSONAL_RATE):
+        audit_or_report('personal_vault_rate_limited', request=request, organization=None, user=request.user,
+                        action='reveal_rate_limited', object_type='personal_vault', object_id=item.pk,
+                        object_repr=_personal_repr(item), success=False,
+                        description='Personal vault item not opened: rate limit exceeded',
+                        extra_data={'channel': 'web', 'rate': PERSONAL_RATE})
+        return None, rate_limited_page(
+            f'You can open at most {PERSONAL_RATE.split("/")[0]} My Vault items per hour. '
+            'Nothing was opened. Try again later.')
     try:
         return _personal_disclose(request, item, access), None
     except VaultChangeRefused as refused:

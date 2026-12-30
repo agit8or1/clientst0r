@@ -292,6 +292,10 @@ class ChokepointTests(TestCase):
         self.assertEqual(cap.prompts, [])
 
     def test_documentation_guard_refuses_vault_ciphertext(self):
+        from core.models import SystemSetting
+        ss = SystemSetting.get_settings()
+        ss.psa_ai_enabled = True
+        ss.save()
         from docs.services.ai_guard import GuardedProvider
         inner = SimpleNamespace(calls=[])
         inner.generate = lambda **kw: inner.calls.append(kw) or {'success': True, 'content': 'x'}

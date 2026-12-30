@@ -61,12 +61,17 @@ def _denied_in_transaction(request, access, denial, entry):
     return no_store(HttpResponse(denial.detail, status=denial.status, content_type='text/plain'))
 
 
+# Downloads per user and hour, on their own counter; only attempts the policy allows count.
+ATTACHMENT_RATE = '60/h'
+
+
 def serve(request, att, stored_name, download_name=None):
     """The response for downloading vault attachment `att` (decided, audited,
     no-store). Raises Http404 where the file or the entry is not reachable."""
     from core.media_views import resolve_under_media_root, stream_file
+    from audit.guard import audit_or_report
     from .disclosure import (ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureReadError, disclose,
-                             no_store)
+                             disclosure_rate_limited, no_store, rate_limited_page)
     from .models import Password
     from .permissions import RevealDenied
     from .policy import AccessRequest, decide
@@ -82,6 +87,14 @@ def serve(request, att, stored_name, download_name=None):
         return _refused_download(request, access, decision, entry)
     full = resolve_under_media_root(stored_name)
     name = (download_name or att.original_filename or '')[:255]
+    if disclosure_rate_limited(request, 'vault.attachment', ATTACHMENT_RATE):
+        audit_or_report('vault_attachment_rate_limited', request=request, organization=entry.organization,
+                        user=request.user, action='download_rate_limited', object_type='password',
+                        object_id=entry.pk, object_repr=entry.title[:200], success=False,
+                        description=f"Attachment '{name}' of '{entry.title}' not downloaded: rate limit exceeded",
+                        extra_data={'attachment_id': att.pk, 'rate': ATTACHMENT_RATE})
+        return rate_limited_page(f'You can download at most {ATTACHMENT_RATE.split("/")[0]} vault files per hour. '
+                                 'Nothing was downloaded and no approval was used. Try again later.')
     try:
         response = disclose(
             request, entry, action='download', channel='web', field='attachment', object_type='password',

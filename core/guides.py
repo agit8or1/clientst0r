@@ -140,6 +140,8 @@ GUIDES = (
           'General settings, the customer portal, Service Desk and billing defaults, custom fields, tags, holidays.'),
     Guide('security-settings', 'docs/SECURITY_SETTINGS.md', 'Access and security',
           'Sign-in and session rules, technician access, single sign-on, firewall, fail2ban and vulnerability scans.'),
+    Guide('security-center', 'docs/SECURITY_CENTER.md', 'Access and security',
+          'Read-only checks of this installation, time-limited exceptions, and a redacted report.'),
     Guide('ai-automation-and-communications', 'docs/AI_AUTOMATION_AND_COMMUNICATIONS.md', 'Access and security',
           'OPTIONAL AI configuration, scheduled jobs and workflows, and e-mail and SMS settings.'),
     Guide('roles-and-access', 'docs/ROLES_AND_ACCESS.md', 'Access and security',

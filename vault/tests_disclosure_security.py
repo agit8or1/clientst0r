@@ -94,6 +94,21 @@ class NoStoreHeadersTests(_VaultBase):
         self.assertEqual(r.status_code, 200)
         _assert_no_store(self, r)
 
+    def test_personal_vault_has_an_hourly_limit(self):
+        from unittest.mock import patch
+        from vault.models import PersonalVault
+        note = PersonalVault(user=self.user, title='Mine')
+        note.set_content('personal secret 117')
+        note.save()
+        c = self._login()
+        with patch('vault.views.PERSONAL_RATE', '2/h'):
+            answers = [c.get(f'/vault/personal/{note.pk}/') for _ in range(2)]
+            answers.append(c.get(f'/vault/personal/{note.pk}/edit/'))
+        self.assertEqual([r.status_code for r in answers], [200, 200, 429])
+        self.assertNotIn(b'personal secret 117', answers[2].content)
+        _assert_no_store(self, answers[2])
+        self.assertTrue(AuditLog.objects.filter(action='reveal_rate_limited', object_id=note.pk).exists())
+
     def test_other_customers_entry_is_not_revealed(self):
         r = self._login().post(f'/vault/{self.foreign.pk}/reveal/')
         self.assertIn(r.status_code, (403, 404))

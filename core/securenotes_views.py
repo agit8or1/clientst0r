@@ -11,6 +11,8 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.http import Http404
 from django.views.decorators.http import require_POST
+from django.db import transaction
+from audit.guard import AuditUnavailable, require_audit, unavailable_response
 from vault.disclosure import no_store
 from .client_ip import get_client_ip
 from .models import SecureNote
@@ -27,6 +29,29 @@ def _content_or_placeholder(request, note):
         logger.error('secure note %s could not be decrypted (%s)', note.pk, type(exc).__name__)
         messages.error(request, 'This note could not be decrypted.')
         return '[Unable to decrypt]'
+
+
+def _audit_view(request, note, via):
+    """The audit entry for one opened note, written before it is decrypted;
+    raises AuditUnavailable. Holds no title or content: the title is the
+    sender's own text and link pages have no signed-in reader."""
+    user = request.user if request.user.is_authenticated else None
+    # The address of a link page is the secret itself: never stored.
+    where = {'path': '(secret link)'} if via == 'link' else {}
+    require_audit('secure_note_view', request=request, user=user, organization=note.organization,
+                  action='read', object_type='secure_note', object_id=note.pk,
+                  object_repr=f'Secure note #{note.pk}',
+                  description='Secure note opened by link' if via == 'link' else 'Secure note opened',
+                  extra_data={'via': via, 'read_once': bool(note.read_once)}, **where)
+
+
+def _record_opened(request, note):
+    """The audit entry and the read mark of a signed-in reader, stored together before decryption."""
+    is_sender = request.user == note.sender
+    with transaction.atomic():
+        _audit_view(request, note, 'sender' if is_sender else 'recipient')
+        if not is_sender:
+            note.mark_as_read(request.user)
 
 
 # Wrong-password attempts allowed per note per client within the window.
@@ -136,9 +161,10 @@ def secure_note_detail(request, pk):
         else:
             return render(request, 'core/secure_note_password.html', {'note': note})
 
-    # Mark as read (if recipient)
-    if request.user != note.sender:
-        note.mark_as_read(request.user)
+    try:
+        _record_opened(request, note)
+    except AuditUnavailable:
+        return no_store(unavailable_response(request))
 
     decrypted_content = _content_or_placeholder(request, note)
 
@@ -482,18 +508,25 @@ def secure_note_view_link(request, token):
     # Claim this view with one conditional UPDATE before anything is shown:
     # of several requests sent at once for a read-once or view-limited link,
     # only as many as the link allows may succeed.
-    if not _claim_link_view(note):
+    # The view, its access log row and its audit entry are stored together: when
+    # the entry cannot be written, no view is used up and nothing is shown.
+    from .models import SecureNoteAccessLog
+    try:
+        with transaction.atomic():
+            claimed = _claim_link_view(note)
+            if claimed:
+                SecureNoteAccessLog.objects.create(
+                    secure_note=note,
+                    ip_address=get_client_ip(request),
+                    user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
+                    user=request.user if request.user.is_authenticated else None
+                )
+                _audit_view(request, note, 'link')
+    except AuditUnavailable:
+        return no_store(unavailable_response(request))
+    if not claimed:
         messages.error(request, 'This secret link has reached its maximum view limit.')
         return render(request, 'core/secure_note_expired.html')
-
-    # Phase 3: Log access
-    from .models import SecureNoteAccessLog
-    SecureNoteAccessLog.objects.create(
-        secure_note=note,
-        ip_address=get_client_ip(request),
-        user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
-        user=request.user if request.user.is_authenticated else None
-    )
 
     decrypted_content = _content_or_placeholder(request, note)
 

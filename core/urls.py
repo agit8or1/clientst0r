@@ -16,6 +16,7 @@ from . import offline_views
 from . import fail2ban_views
 from . import webhook_views
 from . import security_views
+from . import security_center_views
 from . import help_views
 from . import client_switcher
 from . import customer_ops_views
@@ -142,6 +143,15 @@ urlpatterns = [
 
     # Security (superuser only)
     path('security/', settings_views.security_dashboard, name='security_dashboard'),
+    # Security Center (docs/SECURITY_CENTER.md): superusers only, read-only checks.
+    path('security/center/', security_center_views.security_center, name='security_center'),
+    path('security/center/recheck/', security_center_views.security_center_recheck, name='security_center_recheck'),
+    path('security/center/report/', security_center_views.security_center_report, name='security_center_report'),
+    path('security/center/export.json', security_center_views.security_center_export, name='security_center_export'),
+    path('security/center/exceptions/', security_center_views.security_center_exception_add,
+         name='security_center_exception_add'),
+    path('security/center/exceptions/<int:pk>/end/', security_center_views.security_center_exception_end,
+         name='security_center_exception_end'),
     path('security/features/', settings_views.security_features, name='security_features'),
     path('security/vault-visibility/', settings_views.vault_visibility_report, name='vault_visibility'),
 

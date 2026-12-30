@@ -74,7 +74,7 @@ def ai_generate(request):
                 'error': 'Prompt is required'
             }, status=400)
 
-        generator = AIDocumentationGenerator(organization=get_request_organization(request))
+        generator = AIDocumentationGenerator(organization=get_request_organization(request), user=request.user)
         result = generator.generate_documentation(prompt, template_type, context, output_format)
 
         return JsonResponse(result)
@@ -124,7 +124,7 @@ def ai_enhance(request):
                 'error': 'Please enter a custom prompt.'
             }, status=400)
 
-        generator = AIDocumentationGenerator(organization=get_request_organization(request))
+        generator = AIDocumentationGenerator(organization=get_request_organization(request), user=request.user)
         result = generator.enhance_documentation(title, content, enhancement_type, output_format, custom_prompt)
 
         return JsonResponse(result)
@@ -164,7 +164,7 @@ def ai_validate(request):
                 'error': 'Content is required'
             }, status=400)
 
-        generator = AIDocumentationGenerator(organization=get_request_organization(request))
+        generator = AIDocumentationGenerator(organization=get_request_organization(request), user=request.user)
         result = generator.validate_documentation(content)
 
         return JsonResponse(result)

@@ -346,6 +346,15 @@ class AttachmentDownloadTests(_Base):
         body = b''.join(r.streaming_content) if getattr(r, 'streaming', False) else r.content
         return r, body
 
+    def test_downloads_have_an_hourly_limit(self):
+        att = self.attach(self.entry())
+        with patch('vault.attachments.ATTACHMENT_RATE', '2/h'):
+            answers = [self.download(att, via) for via in ('files', 'media', 'files')]
+        self.assertEqual([r.status_code for r, _ in answers], [200, 200, 429])
+        self.assertNotIn(FILE_BYTES, answers[2][1])
+        self.assertEqual(AuditLog.objects.filter(action='download', extra_data__attachment_id=att.pk).count(), 2)
+        self.assertTrue(AuditLog.objects.filter(action='download_rate_limited').exists())
+
     def test_each_download_is_audited_per_file_before_it_is_sent(self):
         entry = self.entry()
         att = self.attach(entry)

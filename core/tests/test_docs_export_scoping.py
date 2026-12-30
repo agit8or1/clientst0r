@@ -117,7 +117,7 @@ class DataExportScopeTests(TestCase):
         s = self.client.session
         s['current_organization_id'] = self.mine.pk
         s.save()
-        return self.client.post(reverse('core:export_data'), post)
+        return self.client.post(reverse('core:export_data'), {**post, 'confirm_password': 'pw'})
 
     def test_export_covers_the_selected_org_and_its_descendants(self):
         r = self._export(type='assets', format='json')

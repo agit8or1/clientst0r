@@ -45,7 +45,9 @@ be true before any AI feature calls a provider:
 
 ### What each AI feature sends to the provider
 
-Nothing is sent until a person clicks the feature (or, for the scheduled jobs, never: see below). What is sent:
+Most features send nothing until a person clicks them. A few run by themselves once an administrator turns each of them
+on: automatic internal notes, customer sentiment and some threat assessment help. The full list is in
+[AI data flows](security/trust/AI_DATA_FLOWS.md). What is sent:
 
 | Feature | Where you use it | What is sent |
 |---|---|---|
@@ -76,9 +78,9 @@ posted for you: it appears as a draft that a person sends.
 ![Administration → AI Configuration → AI & LLM with numbered callouts on the provider tiles, a provider's Configure button, the active provider and Save Settings](images/guides/guide-setx-ai.png "Administration → AI Configuration → AI & LLM.")
 
 1. One tile per LLM provider: whether it is configured and in use.
-2. Configure opens the provider's own screen with only its key, model, Test button and setup help. Keys are stored in the .env file as plain text, not encrypted.
+2. Configure opens the provider's own screen with only its key, model, Test button and setup help. Keys are stored encrypted in the database.
 3. The active provider for the document, floor-plan, asset and receipt features.
-4. Save writes the .env file and reloads the application.
+4. Save stores the settings; they apply at once.
 <!-- /guide-figure -->
 
 This page holds the **one install-wide provider and key** that the document assistant, asset AI documentation,
@@ -101,11 +103,10 @@ floor-plan generation and receipt reading use. It is separate from *Ticket AI mo
   it.
 - **Test** next to a key sends the key you typed, or the saved key when the field is blank, to that provider
   to check it. It is a real request to the provider; leave it alone unless you are ready to use that key.
-- **Where the keys are kept.** Saving writes the keys, in plain text, into the `.env` file in the application's
-  folder on the server. They are **not encrypted** there (the page does not send them back to the browser).
-  Protect the file with normal server permissions and keep it out of backups you share. Keys for the ticket features are stored differently (see *Ticket AI models*).
-- **Save** rewrites the submitted values in `.env` and then signals the application to reload (or restarts the
-  service when allowed to), so it takes a few seconds. If neither works the page says to refresh. Only the fields
+- **Where the keys are kept.** Keys are encrypted in the database with a key derived from `APP_MASTER_KEY` (since v3.17.925;
+  an update moved keys from `.env`). The page never sends them back to the browser. Keys for the ticket features are
+  stored differently (see *Ticket AI models*).
+- **Save** applies at once, without a restart. Only the fields
   on the screen you save are written (a key left blank keeps the saved key); other providers' keys and models
   are not changed.
 - A feature that needs a provider with no key says so (for example "LLM provider is not configured"). The *Usage
@@ -203,7 +204,7 @@ ticket (no priority, status or assignment changes) and takes no other action: it
 
 1. **Administration → General → Service Desk:** turn off *Enable AI Suggested Replies + Actions* and save. This stops every
    feature in the table above at once, including those that use the install-wide key.
-2. For belt and braces, clear the keys: empty the key fields on *AI & LLM* and save (this rewrites `.env`),
+2. For belt and braces, clear the keys: empty the key fields on *AI & LLM* and save,
    and on *Ticket AI models* tick *Remove the stored key* on each profile or disable the profiles.
 3. To keep AI off for one customer only, give that customer's policy **Exclude this customer from every AI
    feature**, or leave the customer without a policy.

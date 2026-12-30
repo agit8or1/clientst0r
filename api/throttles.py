@@ -1,59 +1,9 @@
 """
-Custom DRF throttles for sensitive and AI endpoints.
-Provides granular rate limiting for authentication, password reset, tokens, and AI requests.
+DRF throttles of the REST API: the per-key request limit and the vault's own counters.
+Sign-in, password reset, API key and AI limits live with their views (api_mobile/throttles.py,
+portal/auth_views.py, api/key_views.py, core/ai_abuse_control.py).
 """
-from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle, UserRateThrottle
-
-
-class LoginThrottle(AnonRateThrottle):
-    """
-    Strict throttle for login attempts.
-    Rate: 10/hour (configurable via settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['login'])
-    """
-    scope = 'login'
-
-
-class PasswordResetThrottle(AnonRateThrottle):
-    """
-    Very strict throttle for password reset requests.
-    Rate: 5/hour (configurable via settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['password_reset'])
-    """
-    scope = 'password_reset'
-
-
-class TokenThrottle(UserRateThrottle):
-    """
-    Throttle for API token operations (create, refresh, revoke).
-    Rate: 20/hour (configurable via settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['token'])
-    """
-    scope = 'token'
-
-
-class AIRequestThrottle(UserRateThrottle):
-    """
-    Daily throttle for AI/Anthropic API requests (cost protection).
-    Rate: 100/day (configurable via settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['ai_request'])
-    """
-    scope = 'ai_request'
-
-
-class AIBurstThrottle(UserRateThrottle):
-    """
-    Burst protection for AI requests (prevent rapid-fire abuse).
-    Rate: 10/minute (configurable via settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['ai_burst'])
-    """
-    scope = 'ai_burst'
-
-
-class StaffOnlyThrottle(UserRateThrottle):
-    """
-    Bypass throttling for superusers. 117.44: the Django admin-site flag
-    alone no longer bypasses it.
-    """
-    def allow_request(self, request, view):
-        if request.user and request.user.is_authenticated and request.user.is_superuser:
-            return True
-        return super().allow_request(request, view)
+from rest_framework.throttling import SimpleRateThrottle
 
 
 # Per-key request limit (roadmap 81.4, v3.17.714). A key with

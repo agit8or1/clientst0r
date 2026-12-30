@@ -203,6 +203,10 @@ class PropertyImportValidationTests(TestCase):
                 validate_property_data(bad)
 
     def test_page_content_is_delimited_as_untrusted(self):
+        from core.models import SystemSetting
+        ss = SystemSetting.get_settings()
+        ss.psa_ai_enabled = True
+        ss.save()
         from locations.services import property_url_importer as m
         captured = {}
 

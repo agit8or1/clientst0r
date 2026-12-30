@@ -141,9 +141,9 @@ policy service refuses an unauthenticated request, the expected rules are on, th
 e-mail is on. The result is audited and the last run is shown on the guide.
 
 The order is deliberate: **recovery first** (root key, kit, lockdown code), then who may reveal what, then the
-automatic controls that can block people, then verification. Host-proof protection and envelope encryption for new
-entries are shown as "not available yet": they are switched on by the migration tooling (151.18) after a recorded
-recovery verification, because those are the settings that can lose data if keys are lost.
+automatic controls that can block people, then verification. High-security entries are an optional step that shows how
+many exist and whether a recovery key is set up. Envelope encryption for new entries is switched on by Vault → Vault
+Migration (151.18) after a recorded recovery verification, because it can lose data if keys are lost.
 
 ## The controls
 
@@ -155,8 +155,8 @@ Details: [ROOT_KEY.md](vault_security/ROOT_KEY.md).
 **Classifications** (151.7). Vault → Vault Classifications. Standard, Sensitive, Privileged and Critical, each with a
 default policy (multi-factor, fresh identity confirmation, channels allowed, approval). Install-wide rows can make
 fields mandatory; customer rows adjust the rest; an entry can only be made stricter. Lowering a classification needs
-the admin permission and identity confirmation. The page refuses a classification nobody could then reveal. Critical
-cannot be assigned yet.
+the admin permission and identity confirmation. The page refuses a classification nobody could then reveal: Critical,
+for example, needs two approvers other than the person revealing (or single-administrator mode).
 
 **Approvals, grants and checkouts** (151.12). Reveal requests bound to one entry, person, channel and action, spent
 once; two-person approval per classification; time-limited grants; exclusive checkout with rotation on check-in;
@@ -211,6 +211,13 @@ shows the last check and the first broken entry, with Verify now.
 **Key rotation** (151.10). Vault → Vault Key Rotation. Resumable jobs that re-wrap or re-encrypt under new keys, with
 progress, pause and resume. See the [runbook](#runbook-key-rotation).
 
+**Metadata protection** (151.17). Titles, usernames, addresses, notes and connection details of Standard entries are
+stored **in clear** by default, so that lists and search work; only the password, secure notes, TOTP seed and license
+key are always encrypted. Vault Security → Metadata protection can encrypt notes, usernames, database, SSH and e-mail
+hosts and domains (`manage.py vault_protect_metadata` converts existing entries). Encrypted notes cannot be searched;
+the other fields match only as a whole. Titles, URLs and custom fields stay in clear. An index reveals which entries
+of one customer hold the same value. These values use a key derived from `APP_MASTER_KEY`.
+
 **AI boundary** (151.15, OPTIONAL AI). When AI features are on (`psa_ai_enabled`), no prompt, evidence document or job
 payload may carry a vault entry or its ciphertext, and vault entries are never decrypted to build or scrub a prompt.
 
@@ -218,8 +225,8 @@ payload may carry a vault entry or its ciphertext, and vault entries are never d
 
 Roadmap 151.16 / 151.17 / 151.19. Optional, off until people use it; Standard entries are not affected.
 
-**Standard vs high-security.** A Standard entry is encrypted on the server (envelope encryption) and the server
-decrypts it for reveals, the browser extension, the mobile app, the REST API, exports, breach checks and integrations.
+**Standard vs high-security.** A Standard entry is encrypted on the server (with keys derived from `APP_MASTER_KEY`, or
+envelope encryption once the root key is set up and the migration has run) and the server decrypts it for reveals, the browser extension, the mobile app, the REST API, exports, breach checks and integrations.
 A **high-security** entry is encrypted **in the browser** with keys the server never sees; the server stores only
 ciphertext and wrapped keys. It is marked with a shield badge in lists and on the entry. Every server-side path refuses
 it with `client_side_protected` (one check in the central vault policy, plus the readers themselves): no server reveal,
@@ -305,11 +312,25 @@ in: keep the file and its passphrase offline and apart.
 nobody — no administrator, no superuser, not the vendor — can decrypt that user's high-security entries; they are lost
 unless another person also holds a key to them. Share critical entries with at least two people.
 
-**Not yet.** My Vault (personal notes) items cannot be high-security; the browser extension and mobile app cannot open
-high-security entries (they are refused); break-glass cannot open a high-security entry (ask for an approval instead);
-user key-pair rotation re-wrapping every held item is not automated; organisational M-of-N recovery (split
-recovery key) and fingerprint pinning with key-change warnings are not built; these pages have not been run in an
-automated browser yet (151.23).
+**M-of-N recovery** (optional). Instead of one downloaded file, the recovery key can be split in the browser among
+several custodians, of whom a chosen number must release their share for one reset. The server stores only shares sealed
+to each custodian and records who released what.
+
+**Personal recovery kit** (optional). A one-time code, shown once, opens a second copy of your own key. Using it needs
+a confirmed identity and a new passphrase. The code is never sent to the server.
+
+**Fingerprint pins.** The first fingerprint you use for a colleague is remembered. If their key later changes, the page
+stops before sharing and asks you to compare the new fingerprint with them.
+
+**Replacing your key pair.** On *My vault key* you can move everything you hold to a new key pair. The browser re-wraps
+each item; the change is refused while anything is missing and can be resumed.
+
+**My Vault items** can be high-security too. They are sealed to their owner only, so without a recovery route a
+forgotten passphrase loses them.
+
+**What it cannot do.** The browser extension and mobile app cannot open high-security entries (they are refused);
+break-glass cannot open one (ask for an approval instead). The pages were run in an automated browser on 2026-12-20
+(headless Chromium, synthetic data); the M-of-N recovery flow, Safari and Firefox were not.
 
 ## Runbook: emergency lockdown
 
@@ -414,7 +435,10 @@ values.
 
 - Standard entries are decrypted on the server. High-security entries (151.16) are not, but they do not protect against
   a compromised server serving modified page code, or a compromised browser; see
-  [High-security entries](#high-security-client-side-encrypted-entries) for what is not built yet.
+  [High-security entries](#high-security-client-side-encrypted-entries) for what they cannot do.
+- Which gate applies on which surface, and where one is missing, is listed in
+  [Vault gates by surface](security/trust/VAULT_GATES.md). What a host or database administrator can read is in
+  [Vault keys: recovery and who can read what](security/trust/KEY_RECOVERY.md).
 - Not exercised here: MySQL locking; the vault restore test (and therefore the purge) supports SQLite backups only, physical USB/NFC security keys and
   real TPM, Android and Apple devices (the attestation formats are tested with objects built to the specification and
   a test CA), a real FIDO metadata BLOB, Safari and Firefox (151.23).

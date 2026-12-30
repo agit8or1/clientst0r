@@ -333,6 +333,10 @@ class ImportPropertyFromURLTests(TestCase):
         self.assertFalse(resp.json()['success'])
 
     def test_disallowed_urls_rejected_before_fetch(self):
+        # More tries than the AI requests one user may send in a minute.
+        limit = mock.patch('core.ai_abuse_control.burst_exceeded', return_value=False)
+        limit.start()
+        self.addCleanup(limit.stop)
         self._login(self.editor)
         patcher, importer = self._importer()
         with patcher:

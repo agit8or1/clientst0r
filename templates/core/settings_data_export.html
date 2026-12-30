@@ -51,38 +51,38 @@
                     </ul>
                 </div>
 
-                <form id="exportForm">
+                <form id="exportForm" method="post" action="{% url 'core:export_data' %}">
                     {% csrf_token %}
 
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label class="form-label"><strong>What to Export</strong></label>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportType" id="typeAll" value="all" checked>
+                                <input class="form-check-input" type="radio" name="type" id="typeAll" value="all" checked>
                                 <label class="form-check-label" for="typeAll">
                                     <strong>All Data</strong> - Complete export
                                 </label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportType" id="typeAssets" value="assets">
+                                <input class="form-check-input" type="radio" name="type" id="typeAssets" value="assets">
                                 <label class="form-check-label" for="typeAssets">
                                     Assets Only ({{ stats.assets }} items)
                                 </label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportType" id="typeContacts" value="contacts">
+                                <input class="form-check-input" type="radio" name="type" id="typeContacts" value="contacts">
                                 <label class="form-check-label" for="typeContacts">
                                     Contacts Only ({{ stats.contacts }} items)
                                 </label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportType" id="typeDocs" value="documents">
+                                <input class="form-check-input" type="radio" name="type" id="typeDocs" value="documents">
                                 <label class="form-check-label" for="typeDocs">
                                     Documents Only ({{ stats.documents }} items)
                                 </label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportType" id="typePasswords" value="passwords">
+                                <input class="form-check-input" type="radio" name="type" id="typePasswords" value="passwords">
                                 <label class="form-check-label" for="typePasswords">
                                     Passwords Only ({{ stats.passwords }} items) - <small class="text-danger">Encrypted</small>
                                 </label>
@@ -92,19 +92,19 @@
                         <div class="col-md-6">
                             <label class="form-label"><strong>Export Format</strong></label>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportFormat" id="formatJson" value="json" checked>
+                                <input class="form-check-input" type="radio" name="format" id="formatJson" value="json" checked>
                                 <label class="form-check-label" for="formatJson">
                                     <strong>JSON</strong> - Standard format
                                 </label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportFormat" id="formatHudu" value="hudu">
+                                <input class="form-check-input" type="radio" name="format" id="formatHudu" value="hudu">
                                 <label class="form-check-label" for="formatHudu">
                                     <strong>Hudu Format</strong> - Compatible with Hudu API
                                 </label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="exportFormat" id="formatItglue" value="itglue">
+                                <input class="form-check-input" type="radio" name="format" id="formatItglue" value="itglue">
                                 <label class="form-check-label" for="formatItglue">
                                     <strong>IT Glue Format</strong> - Compatible with IT Glue API
                                 </label>
@@ -121,7 +121,27 @@
 
                     <hr>
 
-                    <button type="button" class="btn btn-primary btn-lg" data-action="startExport">
+                    <h6>Confirm that it's you</h6>
+                    {% if identity_confirmed %}
+                    <p class="text-muted small mb-3">You confirmed your identity a moment ago, so you can leave these fields empty.</p>
+                    {% endif %}
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="confirm_password">Your password</label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" autocomplete="current-password">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="confirm_otp">Authenticator code (if you use one)</label>
+                            <input type="text" class="form-control" id="confirm_otp" name="confirm_otp" inputmode="numeric" autocomplete="one-time-code">
+                        </div>
+                        {% if has_passkey %}
+                        <div class="col-12">
+                            <a href="{% url 'accounts:passkey_step_up' %}?next={{ request.path|urlencode }}">Confirm with a passkey instead</a>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">
                         <i class="fas fa-download"></i> Generate Export
                     </button>
                 </form>
@@ -154,56 +174,4 @@
     </div>
 </div>
 
-<script nonce="{{ csp_nonce }}">
-function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-            const cookie = cookies[i].trim();
-            if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
-}
-
-function startExport() {
-    const exportType = document.querySelector('input[name="exportType"]:checked').value;
-    const exportFormat = document.querySelector('input[name="exportFormat"]:checked').value;
-
-    // Create form
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '{% url "core:export_data" %}';
-
-    // Add CSRF token
-    const csrfInput = document.createElement('input');
-    csrfInput.type = 'hidden';
-    csrfInput.name = 'csrfmiddlewaretoken';
-    csrfInput.value = getCookie('csrftoken');
-    form.appendChild(csrfInput);
-
-    // Add export type
-    const typeInput = document.createElement('input');
-    typeInput.type = 'hidden';
-    typeInput.name = 'type';
-    typeInput.value = exportType;
-    form.appendChild(typeInput);
-
-    // Add export format
-    const formatInput = document.createElement('input');
-    formatInput.type = 'hidden';
-    formatInput.name = 'format';
-    formatInput.value = exportFormat;
-    form.appendChild(formatInput);
-
-    // Submit form
-    document.body.appendChild(form);
-    form.submit();
-    document.body.removeChild(form);
-}
-</script>
 {% endblock %}

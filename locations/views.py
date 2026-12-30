@@ -554,7 +554,7 @@ def generate_floor_plan(request, location_id):
 
         # The customer's AI policy (excluded, local models only) applies here too.
         from core import ai_config
-        from docs.services.ai_guard import policy_refusal
+        from docs.services.ai_guard import AIRequestRefused, policy_refusal
         refusal = policy_refusal(diagram_org, (ai_config.get('LLM_PROVIDER') or '').lower())
         if refusal:
             messages.error(request, refusal)
@@ -598,24 +598,26 @@ def generate_floor_plan(request, location_id):
             logger.info(f"Starting floor plan generation for location {location.id} ({location.name})")
             logger.info(f"Parameters: {width_feet}x{length_feet} ft, {num_employees} employees, departments: {departments}")
 
+            # Outside the transaction: the audit entry and the counted tokens of the
+            # request stay when saving the plan fails.
+            # Generate floor plan using AI
+            logger.debug("Initializing AIFloorPlanGenerator")
+            generator = AIFloorPlanGenerator(organization=diagram_org, user=request.user)
+
+            logger.debug("Calling generator.generate_floor_plan()")
+            builder, metadata = generator.generate_floor_plan(
+                building_name=location.name,
+                width_feet=width_feet,
+                length_feet=length_feet,
+                num_employees=num_employees,
+                departments=departments,
+                include_network=include_network,
+                include_security=include_security,
+                additional_requirements=request.POST.get('additional_requirements', '')
+            )
+            logger.debug("Floor plan generated successfully by AI")
+
             with transaction.atomic():
-                # Generate floor plan using AI
-                logger.debug("Initializing AIFloorPlanGenerator")
-                generator = AIFloorPlanGenerator()
-
-                logger.debug("Calling generator.generate_floor_plan()")
-                builder, metadata = generator.generate_floor_plan(
-                    building_name=location.name,
-                    width_feet=width_feet,
-                    length_feet=length_feet,
-                    num_employees=num_employees,
-                    departments=departments,
-                    include_network=include_network,
-                    include_security=include_security,
-                    additional_requirements=request.POST.get('additional_requirements', '')
-                )
-                logger.debug("Floor plan generated successfully by AI")
-
                 xml_content = builder.to_xml_string()
 
                 # Ensure dimensions are numeric (final safety check)
@@ -671,6 +673,10 @@ def generate_floor_plan(request, location_id):
                 if in_global_view or (org is not None and diagram.organization_id == org.pk):
                     return redirect('docs:diagram_detail', slug=diagram.slug)
                 return redirect('locations:location_detail', location_id=location.id)
+
+        except AIRequestRefused as e:
+            messages.error(request, str(e))
+            return redirect('locations:location_detail', location_id=location.id)
 
         except Exception as e:
             logger.error(f"Floor plan generation failed: {e}", exc_info=True)
@@ -833,6 +839,19 @@ def _optional_int(value):
     return int(digits) if digits else None
 
 
+def _posted_url(request):
+    """(url, '') from a JSON body, or ('', what is wrong with it)."""
+    import json
+    try:
+        body = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return '', 'Invalid request body'
+    url = body.get('url', '') if isinstance(body, dict) else ''
+    if not isinstance(url, str) or not url.strip():
+        return '', 'URL is required'
+    return url, ''
+
+
 @login_required
 @require_write
 @require_http_methods(["POST"])
@@ -866,24 +885,18 @@ def import_property_from_url(request, location_id):
     _require_location_perm(request, location.organization, 'assets_edit')
 
     # The importer always uses Anthropic, a cloud provider.
-    from docs.services.ai_guard import policy_refusal
+    from docs.services.ai_guard import AIRequestRefused, policy_refusal
     refusal = policy_refusal(location.organization, 'anthropic')
     if refusal:
         return JsonResponse({'success': False, 'error': refusal}, status=403)
 
-    try:
-        import json
-        body = json.loads(request.body)
-        url = body.get('url', '') if isinstance(body, dict) else ''
-    except (ValueError, UnicodeDecodeError):
-        return JsonResponse({'success': False, 'error': 'Invalid request body'}, status=400)
-
-    if not isinstance(url, str) or not url.strip():
-        return JsonResponse({'success': False, 'error': 'URL is required'}, status=400)
+    url, problem = _posted_url(request)
+    if problem:
+        return JsonResponse({'success': False, 'error': problem}, status=400)
 
     try:
         url = validate_public_url(url)
-        importer = get_property_url_importer()
+        importer = get_property_url_importer(location.organization, request.user)
         property_data = importer.import_from_url(url)
     except UnsafeURLError as e:
         logger.warning("Property URL import refused for location %s: %s", location.id, e)
@@ -897,6 +910,8 @@ def import_property_from_url(request, location_id):
             'success': False,
             'error': 'Could not retrieve that page. Check the URL and try again.'
         }, status=502)
+    except AIRequestRefused as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=429)
     except PropertyImportError as e:
         logger.error("Property URL import extraction failed for location %s: %s", location.id, e)
         return JsonResponse({

@@ -91,22 +91,22 @@
       "total": 19
     },
     {
-      "active": 7,
+      "active": 8,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 10,
         "deferred": 0,
-        "in_progress": 7,
+        "in_progress": 8,
         "operational": 0,
         "partial": 3,
         "planned": 4
       },
       "key": "security",
       "label": "Security",
-      "percent_complete": 41.7,
-      "total": 24
+      "percent_complete": 40.0,
+      "total": 25
     },
     {
       "active": 11,
@@ -295,23 +295,23 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 94.2,
-        "features": 472,
+        "development_pct": 94.1,
+        "features": 484,
         "implementation": {
-          "complete": 432,
+          "complete": 442,
           "early": 0,
-          "not_started": 22,
+          "not_started": 23,
           "partial": 4,
-          "substantial": 14
+          "substantial": 15
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 64.2,
-        "ready": 303,
-        "tested": 446,
+        "readiness_pct": 64.7,
+        "ready": 313,
+        "tested": 456,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.5
+        "testing_pct": 94.2
       },
       {
         "development_pct": 76.3,
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 92.5,
-      "features": 1500,
+      "features": 1512,
       "implementation": {
-        "complete": 1356,
+        "complete": 1366,
         "early": 0,
-        "not_started": 95,
+        "not_started": 96,
         "partial": 22,
-        "substantial": 27
+        "substantial": 28
       },
       "implemented_untested": 7,
-      "readiness_pct": 69.6,
-      "ready": 1044,
+      "readiness_pct": 69.7,
+      "ready": 1054,
       "scope": {
-        "current": 1500,
+        "current": 1512,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1397,
+      "tested": 1407,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.1,
-      "total": 1630
+      "total": 1642
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,7 +421,7 @@
   },
   "overall": {
     "activity": {
-      "active": 40,
+      "active": 41,
       "inactive": 18,
       "not_started": 6
     },
@@ -431,13 +431,13 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 42,
+      "in_progress": 43,
       "operational": 0,
       "partial": 8,
       "planned": 13
     },
-    "percent_complete": 45.9,
-    "total": 122
+    "percent_complete": 45.5,
+    "total": 123
   },
   "phases": [
     {
@@ -1785,9 +1785,20 @@
       "number": "156",
       "title": "Clientst0r Cloud Security Engine",
       "workstream": "F"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.932",
+      "number": "157",
+      "title": "Security transparency and installation health",
+      "workstream": "F"
     }
   ],
-  "reference_version": "3.17.931",
+  "reference_version": "3.17.932",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

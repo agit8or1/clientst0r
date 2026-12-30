@@ -43,6 +43,7 @@ line is always the latest one — update rather than pinning an older release.
 ### Disclosure Policy
 
 - **Responsible Disclosure**: We request 90 days before public disclosure
+- **Supported versions, published advisories and how to follow fixes**: [docs/security/trust/SUPPORT_AND_ADVISORIES.md](docs/security/trust/SUPPORT_AND_ADVISORIES.md)
 - **Credit**: We will credit researchers in release notes (unless you prefer to remain anonymous)
 - **CVE Assignment**: For critical vulnerabilities, we will request CVE assignment
 - **Security Advisories**: Published on GitHub Security Advisories
@@ -75,7 +76,7 @@ Engineering standard for contributors and AI development agents:
 ## Security Documentation
 
 **Applies to:** the current 3.17.x line
-**Last reviewed:** 2026-12-15 (v3.17.906)
+**Last reviewed:** access, vault, AI and limitations 2026-12-29 (v3.17.930); other sections 2026-12-15 (v3.17.906)
 **Architecture:** Django 6 + DRF + Gunicorn + MariaDB; AI providers optional
 
 Clientst0r implements defense-in-depth security with multiple layers of protection based on OWASP best practices and Django security guidelines. Where a control is partial or not yet implemented, this document says so; [FEATURES.md](FEATURES.md#security) labels each capability Available / Limited / Planned.
@@ -111,7 +112,7 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 
 #### Authentication & Authorization
 - **Password Hashing**: Argon2 (OWASP recommended, resists GPU attacks)
-- **2FA**: Mandatory TOTP via django-otp (Google Authenticator, Authy, etc.)
+- **2FA**: required by default, by authenticator app or passkey. An administrator can turn the requirement off
 - **SSO**: Azure AD / Microsoft Entra ID OAuth integration
 - **LDAP / Active Directory**: sign-in via `django-auth-ldap` (optional packages in `requirements-optional.txt`), LDAPS or StartTLS with certificate checking on by default, required group, optional MSP staff group; never creates superusers or takes over an existing local account; same 2FA and lockout rules as local users (v3.17.608)
 - **Brute Force Protection**: django-axes, by username + real client IP behind the proxies in `TRUSTED_PROXY_CIDRS` (v3.17.890; defaults: 5 attempts, 30-minute lockout, set in Administration → Security → Security Settings)
@@ -121,18 +122,18 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 - **Security settings precedence** (v3.17.610): the saved Administration → Security → Security Settings values (idle timeout, maximum session length, require 2FA, password minimum length and special-character rule, failed-login limit, lockout duration) take effect. An environment variable, if set, wins — `SESSION_IDLE_TIMEOUT` and `SESSION_COOKIE_AGE` (seconds), `REQUIRE_2FA`, `PASSWORD_MIN_LENGTH`, `PASSWORD_REQUIRE_SPECIAL`, `AXES_FAILURE_LIMIT`, `AXES_COOLOFF_TIME` (hours) — and the field shows "set by environment" and can't be changed in the UI. **Before updating an older install, check Administration → Security**: without `AXES_COOLOFF_TIME` the lockout becomes the saved value (default 30 minutes), and an install with "Require 2FA" unticked and no `REQUIRE_2FA` variable stops requiring 2FA
 
 #### Data Protection
-- **Vault encryption**: AES-256-GCM; per-purpose keys derived from `APP_MASTER_KEY` with HKDF-SHA256, with the record's context bound as associated data (vault passwords, TOTP secrets, personal vault)
+- **Vault encryption**: AES-256-GCM; per-purpose keys derived from `APP_MASTER_KEY` with HKDF-SHA256, bound to the customer and the kind of value as associated data (to the single record with envelope encryption, once a vault root key is set up)
 - **Other stored secrets** (v3.17.607): every stored secret is encrypted or, for tokens the app only needs to compare, stored as a hash — integration and connection credentials, SMTP and SMS passwords, the LDAP bind password and Azure AD client secret, warranty and security-scanner API keys, partner secrets, webhook secrets and custom headers, import API keys, push-notification secrets, license keys, security-vendor and SIEM credentials, and browser-extension and inbound webhook tokens. Secrets use AES-256-GCM with an HKDF-derived key, bound to the field they belong to. Since v3.17.612 mobile sign-in tokens, share links, 2FA authenticator seeds and backup codes are covered too
 - **No secret echo**: forms never show a stored secret back; leave a secret field blank to keep it. Webhook header values show as `********`; inbound webhook URLs and tokens are shown once
 - **Key rotation**: `manage.py rotate_encryption_key`, with `APP_MASTER_KEY_PREVIOUS` for old keys (see [Key Rotation](#key-rotation)); `manage.py check_secrets_storage` reports anything stored unprotected
 - **API keys**: stored as HMAC-SHA256 hashes (only a prefix in plaintext); stop working when the owning user is deactivated; reach is the intersection of key level, scope, the owner's grants and API access, and record scope (v3.17.890)
 - **Legacy unrestricted API keys** (51.92): keys made before resource limits are listed with their observed usage at `/api/keys/legacy/`, limited through an audited guided migration, reviewed on an interval, and can be retired from a chosen date (off by default; refused calls get 403 and are audited). New keys start with no resources. See [docs/API_ACCESS_CONTROL.md](docs/API_ACCESS_CONTROL.md#resources-and-legacy-unrestricted-keys)
-- **Backups**: `manage.py backup` encrypts archives with a key derived from `APP_MASTER_KEY` (Fernet)
+- **Backups**: `manage.py backup --encrypt` encrypts archives with AES-256-GCM and a key derived from `APP_MASTER_KEY`; older Fernet archives can still be restored
 - **Uploaded files**: every `/media/` request is permission-checked against the record the file belongs to (v3.17.600)
 
 #### API Security (DRF)
 - **Production Mode**: Browsable API disabled, JSON-only renderers
-- **Throttling**: 6 granular scopes (anon, user, login, password_reset, token, AI)
+- **Throttling**: per address without sign-in, per user, per API key where set, and for vault reveals; see [Rate limiting](#rate-limiting--throttling)
 - **Authentication**: API key + session-based
 - **Permissions**: IsAuthenticated by default
 - **Schema/Docs**: Require authentication
@@ -148,18 +149,16 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 - **XSS Protection**: template auto-escaping, HTML sanitisation of documents, secure cookies, CSP
 
 #### AI Protection (OPTIONAL AI)
-- **Request Limits**: Per-user (100/day) and per-org (1000/day)
-- **Spend Caps**: Per-user ($10/day) and per-org ($100/day)
-- **Burst Protection**: 10 requests/minute
-- **Size Limits**: 10,000 characters per prompt
-- **PII Redaction**: the generic redactor in `core/ai_abuse_control.py` is not yet called by the AI features, so `AI_PII_REDACTION_ENABLED` currently has no effect — planned. The ticket AI, Customer 360 summaries and RMM endpoint output use their own credential and personal-data redaction, and a customer's stored vault secrets are removed from every AI request (v3.17.890, see [AI data scrubbing](#ai-data-scrubbing-optional-ai))
-- **Usage Tracking**: Redis-backed counters with 24-hour TTL
-- **Audit Logging**: All AI requests logged
+
+- **Off at first**: one master switch. What each feature sends, where, and what is removed first: [AI data flows](docs/security/trust/AI_DATA_FLOWS.md)
+- **Limits**: ticket AI has request, token and budget limits and records its use; AI features a person starts also have a daily limit per user (100) and per customer (1000). Documentation AI, floor plans, receipts and property import have request and token limits and an audit entry per request, but no budget per customer
+- **Redaction**: by pattern, before text is sent. It can miss a credential written in ordinary words; `AI_PII_REDACTION_ENABLED` has no effect
+- **Vault**: vault entries are never read to build a request
 
 #### Compliance & Testing
 - **Password Breach Detection**: HaveIBeenPwned k-anonymity integration
 - **Vulnerability Scanning**: the project's own dependencies are checked by pip-audit (every hash lock), OSV-Scanner, Trivy and Dependabot, with the other CI scanners listed under [Scanner gates](#scanner-gates-and-the-exceptions-register). Administrators can also connect an optional Snyk account in the application (off by default) to scan from their own installation
-- **Tenant Isolation Tests**: Automated test suite (11 test cases), plus the role-matrix security regression suite and the authorization inventory gate (v3.17.890)
+- **Tenant Isolation Tests**: Automated test suite (10 test cases), plus the role-matrix security regression suite and the authorization inventory gate (v3.17.890)
 - **Audit Trail**: Comprehensive logging of security events
 
 ---
@@ -297,9 +296,9 @@ is stale, and every protected endpoint is requested without credentials and must
 
 ### Role matrix
 
-The security regression suite (`core/tests/security/`) exercises every built-in role against two customers and a
-subsidiary on list, detail, search, count, export and write operations over the web UI, REST, GraphQL, the mobile API
-and the portal, together with API keys, expired and revoked access, and access removed between two requests.
+The security regression suite (`core/tests/security/`) exercises the built-in roles against two customers and a
+subsidiary on sample list, detail, search, count, export and write operations over the web UI, REST and GraphQL, with
+single checks for the mobile API and the portal, together with API keys, expired and revoked access, and access removed between two requests.
 
 ### Durable audit before disclosure
 
@@ -307,7 +306,8 @@ Sensitive operations write their audit entry first, in the same transaction as t
 
 - API writes made with a key, API credential reveals and one-time codes, API key creation, rotation, changes and
   deletion, audit exports and audit clean-ups;
-- vault reveals, TOTP codes and TOTP setup QR codes in the web app, browser extension and REST API.
+- vault reveals, TOTP codes and TOTP setup QR codes in the web app, browser extension, REST and mobile APIs and customer
+  portal, and values and attachments of My Vault.
 
 If the entry cannot be written, the operation is refused (HTTP 503) and no secret is shown; a single-use reveal
 approval is kept for the next attempt. Ordinary reads continue and the failure is reported. Administrators are
@@ -326,8 +326,9 @@ deleted, so the hash chain stays verifiable.
   unless they did so in the last five minutes. API keys, the browser extension, the mobile app and the client portal
   cannot confirm identity, so they are refused for those entries. API keys never use a reveal approval granted to
   their owner.
-- Every secret-bearing response is sent with `Cache-Control: no-store`. TOTP setup QR codes are shown only on request.
-  Copied secrets are cleared from the clipboard after 30 seconds and revealed secrets hidden after 60 seconds.
+- Every answer that reveals a vault value is sent with `Cache-Control: no-store`. TOTP setup QR codes are shown only on request.
+  Copied secrets are cleared from the clipboard after 30 seconds and revealed secrets hidden after 60 seconds, while
+  the page stays open.
 - The vault import is superuser-only and audited.
 
 ### AI data scrubbing (OPTIONAL AI)
@@ -335,13 +336,14 @@ deleted, so the hash chain stays verifiable.
 AI features are off unless enabled (`psa_ai_enabled`) and follow each customer's AI policy (excluded, local models
 only, analysis and comparison switches), checked again when a queued job runs. Before text is sent to a provider:
 
-- pattern-based redaction removes credentials and personal data (ticket AI, Customer 360 summaries and RMM endpoint
-  output);
-- exact occurrences of the customer's stored vault passwords and license keys are removed;
+- pattern-based redaction replaces text that looks like a credential or personal data (ticket AI, Customer 360 summaries
+  and RMM endpoint output). It can miss some;
+- vault entries are never read to build a request, and a request that tried to decrypt one is refused. Text is no longer
+  compared with stored vault values, so a password someone typed into a ticket is only covered by the patterns;
 - the documentation assistant, document import review and AI asset documentation refuse text containing a credential.
 
 Fetched third-party content is delimited as untrusted, model output is validated against an expected shape, and the
-risk level of suggested actions is set by Clientst0r. Model output never acts on its own: a person applies it.
+risk level of suggested actions is set by Clientst0r. A person applies a suggestion; the optional sentiment label is set without a review.
 
 ### Content Security Policy
 
@@ -392,22 +394,16 @@ Rem0te is optional; Clientst0r works without it. When paired:
 
 ## Known Limitations
 
-Open items from the 2026-12 review, tracked in [docs/ROADMAP.md](docs/ROADMAP.md) (Phase 117):
+Checked against v3.17.930 on 2026-12-29. Work on each item is tracked in [docs/ROADMAP.md](docs/ROADMAP.md) (Phase 117).
 
 | Limitation | Roadmap |
 |---|---|
-| Some views still treat any MSP staff member as covering every customer for rows unless they go through the per-grant helpers; remaining web pages (monitoring and others) do not yet apply record scope; some capability checks still need org-wide rights for members limited to own or assigned records (117.41). Navigation links can lag a time-based expiry by up to 30 seconds (every page re-checks) | 117.4 (partial) |
-| The Django admin-site flag still classifies an account as MSP staff for internal content (internal notes, internal documents) | 117.40 |
-| Record-id URLs whose record check the authorization inventory does not recognise (reviewed lookups are listed in `docs/security/authz-object-review.json`) | 117.49 |
-| Application dependencies are not installed from a hash-locked constraints file | 117.55 |
-| Container images are signed in CI (keyless) and verified there; requiring signed preview-channel commits is available but off by default, pending an owner decision on key management | 117.56 |
-| The web, scheduler and auto-update services keep a light systemd sandbox (private /tmp, no realtime, locked personality) because they use the root helper through sudo; the sync and monitor services are fully sandboxed | 117.57 |
-| Semgrep blocks on a limited rule set; wider rule sets are being triaged | 117.58 |
-| OPTIONAL AI high-impact suggested actions need one human approval unless the installation turns on the second approver (off by default) | 117.66 |
-| Some settings and integration pages insert server error text as markup (mitigated by the enforced CSP) | 117.71 |
-| A single-use vault reveal approval is not yet claimed atomically before the secret is returned | 117.72 |
-| Mobile sign-in second-factor tokens are held per worker process | 117.73 |
-| The CSP still allows inline styles and any HTTPS image source, and uses `report-uri` | 117.74 |
+| Container images are signed, and the workflow checks the signature. The in-app update checks the maintainer's signature on a release tag; requiring signed commits on the preview channel is off by default | 117.56 (partial) |
+| The web, scheduler and auto-update services keep a light systemd sandbox, because they use the root helper through sudo | 117.57 |
+| The Content Security Policy still allows inline styles | 117.74 (partial) |
+| Main accepts direct pushes: GitHub does not require the checks to pass or a second person to review first. The checks run after the push | — |
+| A high-impact change suggested by AI needs one approval, unless a second approver is switched on (OPTIONAL AI) | 117.66 |
+| There has been no independent audit or penetration test. See [what a reviewer should look at first](docs/security/trust/INDEPENDENT_REVIEW_SCOPE.md) | — |
 
 Accepted limitations: Rem0te's HTTP responses are not signed under contract revision 2 (results arrive as signed
 events over TLS); two exactly simultaneous duplicate Rem0te proposals can both pass Clientst0r's check on SQLite, with
@@ -498,7 +494,7 @@ python manage.py shell -c "from vault.encryption import encrypt, decrypt; assert
 # Tenant isolation tests (CRITICAL - must pass)
 python manage.py test core.tests.test_tenant_isolation -v 2
 
-# All 11 tests must pass before production deployment
+# All tests must pass before production deployment
 ```
 
 #### 5. Infrastructure Checklist
@@ -513,14 +509,16 @@ python manage.py test core.tests.test_tenant_isolation -v 2
 - [ ] Monitoring/alerting configured (Prometheus, Grafana, etc.)
 
 #### 6. Application Checklist
+
+The full list, with checks and ways back: [docs/security/trust/HARDENING.md](docs/security/trust/HARDENING.md). At least:
+
 - [ ] Admin username changed from default
 - [ ] All users have 2FA enabled (Administration → Security → Security Settings → Require 2FA, or REQUIRE_2FA=True)
 - [ ] Administration → Security → Security Settings reviewed (session, lockout and password-policy values are live)
 - [ ] `python manage.py check_secrets_storage` reports nothing unprotected
 - [ ] Unnecessary endpoints disabled
 - [ ] Rate limits appropriate for traffic patterns
-- [ ] AI spend limits appropriate for budget
-- [ ] Snyk scans running and reviewed
+- [ ] If AI is on: the limits of ticket AI and the spending limit in your provider account fit your budget
 - [ ] Audit logs reviewed for anomalies
 
 #### 7. HSTS Rollout (Gradual)
@@ -580,15 +578,9 @@ python manage.py test core.tests.test_tenant_isolation -v 2
 ```
 
 #### 5. AI Usage Monitoring
-```bash
-# Check AI usage stats in Django admin or via API
-from core.ai_abuse_control import get_ai_usage_stats
 
-stats = get_ai_usage_stats(user=user, organization=org)
-print(stats)
-```
-
----
+Ticket AI usage and budgets are shown under **Administration → AI**. Check the bill of your AI provider too: documentation
+AI, floor plans, receipts and property import are not shown there; their requests are in the audit log.
 
 ## Environment Configuration
 
@@ -660,13 +652,9 @@ CSP_REPORT_ONLY=False  # default: enforce; True = report only (fallback)
 ANTHROPIC_API_KEY=sk-ant-...
 CLAUDE_MODEL=claude-sonnet-4-5-20250929
 
-# AI Abuse Controls
-AI_MAX_PROMPT_LENGTH=10000
+# Daily request limits of the listed AI pages
 AI_MAX_DAILY_REQUESTS_PER_USER=100
 AI_MAX_DAILY_REQUESTS_PER_ORG=1000
-AI_MAX_DAILY_SPEND_PER_USER=10.00
-AI_MAX_DAILY_SPEND_PER_ORG=100.00
-AI_PII_REDACTION_ENABLED=True
 
 # ========================================
 # PASSWORD BREACH CHECKING (HaveIBeenPwned)
@@ -718,9 +706,9 @@ Clientst0r uses **single-database multi-tenancy** with `organization_id` filteri
 ┌─────────────────────────────────────────────┐
 │           Single Database (MariaDB)         │
 ├─────────────────────────────────────────────┤
-│  All Models:                                │
+│  Customer records:                          │
 │  - organization_id (ForeignKey)             │
-│  - Filtered by OrganizationManager         │
+│  - Filtered by the application              │
 ├─────────────────────────────────────────────┤
 │  Org 1 Data  │  Org 2 Data  │  Org 3 Data  │
 │  (filtered)  │  (filtered)  │  (filtered)  │
@@ -732,21 +720,18 @@ Clientst0r uses **single-database multi-tenancy** with `organization_id` filteri
 ```
 
 **Key Components:**
-1. **BaseModel**: All models inherit, adds `organization` ForeignKey
-2. **OrganizationManager**: Custom manager that auto-filters by `organization_id`
+1. **`organization` field**: on models that hold customer records. Global articles and settings have none
+2. **OrganizationManager**: filters by `organization_id` when the code calls `for_organization()`. It doesn't filter by itself
 3. **CurrentOrganizationMiddleware**: Sets organization context from authenticated user
-4. **Object-Level Permissions**: All views check `organization` before allowing access
+4. **Object-Level Permissions**: views check the customer of the record; the authorization inventory lists the check of each route
 
 ### Security Guarantees
 
-✅ **Users CANNOT**:
-- Access passwords from other organizations
-- Access assets from other organizations
-- Access documents, tickets, contacts from other organizations
-- See audit logs from other organizations
-- Make API requests for other organizations' data
+**Customer users are refused other customers' records**: passwords, assets, documents, tickets, contacts, audit entries
+and API requests. Tests cover each of these. Superusers, and staff whose grants cover several customers, are not limited
+this way.
 
-✅ **Customer users additionally CANNOT** (v3.17.599–600):
+**Customer users are also not allowed to** (v3.17.599–600):
 - Open or edit another customer's contracts, invoices, projects, quotes, recurring schedules, purchase records, email-to-ticket configs, canned replies or client account by changing an ID, or create records for another customer by changing the client in a form
 - See tickets not marked as visible to the client, internal comments, or internal attachments (staff pages, portal and mobile app)
 - Open the global dashboard, edit global document templates, or read the MSP's global knowledge base through the APIs
@@ -754,15 +739,15 @@ Clientst0r uses **single-database multi-tenancy** with `organization_id` filteri
 
 Superusers work across every organization. MSP staff (**User Type** *Staff*) reach only the customers their explicit grants cover (global role inside the client scope, customer memberships, access groups); an account without a grant sees no customer data, and Django's staff flag on its own grants none (v3.17.890). A technician whose client scope resolves to no customer sees nothing until given one.
 
-✅ **Enforced By**:
-- Database-level filtering (OrganizationManager)
+**Enforced by**:
+- Query filtering in the application (the database itself has no such rule)
 - View-level permissions (organization check, customer-user scoping)
 - Role view permissions (View passwords / documents / assets)
 - API-level filtering (DRF permissions)
 - A permission-checked view for every `/media/` download
 - Automated test suite
 
-⚠️ **Known gaps**: see [Known Limitations](#known-limitations) (117.4, 117.40, 117.49). Since v3.17.890 a permission on one membership no longer applies at other customers. Financial reports: grant **View financial reports** to MSP staff only. Gaps are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+**Known gaps**: see [Known Limitations](#known-limitations). Since v3.17.890 a permission on one membership no longer applies at other customers. Financial reports: grant **View financial reports** to MSP staff only. Gaps are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ### Testing Tenant Isolation
 
@@ -781,7 +766,6 @@ python manage.py test core.tests.test_tenant_isolation -v 2
 # 8. Foreign key relationships
 # 9. API list endpoints isolation
 # 10. API detail endpoints isolation
-# 11. Manager enforcement
 ```
 
 ### Manual Verification
@@ -827,28 +811,7 @@ REST_FRAMEWORK = {
 
 ### Throttling Configuration
 
-| Scope | Rate Limit | Purpose | Applied To |
-|-------|-----------|---------|-----------|
-| `anon` | 50/hour | Per-IP limit for unauthenticated users | All API endpoints |
-| `user` | 1000/hour | Per-user limit for authenticated users | All API endpoints |
-| `login` | 10/hour | Brute force protection | Login endpoint |
-| `password_reset` | 5/hour | Abuse prevention | Password reset endpoint |
-| `token` | 20/hour | API key operation limits | Token create/refresh/revoke |
-| `ai_request` | 100/day | Cost protection (daily) | AI endpoints |
-| `ai_burst` | 10/minute | Cost protection (burst) | AI endpoints |
-
-### Custom Throttle Usage
-
-```python
-# In your view
-from api.throttles import LoginThrottle, AIRequestThrottle, AIBurstThrottle
-
-class LoginView(APIView):
-    throttle_classes = [LoginThrottle]
-
-class FloorplanGenerateView(APIView):
-    throttle_classes = [AIRequestThrottle, AIBurstThrottle]
-```
+See [Rate limiting and throttling](#rate-limiting--throttling).
 
 ### API Key Authentication
 
@@ -880,117 +843,20 @@ curl -H "Authorization: Bearer cst_live_YOUR_KEY" https://clientst0r.example.com
 
 ## AI Endpoint Protection
 
-### Four-Layer Defense
+What is in place, and for which features:
 
-#### 1. Request Limits (Per-User & Per-Org)
-```python
-AI_MAX_DAILY_REQUESTS_PER_USER=100
-AI_MAX_DAILY_REQUESTS_PER_ORG=1000
-```
+| Control | Applies to |
+|---|---|
+| Master switch, off at first | All AI features |
+| Customer policy: excluded, local models only, sharing rules | Features that work for a named customer |
+| Requests a minute per user | AI features a person starts |
+| Tokens a day per customer and per user | Suggested replies, actions, triage and handoff wording; documentation AI, floor plans, receipts and property import |
+| Budget per customer | Other ticket AI, service insights, summaries and assessments |
+| 100 requests a day per user, 1000 per customer (`AI_MAX_DAILY_REQUESTS_PER_USER`, `AI_MAX_DAILY_REQUESTS_PER_ORG`) | AI features a person starts |
+| Record of each request | Ticket AI: its run history; documentation AI, floor plans, receipts and property import: an audit entry without the text |
+| Pattern redaction, or refusal of text with a credential | Ticket AI; documentation AI |
 
-**How It Works:**
-- Redis-backed counters with 24-hour TTL
-- Middleware checks before processing request
-- Returns 429 with reset time when exceeded
-
-**Error Response:**
-```json
-{
-  "error": "Daily AI request limit exceeded",
-  "limit": 100,
-  "used": 100,
-  "reset_in_hours": 18.5
-}
-```
-
-#### 2. Spend Caps (Cost Protection)
-```python
-AI_MAX_DAILY_SPEND_PER_USER=10.00  # USD
-AI_MAX_DAILY_SPEND_PER_ORG=100.00  # USD
-```
-
-**How It Works:**
-- Track estimated cost per request
-- Accumulate daily spend in Redis
-- Block when cap exceeded
-
-#### 3. Burst Protection
-```python
-AI_BURST_LIMIT=10  # requests per minute
-```
-
-**How It Works:**
-- Prevents rapid-fire API abuse
-- DRF throttle with 1-minute window
-- Separate from daily limit
-
-#### 4. PII Redaction
-```python
-AI_PII_REDACTION_ENABLED=True
-```
-
-**Patterns Detected:**
-- Emails: `user@example.com` → `[REDACTED_EMAIL]`
-- Phones: `555-123-4567` → `[REDACTED_PHONE]`
-- SSNs: `123-45-6789` → `[REDACTED_SSN]`
-- Credit Cards: `4111-1111-1111-1111` → `[REDACTED_CARD]`
-- API Keys: Long alphanumeric → `[REDACTED_KEY]`
-
-**Usage:**
-```python
-from core.ai_abuse_control import PIIRedactor
-
-# Redact before sending to AI
-prompt = "Contact John at john@example.com or call 555-123-4567"
-safe_prompt = PIIRedactor.redact(prompt)
-# Result: "Contact John at [REDACTED_EMAIL] or call [REDACTED_PHONE]"
-
-# Check for PII
-pii_check = PIIRedactor.check_for_pii(prompt)
-# Result: {'has_email': True, 'has_phone': True, 'has_ssn': False, ...}
-```
-
-### Usage Tracking
-
-```python
-from core.ai_abuse_control import get_ai_usage_stats
-
-# Get current usage
-stats = get_ai_usage_stats(
-    user=request.user,
-    organization=request.organization
-)
-
-# Returns:
-{
-    'user': {
-        'requests_used': 15,
-        'requests_limit': 100,
-        'spend_used': 2.50,
-        'spend_limit': 10.00
-    },
-    'organization': {
-        'requests_used': 250,
-        'requests_limit': 1000,
-        'spend_used': 45.00,
-        'spend_limit': 100.00
-    }
-}
-```
-
-### Configuring AI Endpoints
-
-```python
-# core/ai_abuse_control.py
-class AIAbuseControlMiddleware:
-    def __init__(self, get_response):
-        self.ai_endpoints = [
-            '/locations/generate-floorplan/',
-            '/api/ai/',
-        ]
-```
-
-Add your AI endpoints to this list to enable protection.
+**Set a spending limit in your AI provider account as well.** Details: [AI data flows](docs/security/trust/AI_DATA_FLOWS.md).
 
 ---
 
@@ -1003,14 +869,14 @@ APP_MASTER_KEY (environment, base64 of 32 bytes)
   [+ APP_MASTER_KEY_PREVIOUS: older keys, decrypt only]
     │
     ├── HKDF-SHA256 (per purpose) ──► AES-256-GCM + associated data
-    │       vault passwords, TOTP secrets, personal vault (bound to the record)
+    │       vault passwords, TOTP secrets, personal vault (bound to customer and kind of value)
     │
     ├── HKDF-SHA256 ("field secrets") ──► AES-256-GCM, bound to "<app>.<Model>.<field>"
     │       stored as enc2$…: integration credentials, SMTP / SMS / LDAP passwords,
     │       secure notes, API keys and client secrets, webhook secrets and headers, …
     │
-    └── Fernet (derived from the master key)
-            encrypted backup archives
+    └── AES-256-GCM in segments (key derived from the master key)
+            encrypted backup archives (older ones: Fernet)
 
 API_KEY_SECRET ──► HMAC-SHA256 hashes (never reversible)
         REST API keys, browser-extension tokens, inbound webhook tokens
@@ -1053,7 +919,7 @@ and in backups cannot be recovered.
 
 ### Key Rotation
 
-`python manage.py rotate_encryption_key` re-encrypts every encrypted value under a new master
+`python manage.py rotate_encryption_key` re-encrypts every value encrypted under the master key with a new
 key in one transaction. Each value is decrypted with the old key(s), encrypted with the new
 key and decrypted again with only the new key before anything is written; any failure rolls
 the whole run back and the command exits non-zero. `--dry-run` does the full round trip and
@@ -1078,7 +944,7 @@ Offline alternative: stop the app, run
 `python manage.py rotate_encryption_key --new-key-file /root/new.key`, then set
 `APP_MASTER_KEY` to the new key and start it again.
 
-Not covered by rotation: hashed tokens (keyed by `API_KEY_SECRET`, not the master key) and
+Not covered by rotation: values under a vault root key, hashed tokens (keyed by `API_KEY_SECRET`, not the master key) and
 backup archives already on disk — restore reads those while the old key is listed in
 `APP_MASTER_KEY_PREVIOUS`.
 
@@ -1189,10 +1055,10 @@ CSP_REPORT_URI=         # empty = no report directive
 
 ```
 default-src 'self'
-script-src 'self' 'nonce-…' + the CDNs the templates load from
+script-src 'self' 'nonce-…'
 script-src-attr 'none'               # no inline event handlers (v3.17.614)
-style-src 'self' 'unsafe-inline' + CDNs
-img-src 'self' data: blob: https:
+style-src 'self' 'unsafe-inline'     # style-src-elem needs the nonce
+img-src 'self' data: blob: + map tile hosts + CSP_IMG_SRC_EXTRA
 connect-src 'self' https://api.pwnedpasswords.com https://embed.diagrams.net
 frame-src 'self' https://embed.diagrams.net
 object-src 'none'; base-uri 'self'; form-action 'self'
@@ -1280,39 +1146,17 @@ X-Content-Type-Options: nosniff
 
 ## Rate Limiting & Throttling
 
-### DRF Throttles
+### API limits
 
-```python
-# config/settings.py
-REST_FRAMEWORK = {
-    'DEFAULT_THROTTLE_CLASSES': [
-        'rest_framework.throttling.AnonRateThrottle',
-        'rest_framework.throttling.UserRateThrottle',
-    ],
-    'DEFAULT_THROTTLE_RATES': {
-        'anon': '50/hour',          # Anonymous (per-IP)
-        'user': '1000/hour',        # Authenticated users
-        'login': '10/hour',         # Login attempts
-        'password_reset': '5/hour', # Password reset
-        'token': '20/hour',         # API tokens
-        'ai_request': '100/day',    # AI requests (daily)
-        'ai_burst': '10/minute',    # AI requests (burst)
-    }
-}
-```
+| Limit | Applies to |
+|---|---|
+| 50 an hour per address | API requests without sign-in |
+| 1000 an hour per user | Signed-in API requests |
+| The limit set on the key | That API key |
+| 30 vault reveals an hour per user | Web, browser extension, REST API and customer portal together; the mobile API has its own 30 |
 
-### Custom Throttle Classes
-
-```python
-# api/throttles.py
-from rest_framework.throttling import UserRateThrottle
-
-class LoginThrottle(UserRateThrottle):
-    scope = 'login'
-
-class AIRequestThrottle(UserRateThrottle):
-    scope = 'ai_request'
-```
+Web sign-in is limited by the lockout below, and password-reset forms have their own limits. `config/settings.py` also
+names rates for `login`, `password_reset`, `token` and AI; don't rely on them for a page without checking that it uses them.
 
 ### Brute Force Protection (django-axes)
 
@@ -1322,13 +1166,13 @@ environment, override them and lock the fields.
 
 ```python
 # config/settings.py
-AXES_LOCK_OUT_BY_COMBINATION_USER_AND_IP = True
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True
 ```
 
 **How It Works:**
 - Tracks failed login attempts per username + IP combo (LDAP users included); the IP is the real client address behind the proxies in `TRUSTED_PROXY_CIDRS` (v3.17.890)
-- Locks the account for the lockout duration after the failure limit
+- Locks that username and address pair for the lockout duration after the failure limit; the account still works from another address
 - Resets counter on successful login
 - Stored in database (persistent across restarts)
 
@@ -1337,7 +1181,7 @@ AXES_RESET_ON_SUCCESS = True
 # Django admin → Axes → Access attempts
 # Or command line:
 python manage.py axes_reset  # Clear all locks
-python manage.py axes_reset_user username  # Clear specific user
+python manage.py axes_reset_username <name>  # Clear one user
 ```
 
 ---
@@ -1379,18 +1223,10 @@ LOGIN_URL = 'two_factor:login'
 1. User scans QR code with authenticator app (Google Authenticator, Authy, etc.)
 2. Enters 6-digit code to verify
 3. Backup codes generated (10 single-use codes)
-4. 2FA required on every login
+4. The second factor is asked at each web sign-in, unless single sign-on counts as one
 
-**Disable 2FA (Admin Action):**
-```python
-# In Django admin or management command
-from two_factor.models import Device
-
-# Remove user's device
-Device.objects.filter(user=user).delete()
-
-# User must re-setup 2FA on next login
-```
+**Lost authenticator:** an administrator resets the second factor on the user page. The user sets it up again at the next
+sign-in.
 
 ### API Keys
 
@@ -1431,8 +1267,9 @@ api_key.delete()  # Or mark inactive
 ### SSO (Azure AD)
 
 **Configuration:**
+Set in the application under **Administration**, not in Django admin:
+
 ```python
-# Azure AD settings in Django admin
 AZURE_AD_TENANT_ID=<your-tenant-id>
 AZURE_AD_CLIENT_ID=<your-client-id>
 AZURE_AD_CLIENT_SECRET=<your-client-secret>
@@ -1452,7 +1289,7 @@ AZURE_AD_AUTO_CREATE_USERS=True  # Auto-create on first login
 
 **Security:**
 - OAuth 2.0 / OpenID Connect
-- No passwords stored in Clientst0r
+- Microsoft passwords are not stored in Clientst0r (an account can still have a local password)
 - Updates user info on each login
 - Audit logged
 
@@ -1471,8 +1308,7 @@ until enabled, and it won't switch on with missing or invalid settings.
   Staff or a customer user.
 - **Test connection** checks the bind and an optional user lookup without saving anything or
   showing secrets. The bind password is stored encrypted.
-- Local accounts keep working, and a local superuser can always sign in if the directory is
-  down. LDAP users get the same 2FA rules and lockout as local users. LDAP never makes anyone
+- Local accounts keep working, and local accounts, including a local superuser, do not depend on the directory. LDAP users get the same 2FA rules and lockout as local users. LDAP never makes anyone
   a superuser and never takes over an existing local account with the same username.
 
 ---
@@ -1484,7 +1320,7 @@ until enabled, and it won't switch on with missing or invalid settings.
 **What Gets Logged:**
 
 Entries come from two sources: explicit audit events, and a request log that records every
-POST/PUT/DELETE and detail-page view (method, path, status, redacted form fields). Items
+POST/PUT/DELETE and detail-page view of signed-in browser users (method, path, status, redacted form fields). Items
 below may be covered by either. Most changes are stored without before/after values.
 
 - ✅ Login/logout (success and failure)
@@ -1495,8 +1331,8 @@ below may be covered by either. Most changes are stored without before/after val
 - ✅ Permission changes
 - ✅ User creation/deletion
 - ✅ Organization changes
-- ✅ Cross-org access attempts (should be 0)
-- ✅ AI requests
+- ✅ Refused requests to record pages
+- ✅ Ticket AI requests
 - ✅ Configuration changes
 
 **Durable audit (v3.17.890):** sensitive API operations and vault disclosures write their entry first and are
@@ -1534,7 +1370,7 @@ class AuditLog(models.Model):
 **Query Audit Logs:**
 ```python
 # Failed login attempts
-AuditLog.objects.filter(action='login', success=False)
+AuditLog.objects.filter(action='login_failed')
 
 # Recent password changes
 AuditLog.objects.filter(action='update', object_type='password').order_by('-timestamp')[:10]
@@ -1669,8 +1505,8 @@ collector, and from backups that include the log directory. `--path` checks an e
 **Monitor For:**
 - Spike in failed login attempts (check Axes logs)
 - Unusual API usage patterns (check audit logs)
-- AI usage spikes (check AI usage stats)
-- Cross-org access attempts (should be 0, check audit logs)
+- AI usage spikes (check the bill of your provider)
+- Refused requests to record pages (audit log)
 - Snyk critical vulnerabilities
 - Unusual IP addresses in audit logs
 
@@ -1713,10 +1549,7 @@ user.save()
 # Email user with reset link
 ```
 
-5. **Remove 2FA Devices (if compromised):**
-```python
-Device.objects.filter(user=user).delete()
-```
+5. **Reset the second factor (if compromised):** on the user page
 
 ### Eradication
 
@@ -1737,11 +1570,7 @@ git pull origin snyk-fix-<vuln-id>
 python manage.py rotate_encryption_key
 ```
 
-3. **Reset 2FA:**
-```python
-# Force all users to re-setup 2FA
-Device.objects.all().delete()
-```
+3. **Reset 2FA:** on the page of each affected user
 
 4. **Review Audit Logs:**
 ```python
@@ -1755,13 +1584,8 @@ AuditLog.objects.filter(
 ### Recovery
 
 1. **Restore from Backup (if data corruption):**
-```bash
-# Database restore
-mysql -u root -p clientst0r < backup_2026-01-14.sql
-
-# File restore
-rsync -av /backups/media/ /var/lib/itdocs/uploads/
-```
+Follow [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md). Restore to a separate server first: a restore replaces
+the data.
 
 2. **Re-enable Accounts:**
 ```python
@@ -1822,7 +1646,7 @@ See separate section below for copy/paste implementation guide.
 
 ---
 
-**Last reviewed:** 2026-12-15 (v3.17.906)
+**Last reviewed:** access, vault, AI and limitations 2026-12-29 (v3.17.930); other sections 2026-12-15 (v3.17.906)
 **Applies to:** the current 3.17.x line
 **Maintainer:** Clientst0r Security Team
 
@@ -1830,45 +1654,9 @@ See separate section below for copy/paste implementation guide.
 
 ## Implemented Controls
 
-### Tier 1 — DRF Production Hardening
-- Browsable API disabled automatically in production (JSON-only when DEBUG=False)
-- Granular throttling scopes:
-  - Anonymous: 50/hour
-  - Login: 10/hour
-  - Password reset: 5/hour
-  - Token ops: 20/hour
-  - AI requests: 100/day + 10/min burst
-- Custom throttle classes in `api/throttles.py`
-
-### Tier 2 — Security Headers & CSP
-- HSTS enabled in production (max-age=31536000)
-- SSL redirect enabled in production
-- Proxy SSL header configured
-- Referrer-Policy: strict-origin-when-cross-origin
-- Content-Security-Policy with per-request script nonces, enforced by default (`CSP_REPORT_ONLY=True` reports only, `CSP_ENABLED`); frame-ancestors 'none', object-src 'none', base-uri 'self', form-action 'self'
-- Permissions-Policy defaults deny sensitive browser capabilities
-- Custom header middleware: `core/security_headers_middleware.py`
-
-### Tier 3 — Tenant Isolation Tests
-- Automated suite: `core/tests/test_tenant_isolation.py`
-- Verifies org boundary enforcement across:
-  - passwords, assets, documents, audit logs
-  - API endpoints (403/404 cross-org)
-  - bulk operations
-  - manager filtering and foreign key constraints
-
-### Tier 4 — Secrets Management & Rotation
-- Encryption utilities: `vault/encryption_v2.py` (vault, HKDF + AES-256-GCM), `vault/secret_fields.py` (encrypted model fields and token hashing for every other stored secret) and `vault/encryption.py` (key handling, older formats)
-- Key rotation: `manage.py rotate_encryption_key` with `APP_MASTER_KEY_PREVIOUS`
-- Storage audit: `manage.py check_secrets_storage`
-- Log sanitization utilities: `core/secrets_management.py`
-
-### Tier 5 — AI Endpoint Abuse Controls
-- Per-user and per-org request limits + burst control
-- Per-user and per-org spend caps (budget protection)
-- Prompt size limits
-- PII redaction (email/phone/SSN/card/key patterns) — implemented but not yet wired into the AI features
-- Standard 429 response payload includes reset window info
+This list repeated the sections above and has been merged into them: [API security](#api-security),
+[security headers](#security-headers), [tenant isolation](#tenant-isolation), [secrets management](#secrets-management)
+and [AI](#ai-endpoint-protection).
 
 ---
 
@@ -1941,7 +1729,7 @@ installs (`install.sh`, `scripts/bootstrap_ubuntu.sh`, the Docker image) resolve
 - ✅ Manual dependency management (pip-audit + pip list --outdated)
 - ✅ Pre-commit hooks (Ruff + Bandit + Gitleaks)
 - ✅ GitHub Actions pinned to commit SHAs (enforced by a test); read-only workflow permissions by default
-- ⏳ Hash-locked application installs (117.55); signed images and preview-channel verification (117.56)
+- ✅ Hash-locked application installs (117.55) and signed images; ⏳ required signatures on the preview channel (117.56)
 
 ### Database Hardening
 - ⏳ Least-privilege DB users (requires manual SQL)
@@ -1949,7 +1737,7 @@ installs (`install.sh`, `scripts/bootstrap_ubuntu.sh`, the Docker image) resolve
 - ✅ Encrypted backups (`manage.py backup`); ⏳ scheduled backups and restore tests
 
 ### Attack Surface Polish
-- ✅ CSP reporting endpoint (`/csp-report/`); enforced by default since v3.17.890; ⏳ no inline styles and narrower image sources (117.74)
+- ✅ CSP reporting endpoint (`/csp-report/`); enforced by default since v3.17.890; ✅ image sources limited to this server and map tiles; ⏳ no inline styles (117.74)
 - ⏳ Per-endpoint request body limits (document, spreadsheet and network-scan imports have size and decompression limits since v3.17.890)
 - ⏳ Upload validation (MIME + magic bytes) — done for the files app and ticket attachments; not yet for document bulk upload
 - ✅ API key hashing (HMAC-SHA256; only a prefix stored in plaintext)

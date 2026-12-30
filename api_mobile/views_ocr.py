@@ -7,7 +7,8 @@ photo, the server runs OCR + a regex parser, and returns extracted
 empty fields. The user always reviews and submits — OCR is a hint, not
 a write.
 
-**Off by default.** Enable by setting:
+**Off by default.** Follows the master AI switch (Settings -> PSA (AI)) and its
+request limits, and needs a provider. Enable by setting:
   - `OCR_PROVIDER=cloudvision` in env
   - `GOOGLE_APPLICATION_CREDENTIALS=/path/to/sa.json`
 
@@ -60,10 +61,19 @@ def _run_ocr_cloudvision(image_bytes: bytes) -> Optional[str]:
         return None
 
 
-def _run_ocr(image_bytes: bytes) -> Optional[str]:
+def _run_ocr(image_bytes: bytes, user=None) -> Optional[str]:
+    """The text of a receipt photo, or None. Sends nothing while the master AI
+    switch is off; each photo sent gets an audit entry."""
+    from core.ai_gate import ai_features_enabled
+    if not ai_features_enabled():
+        return None
     provider = _ocr_provider()
     if provider == 'cloudvision':
-        return _run_ocr_cloudvision(image_bytes)
+        from docs.services.ai_guard import IMAGE_TOKENS, RECEIPT_FEATURE, record_request
+        text = _run_ocr_cloudvision(image_bytes)
+        record_request(None, user, RECEIPT_FEATURE, 'google_cloud_vision', '', tokens_in=IMAGE_TOKENS,
+                       success=text is not None)
+        return text
     # add other providers here (textract, tesseract) when needed
     return None
 
@@ -142,12 +152,13 @@ def ocr_status_view(request):
     importable. Useful for "did I actually wire this up correctly" checks
     from the mobile app or curl. Never exposes the credential path itself.
     """
-    provider = _ocr_provider()
+    from core.ai_gate import ai_features_enabled
+    provider = _ocr_provider() if ai_features_enabled() else ''
     if not provider:
         return Response({
             'configured': False,
             'provider': None,
-            'detail': 'Set OCR_PROVIDER env var to enable.',
+            'detail': 'Needs AI features switched on and the OCR_PROVIDER env var.',
         })
     sdk_ok = False
     sdk_error = None
@@ -190,6 +201,11 @@ def ocr_receipt_view(request):
             status=drf_status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
+    from core.ai_abuse_control import reserve_ai_request
+    from core.ai_gate import AI_DISABLED_MESSAGE, ai_features_enabled
+    if not ai_features_enabled():
+        return Response({'detail': AI_DISABLED_MESSAGE}, status=drf_status.HTTP_503_SERVICE_UNAVAILABLE)
+
     photo = request.FILES.get('photo') if hasattr(request, 'FILES') else None
     if photo is None:
         return Response({'detail': 'photo file required'}, status=400)
@@ -200,7 +216,11 @@ def ocr_receipt_view(request):
     except Exception:
         return Response({'detail': 'could not read photo'}, status=400)
 
-    text = _run_ocr(image_bytes)
+    refused = reserve_ai_request(request)
+    if refused:
+        return Response({'detail': refused}, status=drf_status.HTTP_429_TOO_MANY_REQUESTS)
+
+    text = _run_ocr(image_bytes, user=request.user)
     if not text:
         return Response(
             {'detail': 'OCR returned no text', 'extracted': {}},

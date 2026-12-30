@@ -37,7 +37,8 @@ TEST_MIDDLEWARE = [
 # Enough kwargs to reverse any of the named endpoints; each is tried in turn.
 REVERSE_ATTEMPTS = (
     {}, {'pk': 1}, {'location_id': 1}, {'vehicle_id': 1},
-    {'ticket_number': 'PSA-2026-000001'},
+    {'ticket_number': 'PSA-2026-000001'}, {'device_id': 1}, {'org_id': 1}, {'org_id': 1, 'kind': 'x'},
+    {'org_id': 1, 'pk': 1, 'kind': 'x'},
 )
 
 

@@ -281,7 +281,8 @@ class NoValueOutsideRevealTests(_GateBase):
     def test_export_holds_no_clear_value(self):
         root = User.objects.create_superuser('gate-root', 'root@gate.example.test', 'pw-Gate-930!')
         for fmt in ('json', 'csv'):
-            resp = self.web(root).post('/core/settings/data-export/export/', {'type': 'passwords', 'format': fmt})
+            resp = self.web(root).post('/core/settings/data-export/export/', {
+                'type': 'passwords', 'format': fmt, 'confirm_password': 'pw-Gate-930!'})
             with self.subTest(fmt):
                 self.assertEqual(resp.status_code, 200)
                 self.assertIn('Gate entry', resp.content.decode())

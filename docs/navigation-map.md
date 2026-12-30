@@ -552,6 +552,7 @@ Help Us Grow, Global KB, search, theme, clock, client switcher, account menu).
 | Scan Configuration | Admin → Security → tab (also in the Settings sidebar) | su |
 | *(new, v3.17.651)* Security Features | Admin → Security → tab | su |
 | *(new, v3.17.653)* Vault Visibility | Admin → Security → tab | su |
+| *(new)* Security Center | Admin → Security → tab | su |
 | *(new, v3.17.653)* Superuser Approval | Admin → Security → tab | su |
 | Organizations | Admin → Organizations & Access (landing, tab) | su (page also reached by All clients) |
 | Access Management | Admin → Organizations & Access → tab | su |

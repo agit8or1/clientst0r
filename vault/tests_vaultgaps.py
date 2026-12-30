@@ -159,7 +159,7 @@ class PersonalEntryIsolationTests(TestCase):
 
     def test_admin_export_leaves_personal_entries_out(self):
         _login(self.c, self.su, self.org)
-        resp = self.c.post(reverse('core:export_data'), {'type': 'passwords', 'format': 'json'})
+        resp = self.c.post(reverse('core:export_data'), {'type': 'passwords', 'format': 'json', 'confirm_password': 'pw'})
         body = resp.content.decode(errors='replace')
         self.assertIn(SHARED_TITLE, body)
         self.assertNotIn(PERSONAL_TITLE, body)

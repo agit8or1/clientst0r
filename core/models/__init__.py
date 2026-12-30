@@ -37,6 +37,7 @@ from .cluster import (
 )
 from .security import (
     SnykScan, FirewallSettings, FirewallIPRule, FirewallCountryRule, FirewallLog, SecureNoteAccessLog,
+    SecurityCheckException,
 )
 from .webhooks import (
     Webhook, WebhookOutbox, WebhookDelivery, DeliveryOutbox,

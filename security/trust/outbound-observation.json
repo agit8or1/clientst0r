@@ -1,0 +1,101 @@
+{
+  "summary": "On 2026-12-29 a throwaway installation of this build ran the scenarios below. Every attempt to send something was refused by the test, so nothing reached another computer. The table shows the names the software asked for.",
+  "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+  "observedAt": "2026-12-29T23:19:47Z",
+  "system": "Linux, Python 3.12, SQLite, native installation, new keys, no integrations, no mail server, AI off",
+  "scenarios": [
+    {
+      "name": "Installation steps",
+      "what": "Database creation, starter content and page files. Downloading packages is not part of this.",
+      "names": [],
+      "addresses": []
+    },
+    {
+      "name": "Start",
+      "what": "The web server with two workers, 30 seconds without a visitor.",
+      "names": [],
+      "addresses": []
+    },
+    {
+      "name": "Scheduler, empty installation",
+      "what": "One pass with all 96 tasks that are on by default made due.",
+      "names": [
+        "api.github.com",
+        "download.db-ip.com",
+        "pypi.org"
+      ],
+      "addresses": []
+    },
+    {
+      "name": "Page views",
+      "what": "Sign-in, dashboard, ticket list, one ticket, password form and about page, built by the server.",
+      "names": [],
+      "addresses": []
+    },
+    {
+      "name": "Scheduler, made-up data",
+      "what": "Three passes with the same 96 tasks after adding a customer, a location, a ticket, a password, a website to monitor, a domain with scheduled discovery on and an article with a link. All names from the three passes together.",
+      "names": [
+        "_dmarc.customer-domain.example.com",
+        "_mta-sts.customer-domain.example.com",
+        "api.github.com",
+        "api.pwnedpasswords.com",
+        "customer-domain.example.com",
+        "data.iana.org",
+        "download.db-ip.com",
+        "linked.example",
+        "monitored.example",
+        "pypi.org"
+      ],
+      "addresses": []
+    }
+  ],
+  "pages": [
+    {
+      "name": "about",
+      "markup": [],
+      "assets": []
+    },
+    {
+      "name": "dashboard",
+      "markup": [],
+      "assets": [
+        "*.tile.openstreetmap.org"
+      ]
+    },
+    {
+      "name": "login",
+      "markup": [],
+      "assets": []
+    },
+    {
+      "name": "ticket",
+      "markup": [],
+      "assets": []
+    },
+    {
+      "name": "tickets",
+      "markup": [],
+      "assets": []
+    },
+    {
+      "name": "vault item form",
+      "markup": [
+        "api.pwnedpasswords.com"
+      ],
+      "assets": []
+    }
+  ],
+  "limits": [
+    "It covers this build, this day and these scenarios. Another setup can make other connections.",
+    "Because names were never answered, connections that would follow a successful answer were not seen: redirects, further requests and, for a domain, the registry and the site itself.",
+    "The 16 tasks that are off by default did not run. No integration, mail, message, AI, payment or backup destination was configured, so none of those was seen.",
+    "In each pass 95 tasks finished and one failed: the country database download, because the test refused its connection.",
+    "One starter content command, populate_msp_kb, stopped with an error during the installation steps.",
+    "The page views used the test client of the framework with the second-factor step left out. No browser ran: browser destinations were read from the page and from the scripts and styles it names.",
+    "The two scheduler scenarios with and without data ran on the same installation. Saving a customer address in a form, which asks an address lookup service, was not part of it.",
+    "The scenarios with made-up data were repeated on the installation of the first run after the test script was corrected. The corrected script was not run again from the start.",
+    "Programs that need administrator rights cannot work under this test. Commands run by the system package manager are therefore not covered.",
+    "Names ending in .example and example.com are made up or reserved for examples."
+  ]
+}

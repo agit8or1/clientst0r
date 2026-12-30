@@ -36,7 +36,7 @@ by the root key. They are restored with the database; they open only with the ro
   SSO, webhook credentials) and every `manage.py backup` `.enc` archive is permanently unrecoverable. If the migration
   to the root key was completed, vault entries survive (they are on the root key) **except license keys**, whose
   column keeps an `enc2$` layer under the master key around the envelope value; integration secrets moved to `enc3$`
-  survive too. Off-host archives are encrypted with the separate backup key, but the database inside
+  survive too. Authenticator (two-factor) seeds stay under the master key: people must set up their app again. Off-host archives are encrypted with the separate backup key, but the database inside
   still holds `enc2$` values, which need the master key.
 - **Off-host backup key lost:** the off-host archives made with it cannot be opened. Generate a new key (new archives
   use it) and take a new backup at once; the live install is unaffected.
@@ -81,7 +81,7 @@ manage.py vault_migrate restore-test --backup /path/to/clientst0r-offhost-....cs
 
 What it does, without touching the live installation:
 
-1. Authenticates the archive: Fernet for `.enc` archives, then the integrity manifest (SHA-256 of every file, HMAC
+1. Authenticates the archive: AES-256-GCM segments for `.enc` archives (Fernet for older ones), then the integrity manifest (SHA-256 of every file, HMAC
    under a key derived from `APP_MASTER_KEY`); for off-host archives every encrypted segment and the manifest
    checksums. A changed, added or removed file fails the test before anything is restored.
 2. Copies the database into a new private temporary directory as a clean, separate database.

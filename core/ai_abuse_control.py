@@ -5,7 +5,7 @@ Provides cost protection, PII redaction, request size limits, and spend tracking
 import re
 import logging
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.urls import Resolver404, resolve
 from decimal import Decimal
@@ -18,6 +18,9 @@ logger = logging.getLogger('core')
 # Every endpoint that reaches an LLM provider, by `namespace:name`. The PSA
 # AI endpoints are listed too: they carry their own token quota in
 # `psa_ai.services.guardrails`, and the request caps here sit on top of it.
+# Not listed: service_intelligence:response_review, which checks a draft without
+# AI too and has limits of its own (service_intelligence/limits.py), and
+# scheduled work, which has no user.
 AI_ENDPOINT_NAMES = frozenset({
     'assets:asset_ai_doc',
     'docs:ai_generate',
@@ -29,9 +32,26 @@ AI_ENDPOINT_NAMES = frozenset({
     'psa_ai:generate_reply',
     'psa_ai:generate_actions',
     'psa_ai:generate_triage',
+    'psa_ai:generate_handoff',
+    'psa_ai:assist_submit',
+    'psa_ai:troubleshoot_ticket',
+    'psa_ai:troubleshoot_device',
+    'advisor:finding_explain',
+    'customer360:intelligence_run',
+    'service_intelligence:closure_ai_review',
+    'service_intelligence:communication_report',
+    'service_intelligence:knowledge',
+    'service_intelligence:resolution_generate',
+    'service_intelligence:response_rewrite',
+    'service_intelligence:workflow_propose',
+    'threat_exposure:ai_assist',
+    'threat_exposure:ai_generate',
+    'threat_exposure:ti_ai_generate',
+    'threat_exposure:ti_org_ai_generate',
     'security_alerts:incident_ai_summarize',
     'vehicles:receipt_ocr_extract',
     'api_mobile:ocr_receipt',
+    'api_mobile:receipts',
 })
 
 
@@ -43,10 +63,14 @@ AI_ENDPOINT_NAMES = frozenset({
 AI_PATH_PREFIXES = (
     '/api/',
     '/assets/',
+    '/customers/360/',
     '/docs/',
     '/locations/',
     '/psa/',
+    '/reports/advisor/',
     '/security/',
+    '/service-intelligence/',
+    '/threat-exposure/',
     '/vehicles/',
 )
 
@@ -86,20 +110,60 @@ def record_ai_spend(user, organization, amount):
         shared_counter.add_amount(f'ai_spend_org_{organization.id}_today', amount, ttl)
 
 
+BURST_MESSAGE = 'Too many AI requests in a short time. Wait a minute and try again.'
+# Set on a request whose view counted the AI call itself (token sign-in).
+COUNTED_ATTR = '_ai_request_counted'
+
+
+def burst_exceeded(user) -> bool:
+    """Count one AI request of this minute; True when over the per-minute limit
+    (Settings -> PSA (AI), "generations per user per minute"; 0 = no limit).
+    Counted before the call, so requests sent at once cannot overshoot."""
+    from core.models import SystemSetting
+    limit = SystemSetting.get_settings_for_request().psa_ai_per_user_rate_per_min
+    if not limit:
+        return False
+    return shared_counter.hit(f'ai_burst_user_{user.pk}', 60) > limit
+
+
+def count_ai_request(user, organization):
+    """Add one request to today's per-user and per-customer counters."""
+    ttl = 86400
+    shared_counter.add_amount(f'ai_requests_user_{user.id}_today', 1, ttl)   # atomic between workers (153.84)
+    if organization is not None:
+        shared_counter.add_amount(f'ai_requests_org_{organization.id}_today', 1, ttl)
+
+
+def reserve_ai_request(request, organization=None) -> str:
+    """For views that authenticate inside the view (mobile tokens), where the
+    middleware sees no user: '' and the request is counted, or the reason it
+    is refused. The same counters and limits as the middleware."""
+    user = request.user
+    django_request = getattr(request, '_request', request)
+    setattr(django_request, COUNTED_ATTR, True)
+    if burst_exceeded(user):
+        return BURST_MESSAGE
+    refusal = AIAbuseControlMiddleware(None).limit_refusal(user, organization)
+    if refusal:
+        return refusal['error']
+    count_ai_request(user, organization)
+    return ''
+
+
 class AIAbuseControlMiddleware:
     """
     Middleware to protect AI endpoints from abuse.
-    - Enforces request size limits
-    - Tracks per-user and per-org spend
-    - Provides spend caps
-    - Logs usage for billing/auditing
+    - Per-minute and per-day request limits per user, per-day limits per customer
+    - Spend caps, for calls whose cost is known (record_ai_spend)
+    - Logs usage
+    Prompt size, token budget and the audit entry are handled where the text is
+    known: docs.services.ai_guard and psa_ai.services.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
         # Configuration (can be overridden via settings)
-        self.max_prompt_length = getattr(settings, 'AI_MAX_PROMPT_LENGTH', 10000)  # characters
         self.max_daily_requests_per_user = getattr(settings, 'AI_MAX_DAILY_REQUESTS_PER_USER', 100)
         self.max_daily_requests_per_org = getattr(settings, 'AI_MAX_DAILY_REQUESTS_PER_ORG', 1000)
         self.max_daily_spend_per_user = Decimal(str(getattr(settings, 'AI_MAX_DAILY_SPEND_PER_USER', 10.00)))  # USD
@@ -110,7 +174,8 @@ class AIAbuseControlMiddleware:
 
     def __call__(self, request):
         # Check if this is an AI endpoint
-        if not self._is_ai_endpoint(request.path):
+        # Reading such a page sends nothing to a provider.
+        if request.method in ('GET', 'HEAD', 'OPTIONS') or not self._is_ai_endpoint(request.path):
             return self.get_response(request)
 
         # This middleware caps usage; it does not authenticate. It used to
@@ -127,12 +192,16 @@ class AIAbuseControlMiddleware:
         if not getattr(request, 'user', None) or not request.user.is_authenticated:
             response = self.get_response(request)
             # DRF has populated request.user by now, so a token client's call
-            # is still recorded — its caps engage from the next request on.
-            if response.status_code == 200:
+            # is still recorded, unless the view already counted it
+            # (reserve_ai_request).
+            if self._reached_provider(response) and not getattr(request, COUNTED_ATTR, False):
                 self._track_usage(request, response)
             return response
 
         # Check request limits
+        if burst_exceeded(request.user):
+            logger.warning('User %s exceeded the AI requests per minute', request.user.pk)
+            return self._refuse(request, {'error': BURST_MESSAGE})
         limit_check = self._check_limits(request)
         if limit_check:
             return limit_check  # Return error response
@@ -140,11 +209,24 @@ class AIAbuseControlMiddleware:
         # Process request
         response = self.get_response(request)
 
-        # Track usage after successful request
-        if response.status_code == 200:
+        if self._reached_provider(response):
             self._track_usage(request, response)
 
         return response
+
+    @staticmethod
+    def _reached_provider(response):
+        """Everything except a refusal by the view (4xx). Form pages answer
+        with a redirect and a failed call with a 5xx; both may have cost money."""
+        return not 400 <= response.status_code < 500
+
+    @staticmethod
+    def _refuse(request, payload):
+        """429: plain text for a submitted form, JSON for scripts."""
+        payload = {'success': False, **payload}
+        if 'text/html' in request.headers.get('Accept', ''):
+            return HttpResponse(payload['error'], status=429, content_type='text/plain')
+        return JsonResponse(payload, status=429)
 
     def _is_ai_endpoint(self, path):
         """Whether this path is one of the AI endpoints, by resolved URL name.
@@ -170,9 +252,12 @@ class AIAbuseControlMiddleware:
         return match.view_name in AI_ENDPOINT_NAMES
 
     def _check_limits(self, request):
-        """Check if user/org has exceeded limits."""
-        user = request.user
-        org = _request_org(request)
+        """The 429 answer when the user or customer is over a limit, else None."""
+        refusal = self.limit_refusal(request.user, _request_org(request))
+        return self._refuse(request, refusal) if refusal else None
+
+    def limit_refusal(self, user, org):
+        """What to answer when `user` or `org` is over a daily limit, else None."""
 
         # Check user request count
         user_cache_key = f'ai_requests_user_{user.id}_today'
@@ -180,12 +265,12 @@ class AIAbuseControlMiddleware:
 
         if user_requests >= self.max_daily_requests_per_user:
             logger.warning(f'User {user.username} exceeded daily AI request limit: {user_requests}/{self.max_daily_requests_per_user}')
-            return JsonResponse({
+            return {
                 'error': 'Daily AI request limit exceeded',
                 'limit': self.max_daily_requests_per_user,
                 'used': user_requests,
                 'reset_in_hours': self._get_hours_until_reset()
-            }, status=429)
+            }
 
         # Check org request count
         if org:
@@ -194,12 +279,12 @@ class AIAbuseControlMiddleware:
 
             if org_requests >= self.max_daily_requests_per_org:
                 logger.warning(f'Organization {org.slug} exceeded daily AI request limit: {org_requests}/{self.max_daily_requests_per_org}')
-                return JsonResponse({
+                return {
                     'error': 'Organization daily AI request limit exceeded',
                     'limit': self.max_daily_requests_per_org,
                     'used': org_requests,
                     'reset_in_hours': self._get_hours_until_reset()
-                }, status=429)
+                }
 
         # Spend is only enforced for callers that report a real cost through
         # `record_ai_spend()`. The middleware sees a response, not a token
@@ -211,12 +296,12 @@ class AIAbuseControlMiddleware:
 
         if user_spend >= self.max_daily_spend_per_user:
             logger.warning(f'User {user.username} exceeded daily AI spend limit: ${user_spend}/${self.max_daily_spend_per_user}')
-            return JsonResponse({
+            return {
                 'error': 'Daily AI spend limit exceeded',
                 'limit': float(self.max_daily_spend_per_user),
                 'used': float(user_spend),
                 'reset_in_hours': self._get_hours_until_reset()
-            }, status=429)
+            }
 
         # Check org spend
         if org:
@@ -225,12 +310,12 @@ class AIAbuseControlMiddleware:
 
             if org_spend >= self.max_daily_spend_per_org:
                 logger.warning(f'Organization {org.slug} exceeded daily AI spend limit: ${org_spend}/${self.max_daily_spend_per_org}')
-                return JsonResponse({
+                return {
                     'error': 'Organization daily AI spend limit exceeded',
                     'limit': float(self.max_daily_spend_per_org),
                     'used': float(org_spend),
                     'reset_in_hours': self._get_hours_until_reset()
-                }, status=429)
+                }
 
         return None  # No limits exceeded
 
@@ -243,17 +328,8 @@ class AIAbuseControlMiddleware:
             return
         org = _request_org(request)
 
-        # Increment request counters (24-hour TTL)
-        ttl = 86400  # 24 hours
+        count_ai_request(user, org)
 
-        user_cache_key = f'ai_requests_user_{user.id}_today'
-        shared_counter.add_amount(user_cache_key, 1, ttl)   # atomic between workers (153.84)
-
-        if org:
-            org_cache_key = f'ai_requests_org_{org.id}_today'
-            shared_counter.add_amount(org_cache_key, 1, ttl)
-
-        # Log usage for auditing
         logger.info(f'AI request: user={user.username}, org={org.slug if org else "none"}, path={request.path}')
 
     def _get_hours_until_reset(self):

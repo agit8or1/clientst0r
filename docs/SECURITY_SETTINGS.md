@@ -17,7 +17,8 @@ saves them. A *protected change* (proposed by one administrator, confirmed with 
 a different administrator) is needed only where this guide says so: widening technician access, allow
 overrides on RMM permissions and lifting RMM restrictions, turning Superuser Approval off and, while it is
 on, granting superuser. See [Technician access → Protected changes](TECHNICIAN_ACCESS.md#protected-changes).
-Every form post on these pages is also recorded in the audit log, with password-like fields left out.
+Form posts on these pages are also written to the audit log, with password-like fields left out. A setting is
+saved even if that entry can't be written; the failure is reported as a system warning.
 
 ## Security Dashboard
 
@@ -47,9 +48,8 @@ scanner and the Python dependency scanner, plus the system warnings collected ac
 - When Snyk has no token, a yellow banner says so and links to the Snyk settings. The OS package and Python
   tiles have their own pages, described in [the package scanner guide](PACKAGE_SCANNER.md).
 - **Who may use the OS package scanner:** superusers only. Its pages, *Run Scan Now* and the *update
-  packages* action refuse every other account, including ones with the Django admin staff flag, and the
-  update buttons are shown only to superusers. The Python dependency scanner pages stay open to accounts
-  with the staff flag; upgrading a Python package there needs a superuser.
+  packages* action refuse every other account, including ones with the Django admin staff flag. The Python
+  dependency scanner pages, scans and upgrades follow the same rule.
 
 ## Security Settings
 
@@ -71,7 +71,7 @@ every account, staff and customer portal alike.
 | --- | --- | --- | --- |
 | Idle Timeout | A web session with no request for this long is signed out on its next request. | 60 minutes | 5–1440 |
 | Maximum Session Length | A web session ends this long after sign-in, active or not. | 480 minutes (8 hours) | 15–10080 |
-| Require 2FA for all users | A user without an authenticator app is sent to set one up and can't skip it. When off, they are asked once per session and may skip. | On | — |
+| Require 2FA for all users | A user with neither an authenticator app nor a passkey is sent to set one up and can't skip it. When off, they are asked once per session and may skip. | On | — |
 | Minimum Password Length | Checked whenever a password is set or changed. | 12 | 8–128 |
 | Require special characters | The password must contain a character that is not a letter or digit. | On | — |
 | Failed Login Attempts | Failed sign-ins for the same username *and* address before that pair is locked out. A successful sign-in resets the count. | 5 | 3–20 |
@@ -86,9 +86,10 @@ every account, staff and customer portal alike.
   variables are in seconds and `AXES_COOLOFF_TIME` in hours; the page shows them in minutes.
 - **2FA and single sign-on.** A Microsoft sign-in counts as the second factor only when Microsoft reports MFA
   for it (or `AZURE_SSO_TRUSTED_AS_2FA` is set); an OIDC sign-in only when its provider is set to accept the
-  identity provider's MFA. Otherwise the user still enters their code. A user who already has an authenticator
-  must use it at every sign-in, whatever this switch says.
-- **Passkeys.** Each user can add up to ten passkeys under *My Profile → 2FA Settings → Passkeys* after confirming
+  identity provider's MFA. Otherwise the user still enters their code. Apart from those sign-ins, a user who
+  already has a second factor is asked for it at each web sign-in, whatever this switch says. An upgrade keeps
+  the saved switch: it doesn't turn the requirement on for an install where it was off.
+- **Passkeys.** Users other than customer portal accounts can add up to ten passkeys under *My Profile → 2FA Settings → Passkeys* after confirming
   their password (and authenticator code, if they have one). A passkey counts as the second factor: after the
   password, the sign-in asks for the passkey (or a recovery code) and nothing else is reachable until it
   verifies. Sensitive actions that ask for the password and code can be confirmed with *Confirm with a passkey*
@@ -99,7 +100,8 @@ every account, staff and customer portal alike.
   keys are accepted; attestation is not used to vouch for the make of an authenticator. A passkey whose
   signature counter goes backwards (a possible copy) is blocked until its owner removes it and adds it again.
   Registration, removal, every use and every refusal are in the audit log (object type *passkey*).
-- **Limits.** The session limits apply to browser sessions. Mobile app tokens expire 90 days after sign-in or
+- **Limits.** The session limits apply to browser sessions, not to API keys. API keys end on their expiry date
+  if they have one, or when they are switched off. Mobile app tokens expire 90 days after sign-in or
   refresh; set `MOBILE_TOKEN_TTL_DAYS` in `.env` to change it (1–3650 days, or `0` for no expiry, which the
   security features page shows as a warning). Existing passwords are not re-checked when you raise the minimum length; the
   rule applies at the next change.

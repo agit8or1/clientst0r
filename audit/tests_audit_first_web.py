@@ -268,7 +268,8 @@ class IntegrationSettingsTests(_Base):
 class ExportTests(_Base):
     def test_data_export_refused_without_a_file(self):
         with _broken_audit():
-            r = self.c.post(reverse('core:export_data'), {'format': 'json', 'type': 'contacts'})
+            r = self.c.post(reverse('core:export_data'), {'format': 'json', 'type': 'contacts',
+                                                           'confirm_password': 'pw'})
         self.assertRefused(r)
         self.assertNotIn('attachment', r.get('Content-Disposition', ''))
 
@@ -279,7 +280,8 @@ class ExportTests(_Base):
         self.assertNotEqual(r['Content-Type'].split(';')[0], 'text/csv')
 
     def test_export_normal_and_audited(self):
-        r = self.c.post(reverse('core:export_data'), {'format': 'json', 'type': 'contacts'})
+        r = self.c.post(reverse('core:export_data'), {'format': 'json', 'type': 'contacts',
+                                                           'confirm_password': 'pw'})
         self.assertEqual(r.status_code, 200)
         self.assertIn('attachment', r['Content-Disposition'])
         entry = AuditLog.objects.filter(action='export', extra_data__operation='data_export').latest('id')

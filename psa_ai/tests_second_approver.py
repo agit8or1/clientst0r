@@ -140,6 +140,10 @@ class DocsAIDailyRequestLimitTests(TestCase):
     def setUp(self):
         self.org = Organization.objects.create(name='Docs Budget', slug='docs-budget')
         self.other = Organization.objects.create(name='Docs Budget 2', slug='docs-budget-2')
+        from core.models import SystemSetting
+        ss = SystemSetting.get_settings()
+        ss.psa_ai_enabled = True
+        ss.save()
 
     def _limit(self, n):
         row = AIInstallationSettings.load()

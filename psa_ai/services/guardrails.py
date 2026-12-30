@@ -72,10 +72,11 @@ def quota_exceeded(organization, user, est_tokens: int,
         if used + est_tokens > org_limit:
             return True, f'Org daily token quota exceeded ({used + est_tokens}/{org_limit}).'
     if user_limit > 0 and user is not None:
-        user_bucket = (
-            AIUsageBucket.objects.filter(scope='user', user=user, day=today).first()
-        )
-        used = (user_bucket.total_tokens if user_bucket else 0)
+        # One row per customer the user worked for today: the cap is their sum.
+        from django.db.models import Sum
+        total = AIUsageBucket.objects.filter(scope='user', user=user, day=today).aggregate(
+            i=Sum('input_tokens'), o=Sum('output_tokens'))
+        used = (total['i'] or 0) + (total['o'] or 0)
         if used + est_tokens > user_limit:
             return True, f'User daily token quota exceeded ({used + est_tokens}/{user_limit}).'
     return False, ''
@@ -89,22 +90,19 @@ def record_usage(organization, user, input_tokens: int, output_tokens: int):
     from django.db.models import F
     from psa_ai.models import AIUsageBucket
     today = timezone.localdate()
-    AIUsageBucket.objects.update_or_create(
-        scope='org', organization=organization, user=None, day=today,
-        defaults={'input_tokens': 0, 'output_tokens': 0},
-    )
-    AIUsageBucket.objects.filter(
-        scope='org', organization=organization, user=None, day=today,
-    ).update(
-        input_tokens=F('input_tokens') + input_tokens,
-        output_tokens=F('output_tokens') + output_tokens,
-        generations=F('generations') + 1,
-    )
-    if user is not None:
-        AIUsageBucket.objects.update_or_create(
-            scope='user', organization=organization, user=user, day=today,
-            defaults={'input_tokens': 0, 'output_tokens': 0},
+    # get_or_create, not update_or_create: the latter set an existing row back to
+    # zero before adding, so a day's total was only its last request.
+    if organization is not None:
+        AIUsageBucket.objects.get_or_create(scope='org', organization=organization, user=None, day=today)
+        AIUsageBucket.objects.filter(
+            scope='org', organization=organization, user=None, day=today,
+        ).update(
+            input_tokens=F('input_tokens') + input_tokens,
+            output_tokens=F('output_tokens') + output_tokens,
+            generations=F('generations') + 1,
         )
+    if user is not None:
+        AIUsageBucket.objects.get_or_create(scope='user', organization=organization, user=user, day=today)
         AIUsageBucket.objects.filter(
             scope='user', organization=organization, user=user, day=today,
         ).update(

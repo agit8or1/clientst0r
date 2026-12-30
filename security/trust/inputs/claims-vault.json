@@ -1,0 +1,916 @@
+[
+  {
+    "id": "vault-encryption-at-rest",
+    "title": "Vault values are encrypted in the database",
+    "summary": "Vault passwords, secure notes, TOTP seeds, license keys and My Vault contents are stored with AES-256-GCM, so a copy of the database alone does not reveal them.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed); in a disposable installation a scan of every table for the synthetic values found none of them in clear",
+    "limitations": "The application holds the key and decrypts for authorised people. Titles, usernames, web addresses, plain notes and custom fields are in clear unless metadata protection is switched on. Uploaded files on an entry are not encrypted by the application.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/encryption_v2.py, vault/secret_fields.py or the encrypted columns of vault/models.py",
+    "evidence": [
+      {
+        "path": "vault/encryption_v2.py",
+        "lines": "142-213"
+      },
+      {
+        "path": "vault/tests_secrets_at_rest.py",
+        "test": "TransparentFieldTests.test_vault_license_key"
+      },
+      {
+        "path": "vault/tests_envelope.py",
+        "test": "EnvelopeRecordTests.test_no_plaintext_or_key_material_in_the_database"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"<b>Encrypted credential vault</b><br>AES-256-GCM at rest; every reveal permission-checked and audited.\"",
+      "README.md: \"vault passwords, TOTP seeds and stored integration credentials use AES-256-GCM with per-purpose keys; tokens are stored as HMAC-SHA256 hashes.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"| Vault passwords, TOTP seeds, stored integration credentials | AES-256-GCM, with a separate HKDF-derived key per purpose, from `APP_MASTER_KEY` |\"",
+      "SECURITY.md: \"- ✅ Vault passwords and TOTP secrets (`vault.Password`) — AES-256-GCM with per-purpose keys\"",
+      "templates/core/about.html: \"<li><strong>Password Vault:</strong> AES-GCM encrypted secrets with folder organization</li>\"",
+      "templates/core/about.html: \"<li>AES-256-GCM encryption for vault passwords, TOTP seeds and stored credentials</li>\"",
+      "templates/core/about.html: \"<li><strong>HKDF Key Derivation</strong>: Purpose-specific keys for passwords, TOTP secrets, API credentials</li>\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-envelope-keys",
+    "title": "Per-customer envelope keys",
+    "summary": "An operator can move vault entries to envelope encryption: a key for each customer and each record, under a root key kept in a file outside the database.",
+    "defaultState": "off",
+    "setup": "Create the root key, export and verify the recovery kit, take a backup and run Vault → Vault Migration.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "Off after installation and after an upgrade. Until the root key, a verified recovery kit and the migration are in place, entries use keys derived from one application master key.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/crypto/ or vault/migration_tools.py",
+    "evidence": [
+      {
+        "path": "vault/crypto/envelope.py",
+        "lines": "62-66"
+      },
+      {
+        "path": "vault/models_keystore.py",
+        "lines": "61"
+      },
+      {
+        "path": "vault/tests_envelope.py",
+        "test": "EnvelopeRecordTests.test_ciphertext_copied_to_another_record_customer_or_field_is_rejected"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"AES-256-GCM envelope encryption with per-customer keys bound to customer and record\""
+    ],
+    "correction": "The README sentence reads as if per-customer keys were the default. Proposed: \"AES-256-GCM encryption at rest; optional envelope encryption with per-customer keys bound to customer and record, once the operator has set up a root key\"."
+  },
+  {
+    "id": "vault-ciphertext-binding",
+    "title": "Encrypted values are bound to their customer",
+    "summary": "A stored vault value copied to another customer, or a My Vault item copied to another user, does not decrypt.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "In the default format a value is bound to the customer and the kind of value, not to the single entry. Binding to the entry and field needs envelope encryption. Other stored secrets are bound to their database column.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to the associated data in vault/encryption_v2.py or vault/models.py",
+    "evidence": [
+      {
+        "path": "vault/encryption_v2.py",
+        "lines": "108-139"
+      },
+      {
+        "path": "vault/tests_s2_verify.py",
+        "test": "EnvelopeSubstitutionExtraTests"
+      },
+      {
+        "path": "vault/tests_secrets_at_rest.py",
+        "test": "EnvelopeTests.test_aad_binds_ciphertext_to_its_column"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"with the record's context bound as associated data (vault passwords, TOTP secrets, personal vault)\"",
+      "SECURITY.md: \"vault passwords, TOTP secrets, personal vault (bound to the record)\"",
+      "templates/core/about.html: \"<li><strong>Associated Authenticated Data (AAD)</strong>: Context binding prevents ciphertext reuse attacks</li>\""
+    ],
+    "correction": "\"Bound to the record\" is only true with envelope encryption. Proposed for SECURITY.md: \"bound to the customer and the kind of value (to the single record with envelope encryption)\". Proposed for the About page: \"Context binding: a value copied to another customer does not decrypt\"."
+  },
+  {
+    "id": "vault-server-can-decrypt",
+    "title": "The server can decrypt standard entries",
+    "summary": "Standard vault entries are decrypted on the server when an authorised person reveals them. The vault is not a zero-knowledge design.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "Whoever controls the running server and its keys can read standard entries.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to where vault values are decrypted",
+    "evidence": [
+      {
+        "path": "vault/disclosure.py",
+        "lines": "259-386"
+      },
+      {
+        "path": "vault/tests_paths_web.py",
+        "test": "WebRefusalMatrixTests.test_allowed_reveal_still_works_and_is_audited"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"The server can decrypt them; this is not a zero-knowledge design.\"",
+      "SECURITY.md: \"- ✅ Personal vault entries — same, bound to the owning user. Encrypted with the server's master key, not a per-user key\"",
+      "docs/VAULT_SECURITY.md: \"a Standard vault entry is decrypted on the server when an authorised user reveals it, so whoever controls the server and its keys can decrypt it.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-high-security-mode",
+    "title": "High-security entries are encrypted in the browser",
+    "summary": "For entries where someone switches it on, the browser encrypts the value and the server stores only ciphertext and sealed keys. Server reveals, exports, integrations and AI features are refused for them.",
+    "defaultState": "off",
+    "setup": "Each person creates a vault key; then choose High-security mode on an entry.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed). The browser pages were last run in headless Chromium on 2026-12-20; that run was not repeated for this review",
+    "limitations": "Does not protect against a server that is compromised while people use it, because it could send changed page code, or against a compromised browser. Titles stay in clear. A forgotten passphrase without a recovery route loses the entry. Not available in the mobile app or browser extension.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/hostproof*.py or static/vault/hp/",
+    "evidence": [
+      {
+        "path": "vault/tests_hostproof.py",
+        "test": "ServerPathsRefusedTests.test_policy_refuses_every_server_action_on_every_channel"
+      },
+      {
+        "path": "vault/tests_hostproof.py",
+        "test": "ProtectTests.test_protection_clears_every_server_readable_copy"
+      },
+      {
+        "path": "vault/hostproof.py",
+        "lines": "532-568"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"an optional high-security mode that encrypts entries in the browser\"",
+      "docs/VAULT_SECURITY.md: \"A **high-security** entry is encrypted **in the browser** with keys the server never sees; the server stores only ciphertext and wrapped keys.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-reveal-permission",
+    "title": "Revealing is its own permission",
+    "summary": "Seeing that an entry exists and revealing its value are separate permissions, checked at the customer the entry belongs to on web, REST, mobile, extension and portal.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "Superusers can reveal every shared entry. Staff can where their role and customer scope allow it. Unattended server jobs do not use a person's permission.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/permissions.py, vault/policy.py or a reveal endpoint",
+    "evidence": [
+      {
+        "path": "vault/policy.py",
+        "lines": "88"
+      },
+      {
+        "path": "vault/tests_paths_web.py",
+        "test": "WebRefusalMatrixTests.test_missing_reveal_permission_refuses_every_secret_path"
+      },
+      {
+        "path": "core/tests/test_vault_tenant_isolation.py",
+        "test": "CrossCustomerMatrixTests"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"reveal as its own permission\"",
+      "README.md: \"**Revealing a credential is its own permission, and every reveal is recorded.**\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"Clientst0r checks `vault_view_password` for the entry's own customer. A Read-only member gets 403. Membership elsewhere doesn't count.\"",
+      "templates/core/about.html: \"<li>Per-customer roles; credential reveal is a separate permission and every reveal is audited</li>\""
+    ],
+    "correction": "CLIENT_DATA_PROTECTION: membership of a parent customer does count for its subsidiaries. Proposed: \"Membership at another customer doesn't count; membership at the parent customer does.\""
+  },
+  {
+    "id": "vault-audit-before-disclosure",
+    "title": "The audit entry is written before the value is read",
+    "summary": "Every reveal of a vault value, one-time code, QR code or attached file first writes its audit entry. If that fails, the answer is an error, nothing is decrypted and a single-use approval is kept.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "Opening an entry page or a list is recorded without this guarantee or, for the web list, not at all. A copy of a value already on screen is not a separate audit entry. Secure Notes use their own access list. The audit chain is sealed every few minutes and lives in the same database, so someone holding the database and the key could rewrite it.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/disclosure.py, audit/guard.py or a caller of disclose()",
+    "evidence": [
+      {
+        "path": "vault/disclosure.py",
+        "lines": "259-386"
+      },
+      {
+        "path": "vault/tests_disclosure_security.py",
+        "test": "AuditFailureBlocksRevealTests"
+      },
+      {
+        "path": "vault/tests_s2_verify.py",
+        "test": "AuditFailureNoSecretTests"
+      },
+      {
+        "path": "api_mobile/tests_vault_audit_durable.py",
+        "test": "MobileVaultDurableAuditTests.test_reveal_is_refused_when_its_audit_cannot_be_written"
+      },
+      {
+        "path": "vault/tests_fin_151.py",
+        "test": "AttachmentDownloadTests.test_no_file_when_the_audit_row_cannot_be_written"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"every reveal audited before the secret is shown in a tamper-evident chain\"",
+      "SECURITY.md: \"vault reveals, TOTP codes and TOTP setup QR codes in the web app, browser extension and REST API.\"",
+      "SECURITY.md: \"If the entry cannot be written, the operation is refused (HTTP 503) and no secret is shown; a single-use reveal approval is kept for the next attempt.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"The reveal writes an audit event: action `reveal`, object type `password`, the user, the entry, the customer and the address.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"Copying the value is recorded as a reveal.\""
+    ],
+    "correction": "README: the entry is written first and joins the tamper-evident chain within minutes. Proposed: \"every reveal audited before the secret is shown, in an audit log sealed into a tamper-evident chain\". SECURITY.md: add the mobile API, customer portal, My Vault and attachments to the list. CLIENT_DATA_PROTECTION: \"Copying the value with the copy button is recorded as a reveal; copying a value that is already shown is not recorded again.\""
+  },
+  {
+    "id": "vault-approval-single-use",
+    "title": "A reveal can need approval by a second person",
+    "summary": "An entry can require an approval by someone other than the person asking. A one-time approval works once, for one entry, person and channel, and ends at its expiry time.",
+    "defaultState": "conditional",
+    "setup": "Switch on \"Requires reveal approval\" for an entry, or set approval in a classification policy.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed); concurrency tested with threads on SQLite",
+    "limitations": "Applies only to entries or classifications where it is switched on. Break-glass lets the requester go ahead alone with a written justification, unless the policy forbids it. A second account of the same person with another e-mail address is not detected. Row locking on MariaDB was not observed in this review.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/approvals.py",
+    "evidence": [
+      {
+        "path": "vault/approvals.py",
+        "lines": "396"
+      },
+      {
+        "path": "vault/tests_approvals.py",
+        "test": "BindingTests"
+      },
+      {
+        "path": "vault/tests_approvals.py",
+        "test": "SelfApprovalTests"
+      },
+      {
+        "path": "vault/tests_reveal_race_117.py",
+        "test": "ApprovalClaimTests"
+      },
+      {
+        "path": "vault/tests_s2_verify.py",
+        "test": "ConcurrentRevealTests"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"optional per-entry reveal approval by a second person\"",
+      "SECURITY.md: \"a single-use approval is spent in the same transaction as the audit entry.\"",
+      "SECURITY.md: \"| A single-use vault reveal approval is not yet claimed atomically before the secret is returned | 117.72 |\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"Without an unused, unexpired approval the reveal is refused. Break-glass lets the requester approve themselves only with a written justification, and that is recorded.\""
+    ],
+    "correction": "SECURITY.md still lists the atomic claim (117.72) as an open limitation. It is in place at this version; remove the row."
+  },
+  {
+    "id": "vault-approval-api-keys",
+    "title": "Approvals belong to people, not to API keys",
+    "summary": "Entries that need an approval, by their own setting or by a classification policy, are opened by a person who signs in. An API key is refused, also when its owner holds an approval.",
+    "defaultState": "conditional",
+    "setup": "Applies to entries that need an approval.",
+    "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+    "limitations": "Up to 3.17.930 an API key could use its owner's approval when only a classification policy asked for one. Entries that need no approval can be read with a key that has the permission.",
+    "status": "verified",
+    "version": "3.17.931",
+    "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+    "reviewedAt": "2026-12-30T04:57:40Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to api/views.py PasswordViewSet or vault/approvals.py",
+    "evidence": [
+      {
+        "path": "api/permissions.py",
+        "lines": "114-125"
+      },
+      {
+        "path": "api/views.py"
+      },
+      {
+        "path": "vault/tests_vault_gates.py",
+        "test": "MachineIdentityApprovalTests"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"API keys never use a reveal approval granted to their owner.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-step-up",
+    "title": "A rule can require fresh identity confirmation",
+    "summary": "An access rule or classification can make people re-enter their password (and second factor) before a reveal. Surfaces that cannot ask for it are refused.",
+    "defaultState": "off",
+    "setup": "Add the option to an access rule or a classification policy; hardware keys also need approved key models.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "Off unless a rule or classification asks for it. A hardware key was not tested with a physical device.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to step-up handling in vault/policy.py or vault/disclosure.py",
+    "evidence": [
+      {
+        "path": "vault/tests_disclosure_security.py",
+        "test": "StepUpRuleTests"
+      },
+      {
+        "path": "vault/tests_s2_verify.py",
+        "test": "ConcurrentStepUpClaimTests"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"optional hardware-key step-up\"",
+      "SECURITY.md: \"An access rule can require identity confirmation: the person re-enters their password (and authenticator code) unless they did so in the last five minutes.\"",
+      "SECURITY.md: \"API keys, the browser extension, the mobile app and the client portal cannot confirm identity, so they are refused for those entries.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-access-rules",
+    "title": "Access rules by country, address and time",
+    "summary": "Rules can deny a reveal by country, address range or time. If the rules cannot be evaluated the reveal is refused.",
+    "defaultState": "off",
+    "setup": "Create rules under Vault → Access rules.",
+    "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+    "limitations": "No rules exist after installation. Country depends on the accuracy of the address database. Rules do not apply to unattended server jobs.",
+    "status": "verified",
+    "version": "3.17.931",
+    "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+    "reviewedAt": "2026-12-30T04:57:40Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/access_rules.py",
+    "evidence": [
+      {
+        "path": "vault/tests_paths_web.py",
+        "test": "LockdownSuspensionWordingTests.test_policy_outage_is_503"
+      },
+      {
+        "path": "vault/tests_reveal_permissions.py",
+        "test": "WebOtpAndQrHonorVaultPolicyTests"
+      },
+      {
+        "path": "vault/access_rules.py",
+        "lines": "166"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"access rules (country, address range, time)\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"Deny rules for a country, address range or time win. If the rules can't be evaluated the reveal is refused (503), not allowed.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-no-store",
+    "title": "Answers that reveal a vault value are not cached",
+    "summary": "Reveals, one-time codes and QR codes from the web app, REST API and browser extension carry Cache-Control: no-store.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "The header asks browsers and proxies not to keep the answer; it cannot make them. The statement covers vault values only.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new endpoint that returns a secret",
+    "evidence": [
+      {
+        "path": "vault/disclosure.py",
+        "lines": "77-82"
+      },
+      {
+        "path": "vault/tests_disclosure_security.py",
+        "test": "NoStoreHeadersTests"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"Every secret-bearing response is sent with `Cache-Control: no-store`.\""
+    ],
+    "correction": "\"Every secret-bearing response\" is wider than what was checked. Proposed: \"Every answer that reveals a vault value is sent with `Cache-Control: no-store`.\""
+  },
+  {
+    "id": "vault-clipboard-timers",
+    "title": "Copied and shown values are cleared after a short time",
+    "summary": "The entry page clears a value it copied from the clipboard after 30 seconds and hides a shown value after 60 seconds.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review 2026-12-29; no behaviour observed",
+    "limitations": "A convenience of the open page, not a guarantee: closing the page first, clipboard history tools and cloud clipboards keep the value. Not run in a browser for this review.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to the copy code in templates/vault/password_detail.html",
+    "evidence": [
+      {
+        "path": "templates/vault/password_detail.html",
+        "lines": "411-438"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"Copied secrets are cleared from the clipboard after 30 seconds and revealed secrets hidden after 60 seconds.\""
+    ],
+    "correction": "Proposed addition: \"while the page stays open\"."
+  },
+  {
+    "id": "vault-rate-limit",
+    "title": "Reveals are limited per hour",
+    "summary": "A person can reveal at most 30 vault values an hour, counted together over web, browser extension, REST API and customer portal. The mobile API has its own limit of 30.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 of the shared counter (passed); the mobile limit was reviewed in source only",
+    "limitations": "One-time codes have separate limits. Up to 3.17.931 My Vault items and attachments had no hourly limit. With several application servers the counters need the shared cache setting.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to a reveal throttle",
+    "evidence": [
+      {
+        "path": "api/tests_vault_policy.py",
+        "test": "RevealThrottleTests"
+      },
+      {
+        "path": "api/throttles.py",
+        "lines": "131-134"
+      }
+    ],
+    "publishedIn": [
+      "docs/CLIENT_DATA_PROTECTION.md: \"30 reveals per hour per user, counted across the web vault and the browser extension together; the mobile API has its own 30/hour.\"",
+      "templates/core/about.html: \"<li>Rate limits on the REST API, sign-in and vault reveals</li>\""
+    ],
+    "correction": "Proposed: \"30 reveals per hour per user, counted across the web vault, browser extension, REST API and customer portal together; the mobile API has its own 30/hour.\""
+  },
+  {
+    "id": "vault-metadata-without-values",
+    "title": "Lists and feeds never carry the value",
+    "summary": "Lists, search, GraphQL and webhooks return titles and other metadata, never the stored value.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "A title can itself be sensitive. Metadata is shown to everyone with the view permission at that customer.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new field on a vault serializer, GraphQL type or webhook payload",
+    "evidence": [
+      {
+        "path": "api/tests_vault_policy.py",
+        "test": "GraphQLTests"
+      },
+      {
+        "path": "api/tests_vault_policy.py",
+        "test": "AuditBeforeDecryptTests.test_serializer_never_decrypts_on_its_own"
+      },
+      {
+        "path": "core/tests/test_webhook_events.py",
+        "test": "VaultEventTests"
+      }
+    ],
+    "publishedIn": [
+      "docs/CLIENT_DATA_PROTECTION.md: \"List responses never include the value. GraphQL lists only entries in customers where the caller has vault access, and never returns the value.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-extension-offline",
+    "title": "Offline copies in the browser extension are opt-in",
+    "summary": "A role can be allowed to sync encrypted copies to the browser extension. Entries that need a live check are sent without their value.",
+    "defaultState": "off",
+    "setup": "Grant \"extension offline cache\" to a role.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "Off on every built-in role. A disconnected device keeps its old copy until it syncs again; revoke its token to cut it off. A real extension was not run.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to bulk_sync in vault/extension_views.py",
+    "evidence": [
+      {
+        "path": "vault/tests_release_653.py",
+        "test": "OfflineCacheRestrictionTests"
+      },
+      {
+        "path": "vault/tests_extension_policy.py",
+        "test": "BulkSyncTests"
+      }
+    ],
+    "publishedIn": [
+      "docs/CLIENT_DATA_PROTECTION.md: \"A role with \"extension offline cache\" (off by default) can sync encrypted copies of vault entries to the extension.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"**A device that stays disconnected keeps its old copy until it reconnects and syncs**; to cut off a lost device, revoke its extension token.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-personal",
+    "title": "My Vault is visible to its owner only",
+    "summary": "Items in My Vault can be opened by their owner only. Superusers are refused in the application.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
+    "limitations": "Items are encrypted with the server's key, so someone with both the host and its key can decrypt them, unless the item is high-security. Up to 3.17.931 there was no hourly limit.",
+    "status": "verified",
+    "version": "3.17.931",
+    "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+    "reviewedAt": "2026-12-30T04:57:40Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to PersonalVault or its views",
+    "evidence": [
+      {
+        "path": "vault/tests_paths_web.py",
+        "test": "PersonalVaultPathTests"
+      },
+      {
+        "path": "vault/tests_reveal_permissions.py",
+        "test": "CanAccessPasswordTests.test_personal_secret_requires_owner_even_for_admin"
+      }
+    ],
+    "publishedIn": [
+      "templates/core/about.html: \"<li><strong>Personal Vault:</strong> Private password storage per user</li>\""
+    ],
+    "correction": "\"Private\" needs its limit. Proposed: \"Personal Vault: notes only their owner can open in the app; encrypted with the server's key\"."
+  },
+  {
+    "id": "vault-other-stored-secrets",
+    "title": "Integration credentials are encrypted or hashed",
+    "summary": "Stored integration credentials, mail and directory passwords and webhook secrets are encrypted. Tokens the application only compares are stored as hashes.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "The application can decrypt what it needs to sign in elsewhere. The check command reports accepted exceptions separately.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new stored credential",
+    "evidence": [
+      {
+        "path": "vault/tests_secrets_at_rest.py",
+        "test": "TransparentFieldTests"
+      },
+      {
+        "path": "vault/secret_fields.py",
+        "lines": "632-673"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"every stored secret is encrypted or, for tokens the app only needs to compare, stored as a hash\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"| API and mobile tokens | Stored only as HMAC-SHA256 hashes |\"",
+      "templates/core/about.html: \"Vault passwords, TOTP seeds and stored integration credentials are encrypted with <strong>AES-256-GCM</strong>.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-key-rotation",
+    "title": "The master key can be rotated",
+    "summary": "One command re-encrypts the stored secrets under a new master key in one transaction and checks every value first. The old key can stay readable during the change.",
+    "defaultState": "conditional",
+    "setup": "Run the command and follow the key rotation steps in SECURITY.md.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed); also run end to end in a disposable installation on 2026-12-29: the new key read every value and the old key none",
+    "limitations": "Does not re-encrypt backup archives already made, envelope and root-key values (they have their own rotation) or hashed tokens. Rotation does not help for a value someone already read: change it at its source.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to rotate_encryption_key or a new encrypted column",
+    "evidence": [
+      {
+        "path": "core/management/commands/rotate_encryption_key.py",
+        "lines": "41-42"
+      },
+      {
+        "path": "vault/tests_secrets_at_rest.py",
+        "test": "EnvelopeTests.test_previous_key_still_decrypts"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"- **Key rotation**: `manage.py rotate_encryption_key`, with `APP_MASTER_KEY_PREVIOUS` for old keys\"",
+      "SECURITY.md: \"`python manage.py rotate_encryption_key` re-encrypts every encrypted value under a new master\"",
+      "templates/core/about.html: \"<li><strong>Version Tagging</strong>: Graceful key rotation support with backward compatibility</li>\""
+    ],
+    "correction": "SECURITY.md \"every encrypted value\" should read \"every value encrypted under the master key\"; root-key values are not included."
+  },
+  {
+    "id": "vault-key-loss",
+    "title": "Without the master key a backup cannot be opened",
+    "summary": "Encrypted backups and the vault values in a database copy need the master key. Without it they cannot be recovered.",
+    "defaultState": "on",
+    "setup": "Keep the master key, and the recovery kit when a root key is used, away from the server and its backups.",
+    "method": "disposable installation 2026-12-29 (synthetic data, throwaway keys): backup, restore with the right key, with a wrong key and after rotation; automated test run 2026-12-29 of the restore tests (passed)",
+    "limitations": "Entries moved to envelope encryption also need the root key file or its recovery kit and passphrase; license keys and authenticator seeds still need the master key then. MariaDB dumps were not restored in this review. Nobody, the maintainer included, can recover lost keys.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to core/backup_crypto.py, restore.py or vault/recovery_kit.py",
+    "evidence": [
+      {
+        "path": "vault/tests_backup_recovery.py",
+        "test": "RestoreIntoCleanDatabaseTests"
+      },
+      {
+        "path": "vault/tests_backup_recovery.py",
+        "test": "BackupTamperTests"
+      },
+      {
+        "path": "docs/vault_security/RECOVERY.md",
+        "lines": "27"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"Keep a copy of `APP_MASTER_KEY` off the server. Without it, vault data in a backup cannot be decrypted.\"",
+      "SECURITY.md: \"Back the key up somewhere other than the server.\"",
+      "docs/VAULT_SECURITY.md: \"Without the key file and without a kit, entries encrypted under the root key cannot be recovered.\""
+    ],
+    "correction": "README: add \"and the recovery kit, if you set up a vault root key\"."
+  },
+  {
+    "id": "vault-backup-encryption",
+    "title": "Backups are encrypted by default",
+    "summary": "The backup command writes an archive encrypted with AES-256-GCM under a key derived from the master key and refuses a changed archive on restore.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed); also run in a disposable installation on 2026-12-29",
+    "limitations": "An operator can switch encryption off for a backup. Copies of the database file made by other means are not encrypted by the application. The copy of the previous database that a restore leaves beside the database is not encrypted either.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to core/backup_crypto.py",
+    "evidence": [
+      {
+        "path": "core/backup_crypto.py",
+        "lines": "51-62"
+      },
+      {
+        "path": "vault/tests_backup_recovery.py",
+        "test": "BackupTamperTests.test_backups_are_encrypted_by_default"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"`manage.py backup` encrypts archives with a key derived from `APP_MASTER_KEY` (Fernet)\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"| Backups | Encrypted (Fernet) |\""
+    ],
+    "correction": "Both files name the old format. Current archives use segmented AES-256-GCM; Fernet archives are still readable. Proposed: \"Encrypted (AES-256-GCM; older Fernet archives can still be restored)\"."
+  },
+  {
+    "id": "vault-ai-exclusion",
+    "title": "Vault values are not used in AI requests",
+    "summary": "OPTIONAL AI. The code that builds AI requests cannot decrypt vault entries, and requests containing vault objects or vault ciphertext are refused.",
+    "defaultState": "conditional",
+    "setup": "AI features are off until an administrator turns them on.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "A password that someone typed into a ticket or document is not recognised as a vault value. Pattern matching removes common forms such as \"password: …\" and known key formats, and can miss others.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any new AI prompt builder",
+    "evidence": [
+      {
+        "path": "vault/ai_boundary.py",
+        "lines": "112-150"
+      },
+      {
+        "path": "psa_ai/tests_vault_exclusion.py",
+        "test": "BoundaryUnitTests"
+      },
+      {
+        "path": "psa_ai/tests_vault_exclusion.py",
+        "test": "ScrubPathTests.test_scrub_functions_never_decrypt"
+      },
+      {
+        "path": "psa_ai/services/secret_scrub.py",
+        "lines": "2-22"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"credentials and tokens are redacted before submission; vault data is never sent.\"",
+      "SECURITY.md: \"- exact occurrences of the customer's stored vault passwords and license keys are removed;\"",
+      "SECURITY.md: \"a customer's stored vault secrets are removed from every AI request (v3.17.890\"",
+      "SECURITY.md: \"A customer's stored vault secrets are removed from AI requests;\""
+    ],
+    "correction": "WITHDRAW the three SECURITY.md sentences: text is no longer compared with stored vault values. Proposed: \"Vault entries are never read to build an AI request. Text people typed is redacted by pattern, which can miss a credential.\" README: replace \"are redacted\" with \"are redacted by pattern (best effort)\" and \"vault data is never sent\" with \"vault entries are never read for a request\"."
+  },
+  {
+    "id": "vault-breach-check",
+    "title": "Passwords are compared with a public breach list",
+    "summary": "Shared vault passwords are checked when saved in the web form and by a daily job against Have I Been Pwned. Only the first five characters of a SHA-1 hash are sent.",
+    "defaultState": "on",
+    "setup": "Set HIBP_ENABLED=False to switch it off.",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed); the outside service was replaced by a stub",
+    "limitations": "An outbound connection that is on by default. Entries whose policy forbids server use, locked-down entries and high-security entries are skipped. Passwords saved through the API or an import are first checked by the daily job. An installation without outbound access shows entries as unchecked.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to vault/breach_checker.py",
+    "evidence": [
+      {
+        "path": "vault/breach_checker.py",
+        "lines": "20-71"
+      },
+      {
+        "path": "vault/tests_server_use.py",
+        "test": "BreachScanServerUseTests"
+      },
+      {
+        "path": "vault/tests_paths_web.py",
+        "test": "BreachCheckTests"
+      }
+    ],
+    "publishedIn": [
+      "templates/core/about.html: \"All passwords in the vault are automatically checked against the HaveIBeenPwned database of 600+ million compromised passwords.\"",
+      "templates/core/about.html: \"<strong>Your passwords never leave your server</strong> - we use k-anonymity where only 5 characters of a SHA-1 hash are transmitted.\"",
+      "templates/core/about.html: \"<li>Automatic breach detection on password save</li>\"",
+      "templates/core/about.html: \"<li>Only the first 5 characters of a SHA-1 hash are sent</li>\"",
+      "templates/core/about.html: \"<li>Password breach detection (HaveIBeenPwned with k-anonymity)</li>\""
+    ],
+    "correction": "\"All passwords\" is too wide and \"never leave your server\" can be read as covering reveals, exports and integrations. Proposed: \"Shared vault passwords are checked against Have I Been Pwned unless their policy forbids it. This check sends only the first 5 characters of a SHA-1 hash, never the password.\""
+  },
+  {
+    "id": "vault-memory-clearing",
+    "title": "Clearing secrets from memory",
+    "summary": "The code drops its references to decrypted values after use. It does not overwrite memory.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review 2026-12-29; no behaviour observed",
+    "limitations": "Python cannot reliably erase a value from memory. Someone able to read the memory of the running server can read values and keys in use.",
+    "status": "failed",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Not planned",
+    "evidence": [
+      {
+        "path": "vault/encryption_v2.py",
+        "lines": "104"
+      }
+    ],
+    "publishedIn": [
+      "templates/core/about.html: \"<li><strong>Memory Clearing</strong>: Best-effort clearing of sensitive data from memory</li>\""
+    ],
+    "correction": "WITHDRAW. Remove the line from the About page; it describes no protection a reader can rely on."
+  },
+  {
+    "id": "vault-secure-notes",
+    "title": "Secure Notes are encrypted messages with optional limits",
+    "summary": "Secure Notes are stored encrypted. The sender can set a password, an expiry time, a view limit or read-once; a read-once link works for one reader even when two open it together.",
+    "defaultState": "conditional",
+    "setup": "Choose the limits when you write the note.",
+    "method": "source review; automated test run 2026-12-29 of the link tests (passed); simultaneous opening reviewed in source only",
+    "limitations": "A separate feature from the vault: vault approvals, identity confirmation and reveal limits do not apply. Up to 3.17.931 views were kept in the note's own access list only, not in the audit log. Titles are in clear. The limits are off unless the sender sets them, and \"deleted\" notes are hidden, not erased. Whoever holds the link can open it.",
+    "status": "partial",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to core/securenotes_views.py",
+    "evidence": [
+      {
+        "path": "core/tests/test_link_tokens.py",
+        "test": "SecureNoteLinkTests.test_link_shown_once_and_only_hash_stored"
+      },
+      {
+        "path": "vault/tests_secrets_at_rest.py",
+        "test": "TransparentFieldTests.test_secure_note_content_sealed"
+      }
+    ],
+    "publishedIn": [
+      "templates/core/about.html: \"<li><strong>Secure Notes:</strong> Encrypted ephemeral messaging with self-destruct</li>\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"- The secret is stored encrypted as a link-only Secure Note.\""
+    ],
+    "correction": "\"Ephemeral\" and \"self-destruct\" promise erasure. Proposed: \"Secure Notes: encrypted messages that can expire or close after a number of views\"."
+  },
+  {
+    "id": "vault-import-restricted",
+    "title": "Importing into the vault is for superusers",
+    "summary": "The vault import page refuses everyone except superusers and writes an audit entry.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "The uploaded export file of the other product is in clear on the administrator's own computer.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to the vault import views",
+    "evidence": [
+      {
+        "path": "vault/tests_disclosure_security.py",
+        "test": "VaultImportRestrictionTests"
+      }
+    ],
+    "publishedIn": [
+      "SECURITY.md: \"- The vault import is superuser-only and audited.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-plaintext-content",
+    "title": "Tickets, documents and files are not encrypted by the application",
+    "summary": "Ticket text, documents and uploaded files are stored in clear. Protect the database, the disk and backups.",
+    "defaultState": "on",
+    "setup": "None",
+    "method": "disposable installation 2026-12-29: a search without any key found the document text in the database and the file content in the media folder; ticket text by source review; source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "This includes files attached to vault entries.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to how ticket, document or file content is stored",
+    "evidence": [
+      {
+        "path": "docs/models.py",
+        "lines": "187"
+      },
+      {
+        "path": "vault/tests_fin_151.py",
+        "test": "AttachmentDownloadTests"
+      }
+    ],
+    "publishedIn": [
+      "README.md: \"Ticket text and attachments are not encrypted by the app.\"",
+      "docs/CLIENT_DATA_PROTECTION.md: \"| Ticket text, documents, attachments | **Not encrypted by the app.** Protect the database, disk and backups |\"",
+      "templates/core/about.html: \"Ticket text and attachments are not encrypted by the app; protect the database and backups accordingly.\""
+    ],
+    "correction": ""
+  },
+  {
+    "id": "vault-key-outside-database",
+    "title": "The master key is not in the database",
+    "summary": "The application reads its master key from the environment, so a copy of the database does not contain it.",
+    "defaultState": "on",
+    "setup": "The installer creates the key.",
+    "method": "disposable installation 2026-12-29: the key was not found in the database file or in the encrypted backup; source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
+    "limitations": "The key is in a file on the application host. Someone who controls that host can read it. Backups of the whole host contain both.",
+    "status": "verified",
+    "version": "3.17.930",
+    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
+    "reviewedAt": "2026-12-29T23:24:00Z",
+    "ownerRole": "maintainer",
+    "retest": "Any change to key loading",
+    "evidence": [
+      {
+        "path": "vault/encryption_v2.py",
+        "lines": "46-66"
+      },
+      {
+        "path": "vault/tests_disclosure_security.py",
+        "test": "MasterKeySetupTests"
+      }
+    ],
+    "publishedIn": [
+      "docs/CLIENT_DATA_PROTECTION.md: \"`APP_MASTER_KEY` lives in the environment, not the database; production refuses to start without it.\""
+    ],
+    "correction": ""
+  }
+]

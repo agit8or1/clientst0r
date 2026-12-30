@@ -60,7 +60,7 @@ def _my_vehicle_or_none(user, vehicle_id):
     return v
 
 
-def _extract_with_llm(image_bytes, image_mime='image/jpeg', hint=None):
+def _extract_with_llm(image_bytes, image_mime='image/jpeg', hint=None, *, request):
     """
     v3.17.471 — extract receipt fields using the LLM provider currently
     configured in Settings → AI. Whatever the user picked (Anthropic
@@ -72,28 +72,33 @@ def _extract_with_llm(image_bytes, image_mime='image/jpeg', hint=None):
     have to care which path produced them. Both empty on failure /
     no-LLM-configured.
     """
-    # The master AI switch (Settings -> PSA (AI)) governs every LLM call.
-    # With it off, the receipt is still stored; the LLM extraction is skipped
-    # and only the env-configured, non-LLM OCR fallback below may run.
+    # The master AI switch and the AI request limits govern every way of
+    # reading a receipt, Google Cloud Vision included. When they refuse, the
+    # receipt is still stored and the fields stay empty.
+    from core.ai_abuse_control import reserve_ai_request
     from core.ai_gate import ai_features_enabled
+    from docs.services.ai_guard import RECEIPT_FEATURE, guarded_provider
+    from .views_ocr import _ocr_provider, _parse_receipt_text, _run_ocr
     if not ai_features_enabled():
-        provider = None
-    else:
-        try:
-            from docs.services.llm_providers import get_configured_provider
-            provider = get_configured_provider()
-        except Exception as exc:
-            logger.warning('LLM provider load failed: %s', exc)
-            return ('', {})
+        return ('', {})
+    try:
+        provider = guarded_provider(None, request.user, RECEIPT_FEATURE)
+    except Exception as exc:
+        logger.warning('LLM provider load failed: %s', exc)
+        return ('', {})
+    if provider is None and not _ocr_provider():
+        return ('', {})
+    refused = reserve_ai_request(request)
+    if refused:
+        logger.info('receipt reading skipped: %s', refused)
+        return ('', {})
 
     if provider is None:
         # Fall back to legacy Cloud Vision path (OCR_PROVIDER env) so
         # deployments that already wired that up still work.
         try:
-            from .views_ocr import _run_ocr, _parse_receipt_text, _ocr_provider
-            if _ocr_provider():
-                text = _run_ocr(image_bytes) or ''
-                return (text, _parse_receipt_text(text)) if text else ('', {})
+            text = _run_ocr(image_bytes, user=request.user) or ''
+            return (text, _parse_receipt_text(text)) if text else ('', {})
         except Exception as exc:
             logger.warning('fallback Cloud Vision OCR failed: %s', exc)
         return ('', {})
@@ -241,6 +246,7 @@ def receipt_list_view(request):
     image_mime = (getattr(photo, 'content_type', None) or 'image/jpeg').split(';')[0]
     raw_text, extracted = _extract_with_llm(
         image_bytes, image_mime=image_mime, hint=category if category != 'other' else None,
+        request=request,
     )
 
     # Extract date from raw_text or default to today

@@ -1,0 +1,2093 @@
+[
+ {
+  "id": "update-check",
+  "group": "Updates and installation",
+  "component": "core/upgrade (scheduler task update_check)",
+  "destination": "https://api.github.com and https://raw.githubusercontent.com, TCP 443",
+  "purpose": "Finds newer releases of Clientst0r and their notes. Optional.",
+  "trigger": "Every 15 minutes, and when someone opens or refreshes Settings, Updates.",
+  "data": "A read request for the public release list. GitHub sees the server address, the time and a standard client name. If GITHUB_TOKEN is set in .env, that token is sent too. No installation id, version, customer or usage data.",
+  "disable": "Turn off \"System Update Check\" under Settings, Scheduled Tasks, and do not open the Updates page.",
+  "offlineImpact": "No update notices. Everything else works.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "verified",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+  "evidence": [
+   {
+    "path": "core/upgrade/discovery.py",
+    "lines": "56-58"
+   },
+   {
+    "path": "core/upgrade/discovery.py",
+    "lines": "89-94"
+   },
+   {
+    "path": "core/upgrade/channels.py",
+    "lines": "86-93"
+   },
+   {
+    "path": "core/models/scheduling.py",
+    "lines": "769"
+   }
+  ]
+ },
+ {
+  "id": "update-apply",
+  "group": "Updates and installation",
+  "component": "core/upgrade, deploy/update_instructions.sh, scripts/auto_update.sh, root helper",
+  "destination": "https://github.com (git), https://pypi.org and https://files.pythonhosted.org (pip), https://raw.githubusercontent.com (fallback script), TCP 443",
+  "purpose": "Downloads a release and its locked Python packages. Optional: needed to update online; not needed to run.",
+  "trigger": "Someone presses Apply, or the daily clientst0r-auto-update timer where automatic updates were turned on.",
+  "data": "Requests for the public repository and for named packages and versions. The package index sees which locked packages are fetched.",
+  "disable": "Leave automatic updates off and do not press Apply; or point git and pip at your own mirrors.",
+  "offlineImpact": "Updates cannot be downloaded. The running version keeps working.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Package index addresses are pip defaults and can be changed on the server. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/upgrade/revision.py",
+    "lines": "155-164"
+   },
+   {
+    "path": "core/upgrade/preflight.py",
+    "lines": "252-303"
+   },
+   {
+    "path": "deploy/update_instructions.sh",
+    "lines": "231-239"
+   },
+   {
+    "path": "scripts/auto_update.sh",
+    "lines": "58"
+   }
+  ]
+ },
+ {
+  "id": "install-dependencies",
+  "group": "Updates and installation",
+  "component": "install.sh, scripts/bootstrap_ubuntu.sh, Dockerfile, docker-compose.yml",
+  "destination": "Your Linux package mirrors (HTTP 80 or HTTPS 443); https://pypi.org, https://files.pythonhosted.org, https://registry.npmjs.org, https://github.com, container registries (docker.io, ghcr.io), TCP 443",
+  "purpose": "Installs system packages, Python packages, container images and, when npm is present, the Snyk command-line tool. Optional: needed for an online installation.",
+  "trigger": "Running the installer, building or pulling the container image.",
+  "data": "Requests for named packages and images.",
+  "disable": "Install from your own mirrors or a prepared image. The installer has no switch to leave out the Snyk tool; it can be removed afterwards with npm uninstall -g snyk.",
+  "offlineImpact": "A new online installation cannot finish.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "What the npm and Snyk installers contact beyond the registry was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "install.sh",
+    "lines": "66"
+   },
+   {
+    "path": "install.sh",
+    "lines": "630-634"
+   },
+   {
+    "path": "install.sh",
+    "lines": "678-704"
+   },
+   {
+    "path": "Dockerfile",
+    "lines": "46-59"
+   }
+  ]
+ },
+ {
+  "id": "mobile-build-tools",
+  "group": "Updates and installation",
+  "component": "core/management/commands/build_mobile_app.py",
+  "destination": "https://deb.nodesource.com, https://registry.npmjs.org, https://expo.dev, TCP 443",
+  "purpose": "Builds the mobile app on the server. Optional.",
+  "trigger": "An administrator starts a mobile build. The app source is not part of the public repository.",
+  "data": "Requests for packages; build tools may send their own usage data.",
+  "disable": "Do not start a mobile build.",
+  "offlineImpact": "Mobile builds fail.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "What the Expo build tools send was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/management/commands/build_mobile_app.py"
+   }
+  ]
+ },
+ {
+  "id": "server-package-check",
+  "group": "Updates and installation",
+  "component": "core/management/commands/scan_system_packages.py and update_system_packages.py, Settings, Security",
+  "destination": "Your configured Linux package mirrors, HTTP 80 or HTTPS 443",
+  "purpose": "Lists operating system packages with security updates and, on request, installs them. Optional.",
+  "trigger": "Daily once an administrator sets up the package scanner timer, or when someone starts a scan or an update.",
+  "data": "Requests to the mirrors your system already uses.",
+  "disable": "Do not set up the timer (Settings, Security), or stop clientst0r-package-scanner.timer.",
+  "offlineImpact": "The last package list is used and may be old.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/management/commands/scan_system_packages.py",
+    "lines": "86-135"
+   }
+  ]
+ },
+ {
+  "id": "geoip-database",
+  "group": "Security checks",
+  "component": "core/geoip_db.py (scheduler task update_geoip_db)",
+  "destination": "https://download.db-ip.com, TCP 443",
+  "purpose": "Downloads the monthly country database used for country firewall rules and the sign-in map. Optional.",
+  "trigger": "The scheduler checks daily and downloads when the file is missing or older than 25 days. It runs on a fresh installation.",
+  "data": "A request for a public file. DB-IP sees the server address.",
+  "disable": "Turn off \"GeoIP Country Database Refresh\" under Settings, Scheduled Tasks.",
+  "offlineImpact": "Countries are unknown or come from an old file.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "verified",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+  "evidence": [
+   {
+    "path": "core/geoip_db.py",
+    "lines": "32"
+   },
+   {
+    "path": "core/geoip_db.py",
+    "lines": "103-130"
+   },
+   {
+    "path": "core/models/scheduling.py",
+    "lines": "762"
+   }
+  ]
+ },
+ {
+  "id": "geoip-online-lookup",
+  "group": "Security checks",
+  "component": "core/geoip_db.py, core/firewall_middleware.py",
+  "destination": "http://ip-api.com, TCP 80 (not encrypted)",
+  "purpose": "Finds the country of a visitor when the local country database is missing. Optional.",
+  "trigger": "A request arrives, the country firewall is on and no database file exists. Answers are kept for a day.",
+  "data": "The IP address of the visitor, without encryption.",
+  "disable": "Keep the country firewall off, or keep the local database in place: with it, no lookup is made.",
+  "offlineImpact": "The country is unknown for that visitor.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/geoip_db.py",
+    "lines": "72-99"
+   },
+   {
+    "path": "core/firewall_middleware.py",
+    "lines": "32-35"
+   },
+   {
+    "path": "core/firewall_middleware.py",
+    "lines": "79"
+   }
+  ]
+ },
+ {
+  "id": "breached-password-server",
+  "group": "Security checks",
+  "component": "vault/breach_checker.py (scheduler task password_breach_scan)",
+  "destination": "https://api.pwnedpasswords.com, TCP 443",
+  "purpose": "Checks whether vault passwords appear in known breaches. Optional.",
+  "trigger": "Once a day for the vault items the server can read, when someone saves a password or starts a check.",
+  "data": "The first 5 characters of the SHA-1 hash of each password. Not the password, its full hash, the title or the customer. If HIBP_API_KEY is set, that key.",
+  "disable": "Set HIBP_ENABLED=False in .env, which also stops the check on save, or turn off \"Password Breach Scanning\" under Settings, Scheduled Tasks.",
+  "offlineImpact": "Items are not checked; saving still works.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "verified",
+  "limitations": "The switch does not cover the check in the browser, listed separately. Third party: Have I Been Pwned answers with every hash suffix for the prefix, so it is not told which one was meant. What it logs is not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+  "evidence": [
+   {
+    "path": "vault/breach_checker.py",
+    "lines": "17-66"
+   },
+   {
+    "path": "core/models/scheduling.py",
+    "lines": "447"
+   }
+  ]
+ },
+ {
+  "id": "breached-password-browser",
+  "group": "Security checks",
+  "component": "templates/vault/password_form.html",
+  "destination": "https://api.pwnedpasswords.com from the browser of the user, TCP 443",
+  "purpose": "Warns while a password is typed or generated in the vault form. Optional.",
+  "trigger": "A user enters a password in the vault item form.",
+  "data": "The first 5 characters of its SHA-1 hash. The service also sees the address of the user and the origin of your site.",
+  "disable": "No setting. Remove the address from the connect-src rule of the content security policy or block it on your network.",
+  "offlineImpact": "No warning in the form.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: as for the server check. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "templates/vault/password_form.html",
+    "lines": "639"
+   },
+   {
+    "path": "config/settings.py",
+    "lines": "719"
+   }
+  ]
+ },
+ {
+  "id": "python-package-audit",
+  "group": "Security checks",
+  "component": "core/management/commands/scan_python_packages.py, child process pip-audit (scheduler task python_dep_scan)",
+  "destination": "https://pypi.org, TCP 443",
+  "purpose": "Reports known vulnerabilities in the installed Python packages. Optional.",
+  "trigger": "Once a day, and when someone starts it.",
+  "data": "Names and versions of the installed Python packages.",
+  "disable": "Turn off \"Python Dependency Vulnerability Scan\" under Settings, Scheduled Tasks.",
+  "offlineImpact": "The last result stays and shows its date.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "verified",
+  "limitations": "The address is chosen by pip-audit, a separate program. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+  "evidence": [
+   {
+    "path": "core/management/commands/scan_python_packages.py",
+    "lines": "64-110"
+   },
+   {
+    "path": "core/models/scheduling.py",
+    "lines": "489"
+   }
+  ]
+ },
+ {
+  "id": "snyk",
+  "group": "Security checks",
+  "component": "core/snyk_cli.py, core/settings_views/snyk.py, core/management/commands/run_snyk_scan.py, child process snyk",
+  "destination": "https://api.snyk.io and other Snyk addresses chosen by its tool; https://registry.npmjs.org for the version check, TCP 443",
+  "purpose": "Scans dependencies, and if selected code, containers and configuration, of the Clientst0r installation. Optional.",
+  "trigger": "After an administrator enters a Snyk token and turns it on: on the chosen schedule or on request.",
+  "data": "The Snyk token and the dependency list. With Snyk Code selected, the source code of the installation folder. The tool may send its own usage data.",
+  "disable": "Settings, Snyk: turn it off.",
+  "offlineImpact": "No Snyk results.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The Snyk tool is separate software; what it sends was not captured, and the project does not switch off its usage reporting. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/management/commands/run_snyk_scan.py",
+    "lines": "133-172"
+   },
+   {
+    "path": "core/snyk_cli.py",
+    "lines": "27"
+   },
+   {
+    "path": "core/settings_views/snyk.py",
+    "lines": "316"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "250"
+   }
+  ]
+ },
+ {
+  "id": "audit-external-copy",
+  "group": "Security checks",
+  "component": "audit/shipping.py",
+  "destination": "Your log server: syslog over TLS (default TCP 6514), HTTPS or Splunk HEC",
+  "purpose": "Keeps a second copy of the audit log outside the server. Optional.",
+  "trigger": "Continuously after an administrator adds a destination.",
+  "data": "Audit records: who did what and when, addresses, customer and object names.",
+  "disable": "Remove the destination under Settings.",
+  "offlineImpact": "Records wait locally and are sent later.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "audit/shipping.py",
+    "lines": "77-215"
+   }
+  ]
+ },
+ {
+  "id": "geocoding-openstreetmap",
+  "group": "Maps, addresses and buildings",
+  "component": "locations/services/geocoding.py, accounts/views/organizations.py, locations/views.py",
+  "destination": "https://nominatim.openstreetmap.org, TCP 443",
+  "purpose": "Turns a site address into coordinates for the map. Optional.",
+  "trigger": "Someone saves a customer organization with an address, or saves a location with \"auto geocode\" ticked (it is ticked at first), or presses the geocode button. Used when no Google Maps key is stored.",
+  "data": "The full postal address of the site and a fixed client name. Not the customer name.",
+  "disable": "Untick \"auto geocode\" on the location form and leave the address out of the organization form. There is no global switch for the organization form.",
+  "offlineImpact": "The site has no coordinates; saving still works.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "locations/services/geocoding.py",
+    "lines": "22-23"
+   },
+   {
+    "path": "locations/services/geocoding.py",
+    "lines": "123-181"
+   },
+   {
+    "path": "accounts/views/organizations.py",
+    "lines": "153-164"
+   },
+   {
+    "path": "locations/forms.py",
+    "lines": "12-16"
+   }
+  ]
+ },
+ {
+  "id": "map-tiles",
+  "group": "Maps, addresses and buildings",
+  "component": "static/js/dashboard_map.js (dashboard map widget)",
+  "destination": "https://*.tile.openstreetmap.org from the browser of the user, TCP 443",
+  "purpose": "Draws the background of the client locations map. Optional.",
+  "trigger": "A user opens a page with the map widget.",
+  "data": "Which map squares are shown, which can reveal the region of customer sites; the address of the user; the origin of your site.",
+  "disable": "Remove the map widget, or turn off location maps under Settings, Modules.",
+  "offlineImpact": "Markers show on an empty background.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The content security policy also allows server.arcgisonline.com; no page of the reviewed version loads from it. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "static/js/dashboard_map.js",
+    "lines": "411"
+   },
+   {
+    "path": "config/settings.py",
+    "lines": "675"
+   },
+   {
+    "path": "locations/dashboard_map.py",
+    "lines": "107"
+   }
+  ]
+ },
+ {
+  "id": "google-maps",
+  "group": "Maps, addresses and buildings",
+  "component": "locations/services/geocoding.py and satellite_imagery.py, templates/locations/location_detail.html",
+  "destination": "https://maps.googleapis.com from the server; https://www.google.com/maps/embed from the browser, TCP 443",
+  "purpose": "Geocoding, building pictures and an embedded map from Google. Optional.",
+  "trigger": "After an administrator stores a Google Maps key: saving a location, fetching a picture, opening a location page.",
+  "data": "Postal address or coordinates of the site and the key. The embedded map gives the browser the key and tells Google the address of the user.",
+  "disable": "Remove the key under Settings, AI & LLM. Restrict the key to your site at Google.",
+  "offlineImpact": "OpenStreetMap is used for geocoding; no pictures.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "locations/services/geocoding.py",
+    "lines": "66-120"
+   },
+   {
+    "path": "locations/services/satellite_imagery.py",
+    "lines": "88-118"
+   },
+   {
+    "path": "templates/locations/location_detail.html",
+    "lines": "456"
+   },
+   {
+    "path": "locations/views.py",
+    "lines": "244"
+   }
+  ]
+ },
+ {
+  "id": "satellite-images",
+  "group": "Maps, addresses and buildings",
+  "component": "locations/services/satellite_imagery.py",
+  "destination": "https://api.mapbox.com and https://dev.virtualearth.net, TCP 443",
+  "purpose": "Building pictures from Mapbox or Bing. Optional.",
+  "trigger": "A location picture is fetched and a key for one of them is set in .env.",
+  "data": "Coordinates of the site and the key.",
+  "disable": "Remove the key.",
+  "offlineImpact": "No picture.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "locations/services/satellite_imagery.py",
+    "lines": "23-41"
+   },
+   {
+    "path": "locations/services/satellite_imagery.py",
+    "lines": "120-183"
+   }
+  ]
+ },
+ {
+  "id": "property-records",
+  "group": "Maps, addresses and buildings",
+  "component": "locations/services/property_data.py and municipal_data.py",
+  "destination": "https://app.regrid.com, https://api.gateway.attomdata.com, https://opendata.coj.net, TCP 443",
+  "purpose": "Looks up building size and owner in property records. Optional.",
+  "trigger": "Someone saves a location with \"fetch property data\" ticked or presses the button. Regrid and ATTOM need a key; the city portal is asked only for Jacksonville, Florida.",
+  "data": "Postal address or coordinates of the site, and the key.",
+  "disable": "Untick the option and remove the keys.",
+  "offlineImpact": "No building data.",
+  "enabledByDefault": null,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "locations/services/property_data.py",
+    "lines": "97-190"
+   },
+   {
+    "path": "locations/services/municipal_data.py"
+   },
+   {
+    "path": "locations/forms.py",
+    "lines": "17-21"
+   }
+  ]
+ },
+ {
+  "id": "dispatch-routing",
+  "group": "Maps, addresses and buildings",
+  "component": "field_ops/geo_dispatch.py",
+  "destination": "The OSRM routing server you enter, HTTP or HTTPS",
+  "purpose": "Road travel times for dispatching. Optional.",
+  "trigger": "A dispatcher asks for travel times and routing is set to OSRM.",
+  "data": "Coordinates of the technician and of the site.",
+  "disable": "Set routing to off (field operations settings).",
+  "offlineImpact": "Straight-line estimates are used.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "A public server chosen here would receive technician positions. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "field_ops/geo_dispatch.py",
+    "lines": "210-235"
+   }
+  ]
+ },
+ {
+  "id": "diagram-editor",
+  "group": "Pages in the browser",
+  "component": "templates/docs/diagram_editor.html",
+  "destination": "https://embed.diagrams.net from the browser of the user, TCP 443",
+  "purpose": "The drawing editor for diagrams. Optional.",
+  "trigger": "A user opens a diagram for editing.",
+  "data": "The editor page loads from diagrams.net and handles the diagram inside the browser. The diagram is passed to that page with browser messaging. The address of the user and the origin of your site are visible to it.",
+  "disable": "Turn off diagrams under Settings, Modules.",
+  "offlineImpact": "Diagrams cannot be edited; stored pictures still show.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The editor is code served by diagrams.net at the time of use, so what it does with the diagram cannot be fixed or verified here. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "templates/docs/diagram_editor.html",
+    "lines": "45"
+   },
+   {
+    "path": "templates/docs/diagram_editor.html",
+    "lines": "63"
+   },
+   {
+    "path": "config/settings.py",
+    "lines": "723"
+   }
+  ]
+ },
+ {
+  "id": "diagram-pictures",
+  "group": "Pages in the browser",
+  "component": "docs/management/commands/generate_diagram_pngs.py",
+  "destination": "https://exp.diagrams.net, TCP 443",
+  "purpose": "Makes preview pictures of diagrams. Optional.",
+  "trigger": "An administrator runs the generate_diagram_pngs command.",
+  "data": "The complete diagram content.",
+  "disable": "Do not run the command.",
+  "offlineImpact": "No new preview pictures.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "docs/management/commands/generate_diagram_pngs.py"
+   }
+  ]
+ },
+ {
+  "id": "background-pictures",
+  "group": "Pages in the browser",
+  "component": "core/backgrounds.py",
+  "destination": "https://images.unsplash.com and https://picsum.photos from the browser of the user, TCP 443",
+  "purpose": "Page background pictures. Optional.",
+  "trigger": "A user picks one of the preset or random backgrounds. New profiles have none.",
+  "data": "The address of the user and the origin of your site.",
+  "disable": "Choose no background, a colour or an uploaded picture, or set one for everyone as administrator.",
+  "offlineImpact": "Plain background.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The default content security policy does not list these hosts, so a browser is expected to block them unless CSP_IMG_SRC_EXTRA adds them; this was not tried in a browser. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/backgrounds.py",
+    "lines": "19-30"
+   },
+   {
+    "path": "core/backgrounds.py",
+    "lines": "58-71"
+   },
+   {
+    "path": "config/settings.py",
+    "lines": "718"
+   }
+  ]
+ },
+ {
+  "id": "browser-extension",
+  "group": "Pages in the browser",
+  "component": "clientst0r-extension",
+  "destination": "The server address the user enters, HTTPS 443",
+  "purpose": "Vault search and form filling. Optional.",
+  "trigger": "A user installs the extension and enters a server address and an API key.",
+  "data": "Search text, requests for items and the API key, to your own server.",
+  "disable": "Remove the extension.",
+  "offlineImpact": "The extension does not work.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The extension asks the browser for access to all sites so that it can fill forms. None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "clientst0r-extension/manifest.json"
+   },
+   {
+    "path": "clientst0r-extension/src/background/service-worker.js",
+    "lines": "39-95"
+   }
+  ]
+ },
+ {
+  "id": "mobile-app",
+  "group": "Pages in the browser",
+  "component": "Clientst0r Mobile (source not in the public repository)",
+  "destination": "The server address the user enters, HTTPS 443; the push service of Expo, https://exp.host, for a push address",
+  "purpose": "Field work, tickets and vault on a phone. Optional.",
+  "trigger": "A user installs the app and signs in.",
+  "data": "To your server: sign-in, tickets, photos, time clock and, if allowed, location. To Expo: a request for a push address after the user allows notifications.",
+  "disable": "Do not use the app; refuse notifications and location.",
+  "offlineImpact": "The app does not work without the server.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The app source was read on a development computer on 2026-12-29; it is not public, so readers cannot check this entry. The source has a crash reporting option (Sentry) that acts only when a build is made with an address for it and with its library, which is not in the dependency list of that source. The builds in the app store were not examined. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "docs/PRIVACY_POLICY.md"
+   },
+   {
+    "path": "api_mobile/views_notifications.py",
+    "lines": "42-83"
+   }
+  ]
+ },
+ {
+  "id": "mail-smtp",
+  "group": "Messages and notifications",
+  "component": "core/mailer.py and every feature that sends e-mail",
+  "destination": "Your mail server, SMTP (default TCP 587 with STARTTLS; TLS and other ports can be set)",
+  "purpose": "Sends notifications, ticket replies, invoices, reports and sign-in links. Optional.",
+  "trigger": "After an administrator turns on mail: whenever a message is due.",
+  "data": "Recipients, subject, text and attachments. Depending on the feature this includes customer names, ticket text and documents.",
+  "disable": "Settings, SMTP: turn it off.",
+  "offlineImpact": "Messages are not sent; ticket mail is retried.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: your mail provider, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/mailer.py",
+    "lines": "20-47"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "172"
+   }
+  ]
+ },
+ {
+  "id": "mail-imap",
+  "group": "Messages and notifications",
+  "component": "psa/imap_guard.py (scheduler task psa_poll_email)",
+  "destination": "The mailbox server you enter, IMAP over TLS (default TCP 993)",
+  "purpose": "Turns incoming mail into tickets. Optional.",
+  "trigger": "Every 5 minutes for each configured mailbox.",
+  "data": "Mailbox sign-in; reads and marks messages.",
+  "disable": "Turn off or remove the mailbox.",
+  "offlineImpact": "No tickets from mail until it is back.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: your mail provider, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "psa/imap_guard.py",
+    "lines": "22-52"
+   }
+  ]
+ },
+ {
+  "id": "mail-microsoft-graph",
+  "group": "Messages and notifications",
+  "component": "psa/graph_outbound.py, integrations/providers/m365.py",
+  "destination": "https://graph.microsoft.com and https://login.microsoftonline.com, TCP 443",
+  "purpose": "Reads a ticket mailbox and sends ticket mail through Microsoft 365. Optional.",
+  "trigger": "Every 5 minutes for each configured mailbox, and when ticket mail is sent.",
+  "data": "Application credential; message content, recipients and attachments.",
+  "disable": "Remove the mailbox or the connection.",
+  "offlineImpact": "Mail is retried later.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "psa/graph_outbound.py",
+    "lines": "82-125"
+   },
+   {
+    "path": "integrations/providers/m365.py",
+    "lines": "559-667"
+   }
+  ]
+ },
+ {
+  "id": "mobile-push",
+  "group": "Messages and notifications",
+  "component": "api_mobile/push.py",
+  "destination": "https://exp.host/--/api/v2/push/send, TCP 443; Expo passes it on to Google or Apple",
+  "purpose": "Notifications in the mobile app. Optional.",
+  "trigger": "A ticket is assigned or another notification is due for a user whose app registered for push.",
+  "data": "The push address of the device, a title (up to 120 characters), a text (up to 240 characters, which can include the ticket subject and the start of a public comment, not the text of an internal note) and a link inside the app.",
+  "disable": "Sign out of the app or refuse notifications on the phone. There is no server switch.",
+  "offlineImpact": "No push; the notification still shows in the application.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The text is readable by Expo and by the Google or Apple push service. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "api_mobile/push.py",
+    "lines": "33-64"
+   },
+   {
+    "path": "api_mobile/push.py",
+    "lines": "77-120"
+   },
+   {
+    "path": "api_mobile/signals.py",
+    "lines": "44"
+   }
+  ]
+ },
+ {
+  "id": "web-push",
+  "group": "Messages and notifications",
+  "component": "psa/webpush.py",
+  "destination": "https://fcm.googleapis.com, https://*.push.services.mozilla.com, https://*.push.apple.com, https://*.notify.windows.com, TCP 443",
+  "purpose": "Notifications in the browser. Optional.",
+  "trigger": "A notification is due for a user who allowed browser notifications.",
+  "data": "The subscription address and an encrypted message.",
+  "disable": "Turn notifications off in the browser or in the profile.",
+  "offlineImpact": "No push; the notification still shows in the application.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the push service cannot read the text, which is encrypted for the browser; it sees time, size and subscription. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "psa/webpush.py",
+    "lines": "54-60"
+   },
+   {
+    "path": "psa/webpush.py",
+    "lines": "182-230"
+   }
+  ]
+ },
+ {
+  "id": "sms",
+  "group": "Messages and notifications",
+  "component": "core/sms.py, core/services/api_key_validator.py",
+  "destination": "https://api.twilio.com, https://api.plivo.com, https://rest.nexmo.com, https://api.telnyx.com, TCP 443",
+  "purpose": "Text messages. Optional.",
+  "trigger": "After an administrator turns on SMS and installs the library of the provider: alerts and messages that use SMS.",
+  "data": "Phone number, text and account credential.",
+  "disable": "Settings, SMS: turn it off.",
+  "offlineImpact": "No text messages.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The provider libraries are not in the locked requirements, and they choose the exact address. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/sms.py",
+    "lines": "12-190"
+   },
+   {
+    "path": "core/services/api_key_validator.py",
+    "lines": "116-190"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "313"
+   }
+  ]
+ },
+ {
+  "id": "telephony",
+  "group": "Messages and notifications",
+  "component": "telephony/adapters/twilio.py",
+  "destination": "https://api.twilio.com, TCP 443",
+  "purpose": "Click to call. Optional.",
+  "trigger": "A technician presses call, after an administrator turned telephony and click to call on.",
+  "data": "Phone numbers of the technician and the customer, the caller number, a callback address and the account credential.",
+  "disable": "Turn telephony or the connection off.",
+  "offlineImpact": "No click to call.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "telephony/adapters/twilio.py",
+    "lines": "54"
+   },
+   {
+    "path": "telephony/adapters/twilio.py",
+    "lines": "196-240"
+   }
+  ]
+ },
+ {
+  "id": "webhooks",
+  "group": "Messages and notifications",
+  "component": "core/webhook_sender.py, core/webhook_outbox.py",
+  "destination": "The address you enter, HTTP or HTTPS",
+  "purpose": "Tells another system about events. Optional.",
+  "trigger": "An event a customer webhook is subscribed to.",
+  "data": "The event, with record names and ids, signed when a secret is set.",
+  "disable": "Remove the webhook, or turn webhooks off under Settings, Modules.",
+  "offlineImpact": "Deliveries are retried, then marked as failed.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the recipient you choose. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/webhook_sender.py",
+    "lines": "67-175"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "325"
+   }
+  ]
+ },
+ {
+  "id": "partner-ticket-share",
+  "group": "Messages and notifications",
+  "component": "psa/views/outsourcing.py",
+  "destination": "The address of a partner you enter, HTTPS",
+  "purpose": "Hands a ticket to an outsourcing partner. Optional.",
+  "trigger": "Someone shares a ticket with a partner.",
+  "data": "Ticket details, signed.",
+  "disable": "Remove the partner address.",
+  "offlineImpact": "Sharing fails with a message.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the partner you choose. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "psa/views/outsourcing.py",
+    "lines": "40-85"
+   }
+  ]
+ },
+ {
+  "id": "bug-report",
+  "group": "Messages and notifications",
+  "component": "core/views/operations.py, core/github_api.py",
+  "destination": "https://api.github.com from the server, or https://github.com in the browser, TCP 443",
+  "purpose": "Reports a problem to the project as a public GitHub issue. Optional.",
+  "trigger": "A user fills in the report form. With a stored GitHub token the server creates the issue; without one the browser opens a prepared GitHub page that the user can still change.",
+  "data": "Title, description, versions, browser and system details, and the name, e-mail address and organization of the reporter. Known secret patterns are removed first. GitHub issues are public.",
+  "disable": "Do not use the form.",
+  "offlineImpact": "The report cannot be sent.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Only patterns that look like secrets are removed; the text is otherwise sent as written. Third party: GitHub publishes issues to everyone. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/views/operations.py",
+    "lines": "202-305"
+   },
+   {
+    "path": "core/github_api.py",
+    "lines": "53-110"
+   },
+   {
+    "path": "core/github_api.py",
+    "lines": "192-268"
+   }
+  ]
+ },
+ {
+  "id": "website-monitoring",
+  "group": "Monitoring",
+  "component": "monitoring/models.py (scheduler task website_monitoring)",
+  "destination": "The sites you add, HTTP or HTTPS",
+  "purpose": "Checks whether a site answers and when its certificate ends. Optional.",
+  "trigger": "Every 5 minutes for the sites that are due. Nothing until a site is added.",
+  "data": "A normal page request.",
+  "disable": "Remove the site or turn monitoring off under Settings, Modules.",
+  "offlineImpact": "Sites show as down.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "verified",
+  "limitations": "Third party: the monitored site. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+  "evidence": [
+   {
+    "path": "monitoring/models.py",
+    "lines": "117-240"
+   }
+  ]
+ },
+ {
+  "id": "wan-ping",
+  "group": "Monitoring",
+  "component": "locations/wan_checks.py, child process ping (scheduler task check_wans)",
+  "destination": "The WAN addresses you add, ICMP",
+  "purpose": "Checks internet lines of customer sites. Optional.",
+  "trigger": "Every minute for the lines that are due. Nothing until a line with monitoring is added.",
+  "data": "Ping packets.",
+  "disable": "Turn monitoring off for the line.",
+  "offlineImpact": "Lines show as down.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the owner of the address. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "locations/wan_checks.py",
+    "lines": "60-110"
+   }
+  ]
+ },
+ {
+  "id": "domain-discovery",
+  "group": "Monitoring",
+  "component": "customer360/domain_discovery.py (scheduler task customer360_domain_discovery)",
+  "destination": "DNS servers of the system (port 53); https://data.iana.org; the registry server it names; https://mta-sts.<domain>; the domain itself on TCP 443",
+  "purpose": "Reads public DNS, registration and certificate data of customer domains. Optional.",
+  "trigger": "Hourly, for domains whose scheduled discovery someone turned on and that were not checked in the last day; or when someone starts a check. Scheduled discovery is off for a new domain.",
+  "data": "The domain name.",
+  "disable": "Turn discovery off on the domain, or turn off \"Customer Domain Discovery and Findings\" under Settings, Scheduled Tasks.",
+  "offlineImpact": "The last results stay with their date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "verified",
+  "limitations": "Third party: DNS and registry operators see the query. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+  "evidence": [
+   {
+    "path": "customer360/domain_discovery.py",
+    "lines": "51"
+   },
+   {
+    "path": "customer360/domain_discovery.py",
+    "lines": "323-350"
+   },
+   {
+    "path": "customer360/domain_discovery.py",
+    "lines": "385-530"
+   },
+   {
+    "path": "core/models/scheduling.py",
+    "lines": "1060"
+   }
+  ]
+ },
+ {
+  "id": "kb-link-check",
+  "group": "Monitoring",
+  "component": "docs/services/link_check.py (scheduler task kb_link_check)",
+  "destination": "Sites linked from published articles, HTTP or HTTPS",
+  "purpose": "Finds dead links. Optional.",
+  "trigger": "Daily, at most 200 addresses in a run and each at most once a week.",
+  "data": "A HEAD request for the linked address, so a private share link inside a published article is requested too.",
+  "disable": "Turn off \"KB Dead Link Check\" under Settings, Scheduled Tasks.",
+  "offlineImpact": "Links are not checked.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "verified",
+  "limitations": "Third party: the linked sites. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+  "evidence": [
+   {
+    "path": "docs/services/link_check.py",
+    "lines": "37"
+   },
+   {
+    "path": "docs/services/link_check.py",
+    "lines": "163-200"
+   },
+   {
+    "path": "core/models/scheduling.py",
+    "lines": "838"
+   }
+  ]
+ },
+ {
+  "id": "network-config-backup",
+  "group": "Monitoring",
+  "component": "netconfig/adapters.py and hostkeys.py (scheduler task network_config_backup)",
+  "destination": "Network devices you add, SSH (default TCP 22)",
+  "purpose": "Saves switch, router and firewall configurations. Optional.",
+  "trigger": "On the schedule of each device. Nothing until a device is added.",
+  "data": "Sign-in with a vault credential and read commands. The host key is pinned.",
+  "disable": "Turn the device off.",
+  "offlineImpact": "No new copies.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "netconfig/adapters.py"
+   },
+   {
+    "path": "netconfig/hostkeys.py"
+   }
+  ]
+ },
+ {
+  "id": "site-collector",
+  "group": "Monitoring",
+  "component": "deploy/network-collector/collector.py",
+  "destination": "Your Clientst0r server, HTTPS 443; devices on the site network (ping, name lookup)",
+  "purpose": "Reports devices found at a customer site. Optional.",
+  "trigger": "Someone installs and starts the collector at the site.",
+  "data": "Names, addresses and types of devices, with a collector token, to your server.",
+  "disable": "Stop the collector.",
+  "offlineImpact": "Nothing is reported.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "deploy/network-collector/collector.py"
+   }
+  ]
+ },
+ {
+  "id": "firmware-check",
+  "group": "Hardware and catalogue data",
+  "component": "assets/health.py (scheduler task firmware_check)",
+  "destination": "https://fw-update.ubnt.com, TCP 443",
+  "purpose": "Finds newer Ubiquiti firmware. Optional.",
+  "trigger": "Daily after firmware checks are turned on.",
+  "data": "A request for the public firmware list.",
+  "disable": "Settings: leave firmware checks off.",
+  "offlineImpact": "No firmware notices.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "assets/health.py",
+    "lines": "142-158"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "582"
+   }
+  ]
+ },
+ {
+  "id": "warranty-lookup",
+  "group": "Hardware and catalogue data",
+  "component": "integrations/providers/warranty (scheduler task warranty_check)",
+  "destination": "https://apigtwb2c.us.dell.com, https://warranty.api.hp.com, https://supportapi.lenovo.com, TCP 443",
+  "purpose": "Looks up warranty dates. Optional.",
+  "trigger": "Daily after warranty checks are turned on and a connection is added, or on request.",
+  "data": "Serial number and the vendor credential.",
+  "disable": "Leave warranty checks off or remove the connection.",
+  "offlineImpact": "Dates are entered by hand.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/warranty/dell.py",
+    "lines": "43-60"
+   },
+   {
+    "path": "integrations/providers/warranty/hp.py",
+    "lines": "17-45"
+   },
+   {
+    "path": "integrations/providers/warranty/lenovo.py",
+    "lines": "14-40"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "583"
+   }
+  ]
+ },
+ {
+  "id": "hardware-catalogue",
+  "group": "Hardware and catalogue data",
+  "component": "hardware/catalog_import.py",
+  "destination": "https://github.com/netbox-community/devicetype-library, TCP 443",
+  "purpose": "Imports the public device catalogue. Optional.",
+  "trigger": "An administrator starts the import.",
+  "data": "A request for a public repository.",
+  "disable": "Do not start the import.",
+  "offlineImpact": "The built-in models are used.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "hardware/catalog_import.py",
+    "lines": "54"
+   },
+   {
+    "path": "hardware/catalog_import.py",
+    "lines": "100-120"
+   }
+  ]
+ },
+ {
+  "id": "article-library",
+  "group": "Hardware and catalogue data",
+  "component": "docs/management/commands/fetch_kb_from_github.py",
+  "destination": "https://raw.githubusercontent.com, TCP 443",
+  "purpose": "Imports sample articles. Optional.",
+  "trigger": "An administrator runs the command.",
+  "data": "A request for public files.",
+  "disable": "Do not run the command.",
+  "offlineImpact": "No sample articles from there.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "docs/management/commands/fetch_kb_from_github.py"
+   }
+  ]
+ },
+ {
+  "id": "sso-ldap",
+  "group": "Sign-in",
+  "component": "accounts/ldap_backend.py, accounts/ldap_group_sync.py",
+  "destination": "Your directory server, LDAPS 636 or LDAP 389 with StartTLS",
+  "purpose": "Sign-in and group membership from a directory. Optional.",
+  "trigger": "After an administrator turns it on: at sign-in and every 15 minutes for groups.",
+  "data": "User name and password of the person signing in, the service account, group queries.",
+  "disable": "Settings, Directory: turn it off.",
+  "offlineImpact": "Directory users cannot sign in; local accounts can.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "StartTLS is on by default but can be turned off. None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "accounts/ldap_backend.py",
+    "lines": "68-195"
+   },
+   {
+    "path": "accounts/ldap_group_sync.py"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "192-202"
+   }
+  ]
+ },
+ {
+  "id": "sso-entra",
+  "group": "Sign-in",
+  "component": "accounts/azure_auth.py",
+  "destination": "https://login.microsoftonline.com, https://graph.microsoft.com, TCP 443",
+  "purpose": "Sign-in with Microsoft Entra ID. Optional.",
+  "trigger": "After an administrator turns it on: at sign-in.",
+  "data": "The sign-in code and the application credential; reads the basic profile (User.Read, email).",
+  "disable": "Settings, Directory: turn it off.",
+  "offlineImpact": "Microsoft users cannot sign in; local accounts can.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "accounts/azure_auth.py",
+    "lines": "50-53"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "232"
+   }
+  ]
+ },
+ {
+  "id": "sso-openid",
+  "group": "Sign-in",
+  "component": "oidc_sso/http.py, discovery.py, tokens.py",
+  "destination": "The identity provider you enter, HTTPS 443",
+  "purpose": "Sign-in with an OpenID Connect provider. Optional.",
+  "trigger": "After an administrator adds a provider: at sign-in.",
+  "data": "The sign-in code and the client credential; reads the claims you map.",
+  "disable": "Remove or turn off the provider.",
+  "offlineImpact": "Users of the provider cannot sign in; local accounts can.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the provider you choose. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "oidc_sso/http.py",
+    "lines": "36-118"
+   }
+  ]
+ },
+ {
+  "id": "psa-sync",
+  "group": "Connected systems",
+  "component": "integrations/providers (scheduler task psa_sync, clientst0r-psa-sync.timer)",
+  "destination": "The address of your PSA: Autotask, ConnectWise Manage, HaloPSA, Kaseya BMS, Syncro, Freshservice, Zendesk, ITFlow, RangerMSP, Alga PSA; HTTPS 443",
+  "purpose": "Copies companies, contacts and tickets. Optional.",
+  "trigger": "Hourly or on request, for each connection someone adds.",
+  "data": "The credential and read queries; ticket notes and new tickets where the provider supports writing and someone uses it.",
+  "disable": "Turn off or delete the connection.",
+  "offlineImpact": "The last data stays with its sync time.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/__init__.py",
+    "lines": "17-34"
+   },
+   {
+    "path": "integrations/providers/base.py",
+    "lines": "123-240"
+   },
+   {
+    "path": "integrations/provider_catalog.py",
+    "lines": "311-496"
+   }
+  ]
+ },
+ {
+  "id": "rmm-sync",
+  "group": "Connected systems",
+  "component": "integrations/providers/rmm (scheduler task rmm_sync, clientst0r-rmm-sync.timer)",
+  "destination": "The address of your RMM: Atera, ConnectWise Automate and RMM, Datto, N-able N-central and N-sight, Kaseya VSA, MeshCentral (WebSocket), NinjaOne, Pulseway, Syncro, Tactical RMM; HTTPS 443",
+  "purpose": "Copies devices, alerts and software. Optional.",
+  "trigger": "Hourly or on request, for each connection someone adds.",
+  "data": "The credential and read queries.",
+  "disable": "Turn off or delete the connection.",
+  "offlineImpact": "The last data stays with its sync time.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "N-able N-sight takes its key in the query string, as its vendor requires. Third party: the vendor, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/rmm_base.py"
+   },
+   {
+    "path": "integrations/provider_catalog.py",
+    "lines": "498-760"
+   }
+  ]
+ },
+ {
+  "id": "rem0te",
+  "group": "Connected systems",
+  "component": "integrations/rem0te, psa_ai/services/processor.py",
+  "destination": "The address of your Rem0te server, HTTPS",
+  "purpose": "Remote sessions, device data and requests for a ticket. Optional.",
+  "trigger": "After pairing: on schedule and when a technician asks for something.",
+  "data": "Signed requests with ticket number, device and technician; evidence for an analysis request.",
+  "disable": "Turn off or remove the connection.",
+  "offlineImpact": "Local work continues; remote requests fail with a message.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/rem0te/client.py",
+    "lines": "70-200"
+   },
+   {
+    "path": "psa_ai/services/processor.py",
+    "lines": "65-215"
+   }
+  ]
+ },
+ {
+  "id": "agit8or-connect",
+  "group": "Connected systems",
+  "component": "agit8or_connect, connect",
+  "destination": "The approved address of a paired application, HTTPS (443, or another port two administrators approved)",
+  "purpose": "Exchanges signed events and chosen customer lists with other applications. Optional.",
+  "trigger": "After Connect is turned on and an application is paired.",
+  "data": "What the granted scopes allow: status, events, customers that were offered.",
+  "disable": "Settings, Integrations, Agit8or Connect: turn it off.",
+  "offlineImpact": "Events wait up to 7 days.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the application you pair. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "connect/transport.py",
+    "lines": "31-91"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "378"
+   },
+   {
+    "path": "docs/CONNECTED_APPLICATIONS.md",
+    "lines": "52-66"
+   }
+  ]
+ },
+ {
+  "id": "microsoft365-tenant",
+  "group": "Connected systems",
+  "component": "integrations/providers/m365.py, integrations/m365_tenant",
+  "destination": "https://graph.microsoft.com, https://login.microsoftonline.com, TCP 443",
+  "purpose": "Reads users, licences, sign-in protection and security state of a tenant. Optional.",
+  "trigger": "On schedule or on request, for each tenant connection someone adds.",
+  "data": "The application credential and read queries.",
+  "disable": "Delete the connection and remove the application in the tenant.",
+  "offlineImpact": "The last data stays with its date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/m365.py",
+    "lines": "19-60"
+   },
+   {
+    "path": "integrations/m365_tenant/fetch.py",
+    "lines": "23-34"
+   }
+  ]
+ },
+ {
+  "id": "microsoft365-administration",
+  "group": "Connected systems",
+  "component": "integrations/providers/m365_admin.py",
+  "destination": "https://graph.microsoft.com, https://login.microsoftonline.com, TCP 443",
+  "purpose": "Carries out approved user and device changes in a tenant. Optional.",
+  "trigger": "An approved request, after a separate administrative application was added and turned on.",
+  "data": "The separate application credential; the user or device and the change.",
+  "disable": "Turn administration off on the connection and remove that application in the tenant.",
+  "offlineImpact": "Changes are made in the Microsoft portal instead.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/m365_admin.py",
+    "lines": "30-182"
+   }
+  ]
+ },
+ {
+  "id": "microsoft365-documents",
+  "group": "Connected systems",
+  "component": "integrations/m365docs",
+  "destination": "https://graph.microsoft.com, https://login.microsoftonline.com and the SharePoint and OneDrive addresses of the tenant, TCP 443",
+  "purpose": "Opens and edits documents stored in Microsoft 365. Optional.",
+  "trigger": "A user who connected an account opens a document.",
+  "data": "The access of the user; document content in both directions.",
+  "disable": "Disconnect the account, or remove the connection.",
+  "offlineImpact": "Those documents cannot be opened.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/m365docs/http.py"
+   },
+   {
+    "path": "integrations/m365docs/scopes.py",
+    "lines": "20-65"
+   }
+  ]
+ },
+ {
+  "id": "office-editor",
+  "group": "Connected systems",
+  "component": "office/net.py, office/providers",
+  "destination": "The ONLYOFFICE or Collabora server you set up, HTTPS; the managed installation also uses docker.io, https://www.collaboraoffice.com and package mirrors",
+  "purpose": "Edits office documents in the browser. Optional.",
+  "trigger": "A user opens a document; an administrator installs the managed editor.",
+  "data": "Document content, a short-lived token and the name of the user, to the editor server.",
+  "disable": "Turn the editor off under Settings.",
+  "offlineImpact": "Documents can be downloaded and uploaded instead.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "office/net.py",
+    "lines": "95-200"
+   },
+   {
+    "path": "deploy/office-helper/clientst0r-office-helper"
+   },
+   {
+    "path": "office/install_guidance.py"
+   }
+  ]
+ },
+ {
+  "id": "network-controllers",
+  "group": "Connected systems",
+  "component": "integrations/providers/unifi.py, omada.py, grandstream.py (scheduler task sync_network_assets)",
+  "destination": "https://api.ui.com or your UniFi controller, your Omada controller, https://*.gwn.cloud; HTTPS",
+  "purpose": "Reads network devices. Optional.",
+  "trigger": "Every 30 minutes for each connection someone adds.",
+  "data": "The credential and read queries.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "The last data stays with its date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Certificate checking can be turned off for a local controller. Third party: the vendor, when its cloud is used. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/unifi.py"
+   },
+   {
+    "path": "integrations/providers/omada.py"
+   },
+   {
+    "path": "integrations/providers/grandstream.py"
+   }
+  ]
+ },
+ {
+  "id": "mdm",
+  "group": "Connected systems",
+  "component": "mdm/providers (scheduler task mdm_sync)",
+  "destination": "https://graph.microsoft.com (Intune), your Jamf address, your Kandji address, https://api-business.apple.com, https://androidmanagement.googleapis.com, https://oauth2.googleapis.com; TCP 443",
+  "purpose": "Reads managed devices; sends approved device actions where a separate action credential is set. Optional.",
+  "trigger": "Hourly for each connection someone adds.",
+  "data": "The credential, read queries and approved actions.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "The last data stays with its date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "mdm/providers/base.py"
+   },
+   {
+    "path": "mdm/providers/intune.py"
+   },
+   {
+    "path": "mdm/providers/jamf.py"
+   },
+   {
+    "path": "mdm/providers/kandji.py"
+   },
+   {
+    "path": "mdm/providers/abm.py"
+   },
+   {
+    "path": "mdm/providers/android.py"
+   }
+  ]
+ },
+ {
+  "id": "backup-monitoring",
+  "group": "Connected systems",
+  "component": "backup_monitoring/providers (scheduler task poll_backup_monitoring)",
+  "destination": "The address of your Veeam, Proxmox Backup Server or Comet server, HTTPS",
+  "purpose": "Reads the results of customer backups. Optional.",
+  "trigger": "Every 15 minutes for each connection someone adds.",
+  "data": "The credential and read queries.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "Results show as out of date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "backup_monitoring/providers/_http.py"
+   },
+   {
+    "path": "backup_monitoring/providers/veeam.py"
+   },
+   {
+    "path": "backup_monitoring/providers/pbs.py"
+   },
+   {
+    "path": "backup_monitoring/providers/comet.py"
+   }
+  ]
+ },
+ {
+  "id": "defender-alerts",
+  "group": "Connected systems",
+  "component": "security_alerts/adapters/defender.py, security_alerts/isolation.py (scheduler task poll_security_alerts)",
+  "destination": "https://api.security.microsoft.com, https://login.microsoftonline.com, TCP 443",
+  "purpose": "Reads Microsoft Defender alerts; sends approved isolation requests. Optional.",
+  "trigger": "Every 5 minutes for each connection someone adds.",
+  "data": "The application credential, read queries, and the device and comment of an approved request.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "No new alerts.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "security_alerts/adapters/defender.py",
+    "lines": "40-190"
+   },
+   {
+    "path": "security_alerts/isolation.py",
+    "lines": "174-200"
+   }
+  ]
+ },
+ {
+  "id": "google-licences",
+  "group": "Connected systems",
+  "component": "licensing/google_workspace.py (scheduler task sync_licenses)",
+  "destination": "https://licensing.googleapis.com, https://oauth2.googleapis.com, TCP 443",
+  "purpose": "Reads Google Workspace licence assignments. Optional.",
+  "trigger": "Daily for each connection someone adds.",
+  "data": "A signed request of the service account and read queries.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "The last data stays with its date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: Google, under the customer contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "licensing/google_workspace.py",
+    "lines": "24-60"
+   }
+  ]
+ },
+ {
+  "id": "data-imports",
+  "group": "Connected systems",
+  "component": "imports/services, imports/migration",
+  "destination": "https://api.itglue.com, your Hudu and ITFlow addresses, https://app.atera.com, Autotask, ConnectWise, Halo, SuperOps and Syncro addresses, HTTPS 443",
+  "purpose": "Moves data from another product into Clientst0r. Optional.",
+  "trigger": "Someone starts an import or a rehearsal.",
+  "data": "The credential and read queries.",
+  "disable": "Do not start an import; delete the stored source.",
+  "offlineImpact": "The import stops and can be repeated.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the vendor you leave or keep. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "imports/services/base.py"
+   },
+   {
+    "path": "imports/migration/transport.py"
+   },
+   {
+    "path": "imports/migration/sources.py"
+   }
+  ]
+ },
+ {
+  "id": "offhost-backup",
+  "group": "Connected systems",
+  "component": "core/offhost_backup/destinations.py (scheduler task offhost_backup)",
+  "destination": "Your backup server, SFTP (default TCP 22), or a mounted folder",
+  "purpose": "Keeps encrypted backups on another machine. Optional.",
+  "trigger": "On the schedule an administrator sets.",
+  "data": "Backup archives, encrypted on this server before they are sent.",
+  "disable": "Turn it off under Settings.",
+  "offlineImpact": "Backups stay on this server only.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/offhost_backup/destinations.py",
+    "lines": "47-240"
+   },
+   {
+    "path": "core/offhost_backup/archive.py"
+   }
+  ]
+ },
+ {
+  "id": "accounting",
+  "group": "Money and purchasing",
+  "component": "integrations/providers/accounting (scheduler task accounting_sync, clientst0r-accounting-sync.timer)",
+  "destination": "https://quickbooks.api.intuit.com, https://oauth.platform.intuit.com, https://api.xero.com, https://identity.xero.com, TCP 443",
+  "purpose": "Sends invoices and customers to the accounting system and reads payments. Optional.",
+  "trigger": "After a connection is added and synchronisation is turned on, hourly or on request.",
+  "data": "Customer names and billing details, invoice lines and amounts; the access token.",
+  "disable": "Turn off or delete the connection, and disconnect the application at the vendor.",
+  "offlineImpact": "Documents wait in the queue.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/accounting/quickbooks_online.py",
+    "lines": "46-125"
+   },
+   {
+    "path": "integrations/providers/accounting/xero.py",
+    "lines": "40-135"
+   }
+  ]
+ },
+ {
+  "id": "payments",
+  "group": "Money and purchasing",
+  "component": "integrations/providers/payment, payments/services.py",
+  "destination": "https://api.stripe.com, https://api.gocardless.com, https://api-sandbox.gocardless.com, TCP 443",
+  "purpose": "Takes card and direct debit payments and refunds. Optional.",
+  "trigger": "After a connection is added: a customer pays, an automatic payment is due, or someone refunds.",
+  "data": "Customer name and e-mail address, amount, currency, reference; the account key. Card numbers are entered on the page of the provider, not here.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "Payments cannot be started.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the payment provider, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/payment/stripe.py",
+    "lines": "106-200"
+   },
+   {
+    "path": "integrations/providers/payment/gocardless.py",
+    "lines": "26-130"
+   }
+  ]
+ },
+ {
+  "id": "tax-rates",
+  "group": "Money and purchasing",
+  "component": "integrations/providers/tax",
+  "destination": "https://rest.avatax.com, https://sandbox-rest.avatax.com, https://api.taxjar.com, https://api.sandbox.taxjar.com, TCP 443",
+  "purpose": "Calculates sales tax. Optional.",
+  "trigger": "After a connection is added: a taxed document is calculated.",
+  "data": "Addresses, amounts and tax codes of the document lines; the credential.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "The tax rates entered here are used.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "What happens to a document when the service is down was not tested in this review. Third party: the tax service, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/tax/avalara.py",
+    "lines": "35"
+   },
+   {
+    "path": "integrations/providers/tax/taxjar.py"
+   },
+   {
+    "path": "integrations/providers/tax/base.py"
+   }
+  ]
+ },
+ {
+  "id": "distributors",
+  "group": "Money and purchasing",
+  "component": "integrations/providers/distributors (scheduler task sync_distributors)",
+  "destination": "https://api.pax8.com, https://api.ingrammicro.com, https://apis.tdsynnex.com, TCP 443",
+  "purpose": "Prices, stock, orders and subscriptions. Optional.",
+  "trigger": "After a connection is added: a check every hour, and when someone looks up a price or places an order.",
+  "data": "Search terms and order details; the credential.",
+  "disable": "Delete the connection.",
+  "offlineImpact": "Prices and orders are not available.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the distributor, under your contract. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "integrations/providers/distributors/pax8.py"
+   },
+   {
+    "path": "integrations/providers/distributors/ingram_xvantage.py",
+    "lines": "44"
+   },
+   {
+    "path": "integrations/providers/distributors/synnex.py",
+    "lines": "40"
+   }
+  ]
+ },
+ {
+  "id": "threat-feeds",
+  "group": "Threat information (module off by default)",
+  "component": "threat_exposure/sources/builtin.py and http.py",
+  "destination": "Public sources over HTTPS 443, among them https://www.cisa.gov, https://services.nvd.nist.gov, https://epss.empiricalsecurity.com, https://api.github.com, https://storage.googleapis.com, https://api.msrc.microsoft.com, https://security.access.redhat.com, https://endoflife.date and security news sites",
+  "purpose": "Downloads vulnerability lists, advisories and news. Optional.",
+  "trigger": "After the module and the single source are turned on: on the schedule of each source.",
+  "data": "A request for public data with the client name Clientst0r and its version; an API key where one is entered. Matching with your devices is done on your server; no device or package list is sent.",
+  "disable": "Turn off the source or the module.",
+  "offlineImpact": "The last data stays with its date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "The complete list of addresses is in threat_exposure/sources/builtin.py and in the allow-list of the drift check. Third party: public sources see the server address and the software version in the client name. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "threat_exposure/sources/builtin.py",
+    "lines": "148-190"
+   },
+   {
+    "path": "threat_exposure/http.py",
+    "lines": "15-80"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "372"
+   }
+  ]
+ },
+ {
+  "id": "threat-connectors",
+  "group": "Threat information (module off by default)",
+  "component": "threat_exposure/connectors",
+  "destination": "The REST, RSS or TAXII address you enter, HTTPS",
+  "purpose": "Reads your own threat sources. Optional.",
+  "trigger": "After someone adds a connector: on its schedule.",
+  "data": "The credential you enter and read queries.",
+  "disable": "Turn off or delete the connector.",
+  "offlineImpact": "The last data stays with its date.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the source you choose. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "threat_exposure/connectors/rest.py"
+   },
+   {
+    "path": "threat_exposure/connectors/rss_pull.py"
+   }
+  ]
+ },
+ {
+  "id": "threat-alerts",
+  "group": "Threat information (module off by default)",
+  "component": "threat_exposure/workflows/channels.py",
+  "destination": "The chat webhook you enter, HTTPS; also e-mail, SMS and push as listed there",
+  "purpose": "Sends threat alerts. Optional.",
+  "trigger": "An alert rule someone added matches.",
+  "data": "Title, short text and a link of the alert.",
+  "disable": "Turn off the rule.",
+  "offlineImpact": "Alerts show in the application only.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the chat service you choose. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "threat_exposure/workflows/channels.py",
+    "lines": "1-165"
+   }
+  ]
+ },
+ {
+  "id": "ai-ticket-gateway",
+  "group": "AI (optional, off by default)",
+  "component": "psa_ai/services/gateway.py",
+  "destination": "https://api.anthropic.com or https://api.openai.com, TCP 443; or an approved Ollama address",
+  "purpose": "OPTIONAL AI for tickets: drafts, summaries, triage, troubleshooting. Optional.",
+  "trigger": "Only when AI is on, a provider profile exists and the customer has an AI policy that allows it: a technician uses a feature, or an automatic feature that an administrator turned on runs.",
+  "data": "The parts of the ticket the policy allows, after credential patterns are removed. See AI data flows.",
+  "disable": "Settings, AI: turn it off; or exclude the customer.",
+  "offlineImpact": "AI features say they are unavailable; tickets work as before.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "psa_ai/services/gateway.py",
+    "lines": "59"
+   },
+   {
+    "path": "psa_ai/services/gateway.py",
+    "lines": "235-310"
+   },
+   {
+    "path": "core/ai_gate.py",
+    "lines": "29-57"
+   },
+   {
+    "path": "core/models/settings.py",
+    "lines": "568"
+   }
+  ]
+ },
+ {
+  "id": "ai-installation-provider",
+  "group": "AI (optional, off by default)",
+  "component": "docs/services/llm_providers.py, docs/services/ai_guard.py",
+  "destination": "The provider you select: https://api.anthropic.com, https://api.openai.com, https://api.moonshot.cn, https://api.minimax.chat or https://api.minimax.io, TCP 443",
+  "purpose": "OPTIONAL AI for documentation, import review, asset notes, floor plans and receipts. Optional.",
+  "trigger": "Only when AI is on and a provider key is stored: a user presses the AI button.",
+  "data": "The text the user works on, or the receipt picture. See AI data flows.",
+  "disable": "Settings, AI: turn it off or remove the key.",
+  "offlineImpact": "The buttons say AI is unavailable.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "docs/services/llm_providers.py",
+    "lines": "262-440"
+   },
+   {
+    "path": "docs/services/llm_providers.py",
+    "lines": "604-690"
+   },
+   {
+    "path": "docs/services/ai_guard.py",
+    "lines": "106-150"
+   }
+  ]
+ },
+ {
+  "id": "ai-local-model",
+  "group": "AI (optional, off by default)",
+  "component": "docs/services/llm_providers.py, psa_ai/services/gateway.py",
+  "destination": "The Ollama address you enter, default http://localhost:11434",
+  "purpose": "OPTIONAL AI with a model on your own server. Optional.",
+  "trigger": "As for the other two, when Ollama is selected.",
+  "data": "The same text, to your own server.",
+  "disable": "Settings, AI: turn it off.",
+  "offlineImpact": "AI features say they are unavailable.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "An address on another machine sends the text there, without encryption when it starts with http. None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "docs/services/llm_providers.py",
+    "lines": "454-520"
+   }
+  ]
+ },
+ {
+  "id": "ai-property-import",
+  "group": "AI (optional, off by default)",
+  "component": "locations/services/property_url_importer.py",
+  "destination": "The public page a user enters, HTTP or HTTPS; then https://api.anthropic.com, TCP 443",
+  "purpose": "OPTIONAL AI that reads building details from a public property page. Optional.",
+  "trigger": "Only when AI is on and an Anthropic key is stored: a user enters an address of a page.",
+  "data": "The address and up to 50,000 characters of the public page.",
+  "disable": "Settings, AI: turn it off or remove the Anthropic key.",
+  "offlineImpact": "Building details are entered by hand.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "It always uses Anthropic, also when another provider is selected. Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. Refused for a customer that is excluded from AI or limited to local models.",
+  "evidence": [
+   {
+    "path": "locations/services/property_url_importer.py",
+    "lines": "25-150"
+   },
+   {
+    "path": "locations/views.py",
+    "lines": "839-894"
+   }
+  ]
+ },
+ {
+  "id": "receipt-text-recognition",
+  "group": "AI (optional, off by default)",
+  "component": "api_mobile/views_ocr.py",
+  "destination": "Google Cloud Vision, an address chosen by its library, TCP 443",
+  "purpose": "Reads the text of a fuel receipt photo. Optional.",
+  "trigger": "Only when OCR_PROVIDER=cloudvision is set in .env and the Google library and credential were installed by hand: a user of the mobile app photographs a receipt.",
+  "data": "The receipt picture.",
+  "disable": "Remove OCR_PROVIDER from .env.",
+  "offlineImpact": "The user types the values.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Up to 3.17.931 this setting was separate from the AI switch. Third party: Google, under your contract. Its retention is not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "api_mobile/views_ocr.py",
+    "lines": "34-72"
+   }
+  ]
+ },
+ {
+  "id": "credential-tests",
+  "group": "AI (optional, off by default)",
+  "component": "core/services/api_key_validator.py, core/settings_views",
+  "destination": "The provider whose key is tested, HTTPS 443",
+  "purpose": "Tests a key an administrator entered. Optional.",
+  "trigger": "An administrator presses Test.",
+  "data": "The key and a minimal request.",
+  "disable": "Do not press Test.",
+  "offlineImpact": "The key cannot be tested.",
+  "enabledByDefault": false,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "core/services/api_key_validator.py",
+    "lines": "16-201"
+   }
+  ]
+ },
+ {
+  "id": "local-services",
+  "group": "On the server itself",
+  "component": "config/settings.py, docker-compose.yml",
+  "destination": "The database (SQLite file, or MariaDB/MySQL on TCP 3306), Redis (TCP 6379) if configured, DNS (port 53)",
+  "purpose": "Stores the data and resolves names. Optional: a database is required; Redis is not.",
+  "trigger": "Always.",
+  "data": "All application data, to the database you run.",
+  "disable": "Not applicable.",
+  "offlineImpact": "The application does not start without its database.",
+  "enabledByDefault": true,
+  "version": "3.17.931",
+  "reviewedCommit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
+  "reviewedAt": "2026-12-30T04:57:40Z",
+  "status": "partial",
+  "limitations": "If the database is on another host, the connection leaves this server; encrypting it is up to the operator. None; the work is done on a system you run. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "config/settings.py"
+   },
+   {
+    "path": "docker-compose.yml"
+   }
+  ]
+ }
+]

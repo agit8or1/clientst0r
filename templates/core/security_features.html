@@ -10,6 +10,7 @@
         from the UI. The public <a href="{% url 'core:about' %}">About</a> page shows the description only.
         Background: <code>docs/CLIENT_DATA_PROTECTION.md</code>.
         {% url 'core:about' as about_url %}{% blocktrans %}How the application itself is built and checked: <a href="{{ about_url }}#security-quality">Security &amp; Code Quality</a> on the About page.{% endblocktrans %}
+        The <a href="{% url 'core:security_center' %}">Security Center</a> checks this installation.
     </p>
     <form method="get" class="row g-2 align-items-center mb-3" id="securityFeaturesOrg">
         <div class="col-auto"><label for="sfOrg" class="col-form-label small">Effective state at</label></div>

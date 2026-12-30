@@ -823,7 +823,8 @@ OLLAMA_BASE_URL = ''
 OLLAMA_MODEL = ''
 
 # AI Abuse Controls (cost protection and PII redaction)
-AI_MAX_PROMPT_LENGTH = int(os.getenv('AI_MAX_PROMPT_LENGTH', '10000'))  # characters
+# Characters of one request to the installation-wide provider. Import review sends up to 60,000.
+AI_MAX_PROMPT_LENGTH = int(os.getenv('AI_MAX_PROMPT_LENGTH', '100000'))
 AI_MAX_DAILY_REQUESTS_PER_USER = int(os.getenv('AI_MAX_DAILY_REQUESTS_PER_USER', '100'))
 AI_MAX_DAILY_REQUESTS_PER_ORG = int(os.getenv('AI_MAX_DAILY_REQUESTS_PER_ORG', '1000'))
 AI_MAX_DAILY_SPEND_PER_USER = float(os.getenv('AI_MAX_DAILY_SPEND_PER_USER', '10.00'))  # USD
@@ -871,15 +872,10 @@ REST_FRAMEWORK = {
         'user': '1000/hour',
         # Sensitive endpoints - much stricter
         'login': '10/hour',
-        'password_reset': '5/hour',
-        'token': '20/hour',
         # Mobile vault reveals — mirror the web vault's 30/hour rate.
         'vault_reveal': '30/hour',
         # Threat intelligence ingestion API (119.22), per API key.
         'ti_ingest': '600/hour',
-        # AI endpoints - cost protection
-        'ai_request': '100/day',
-        'ai_burst': '10/minute',
     },
     # Production: Disable browsable API, use JSON-only
     'DEFAULT_RENDERER_CLASSES': [

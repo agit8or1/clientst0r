@@ -5,6 +5,36 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.932] - 2026-12-30
+
+What Clientst0r protects, how to check it, and the state of your own installation.
+
+### Added
+- Security Center (Administration → Security, superusers only): 40 read-only checks of your installation, each with the
+  reason, the steps and a way back (157.7). You can record an exception with an owner and an end date, print a report
+  without names, and export it as JSON. Nothing leaves your server.
+- [Security overview](docs/security/trust/OVERVIEW.md), hardening checklist, supported versions and advisories, who sees
+  what, vault gates, outbound connections, AI data flows and integration credentials (157.3–157.6, 157.8).
+- Each published security statement has its evidence, version, date and limits (157.1). CI stops a change that makes one
+  outdated, and a new outside destination that nobody reviewed.
+- Releases get a source archive, component lists, checksums and provenance (157.2).
+
+### Changed
+- README, security policy, About page and privacy policy: statements that did not hold are corrected or withdrawn (157.8).
+  Among them: the server makes more outside connections than the README said, stored vault values are not compared with
+  AI text, and the AI spending budget per customer does not cover every AI feature.
+- Data export asks for your password and code, unless you confirmed them in the last five minutes (157.11).
+- You can open 60 My Vault items and download 60 vault attachments an hour, and create or rotate 20 API keys an hour (157.11).
+- AI limits now cover documentation, floor plans, receipts and property import as well: requests per minute and day, tokens
+  per day and text size (157.9, OPTIONAL AI). Each of these requests gets an audit entry without the text. If your limits are
+  tight, check them under Administration → General → Service Desk.
+
+### Fixed
+- With AI switched off, receipts are no longer sent to Google Cloud Vision either (157.9, OPTIONAL AI).
+- Daily AI token totals add up over the day. Before, only the last request counted (157.9, OPTIONAL AI).
+- Microsoft 365 requests go to Microsoft Graph only, next-page links included (157.12).
+- Opening a Secure Note writes an entry in the audit log first (157.11).
+
 ## [3.17.931] - 2026-12-30
 
 Access fixes from a review of who can see what. Update soon if your technicians use the mobile app or if customer
@@ -1462,7 +1492,7 @@ every installation to Django 6.0.11.
 - Documentation checks: every image and relative link in the README, FEATURES, SECURITY and the guides must resolve
   (51.43, 55.8).
 
-## [Unreleased]
+## [Unreleased — 3.17.931]
 
 ## [3.17.887] - 2026-12-09
 

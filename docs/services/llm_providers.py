@@ -192,6 +192,25 @@ def _redact(text, *secrets) -> str:
     return text
 
 
+def _with_usage(result, tokens_in, tokens_out):
+    """`result` with the token counts the provider reported (None when it did not)."""
+    def _count(value):
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+    counts = {'input_tokens': _count(tokens_in), 'output_tokens': _count(tokens_out)}
+    return {**result, 'usage': counts} if None not in counts.values() else result
+
+
+def _sdk_usage(response):
+    usage = getattr(response, 'usage', None)
+    return getattr(usage, 'input_tokens', None), getattr(usage, 'output_tokens', None)
+
+
+def _json_usage(answer):
+    usage = answer.get('usage') if isinstance(answer, dict) else None
+    usage = usage if isinstance(usage, dict) else {}
+    return usage.get('prompt_tokens'), usage.get('completion_tokens')
+
+
 def _receipt_user_text(hint) -> str:
     return _RECEIPT_USER_PROMPT + (f'\n\nUser-supplied hint: this is a {hint} receipt.' if hint else '')
 
@@ -244,7 +263,7 @@ class _AnthropicCompatibleProvider(LLMProvider):
                                     messages=[{'role': 'user', 'content': user_prompt}])
             # Text blocks only; thinking and other block types are skipped.
             content = ''.join(b.text for b in response.content if hasattr(b, 'text'))
-            return {'success': True, 'content': content}
+            return _with_usage({'success': True, 'content': content}, *_sdk_usage(response))
         except self._sdk_errors() as e:
             return {'success': False, 'error': self._error(e)}
 
@@ -274,7 +293,8 @@ class AnthropicProvider(_AnthropicCompatibleProvider):
         try:
             response = self._create(max_tokens=2048, system=_RECEIPT_SYSTEM_PROMPT,
                                     messages=[{'role': 'user', 'content': user_blocks}])
-            return _parse_receipt_json(''.join(b.text for b in response.content if hasattr(b, 'text')))
+            return _with_usage(_parse_receipt_json(''.join(b.text for b in response.content if hasattr(b, 'text'))),
+                               *_sdk_usage(response))
         except self._sdk_errors() as exc:
             return {'success': False, 'error': self._error(exc)}
 
@@ -366,7 +386,8 @@ class _ChatCompletionsProvider(LLMProvider):
         if error:
             return {'success': False, 'error': error}
         try:
-            return {'success': True, 'content': result['choices'][0]['message']['content']}
+            return _with_usage({'success': True, 'content': result['choices'][0]['message']['content']},
+                               *_json_usage(result))
         except (KeyError, IndexError, TypeError) as e:
             return {'success': False, 'error': _redact(e, *self._secrets())}
 
@@ -444,7 +465,8 @@ class OpenAIProvider(_ChatCompletionsProvider):
             resp = self._post(body, _VISION_READ_TIMEOUT)
             if resp.status_code != 200:
                 return {'success': False, 'error': self._http_error(resp, limit=300)}
-            return _parse_receipt_json(resp.json()['choices'][0]['message']['content'])
+            answer = resp.json()
+            return _with_usage(_parse_receipt_json(answer['choices'][0]['message']['content']), *_json_usage(answer))
         except (requests.exceptions.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
             return {'success': False, 'error': _redact(exc, self.api_key)}
 
@@ -529,8 +551,10 @@ class OllamaProvider(LLMProvider):
             if 300 <= resp.status_code < 400:
                 return {'success': False, 'error': 'Ollama answered with a redirect; not followed.'}
             resp.raise_for_status()
-            content = resp.json().get('message', {}).get('content', '')
-            return {'success': True, 'content': content}
+            answer = resp.json()
+            content = answer.get('message', {}).get('content', '')
+            return _with_usage({'success': True, 'content': content},
+                               answer.get('prompt_eval_count'), answer.get('eval_count'))
         except UnsafeURLError:
             return self._refused()
         except requests.exceptions.ConnectionError:
@@ -591,8 +615,9 @@ class OllamaProvider(LLMProvider):
                     'success': False,
                     'error': f'Ollama HTTP {resp.status_code}: {resp.text[:300]}',
                 }
-            text = resp.json().get('message', {}).get('content', '')
-            return _parse_receipt_json(text)
+            answer = resp.json()
+            text = answer.get('message', {}).get('content', '')
+            return _with_usage(_parse_receipt_json(text), answer.get('prompt_eval_count'), answer.get('eval_count'))
         except UnsafeURLError:
             return self._refused()
         except requests.exceptions.ConnectionError:

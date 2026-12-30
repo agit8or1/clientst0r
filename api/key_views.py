@@ -3,6 +3,7 @@ API Key Management Views - Web UI for creating and managing API keys
 """
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django_ratelimit.decorators import ratelimit
 from django.contrib import messages
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
@@ -25,6 +26,11 @@ def _active_membership(user, org):
         return None
     return (user.memberships.filter(organization=org, is_active=True)
             .select_related('role_template').first())
+
+
+# Creating and rotating keys share one counter per user.
+KEY_ISSUE_RATE = '20/h'
+KEY_ISSUE_LIMITED = 'You can create or rotate at most 20 API keys per hour. No key was issued. Try again later.'
 
 
 def _can_manage_org_keys(user, org):
@@ -74,6 +80,7 @@ def apikey_list(request):
 
 
 @login_required
+@ratelimit(group='api.key_issue', key='user', rate=KEY_ISSUE_RATE, method='POST', block=False)
 def apikey_create(request):
     """Create new API key."""
     org = get_request_organization(request)
@@ -88,6 +95,9 @@ def apikey_create(request):
     max_level = _max_key_level(request.user, org)
 
     if request.method == 'POST':
+        if getattr(request, 'limited', False):
+            messages.error(request, KEY_ISSUE_LIMITED)
+            return redirect('api:apikey_list')
         name = request.POST.get('name')
         role = request.POST.get('role', Role.READONLY)
         scope = request.POST.get('scope', APIKeyScope.SINGLE)
@@ -369,6 +379,7 @@ def apikey_edit(request, pk):
 
 
 @login_required
+@ratelimit(group='api.key_issue', key='user', rate=KEY_ISSUE_RATE, method='POST', block=False)
 def apikey_rotate(request, pk):
     """Issue a replacement key. Only the key's owner (or a superuser) may:
     the new secret acts as the owner, so nobody else should receive it."""
@@ -380,6 +391,9 @@ def apikey_rotate(request, pk):
         messages.error(request, 'This key is inactive or expired; create a new key instead.')
         return redirect('api:apikey_list')
     if request.method == 'POST':
+        if getattr(request, 'limited', False):
+            messages.error(request, KEY_ISSUE_LIMITED)
+            return redirect('api:apikey_list')
         grace = request.POST.get('grace', '24')
         if grace not in dict(key_lifecycle.GRACE_CHOICES):
             grace = '24'

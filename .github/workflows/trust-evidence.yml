@@ -1,0 +1,51 @@
+name: Trust evidence
+# Checks the published security statements on every change, and once a day reads the latest results for the current
+# release into a dated copy (workflow artifact and job summary). It never writes to the repository.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '37 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/security/tests -p 'test_*.py'
+      - run: python3 scripts/security/trust.py check
+      - run: python3 scripts/security/outbound_scan.py
+      - run: python3 scripts/security/outbound_doc.py --check
+  refresh:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read the results for the current release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/security/trust.py build --runs
+          cat docs/security/trust/EVIDENCE.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trust-evidence
+          path: |
+            security/trust-v1.json
+            docs/security/trust/EVIDENCE.md
+          retention-days: 90

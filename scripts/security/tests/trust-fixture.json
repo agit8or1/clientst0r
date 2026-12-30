@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "repo": "example/product",
+ "policyUrl": "https://github.com/example/product/blob/main/SECURITY.md",
+ "reportUrl": null,
+ "claims": [{"id": "sample-claim", "version": "1.0.0", "commit": "1111111111111111111111111111111111111111", "reviewedAt": "2026-01-02T03:04:05Z", "evidence": ["https://github.com/example/product/blob/1111111111111111111111111111111111111111/a.py#L1"], "status": "verified", "limitations": "Synthetic.", "title": "Sample", "summary": "Synthetic claim.", "defaultState": "on", "setup": "None", "method": "integration test"}],
+ "checks": [{"id": "sample-check", "version": null, "commit": null, "reviewedAt": null, "evidence": [], "status": "unknown", "limitations": "Never ran.", "name": "Sample", "scope": "Synthetic", "result": "unavailable", "runUrl": null}],
+ "connections": [{"id": "sample-connection", "version": null, "commit": null, "reviewedAt": null, "evidence": [], "status": "unknown", "limitations": "", "component": "web", "destination": "updates.example.com:443 (HTTPS)", "purpose": "optional", "trigger": "manual", "data": "none", "disable": "setting", "offlineImpact": "none", "enabledByDefault": null}],
+ "artifacts": [{"id": "sample-artifact", "version": null, "commit": null, "reviewedAt": null, "evidence": [], "status": "unknown", "limitations": "", "kind": "archive", "url": null, "sha256": null, "verification": null}]
+}

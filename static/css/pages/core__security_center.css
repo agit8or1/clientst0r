@@ -1,0 +1,16 @@
+/* Security Center (templates/core/security_center.html). */
+.sc-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+.sc-legend dd { margin: .25rem 0 0; font-size: var(--cs-font-size-xs, .75rem); color: var(--cs-color-text-secondary); }
+.sc-check { scroll-margin-top: 6rem; }
+.sc-check:target { background: var(--cs-color-bg-selected); }
+.sc-check__head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+.sc-check summary { cursor: pointer; padding: .25rem 0; color: var(--cs-color-text-link); }
+.sc-facts { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: .35rem 1rem; margin: .5rem 0 .75rem; }
+.sc-facts dt { font-weight: var(--cs-font-weight-semibold, 600); }
+.sc-facts dd { margin: 0; overflow-wrap: anywhere; }
+.sc-facts ul, .sc-facts ol { padding-left: 1.2rem; }
+.sc-exception { border-top: 1px solid var(--cs-color-border-subtle); padding-top: .75rem; }
+@media (max-width: 575.98px) {
+    .sc-facts { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+    .sc-facts dd { margin-bottom: .5rem; }
+}
