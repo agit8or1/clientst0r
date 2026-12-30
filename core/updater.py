@@ -231,32 +231,39 @@ class UpdateService:
         from core.upgrade.revision import Target
 
         result = {'success': False, 'steps_completed': [], 'output': [], 'error': None}
+        # Keep preflight failures useful without copying provider responses or
+        # arbitrary exception text into progress, audit records or the UI.
+        error = None
         try:
             if self._is_systemd_service() and not self._check_passwordless_sudo():
-                # v3.17.645: root actions go through the root helper; never
-                # ask for new NOPASSWD rules.
                 from . import root_helper
-                raise Exception(
+                error = (
                     "This account can't run the root helper without a password, so the "
                     "update can't reload the app. Run the one-time setup on the server, "
                     f"then try again:\n\n{root_helper.bootstrap_command()}\n\n"
                     "Or update manually via command line (see instructions below)."
                 )
-            if target is None and not (resume or retarget):
+            elif target is None and not (resume or retarget):
                 info = self.check_for_updates(force_refresh=True)
                 t = info.get('target')
-                if not t:
-                    raise Exception(info.get('error') or 'Nothing newer to install on this channel.')
-                target = Target(t['kind'], t['ref'], t['sha'], t.get('version') or '')
-        except Exception as e:
-            result['error'] = str(e)
-            result['output'].append(f'ERROR: {e}')
+                if t:
+                    target = Target(t['kind'], t['ref'], t['sha'], t.get('version') or '')
+                elif info.get('error'):
+                    error = 'Update check failed. Verify access to the configured channel and retry.'
+                else:
+                    error = 'Nothing newer to install on this channel.'
+        except Exception:
+            error = 'Update preflight failed. Check the update configuration and retry.'
+
+        if error:
+            result['error'] = error
+            result['output'].append(f'ERROR: {error}')
             if progress_tracker:
-                progress_tracker.finish(success=False, error=str(e))
+                progress_tracker.finish(success=False, error=error)
             AuditLog.objects.create(
-                action='system_update_failed', description=f'System update failed: {e}',
+                action='system_update_failed', description=f'System update failed: {error}',
                 user=user, username=user.username if user else 'system', success=False,
-                extra_data={'current_version': self.current_version, 'error': str(e)})
+                extra_data={'current_version': self.current_version, 'error': error})
             return result
 
         run = upgrade_apply.run(target, user=user, progress=progress_tracker,
@@ -273,8 +280,8 @@ class UpdateService:
                     importlib.reload(sys.modules['config.version'])
                     from config.version import VERSION
                     result['new_version'] = VERSION
-            except Exception as e:
-                logger.warning(f"Failed to reload version module: {e}")
+            except Exception:
+                logger.warning("Failed to reload version module")
         return result
 
     def _find_sudo(self):
@@ -413,8 +420,8 @@ class UpdateService:
                 return True
 
             return False
-        except Exception as e:
-            logger.warning(f"Failed to check passwordless sudo: {e}")
+        except Exception:
+            logger.warning("Failed to check passwordless sudo")
             return False
 
     def get_git_status(self):
@@ -483,13 +490,13 @@ class UpdateService:
                 'clean': clean,
             }
 
-        except Exception as e:
-            logger.error(f"Failed to get git status: {e}")
+        except Exception:
+            logger.error("Failed to get git status")
             return {
                 'branch': 'unknown',
                 'commit': 'unknown',
                 'clean': None,
-                'error': str(e),
+                'error': 'Failed to get git status.',
             }
 
     def get_changelog_for_version(self, version_str):
@@ -522,8 +529,8 @@ class UpdateService:
                 logger.warning(f"Version {version_str} not found in CHANGELOG.md")
                 return ""
 
-        except Exception as e:
-            logger.error(f"Failed to read CHANGELOG.md: {e}")
+        except Exception:
+            logger.error("Failed to read CHANGELOG.md")
             return ""
 
     def get_all_versions_from_changelog(self):
@@ -548,8 +555,8 @@ class UpdateService:
 
             return matches
 
-        except Exception as e:
-            logger.error(f"Failed to parse CHANGELOG.md: {e}")
+        except Exception:
+            logger.error("Failed to parse CHANGELOG.md")
             return []
 
     def get_changelog_between_versions(self, from_version, to_version):
@@ -578,7 +585,7 @@ class UpdateService:
                     if changelog:
                         changelogs[ver_str] = changelog
 
-        except Exception as e:
-            logger.error(f"Failed to get changelog between versions: {e}")
+        except Exception:
+            logger.error("Failed to get changelog between versions")
 
         return changelogs

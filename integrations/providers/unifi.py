@@ -64,7 +64,7 @@ class UnifiProvider:
         return resp.json()
 
     def _try_path(self, path: str, use_legacy: bool = False) -> tuple:
-        """Returns (raw_json_or_None, status_str, body_snippet).
+        """Returns (raw_json_or_None, status_str, safe_diagnostic).
         Captures 200-with-error-body responses (some UniFi versions return these)."""
         auth = 'legacy' if use_legacy else 'api_key'
         try:
@@ -73,22 +73,19 @@ class UnifiProvider:
             if isinstance(raw, dict):
                 fake_status = raw.get('httpStatusCode') or raw.get('errorCode')
                 if fake_status and int(fake_status) >= 400:
-                    snippet = raw.get('message') or raw.get('error') or str(raw)[:120]
-                    logger.warning(f"UniFi {auth} {path} → HTTP 200 with embedded error {fake_status}: {snippet}")
-                    return None, f'200/{fake_status}', str(snippet)[:120]
+                    code = int(fake_status)
+                    status = str(code) if 400 <= code <= 599 else '?'
+                    logger.warning('UniFi %s embedded HTTP error %s', auth, status)
+                    return None, f'200/{status}', 'Controller returned an error.'
             return raw, '200', ''
         except requests.exceptions.HTTPError as e:
-            status = str(e.response.status_code) if e.response is not None else '?'
-            snippet = ''
-            try:
-                snippet = (e.response.text or '')[:150]
-            except Exception:
-                pass
-            logger.warning(f"UniFi {auth} {path} → {status}: {snippet[:80]}")
-            return None, status, snippet
-        except Exception as e:
-            logger.warning(f"UniFi {auth} {path} → error: {e}")
-            return None, 'err', str(e)[:100]
+            code = e.response.status_code if e.response is not None else None
+            status = str(code) if isinstance(code, int) and 100 <= code <= 599 else '?'
+            logger.warning('UniFi %s HTTP error %s', auth, status)
+            return None, status, 'Controller rejected the request.'
+        except Exception:
+            logger.warning('UniFi %s request failed', auth)
+            return None, 'err', 'Controller request failed.'
 
     def test_connection(self) -> dict:
         """Test credentials by fetching the site list via official API."""
@@ -101,22 +98,22 @@ class UnifiProvider:
                 msg += f" Legacy API ({'OK — WLANs/VLANs enabled' if legacy_ok else 'failed — check username/password'})."
             return {'success': True, 'message': msg}
         except requests.exceptions.SSLError:
-            return {'success': False, 'error': 'SSL error — try disabling SSL verification for self-signed certificates.'}
-        except requests.exceptions.ConnectionError as e:
-            return {'success': False, 'error': f'Cannot reach host: {e}'}
+            return {'success': False, 'error': 'TLS error — check the certificate chain and controller hostname.'}
+        except requests.exceptions.ConnectionError:
+            return {'success': False, 'error': 'Cannot reach the configured controller.'}
         except requests.exceptions.HTTPError as e:
             if e.response is not None and e.response.status_code == 401:
                 return {'success': False, 'error': 'Authentication failed — check your API key.'}
-            return {'success': False, 'error': str(e)}
-        except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'UniFi connection test failed.'}
+        except Exception:
+            return {'success': False, 'error': 'UniFi connection test failed.'}
 
     def get_sites(self) -> list:
         try:
             data = self._get('/proxy/network/integration/v1/sites')
             return data.get('data', [])
-        except Exception as e:
-            logger.warning(f"UniFi get_sites failed: {e}")
+        except Exception:
+            logger.warning("UniFi get_sites failed")
             return []
 
     def get_devices(self, site_id: str) -> list:
@@ -126,8 +123,8 @@ class UnifiProvider:
         try:
             data = self._get(f'/proxy/network/integration/v1/sites/{site_id}/devices')
             return data.get('data', [])
-        except Exception as e:
-            logger.warning(f"UniFi get_devices({site_id}) failed: {e}")
+        except Exception:
+            logger.warning("UniFi get_devices failed")
             return []
 
     # ------------------------------------------------------------------
@@ -173,8 +170,8 @@ class UnifiProvider:
                                 f"cookies={list(self._legacy_session.cookies.keys())})")
                     return True
                 logger.debug(f"UniFi login {login_path} returned {resp.status_code}")
-            except Exception as e:
-                logger.debug(f"UniFi login attempt {login_path} failed: {e}")
+            except Exception:
+                logger.debug("UniFi login attempt failed")
                 continue
         logger.warning("UniFi legacy login failed on all paths — check username/password")
         return False
@@ -203,8 +200,8 @@ class UnifiProvider:
         try:
             data = self._legacy_get(f'/proxy/network/api/s/{site_ref}/rest/wlanconf')
             return data.get('data', [])
-        except Exception as e:
-            logger.warning(f"UniFi get_wlans({site_ref}) failed: {e}")
+        except Exception:
+            logger.warning("UniFi get_wlans failed")
             return []
 
     def get_vlans(self, site_ref: str) -> list:
@@ -215,8 +212,8 @@ class UnifiProvider:
         try:
             data = self._legacy_get(f'/proxy/network/api/s/{site_ref}/rest/networkconf')
             return data.get('data', [])
-        except Exception as e:
-            logger.warning(f"UniFi get_vlans({site_ref}) failed: {e}")
+        except Exception:
+            logger.warning("UniFi get_vlans failed")
             return []
 
     def get_zones(self, site_ref: str, extra_refs: list = None) -> list:
@@ -322,8 +319,8 @@ class UnifiProvider:
         try:
             data = self._legacy_get(f'/proxy/network/api/s/{site_ref}/rest/firewallrule')
             return data.get('data', [])
-        except Exception as e:
-            logger.warning(f"UniFi get_firewall_rules({site_ref}) failed: {e}")
+        except Exception:
+            logger.warning("UniFi get_firewall_rules failed")
             return []
 
     def get_legacy_site_refs(self) -> list:
@@ -333,8 +330,8 @@ class UnifiProvider:
         try:
             data = self._legacy_get('/api/self/sites')
             return [s.get('name') for s in data.get('data', []) if s.get('name')]
-        except Exception as e:
-            logger.debug(f"UniFi get_legacy_site_refs failed: {e}")
+        except Exception:
+            logger.debug("UniFi get_legacy_site_refs failed")
             return []
 
     def probe_site_endpoints(self, site_ref: str) -> dict:
@@ -370,7 +367,7 @@ class UnifiProvider:
                 if status == '200':
                     body = str(raw)[:200] if raw is not None else ''
                     found[f"{path} ({auth})"] = body
-                    logger.info(f"UniFi probe 200 ({auth}): {path} → {body[:80]}")
+                    logger.info('UniFi probe succeeded (%s)', auth)
                     break  # don't double-count if api_key works
         return found
 
@@ -576,8 +573,8 @@ class UnifiProvider:
                 if mac and serial:
                     result[mac.lower()] = serial
             return result
-        except Exception as e:
-            logger.warning(f"UniFi get_device_serials({site_ref}) failed: {e}")
+        except Exception:
+            logger.warning("UniFi get_device_serials failed")
             return {}
 
     def get_client_count(self, site_ref: str) -> int:
@@ -587,8 +584,8 @@ class UnifiProvider:
         try:
             data = self._legacy_get(f'/proxy/network/api/s/{site_ref}/stat/sta')
             return len(data.get('data', []))
-        except Exception as e:
-            logger.warning(f"UniFi get_client_count({site_ref}) failed: {e}")
+        except Exception:
+            logger.warning("UniFi get_client_count failed")
             return 0
 
     # ------------------------------------------------------------------
@@ -724,24 +721,24 @@ class UnifiCloudProvider:
         except requests.exceptions.HTTPError as e:
             if e.response is not None and e.response.status_code == 401:
                 return {'success': False, 'error': 'Authentication failed — check your API key.'}
-            return {'success': False, 'error': str(e)}
-        except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'UniFi connection test failed.'}
+        except Exception:
+            return {'success': False, 'error': 'UniFi connection test failed.'}
 
     def get_hosts(self) -> list:
         """List all hosts (controllers/gateways) visible to this API key."""
         try:
             return self._get_all('/v1/hosts')
-        except Exception as e:
-            logger.warning(f"UniFi Cloud get_hosts failed: {e}")
+        except Exception:
+            logger.warning("UniFi Cloud get_hosts failed")
             return []
 
     def get_sites(self) -> list:
         """List all sites across all hosts."""
         try:
             return self._get_all('/v1/sites')
-        except Exception as e:
-            logger.warning(f"UniFi Cloud get_sites failed: {e}")
+        except Exception:
+            logger.warning("UniFi Cloud get_sites failed")
             return []
 
     def get_devices(self, host_id: str = '') -> list:
@@ -768,8 +765,8 @@ class UnifiCloudProvider:
                     # Already a flat device dict (some API versions return flat)
                     item.setdefault('hostId', host_id)
                     flat.append(item)
-        except Exception as e:
-            logger.warning(f"UniFi Cloud get_devices failed: {e}")
+        except Exception:
+            logger.warning("UniFi Cloud get_devices failed")
 
         if host_id:
             return [d for d in flat if d.get('hostId') == host_id]
