@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 187 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
+Totals: 185 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -211,8 +211,6 @@ Totals: 187 code findings and 3 dependency advisories in the register, 29 in-cod
 | py/full-ssrf | `psa/webpush.py` | 1 | Endpoint must pass allowed_endpoint(): https, port 443, no userinfo, push-service host-suffix allow-list. | security maintainers | 2027-06-10 |
 | py/cookie-injection | `reports/displays.py` | 1 | Cookie value is the display credential just validated by resolve() or a freshly generated token. | security maintainers | 2027-06-10 |
 | py/weak-sensitive-data-hashing | `scripts/bench/restore_drill_django.py` | 1 | Restore drill (59.13): SHA-256 digests of synthetic vault entries of a disposable drill install, compared before backup and after restore to prove the restored key decrypts them; never run on real data (restore_drill_guard refuses the production path), digests are written only to the disposable drill directory and are not used for authentication or storage of secrets. | maintainers | 2027-06-22 |
-| py/clear-text-logging-sensitive-data | `scripts/demo/seed_demo.py` | 2 | Demo seeding output; no secrets. | security maintainers | 2027-06-10 |
-| py/clear-text-logging-sensitive-data | `scripts/demo/seed_portal.py` | 1 | Demo seeding output (agreement title). | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `scripts/oidc/live_check.py` | 1 | Operator-run check script printing step results against a test identity provider. | security maintainers | 2027-06-10 |
 | py/stack-trace-exposure | `service_intelligence/api_mobile_views.py` | 7 | User-facing WorkflowRuleError rule messages (3). The checklist payloads (4) are CodeQL's cross-module flow from exception messages stored in model fields elsewhere; they hold checklist fields only. Revalidated with a local CodeQL 2.27.7 run, 51.118. | security maintainers | 2027-06-15 |
 | py/stack-trace-exposure | `service_intelligence/field_views.py` | 2 | User-facing PermissionDenied / WorkflowRuleError messages. | security maintainers | 2027-06-10 |

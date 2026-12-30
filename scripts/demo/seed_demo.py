@@ -26,6 +26,8 @@ import sys
 from datetime import timedelta
 from decimal import Decimal
 
+from demo_guard import require_demo_database, require_demo_key_dir
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'scripts' / 'demo'))
@@ -38,16 +40,7 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 
-
-def guard_demo_database():
-    db = settings.DATABASES['default']
-    name = str(db.get('NAME', ''))
-    demo_dir = os.environ.get('DEMO_DIR', '')
-    if 'sqlite' not in db.get('ENGINE', '') or not demo_dir or not name.startswith(demo_dir):
-        raise SystemExit(f'Refusing to seed: {name!r} is not the demo SQLite database under $DEMO_DIR.')
-
-
-guard_demo_database()
+require_demo_database(settings.DATABASES['default'])
 
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.utils import timezone  # noqa: E402
@@ -1317,7 +1310,7 @@ def seed_portal_request():
     answers, errors = validate_submission(
         item.get_form_schema(), _Post({FIELD_PREFIX + k: v for k, v in post.items()}))
     if errors:
-        raise SystemExit(f'portal request did not validate: {errors}')
+        raise SystemExit('Portal request did not validate.')
     submit_request(item=item, organization=nwl, user=dana, answers=answers)
     print('  portal: request submitted')
 
@@ -1497,7 +1490,7 @@ def seed_named_approvers():
         answers, errors = validate_submission(
             item.get_form_schema(), _Post({FIELD_PREFIX + k: v for k, v in post.items()}))
         if errors:
-            raise SystemExit(f'access request did not validate: {errors}')
+            raise SystemExit('Access request did not validate.')
         submit_request(item=item, organization=nwl, user=user('demo.dwhitfield'), answers=answers)
     print('  approvers:', ServiceRequestApprover.objects.count())
 
@@ -1546,7 +1539,7 @@ def seed_secure_link():
     note = create_secure_message(ticket=ticket, sender=user('demo.tech'),
                                  text='Sample secret for the documentation screenshots.', expires_hours=72)
     SecureNote.objects.filter(pk=note.pk).update(access_token_hash=digest)
-    print('  secure link: /core/secret/' + SECURE_LINK_TOKEN + '/')
+    print('  secure message ready')
 
 
 def seed_ticket_ai():
@@ -1558,14 +1551,12 @@ def seed_ticket_ai():
     from psa_ai.models import AIBusinessPolicy, AIModelProfile
     from tech_access.models import AccessAssignment, AccessPreset
 
+    from psa_ai.services import gateway_keys
+
+    require_demo_key_dir(gateway_keys.key_dir())
     s = SystemSetting.get_settings()
     s.psa_ai_enabled = True
     s.save()
-    from psa_ai.services import gateway_keys
-
-    # The gateway key pair lives under $DEMO_DIR (demo_settings.AI_GATEWAY_KEY_DIR).
-    if not str(gateway_keys.key_dir()).startswith(os.environ['DEMO_DIR']):
-        raise SystemExit(f'Refusing to seed ticket AI: gateway key dir {gateway_keys.key_dir()} is not under $DEMO_DIR.')
     if not (gateway_keys.key_dir() / 'private.key').exists():
         gateway_keys.generate()
     nwl, lead = org('Northwind Logistics'), user('demo.tech')
@@ -1609,7 +1600,7 @@ def seed_superuser_approval():
         change = TA.propose_superuser_grant(priya, lead)
         # As if Jordan had re-entered his password: the grant now waits on Lena.
         type(change).objects.filter(pk=change.pk, requester_reauth_at=None).update(requester_reauth_at=now)
-    print('  superuser approval: on | pending grant for', priya.username)
+    print('  superuser approval enabled')
 
 
 def seed_rmm_fixture():
@@ -1632,7 +1623,7 @@ def seed_rmm_fixture():
         defaults=dict(base_url='https://rmm.beaconmanaged.example', console_base_url='https://rmm.beaconmanaged.example',
                       sync_enabled=False, sync_alerts=False, is_active=True, last_sync_status='success',
                       last_sync_at=now - timedelta(minutes=25)))
-    dev, _ = RMMDevice.objects.get_or_create(
+    RMMDevice.objects.get_or_create(
         connection=conn, external_id='agent-7f3c21', defaults=dict(
             organization=rdg, device_name='RDG-SRV01', hostname='srv01', device_type='server',
             manufacturer='HPE', model='ProLiant DL360 Gen11', serial_number=srv.serial_number or 'CZJ2DEMO01',
@@ -1643,7 +1634,7 @@ def seed_rmm_fixture():
     ticket = Ticket.objects.filter(organization=rdg, subject='Backup restore verification — February').first()
     if ticket and ticket.related_asset_id is None:
         Ticket.objects.filter(pk=ticket.pk).update(related_asset=srv)
-    print('  rmm fixture: connection', conn.pk, '| device', dev.pk, '| ticket', ticket and ticket.ticket_number)
+    print('  rmm fixture ready')
 
 
 RMM_PAIRING_CAPS = ['rmm_handoff', 'diagnostics_readonly', 'remote_view', 'remote_control',
@@ -1701,7 +1692,8 @@ def seed_rmm_pairing():
             'contract': ticket_rmm.CONTRACT, 'tenant': {'id': 'beacon-ridgeline', 'name': 'Ridgeline Dental Group'},
             'capabilities': RMM_PAIRING_CAPS, 'diagnostics': RMM_PAIRING_DIAGNOSTICS})
         conn.refresh_from_db()
-    assert ticket_rmm.is_processor(conn), ticket_rmm.status(conn)
+    if not ticket_rmm.is_processor(conn):
+        raise SystemExit('Demo RMM pairing failed.')
 
     pc = Asset.objects.get(organization=rdg, name='RDG-OP3-PC')
     dev, _ = RMMDevice.objects.get_or_create(
@@ -1766,7 +1758,7 @@ def seed_rmm_pairing():
     add('fix_referral', 'approved', 95, ['fix.received', 'fix.approved'],
         fix_title='Clear the X-ray bridge image cache (keep the last 7 days)', fix_risk='low',
         status_note='Approved by R. Okafor in the RMM; scheduled for 12:30 between patients.')
-    print('  rmm pairing:', ticket_rmm.status(conn)['label'], '| device', dev.pk, '| ticket', ticket.ticket_number)
+    print('  rmm pairing ready')
 
 
 # ---------------------------------------------------------------------------
@@ -2081,9 +2073,12 @@ def seed_billing_queue():
     # Northwind: ticket 9's billable work and two charges, as one consolidated draft.
     pm.Ticket.objects.filter(pk=9).update(billing_status='ready', billing_status_at=now, billing_status_by=tech)
     if not pm.Invoice.objects.filter(client_org=nwl, status='draft').exists():
-        inv, notes = bq.draft_consolidated_from_queue(nwl, actor=tech, msp_org=msp, ticket_ids=[9],
-                                                      include_charges=True)
-        print('  consolidated draft:', inv.pk if inv else None, notes)
+        inv, _notes = bq.draft_consolidated_from_queue(
+            nwl, actor=tech, msp_org=msp, ticket_ids=[9], include_charges=True)
+        if inv:
+            print('  consolidated draft created')
+        else:
+            print('  no consolidated draft created')
     print('  billing queue seeded')
 
 
@@ -2137,7 +2132,7 @@ def seed_contract_esign():
     ContractInvitation.objects.filter(contract=c).update(
         first_viewed_at=now - timedelta(days=1, hours=2), last_viewed_at=now - timedelta(hours=4),
         view_count=3, verified_view_count=0)
-    print('  contract awaiting signature:', c.reference)
+    print('  contract awaiting signature')
 
 
 def seed_followup():

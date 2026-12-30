@@ -26,6 +26,8 @@ import pathlib
 import runpy
 import sys
 
+from demo_guard import require_demo_database
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'scripts' / 'demo'))
@@ -39,10 +41,7 @@ django.setup()
 from django.conf import settings  # noqa: E402
 from django.core.management import call_command  # noqa: E402
 
-db = settings.DATABASES['default']
-demo_dir = os.environ.get('DEMO_DIR', '')
-if 'sqlite' not in db['ENGINE'] or not demo_dir or not str(db['NAME']).startswith(demo_dir):
-    raise SystemExit(f"Refusing to run: {db['NAME']!r} is not the demo SQLite database under $DEMO_DIR.")
+require_demo_database(settings.DATABASES['default'])
 
 call_command('migrate', interactive=False, verbosity=0)
 call_command('seed_demo_data')          # sample tenant (renamed to Beacon Managed IT below)
@@ -106,6 +105,6 @@ for command in ('compute_health_scores', 'run_advisor', 'events_tick'):
     print(command)
     try:
         call_command(command)
-    except Exception as exc:  # a failed projection must not abort the build
-        print(f'  warning: {command} failed: {exc!r}')
-print(f"demo instance ready: {db['NAME']}")
+    except Exception:  # a failed projection must not abort the build
+        print(f'  warning: {command} failed')
+print('demo instance ready')

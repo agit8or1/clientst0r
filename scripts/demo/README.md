@@ -36,8 +36,10 @@ module and no management command references it; it only runs when you invoke it.
   invented `.example` host, so nothing polls. After seeding, `setup_demo.py` runs the
   app's own `compute_health_scores`, `run_advisor` and `events_tick` so the health,
   advisor and event pages have derived data.
-- `setup_demo.py`, `seed_demo.py` and `scripts/capture_screenshots.py` refuse to
-  run if the database they are pointed at does not look like a demo one.
+- `setup_demo.py`, `seed_demo.py` and `seed_portal.py` require the SQLite database
+  `$DEMO_DIR/demo.sqlite3` before migration or seeding. The database and
+  `ai-gateway` entries must not be symbolic links. Use a private demo directory.
+  `scripts/capture_screenshots.py` also checks that its database looks like a demo one.
 
 ## Requirements
 

@@ -806,24 +806,6 @@ expires = 2027-06-10
 [[finding]]
 tool = "codeql"
 rule = "py/clear-text-logging-sensitive-data"
-path = "scripts/demo/seed_demo.py"
-count = 2
-reason = "Demo seeding output; no secrets."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "codeql"
-rule = "py/clear-text-logging-sensitive-data"
-path = "scripts/demo/seed_portal.py"
-count = 1
-reason = "Demo seeding output (agreement title)."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "codeql"
-rule = "py/clear-text-logging-sensitive-data"
 path = "scripts/oidc/live_check.py"
 count = 1
 reason = "Operator-run check script printing step results against a test identity provider."

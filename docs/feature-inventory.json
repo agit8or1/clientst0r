@@ -29824,16 +29824,21 @@
     "integrations/rmm_association.py",
     "psa/management/commands/psa_generate_recurring_invoices.py",
     "setup.py",
-    "scripts/ci/scan_gate.py"
+    "scripts/ci/scan_gate.py",
+    "scripts/demo/demo_guard.py",
+    "scripts/demo/setup_demo.py",
+    "scripts/demo/seed_demo.py",
+    "scripts/demo/seed_portal.py"
    ],
-   "implementation_note": "Twelve flagged log lines and script outputs carry record IDs or fixed text instead of customer and contract names.",
+   "implementation_note": "Twelve flagged log lines and script outputs carry record IDs or fixed text instead of customer and contract names. Demo builders check the target database and omit billing notes, agreement titles and link tokens from progress output.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
    "reviewed": "2026-12-26 code review",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_log_customer_names.py::LogCustomerNamesTests"
+    "core/tests/test_log_customer_names.py::LogCustomerNamesTests",
+    "core/tests/test_demo_seed_safety.py::DemoSeedSafetyTests"
    ],
    "testing": "automated",
    "title": "Review the high-severity code-scanning findings of the first full Python analysis since v3.17.926"
