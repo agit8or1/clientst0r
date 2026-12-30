@@ -30,7 +30,7 @@ GRAPH_BASE = f'https://{GRAPH_HOST}/v1.0'
 
 DEFAULT_MAX_BYTES = 4 * 1024 * 1024
 
-_SHAREPOINT_HOST = re.compile(r'^([a-z0-9][a-z0-9-]{0,62}?)(-my)?\.sharepoint\.com$')
+_SHAREPOINT_HOST = re.compile(r'^([a-z0-9][a-z0-9-]{0,62})\.sharepoint\.com$')
 _SHARING = re.compile(r'/(createLink|invite|permissions|grant|shares|preview)(?=$|[/(?])', re.I)
 
 # Indirection so tests replace the network with a fake Microsoft at the HTTP
@@ -57,8 +57,16 @@ class RefusedURL(net.DestinationNotAllowed):
 
 
 def tenant_prefix(host):
-    m = _SHAREPOINT_HOST.match((host or '').strip().lower().rstrip('.'))
-    return m.group(1) if m else None
+    """Return a stable tenant label for a SharePoint or OneDrive hostname."""
+    m = _SHAREPOINT_HOST.fullmatch((host or '').strip().lower().removesuffix('.'))
+    if not m:
+        return None
+    # Validate the whole DNS label before removing the OneDrive marker.
+    # A second marker would select a different tenant on the next read.
+    prefix = m.group(1).removesuffix('-my')
+    if prefix.endswith(('-', '-my')):
+        return None
+    return prefix
 
 
 def valid_sharepoint_host(host) -> bool:

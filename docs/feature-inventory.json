@@ -18745,16 +18745,20 @@
   "62.4": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/m365docs/oauth.py"
+    "integrations/m365docs/oauth.py",
+    "integrations/m365docs/http.py",
+    "integrations/m365docs/views.py"
    ],
-   "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
+   "implementation_note": "Models, services and UI/API for the described feature exist in the code. SharePoint settings and OneDrive discovery use the same tenant parser. Ambiguous repeated aliases are refused.",
    "phase": "62",
    "readiness": "not_ready",
    "readiness_gap": "Never verified against a real editor service or host.",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-30 SharePoint tenant normalization",
    "scope": "current",
    "test_evidence": [
-    "integrations/tests_m365edit.py::RoundTripTests"
+    "integrations/tests_m365edit.py::RoundTripTests",
+    "integrations/tests_m365docs.py::SettingsViewTests",
+    "integrations/tests_m365docs.py::HttpRuleTests"
    ],
    "testing": "automated",
    "title": "Microsoft 365 documents"

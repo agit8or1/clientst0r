@@ -408,6 +408,28 @@ class SettingsViewTests(M365DocsBase):
         self.assertFalse(self.conn.docs_enabled)
         self.assertFalse(M365DocsGrant.objects.filter(connection=self.conn).exists())
 
+    def test_review_and_confirmation_use_the_same_sharepoint_tenant(self):
+        self.login(self.owner)
+        form = {'docs_enabled': 'on', 'docs_access': 'read', 'docs_sharepoint': 'selected',
+                'docs_sharepoint_host': ' North-My.SharePoint.COM. '}
+        review = self.client.post(self.url(), form)
+        self.assertEqual(review.context['docs_sharepoint_host'], 'north.sharepoint.com')
+        self.conn.refresh_from_db()
+        self.assertEqual(self.conn.docs_sharepoint_host, 'contoso.sharepoint.com')
+        self.client.post(self.url(), dict(form, step='confirm'))
+        self.conn.refresh_from_db()
+        self.assertEqual(self.conn.docs_sharepoint_host, 'north.sharepoint.com')
+        self.assertEqual(http.sharepoint_hosts(self.conn),
+                         {'north.sharepoint.com', 'north-my.sharepoint.com'})
+
+    def test_ambiguous_alias_cannot_change_the_saved_tenant(self):
+        self.login(self.owner)
+        self.client.post(self.url(), {'step': 'confirm', 'docs_enabled': 'on',
+                                      'docs_access': 'read', 'docs_sharepoint': 'none',
+                                      'docs_sharepoint_host': 'other-my-my.sharepoint.com'})
+        self.conn.refresh_from_db()
+        self.assertEqual(self.conn.docs_sharepoint_host, 'contoso.sharepoint.com')
+
     def test_bad_host_refused(self):
         self.login(self.owner)
         self.client.post(self.url(), {'step': 'confirm', 'docs_enabled': 'on',
@@ -997,6 +1019,23 @@ class HttpRuleTests(TestCase):
                     'https://user@graph.microsoft.com/x', 'https://graph.microsoft.com.evil/x',
                     'https://evil.example/x', 'https://169.254.169.254/latest'):
             self.assertFalse(http.is_allowed(bad, {http.GRAPH_HOST}), bad)
+
+    def test_tenant_prefix_is_stable_when_saved_and_reloaded(self):
+        for label in ('my', 'north-my-team', 'a' * 60):
+            for suffix in ('.sharepoint.com', '-my.sharepoint.com.'):
+                with self.subTest(label=label, suffix=suffix):
+                    prefix = http.tenant_prefix(label + suffix)
+                    self.assertEqual(prefix, label)
+                    self.assertEqual(http.tenant_prefix(prefix + '.sharepoint.com'), label)
+
+    def test_reject_ambiguous_or_invalid_sharepoint_labels(self):
+        for host in ('a-my-my.sharepoint.com', 'a-.sharepoint.com', 'a--my.sharepoint.com',
+                     'a.sharepoint.com..', 'a.sharepoint.com.invalid', 'a.sharepoint.com:443',
+                     'a@b.sharepoint.com', 'a' * 64 + '.sharepoint.com',
+                     'a' * 61 + '-my.sharepoint.com'):
+            with self.subTest(host=host):
+                self.assertIsNone(http.tenant_prefix(host))
+                self.assertEqual(http.sharepoint_hosts(M365Connection(docs_sharepoint_host=host)), set())
 
     def test_sharepoint_hosts(self):
         conn = M365Connection(docs_sharepoint_host='contoso.sharepoint.com')
