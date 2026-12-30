@@ -89,8 +89,8 @@
   ]
  },
  "features/": {
-  "sha256": "5167b5077769a589de40e7e22fe632d5b74d51b57acc6a6829d4a891535c9d45",
-  "tokens": 4280,
+  "sha256": "98b9c3c2122cb2624d23bcdde93acfed27d416f841f371c0237f601b636d3688",
+  "tokens": 4334,
   "headings": [
    "Clientst0r Features",
    "How to read this page",
@@ -200,6 +200,7 @@
    "docs/ROADMAP.md",
    "docs/PACKAGE_SCANNER.md",
    "docs/ROADMAP.md",
+   "docs/ROADMAP.md",
    "docs/INTEGRATION_SETUP_GUIDE.md",
    "docs/TECHNICIAN_ACCESS.md",
    "docs/TECHNICIAN_ACCESS.md",
@@ -217,6 +218,7 @@
    "docs/BILLING.md#contracts-samples-terms-and-e-signature",
    "docs/PAYMENTS.md",
    "docs/TAX.md",
+   "docs/ROADMAP.md",
    "docs/PULSE_CHECKS.md",
    "docs/PAYMENTS.md",
    "docs/ROADMAP.md",
@@ -242,6 +244,7 @@
    "docs/API_V2_GRAPHQL.md",
    "docs/INTEGRATION_SETUP_GUIDE.md",
    "docs/INTEGRATION_SETUP_GUIDE.md",
+   "docs/ROADMAP.md",
    "docs/CONNECTED_APPLICATIONS.md",
    "docs/UPGRADE_AND_RECOVERY.md",
    "docs/BACKUP_AND_RESTORE.md",
