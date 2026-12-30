@@ -16,7 +16,8 @@ class RecurringDiagnosticsTests(TestCase):
         self.out = io.StringIO()
         self.command = generator.Command(stdout=self.out, no_color=True)
         self.period = date(2026, 12, 1)
-        self.contract = mock.Mock(pk=17, next_billing_date=self.period, status='active',
+        self.contract = mock.Mock(pk=17, organization_id=23, next_billing_date=self.period,
+                                  status='active',
                                   bill_in_arrears=False, billing_frequency='monthly')
         self.contract.name = 'Agreement'
         self.contract.billing_due_on.return_value = self.period
@@ -98,3 +99,24 @@ class RecurringDiagnosticsTests(TestCase):
         self.contract.generate_invoice.assert_not_called()
         self.issue.assert_called_once_with(self.contract, 'unsigned', self.period, mock.ANY)
         self.assertNotIn(self.marker, str(logs.output))
+        self.assertIn('contract 17 (org 23) not billed', str(logs.output))
+
+    def test_behind_warning_identifies_records_without_names(self):
+        self.contract.name = self.marker
+        self.contract.billing_periods_due.return_value = 3
+        with self.assertLogs(generator.logger, level='WARNING') as logs:
+            with self.assertRaises(CommandError):
+                self.command.handle(dry_run=False, max_per_contract=1, no_catch_up=True)
+        self.contract.generate_invoice.assert_not_called()
+        self.issue.assert_called_once_with(self.contract, 'behind', self.period, mock.ANY)
+        self.assertIn('skipped contract 17 (org 23)', str(logs.output))
+        self.assertNotIn(self.marker, str(logs.output))
+
+    def test_invalid_identifier_never_becomes_log_text(self):
+        self.contract.organization_id = self.marker
+        self.contract.esign_status.return_value = {'satisfied': False, 'message': self.marker}
+        with self.assertLogs(generator.logger, level='WARNING') as logs:
+            with self.assertRaises(CommandError):
+                self.generate()
+        self.assertNotIn(self.marker, str(logs.output))
+        self.assertIn('signature', str(logs.output))

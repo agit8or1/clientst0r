@@ -56,6 +56,14 @@ _REPORT_LIMIT = 20
 _PUSH_FAILURE = 'Accounting push unconfirmed. Check reconciliation before retrying.'
 
 
+def _contract_reference(contract):
+    """Allow only numeric database IDs in skip warnings, never model or provider text."""
+    pk, org = contract.pk, contract.organization_id
+    if type(pk) is int and type(org) is int:
+        return f'contract {pk:d} (org {org:d})'
+    return 'contract'
+
+
 class _NothingToBill(Exception):
     """Internal: unwinds the transaction when there is nothing to bill."""
 
@@ -148,7 +156,8 @@ class Command(BaseCommand):
                     rb.raise_issue(contract, 'unsigned', contract.next_billing_date, esign['message'])
                     rows.append(rb._row(contract, action='skip', kind='unsigned',
                                         period=contract.next_billing_date.isoformat(), reason=esign['message']))
-                logger.warning('Recurring invoice skipped pending customer signature.')
+                logger.warning('Recurring invoices: %s not billed pending customer signature.',
+                               _contract_reference(contract))
                 self.stdout.write(self.style.WARNING(
                     f'Skipped {contract.name}: needs the customer\'s e-signature — {esign["message"]}'))
                 continue
@@ -162,7 +171,8 @@ class Command(BaseCommand):
                         rb.raise_issue(contract, 'behind', contract.next_billing_date, msg)
                         rows.append(rb._row(contract, action='skip', kind='behind',
                                             period=contract.next_billing_date.isoformat(), reason=msg))
-                    logger.warning('Recurring invoice skipped due to missed billing periods.')
+                    logger.warning('Recurring invoices: skipped %s due to missed billing periods.',
+                                   _contract_reference(contract))
                     self.stdout.write(self.style.WARNING(
                         f'Skipped {contract.name}: next billing date '
                         f'{contract.next_billing_date} leaves {due} periods due '
