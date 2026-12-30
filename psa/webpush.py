@@ -215,6 +215,32 @@ def encrypt(payload: bytes, p256dh: str, auth: str, *, _server_key=None, _salt: 
 # Endpoints
 # ---------------------------------------------------------------------------
 
+def _push_host(parts) -> str | None:
+    """Require an unambiguous HTTPS authority and valid ASCII DNS labels."""
+    if parts.scheme != 'https' or not parts.hostname or not parts.netloc.isascii():
+        return None
+    if parts.netloc.lower() not in (parts.hostname, parts.hostname + ':443'):
+        return None
+    host = parts.hostname.removesuffix('.')
+    if len(host) > 253 or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label)
+                                  for label in host.split('.')):
+        return None
+    return host
+
+
+def _provider_allowed(host: str) -> bool:
+    configured = getattr(settings, 'WEBPUSH_ALLOWED_HOST_SUFFIXES', ()) or ()
+    if isinstance(configured, str):
+        configured = (configured,)
+    for suffix in (*DEFAULT_PUSH_HOST_SUFFIXES, *configured):
+        if not isinstance(suffix, str) or not suffix.isascii():
+            continue
+        provider = suffix.lower().lstrip('.')
+        if host == provider or host.endswith('.' + provider):
+            return True
+    return False
+
+
 def _push_url(endpoint: str) -> str | None:
     """Build an HTTPS target from a validated provider and opaque push resource.
 
@@ -225,29 +251,15 @@ def _push_url(endpoint: str) -> str | None:
         return None
     try:
         parts = urlsplit(validate_public_url(endpoint))
-        if parts.scheme != 'https' or not parts.hostname or not parts.netloc.isascii():
+        host = _push_host(parts)
+        if not host or not _provider_allowed(host):
             return None
-        if parts.netloc.lower() not in (parts.hostname, parts.hostname + ':443'):
-            return None
-        host = parts.hostname.removesuffix('.')
-        if len(host) > 253 or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label)
-                                      for label in host.split('.')):
-            return None
-        configured = getattr(settings, 'WEBPUSH_ALLOWED_HOST_SUFFIXES', ()) or ()
-        if isinstance(configured, str):
-            configured = (configured,)
-        for suffix in (*DEFAULT_PUSH_HOST_SUFFIXES, *configured):
-            if not isinstance(suffix, str) or not suffix.isascii():
-                continue
-            provider = suffix.lower().lstrip('.')
-            if host == provider or host.endswith('.' + provider):
-                resource = parts.path or '/'
-                if parts.query:
-                    resource += '?' + parts.query
-                return validate_public_url('https://' + host + resource)
+        resource = parts.path or '/'
+        if parts.query:
+            resource += '?' + parts.query
+        return validate_public_url('https://' + host + resource)
     except ValueError:
         return None
-    return None
 
 
 def allowed_endpoint(endpoint: str) -> bool:

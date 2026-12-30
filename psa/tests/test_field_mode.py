@@ -133,6 +133,9 @@ class WebPushCryptoTests(SimpleTestCase):
             self.assertFalse(webpush.allowed_endpoint(bad), bad)
         with override_settings(WEBPUSH_ALLOWED_HOST_SUFFIXES=['push.example.net']):
             self.assertTrue(webpush.allowed_endpoint('https://a.push.example.net/x'))
+        with override_settings(WEBPUSH_ALLOWED_HOST_SUFFIXES='.PUSH.EXAMPLE.NET'):
+            self.assertTrue(webpush.allowed_endpoint('https://push.example.net/x'))
+            self.assertFalse(webpush.allowed_endpoint('https://notpush.example.net/x'))
 
     def test_payload_only_same_origin_paths(self):
         from psa import webpush
