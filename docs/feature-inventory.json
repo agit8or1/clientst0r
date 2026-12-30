@@ -20704,15 +20704,16 @@
     "integrations/services/invoice_push.py",
     "integrations/models/commerce.py"
    ],
-   "implementation_note": "InvoicePushAttempt, idempotency keys and row lock implemented.",
+   "implementation_note": "InvoicePushAttempt, idempotency keys and row lock implemented. Unexpected push errors, ambiguous results and failed reconciliation use local messages. A lookup exception cannot confirm absence. Pending main verification.",
    "phase": "71",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-30 invoice push diagnostics",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_invoice_push_safety.py::QBOTimeoutReconcileTests",
-    "integrations/tests_invoice_push_safety.py::ConcurrentPushTests"
+    "integrations/tests_invoice_push_safety.py::ConcurrentPushTests",
+    "integrations/tests_invoice_diagnostics.py::PushDiagnosticsTests"
    ],
    "testing": "automated",
    "title": "Invoice push safety"

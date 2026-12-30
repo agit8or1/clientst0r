@@ -179,8 +179,9 @@ def _run(inv, attempt, connection, provider, *, reconcile, was_unknown, force):
                 in ('', connection.provider_type)):
             try:
                 fr = provider.fetch_invoice(inv.accounting_external_id)
-            except Exception as exc:
-                fr = {'success': False, 'error': str(exc)}
+            except Exception:
+                # Exception text is neither a provider response nor proof of absence.
+                fr = {'success': False}
             if fr.get('success'):
                 if not (fr.get('invoice') or {}).get('voided'):
                     msg = (f'Invoice {inv.invoice_number} still exists in '
@@ -197,15 +198,15 @@ def _run(inv, attempt, connection, provider, *, reconcile, was_unknown, force):
                                    error=msg)
             elif not _is_absent_error(fr.get('error')):
                 msg = (f'Could not confirm whether invoice {inv.accounting_external_id} '
-                       f'still exists in {connection.get_provider_type_display()} '
-                       f'({fr.get("error")}). Nothing was pushed; try again later.')
+                       f'still exists in {connection.get_provider_type_display()}. '
+                       'Nothing was pushed. Try again later.')
                 _release(attempt, was_unknown, msg, 'reconcile_error')
                 return _result('reconcile_error', error=msg)
 
         try:
             res = provider.find_invoice_by_key(inv, key)
-        except Exception as exc:
-            res = {'status': 'error', 'error': str(exc)}
+        except Exception:
+            res = {'status': 'error'}
         status = res.get('status')
         if status == 'found' and res.get('external_id'):
             ext = str(res['external_id'])
@@ -215,9 +216,8 @@ def _run(inv, attempt, connection, provider, *, reconcile, was_unknown, force):
             return _result('adopted', success=True, invoice_id=ext)
         if status != 'absent':
             msg = (f'Could not confirm whether invoice {inv.invoice_number} already '
-                   f'exists in {connection.get_provider_type_display()} '
-                   f'({res.get("error") or "search failed"}). Nothing was pushed, '
-                   f'to avoid a duplicate; try again later.')
+                   f'exists in {connection.get_provider_type_display()}. '
+                   'Nothing was pushed to avoid a duplicate. Try again later.')
             _release(attempt, was_unknown, msg, 'reconcile_error')
             inv.last_push_error = msg[:500]
             inv.save(update_fields=['last_push_error', 'updated_at'])
@@ -234,16 +234,17 @@ def _run(inv, attempt, connection, provider, *, reconcile, was_unknown, force):
         _close(attempt, InvoicePushAttempt.STATE_FAILED, error=str(exc)[:2000],
                resolution='refused')
         return _result('refused', error=str(exc))
-    except Exception as exc:
-        # Unknown whether the provider created anything — do not call it failed.
-        logger.exception('invoice push raised for invoice %s', inv.pk)
+    except Exception:
+        # A timeout can follow a successful creation. Keep the open slot and
+        # never copy provider exception text into logs, audit or retry records.
+        logger.error('Invoice push outcome unknown. Reconciliation required.')
+        msg = _unknown_msg(inv)
         log_accounting_call(
             connection=connection, action='push_invoice',
             resource_type='invoice', resource_id=inv.pk, success=False,
-            error_message=f'outcome unknown: {exc}', request_summary=f'key={key}')
-        _close(attempt, InvoicePushAttempt.STATE_UNKNOWN, error=str(exc)[:2000],
-               resolution='')
-        return _result('unknown', error=_unknown_msg(inv, exc))
+            error_message='Invoice push outcome unknown. Reconciliation required.')
+        _close(attempt, InvoicePushAttempt.STATE_UNKNOWN, error=msg, resolution='')
+        return _result('unknown', error=msg)
 
     result = result or {}
     if result.get('success'):
@@ -251,16 +252,17 @@ def _run(inv, attempt, connection, provider, *, reconcile, was_unknown, force):
         _close(attempt, InvoicePushAttempt.STATE_SUCCEEDED, external_id=ext,
                resolution='created', error='')
         return _result('created', success=True, invoice_id=ext)
-    err = result.get('error') or 'unknown error'
     if result.get('ambiguous'):
-        _close(attempt, InvoicePushAttempt.STATE_UNKNOWN, error=str(err)[:2000])
-        return _result('unknown', error=_unknown_msg(inv, err))
+        msg = _unknown_msg(inv)
+        _close(attempt, InvoicePushAttempt.STATE_UNKNOWN, error=msg)
+        return _result('unknown', error=msg)
+    err = result.get('error') or 'unknown error'
     _close(attempt, InvoicePushAttempt.STATE_FAILED, error=str(err)[:2000],
            resolution='refused' if result.get('preflight') else 'failed')
     return _result('refused' if result.get('preflight') else 'failed', error=str(err))
 
 
-def _unknown_msg(inv, err):
+def _unknown_msg(inv):
     return (f'The push of invoice {inv.invoice_number} may or may not have reached '
-            f'the accounting system ({err}). Push again: the next attempt first '
-            f'checks the accounting system for it and will not create a duplicate.')
+            'the accounting system. The next attempt checks for the invoice '
+            'before creating another copy.')
