@@ -1,5 +1,6 @@
 """157.13: automatic Snyk scans follow the Snyk page, and a failed scan never looks clean."""
 import json
+import os
 from datetime import timedelta
 from io import StringIO
 from unittest import mock
@@ -41,6 +42,14 @@ def scan(scan_id, age, **values):
     return row
 
 
+real_exists = os.path.exists
+
+
+def only_snyk(path):
+    """The Snyk tool is installed; every other path is as it is on this machine (GitHub's has no ~/.nvm)."""
+    return path == '/usr/local/bin/snyk' or real_exists(path)
+
+
 class ResultTests(SimpleTestCase):
 
     def read(self, code, answer):
@@ -70,7 +79,7 @@ class CommandTests(TestCase):
 
     def run_scan(self, code, answer, scan_type='open_source'):
         done = mock.Mock(returncode=code, stdout=json.dumps(answer), stderr='')
-        with mock.patch('os.path.exists', return_value=True), mock.patch('subprocess.run', return_value=done) as cli:
+        with mock.patch('os.path.exists', only_snyk), mock.patch('subprocess.run', return_value=done) as cli:
             call_command('run_snyk_scan', scan_id=f'auto-{scan_type}-{SnykScan.objects.count()}', scan_type=scan_type,
                          stdout=StringIO())
         return SnykScan.objects.order_by('-pk').first(), cli.call_args.args[0]
@@ -131,7 +140,7 @@ class ScheduleTests(TestCase):
         automatic()
         configure(snyk_test_open_source=False, snyk_test_iac=True)
         done = mock.Mock(returncode=0, stdout=json.dumps({'infrastructureAsCodeIssues': []}), stderr='')
-        with mock.patch('os.path.exists', return_value=True), mock.patch('subprocess.run', return_value=done) as cli:
+        with mock.patch('os.path.exists', only_snyk), mock.patch('subprocess.run', return_value=done) as cli:
             call_command('snyk_scan_queue', stdout=StringIO())
             call_command('snyk_scan_queue', stdout=StringIO())
         self.assertEqual(cli.call_count, 1)

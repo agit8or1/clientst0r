@@ -525,8 +525,8 @@
    "method": "Read the code named in the evidence.",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:06:54Z",
-   "status": "partial",
-   "limitations": "Some actions still ask for a second administrator, a fresh password or a customer assignment (ticket AI and RMM actions). A superuser can grant themselves such an assignment, subject to protected changes.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/SECURITY_SETTINGS.md. Some actions still ask for a second administrator, a fresh password or a customer assignment (ticket AI and RMM actions). A superuser can grant themselves such an assignment, subject to protected changes.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/accounts/permission_utils.py#L440-L471",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/docs/SECURITY_SETTINGS.md"
@@ -929,8 +929,8 @@
    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:06:54Z",
-   "status": "partial",
-   "limitations": "The order of the checks was read from the guide and the preset tests, not tested end to end here.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/SECURITY_SETTINGS.md. The order of the checks was read from the guide and the preset tests, not tested end to end here.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/docs/SECURITY_SETTINGS.md",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/tech_access/tests.py#L65"
@@ -946,8 +946,8 @@
    "method": "Read the code named in the evidence.",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:09:24Z",
-   "status": "partial",
-   "limitations": "It reports settings. It is not proof that a safeguard was tested.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/tests/test_security_admin_pages.py. It reports settings. It is not proof that a safeguard was tested.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/tests/test_security_admin_pages.py"
    ]
@@ -962,8 +962,8 @@
    "method": "source review of tracked code and the locked package list; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Covers the server and web application of this build. Package internals were not read line by line. Helper programs such as the Snyk command line tool can have their own usage reporting, which was not checked. The mobile app has an optional crash reporter that only works in builds made with an address for it; published app builds were not examined.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. Covers the server and web application of this build. Package internals were not read line by line. Helper programs such as the Snyk command line tool can have their own usage reporting, which was not checked. The mobile app has an optional crash reporter that only works in builds made with an address for it; published app builds were not examined.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/requirements-lock.txt",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/tests/test_no_cdn.py#L35",
@@ -983,8 +983,8 @@
    "method": "source review; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "An observation covers only the scenarios listed with it. Connections that need customer data or an account do not appear on an empty installation.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. An observation covers only the scenarios listed with it. Connections that need customer data or an account do not appear on an empty installation.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/upgrade/discovery.py#L56-L58",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/upgrade/discovery.py#L89-L94",
@@ -1044,8 +1044,8 @@
    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:06:54Z",
-   "status": "partial",
-   "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/vault/breach_checker.py#L17-L66",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/models/scheduling.py#L447",
@@ -1795,7 +1795,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992805",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T15:10:42Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "A passed run means the analysis finished. Findings are triaged separately; accepted ones are listed with a reason and an expiry date.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992805"
@@ -1810,7 +1810,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992843",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T15:47:52Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Blocks new findings at or above the set severity. Accepted findings and findings in test code are reported but do not block. On a push, Semgrep compares with the previous commit; the full scan runs weekly.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992843"
@@ -1825,7 +1825,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992924",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T15:31:04Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Outside services are replaced by recorded or simulated answers.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992924"
@@ -1840,7 +1840,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992990",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:43:46Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Static analysis: it shows that a check exists, not that the check is right. The tests cover behaviour.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992990"
@@ -1855,7 +1855,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992803",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T15:16:47Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Runs only when files that affect installing change, and weekly. No run for a commit means not run.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992803"
@@ -1870,7 +1870,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765994034",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:33:29Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Blocks HIGH and CRITICAL problems that have a fix. Problems without a fix are reported only.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765994034"
@@ -1885,7 +1885,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992751",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:46:26Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Covers the source snapshot only, not the container image. The run keeps its files for 30 days.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992751"
@@ -1900,7 +1900,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992827",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T15:07:39Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Synthetic installs, one peer application.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992827"
@@ -1915,7 +1915,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52765992812",
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:18:14Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "The run passing says the score was produced, not that it is high. Score on 2026-12-29: 7.3 of 10, with 0 for code review, fuzzing, signed releases, best-practices badge and contributors.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52765992812"
@@ -1936,8 +1936,8 @@
    "enabledByDefault": true,
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:07:28Z",
-   "status": "verified",
-   "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/upgrade/discovery.py#L56-L58",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/upgrade/discovery.py#L89-L94",
@@ -2040,8 +2040,8 @@
    "enabledByDefault": true,
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:07:28Z",
-   "status": "verified",
-   "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/geoip_db.py#L32",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/geoip_db.py#L103-L130",
@@ -2082,8 +2082,8 @@
    "enabledByDefault": true,
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:07:28Z",
-   "status": "verified",
-   "limitations": "The switch does not cover the check in the browser, listed separately. Third party: Have I Been Pwned answers with every hash suffix for the prefix, so it is not told which one was meant. What it logs is not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. The switch does not cover the check in the browser, listed separately. Third party: Have I Been Pwned answers with every hash suffix for the prefix, so it is not told which one was meant. What it logs is not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/vault/breach_checker.py#L17-L66",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/models/scheduling.py#L447"
@@ -2122,8 +2122,8 @@
    "enabledByDefault": true,
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:07:28Z",
-   "status": "verified",
-   "limitations": "The address is chosen by pip-audit, a separate program. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. The address is chosen by pip-audit, a separate program. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/management/commands/scan_python_packages.py#L64-L110",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/models/scheduling.py#L489"
@@ -2142,8 +2142,8 @@
    "enabledByDefault": false,
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:07:28Z",
-   "status": "partial",
-   "limitations": "The Snyk tool is separate software; what it sends was not captured, and the project does not switch off its usage reporting. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/management/commands/run_snyk_scan.py, core/settings_views/snyk.py. The Snyk tool is separate software; what it sends was not captured, and the project does not switch off its usage reporting. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/management/commands/run_snyk_scan.py#L133-L172",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/core/snyk_cli.py#L27",
@@ -2648,8 +2648,8 @@
    "enabledByDefault": false,
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:07:28Z",
-   "status": "verified",
-   "limitations": "Third party: DNS and registry operators see the query. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. Third party: DNS and registry operators see the query. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/customer360/domain_discovery.py#L51",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/customer360/domain_discovery.py#L323-L350",
@@ -2670,8 +2670,8 @@
    "enabledByDefault": true,
    "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
    "reviewedAt": "2026-12-30T14:07:28Z",
-   "status": "verified",
-   "limitations": "Third party: the linked sites. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/models/scheduling.py. Third party: the linked sites. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/docs/services/link_check.py#L37",
     "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/docs/services/link_check.py#L163-L200",
