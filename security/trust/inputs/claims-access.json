@@ -1125,9 +1125,9 @@
   "method": "Read the code named in the evidence.",
   "limitations": "Some actions still ask for a second administrator, a fresh password or a customer assignment (ticket AI and RMM actions). A superuser can grant themselves such an assignment, subject to protected changes.",
   "status": "partial",
-  "version": "3.17.932",
-  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-  "reviewedAt": "2026-12-30T14:06:54Z",
+  "version": "3.17.933",
+  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
+  "reviewedAt": "2026-12-30T18:49:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [
@@ -1613,16 +1613,16 @@
  },
  {
   "id": "access-security-md-snippets",
-  "title": "Published commands that do not match the code",
-  "summary": "Several examples in SECURITY.md were corrected in 3.17.932. Some still name settings or files that do not exist or have moved, such as the environment variables for Microsoft sign-in.",
+  "title": "Published examples match the code",
+  "summary": "The examples in SECURITY.md that named settings, commands or files that do not exist were corrected in 3.17.933. A test compares the variables and workflow files it names with the repository.",
   "defaultState": "unknown",
   "setup": "None.",
-  "method": "Looked up each command, import and setting in the code and the installed packages.",
-  "limitations": "Commands, imports, file names and most setting names were looked up. The examples were not run.",
-  "status": "failed",
-  "version": "3.17.932",
-  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-  "reviewedAt": "2026-12-30T15:51:00Z",
+  "method": "Looked up each command, import, setting and file name; the cited test passed locally on 2026-12-30.",
+  "limitations": "The examples were not run.",
+  "status": "partial",
+  "version": "3.17.933",
+  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
+  "reviewedAt": "2026-12-30T18:49:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [
@@ -1631,17 +1631,13 @@
    },
    {
     "path": "core/models/settings.py"
+   },
+   {
+    "path": "core/tests/test_doc_integrity.py",
+    "test": "SecurityStatementTests"
    }
   ],
-  "publishedIn": [
-   "SECURITY.md: \"python manage.py axes_reset_user username # Clear specific user\"",
-   "SECURITY.md: \"from two_factor.models import Device\"",
-   "SECURITY.md: \"AXES_LOCK_OUT_BY_COMBINATION_USER_AND_IP = True\"",
-   "SECURITY.md: \"# Azure AD settings in Django admin\"",
-   "SECURITY.md: \"No passwords stored in Clientst0r\"",
-   "SECURITY.md: \"OAuth 2.0 / OpenID Connect\"",
-   "SECURITY.md: \"Updates user info on each login\""
-  ],
+  "publishedIn": [],
   "correction": "`axes_reset_username <name>`; an administrator resets 2FA on the user page; AXES_LOCKOUT_PARAMETERS; Azure settings are under Administration, not Django admin; \"Microsoft passwords are not stored in Clientst0r\" (an account can still have a local password)."
  },
  {
@@ -2001,9 +1997,9 @@
   "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
   "limitations": "The order of the checks was read from the guide and the preset tests, not tested end to end here.",
   "status": "partial",
-  "version": "3.17.932",
-  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-  "reviewedAt": "2026-12-30T14:06:54Z",
+  "version": "3.17.933",
+  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
+  "reviewedAt": "2026-12-30T18:49:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [
@@ -2050,9 +2046,9 @@
   "method": "Read the code named in the evidence.",
   "limitations": "It reports settings. It is not proof that a safeguard was tested.",
   "status": "partial",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T23:09:24Z",
+  "version": "3.17.933",
+  "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
+  "reviewedAt": "2026-12-30T18:49:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [

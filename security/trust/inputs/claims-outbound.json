@@ -8,9 +8,9 @@
     "method": "source review of tracked code and the locked package list; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
     "limitations": "Covers the server and web application of this build. Package internals were not read line by line. Helper programs such as the Snyk command line tool can have their own usage reporting, which was not checked. The mobile app has an optional crash reporter that only works in builds made with an address for it; published app builds were not examined.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.933",
+    "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
+    "reviewedAt": "2026-12-30T18:49:00Z",
     "ownerRole": "maintainer",
     "retest": "Any new package, page script or outbound call site (scripts/security/outbound_scan.py)",
     "evidence": [
@@ -35,7 +35,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "769"
+        "lines": "770"
       }
     ],
     "publishedIn": [
@@ -53,9 +53,9 @@
     "method": "source review; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
     "limitations": "An observation covers only the scenarios listed with it. Connections that need customer data or an account do not appear on an empty installation.",
     "status": "partial",
-    "version": "3.17.930",
-    "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-    "reviewedAt": "2026-12-29T23:28:00Z",
+    "version": "3.17.933",
+    "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
+    "reviewedAt": "2026-12-30T18:49:00Z",
     "ownerRole": "maintainer",
     "retest": "Any change to scheduled task defaults or to the outbound allow-list",
     "evidence": [
@@ -73,7 +73,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "769"
+        "lines": "770"
       },
       {
         "path": "vault/breach_checker.py",
@@ -89,7 +89,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "489"
+        "lines": "490"
       },
       {
         "path": "core/geoip_db.py",
@@ -101,7 +101,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "762"
+        "lines": "763"
       },
       {
         "path": "locations/services/geocoding.py",
@@ -129,7 +129,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "838"
+        "lines": "839"
       }
     ],
     "publishedIn": [
@@ -219,9 +219,9 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
     "status": "partial",
-    "version": "3.17.932",
-    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-    "reviewedAt": "2026-12-30T14:06:54Z",
+    "version": "3.17.933",
+    "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
+    "reviewedAt": "2026-12-30T18:49:00Z",
     "ownerRole": "maintainer",
     "retest": "Any change to vault/breach_checker.py or the check command",
     "evidence": [
