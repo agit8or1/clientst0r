@@ -7,11 +7,21 @@
 # Runs on every push to main, on demand, and weekly (Sunday 03:23 UTC). Shards by app so each job
 # stays well inside the runner limit; every shard creates its own test
 # database with the same server settings production uses.
+# Pull requests touching Snyk run only its scheduler module against the
+# same MariaDB service. Main, scheduled and manual runs keep all 8 shards.
 name: Tests on MariaDB
 
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - 'core/snyk*.py'
+      - 'core/management/commands/*snyk*.py'
+      - 'core/management/commands/run_security_scan.py'
+      - 'core/settings_views/snyk.py'
+      - 'core/tests/test_snyk_schedule_157.py'
+      - '.github/workflows/tests-mariadb.yml'
   workflow_dispatch:
   schedule:
     - cron: '23 3 * * 0'  # Sundays 03:23 UTC (staggered weekend schedule, roadmap 117.153)
@@ -31,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         mariadb: ['10.11']
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["snyk"]' || '[0, 1, 2, 3, 4, 5, 6, 7]') }}
     services:
       mariadb:
         image: mariadb:${{ matrix.mariadb }}
@@ -85,7 +95,11 @@ jobs:
         run: |
           venv/bin/python manage.py migrate --noinput
           venv/bin/python manage.py makemigrations --check --dry-run
+      - name: Test Snyk scheduling on MariaDB
+        if: github.event_name == 'pull_request'
+        run: venv/bin/python manage.py test --noinput --parallel 1 core.tests.test_snyk_schedule_157
       - name: Test shard ${{ matrix.shard }} of 8
+        if: github.event_name != 'pull_request'
         run: |
           labels=$(venv/bin/python scripts/ci/test_shards.py --shards 8 --shard ${{ matrix.shard }})
           echo "Labels: $labels"
