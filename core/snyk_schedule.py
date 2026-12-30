@@ -1,4 +1,4 @@
-"""When automatic Snyk scans run, and which types (roadmap 157.13).
+"""When automatic Snyk scans run, and which types (roadmap 157.13, 157.15).
 
 The Automated Security Scan task is the switch for all automatic scanning and is off by default. While it is on,
 the scan frequency on the Snyk page decides how often Snyk runs, and the types ticked there decide what it scans.

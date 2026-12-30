@@ -316,7 +316,12 @@
                                 <strong><i class="fab fa-docker"></i> Snyk Container</strong>
                                 <span class="badge bg-info ms-2">FREE/PAID</span>
                             </label>
-                            <div class="form-text">Scan Docker images for vulnerabilities in base images and dependencies</div>
+                            <div class="form-text">Scan a container image for vulnerabilities in its system packages and dependencies</div>
+                            <label for="snyk_container_image" class="form-label mt-2">Image to scan</label>
+                            <input type="text" class="form-control font-monospace" id="snyk_container_image" name="snyk_container_image"
+                                   maxlength="255" value="{{ settings.snyk_container_image }}" placeholder="registry.example.com/team/app:1.2"
+                                   aria-describedby="snyk_container_image_help">
+                            <div class="form-text" id="snyk_container_image_help">The Snyk tool on this server must be able to download the image. Registry passwords can't be entered here.</div>
                         </div>
 
                         <div class="form-check form-switch mb-3">

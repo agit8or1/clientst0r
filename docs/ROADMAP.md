@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.4%** | 1368 complete, 27 substantial, 22 partial, 0 early, 98 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.0%** | 1409 of 1515 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **92.4%** | 1369 complete, 27 substantial, 22 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1410 of 1515 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **69.6%** | 1055 of 1515 features implemented, tested and without a known gap |
 
 1515 current features counted; 125 future and 5 withdrawn features are excluded (1645 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 138 | 81.3% | 81.9% | 62.3% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 487 | 93.7% | 94.0% | 64.5% |
+| Security | 487 | 93.9% | 94.3% | 64.5% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -5816,8 +5816,8 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
   the online country lookup used without a database goes over HTTPS or is removed, and address lookups get an installation-wide switch.
 - **157.13 Snyk schedule and scan types follow the settings page** *(shipped v3.17.933)* —
   automatic scans use the frequency and scan types of the Snyk page once automated scans are switched on (off by default). A scan that failed or can't be read is shown as failed instead of clean, and code and infrastructure findings are counted.
-- **157.15 Snyk container scan names its image** *(planned)* —
-  the container scan passes no image to the Snyk tool, so it always fails. It gets a field for the image to scan.
+- **157.15 Snyk container scan names its image** *(shipped v3.17.934)* —
+  the Snyk page has a field for the image to scan. Without one the scan fails and says why. Findings of an image never offer a fix on this server.
 - **157.14 TLS for the database connection** *(planned)* —
   a setting for an encrypted connection to a MariaDB server on another host, with certificate checking. Until then the security policy recommends a private network or a tunnel.
 

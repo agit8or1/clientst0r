@@ -58,6 +58,7 @@ from .ai import (
     settings_ai_provider, test_llm_connection,
 )
 from .snyk import (
+    _save_snyk_settings,
     settings_snyk, check_snyk_version, upgrade_snyk_cli, install_nodejs_npm, test_snyk_connection,
     snyk_scans, snyk_scan_detail, run_snyk_scan, snyk_scan_status, run_full_scan, full_scan_status,
     _pip_upgrade_refusal, _remediation_input_error, _reported_requirement,

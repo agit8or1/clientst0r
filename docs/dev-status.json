@@ -109,7 +109,7 @@
       "total": 25
     },
     {
-      "active": 11,
+      "active": 10,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
@@ -295,12 +295,12 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 93.7,
+        "development_pct": 93.9,
         "features": 487,
         "implementation": {
-          "complete": 444,
+          "complete": 445,
           "early": 0,
-          "not_started": 25,
+          "not_started": 24,
           "partial": 4,
           "substantial": 14
         },
@@ -309,9 +309,9 @@
         "label": "Security",
         "readiness_pct": 64.5,
         "ready": 314,
-        "tested": 458,
+        "tested": 459,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.0
+        "testing_pct": 94.3
       },
       {
         "development_pct": 76.3,
@@ -383,9 +383,9 @@
       "development_pct": 92.4,
       "features": 1515,
       "implementation": {
-        "complete": 1368,
+        "complete": 1369,
         "early": 0,
-        "not_started": 98,
+        "not_started": 97,
         "partial": 22,
         "substantial": 27
       },
@@ -397,9 +397,9 @@
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1409,
+      "tested": 1410,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 93.0,
+      "testing_pct": 93.1,
       "total": 1645
     },
     "source": "docs/feature-inventory.json"
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 40,
-      "inactive": 19,
+      "active": 39,
+      "inactive": 20,
       "not_started": 6
     },
     "completed": 56,
@@ -1014,7 +1014,7 @@
       "workstream": "C"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "integrations"
       ],
@@ -1792,13 +1792,13 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.933",
+      "last_activity_version": "3.17.934",
       "number": "157",
       "title": "Security transparency and installation health",
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.933",
+  "reference_version": "3.17.934",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

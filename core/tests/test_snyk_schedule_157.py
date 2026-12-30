@@ -33,7 +33,8 @@ def configure(**values):
 
 
 def automatic(on=True):
-    ScheduledTask.objects.update_or_create(task_type='security_scan', defaults={'enabled': on, 'interval_minutes': 1440})
+    ScheduledTask.objects.update_or_create(task_type='security_scan', defaults={
+        'enabled': on, 'interval_minutes': 1440})
 
 
 def scan(scan_id, age, **values):
@@ -66,8 +67,10 @@ class ResultTests(SimpleTestCase):
     def test_clean_only_when_the_scan_finished_and_was_read(self):
         self.assertEqual(self.read(0, {'vulnerabilities': []}), [])
         for code, answer, message in (
-                (2, {'ok': False, 'error': 'x'}, snyk_results.CLI_FAILED), (2, {'vulnerabilities': []}, snyk_results.CLI_FAILED),
-                (3, '', snyk_results.NOTHING_TO_SCAN), (-9, '', snyk_results.CLI_FAILED), (0, '', snyk_results.UNREADABLE),
+                (2, {'ok': False, 'error': 'x'}, snyk_results.CLI_FAILED),
+                (2, {'vulnerabilities': []}, snyk_results.CLI_FAILED),
+                (3, '', snyk_results.NOTHING_TO_SCAN), (-9, '', snyk_results.CLI_FAILED),
+                (0, '', snyk_results.UNREADABLE),
                 (0, 'not json', snyk_results.UNREADABLE), (0, {'ok': True}, snyk_results.UNREADABLE),
                 (0, [], snyk_results.UNREADABLE), (0, 'null', snyk_results.UNREADABLE),
                 (1, {'vulnerabilities': []}, snyk_results.UNREADABLE)):
@@ -85,7 +88,7 @@ class CommandTests(TestCase):
         return SnykScan.objects.order_by('-pk').first(), cli.call_args.args[0]
 
     def test_failed_cli_is_a_failed_scan(self):
-        configure()
+        configure(snyk_container_image='nginx:1')
         with self.assertLogs('core', 'WARNING'):
             row, _ = self.run_scan(2, {'ok': False, 'error': 'boom'}, 'container')
         self.assertEqual((row.status, row.error_message), ('failed', snyk_results.CLI_FAILED))

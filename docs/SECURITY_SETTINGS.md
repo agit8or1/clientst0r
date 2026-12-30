@@ -351,7 +351,9 @@ Snyk settings (all superuser-only, no second administrator):
   off, or when the next one is due. The time counts from the last automatic scan, also when that one failed.
 - **A scan that could not finish is shown as failed**, with a short reason, and never as clean. Results are compared
   with the last completed scan of the same type.
-- **Container scans fail for now:** the scan names no image.
+- **Container scans need an image.** Enter its name under *Snyk Container*; without one the scan fails and says so. The
+  Snyk tool on the server must be able to download it. A registry password can't be entered.
+- **Fixes** are offered for dependency scans only, because they are installed on this server.
 - The Snyk CLI must be installed on the server. The page shows its version and can upgrade it or install
   Node.js; those buttons change the server, so use them deliberately.
 
@@ -361,4 +363,4 @@ Snyk settings (all superuser-only, no second administrator):
   listed at the top of this guide need a second administrator.
 - *Bypass for Staff Users* goes by Django's staff flag (`is_staff`), which is separate from the MSP *Staff*
   user type. Check who has it on the user form.
-- Snyk container scans always fail, because the scan names no image.
+- Snyk container scans cannot sign in to a private registry from the settings page.

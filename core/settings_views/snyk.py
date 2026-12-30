@@ -3,6 +3,7 @@
 core.settings_views.snyk: moved verbatim from core/settings_views.py (roadmap 153.71).
 """
 from core import snyk_schedule
+from core.container_images import is_image_reference
 from core.error_responses import public_error
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -14,6 +15,39 @@ from datetime import timedelta
 from .common import get_project_home, is_superuser, logger
 
 
+def _save_snyk_settings(request, settings):
+    """Store the posted form, or nothing when the image name is not valid."""
+    # Snyk Settings
+    settings.snyk_enabled = request.POST.get('snyk_enabled') == 'on'
+
+    # Only update API token if provided
+    snyk_token = request.POST.get('snyk_api_token', '').strip()
+    if snyk_token:
+        settings.snyk_api_token = snyk_token
+
+    settings.snyk_org_id = request.POST.get('snyk_org_id', '').strip()
+    settings.snyk_severity_threshold = request.POST.get('snyk_severity_threshold', 'high')
+    settings.snyk_scan_frequency = request.POST.get('snyk_scan_frequency', 'daily')
+
+    # Snyk Product Selection
+    settings.snyk_test_open_source = request.POST.get('snyk_test_open_source') == 'on'
+    settings.snyk_test_code = request.POST.get('snyk_test_code') == 'on'
+    settings.snyk_test_container = request.POST.get('snyk_test_container') == 'on'
+    image = request.POST.get('snyk_container_image', '').strip()
+    if image and not is_image_reference(image):
+        messages.error(request, 'Nothing was saved: enter an image name such as registry.example.com/team/app:1.2.')
+        return
+    settings.snyk_container_image = image
+    settings.snyk_test_iac = request.POST.get('snyk_test_iac') == 'on'
+
+    settings.updated_by = request.user
+    settings.save()
+
+    messages.success(request, 'Snyk security settings updated successfully.')
+    if settings.snyk_test_container and not image:
+        messages.warning(request, 'Snyk Container is ticked, but no image is set. Its scans fail until you enter one.')
+
+
 @login_required
 @user_passes_test(is_superuser)
 def settings_snyk(request):
@@ -23,28 +57,7 @@ def settings_snyk(request):
     settings = SystemSetting.get_settings()
 
     if request.method == 'POST':
-        # Snyk Settings
-        settings.snyk_enabled = request.POST.get('snyk_enabled') == 'on'
-
-        # Only update API token if provided
-        snyk_token = request.POST.get('snyk_api_token', '').strip()
-        if snyk_token:
-            settings.snyk_api_token = snyk_token
-
-        settings.snyk_org_id = request.POST.get('snyk_org_id', '').strip()
-        settings.snyk_severity_threshold = request.POST.get('snyk_severity_threshold', 'high')
-        settings.snyk_scan_frequency = request.POST.get('snyk_scan_frequency', 'daily')
-
-        # Snyk Product Selection
-        settings.snyk_test_open_source = request.POST.get('snyk_test_open_source') == 'on'
-        settings.snyk_test_code = request.POST.get('snyk_test_code') == 'on'
-        settings.snyk_test_container = request.POST.get('snyk_test_container') == 'on'
-        settings.snyk_test_iac = request.POST.get('snyk_test_iac') == 'on'
-
-        settings.updated_by = request.user
-        settings.save()
-
-        messages.success(request, 'Snyk security settings updated successfully.')
+        _save_snyk_settings(request, settings)
         return redirect('core:settings_snyk')
 
     # Check if API token is configured
@@ -387,7 +400,9 @@ def snyk_scan_detail(request, scan_id):
     vulnerabilities = scan.vulnerabilities.get('vulnerabilities', [])
 
     # Check if there are any fixable vulnerabilities
-    has_fixable_vulns = any(
+    # Fixes are installed on this server, so only a scan of its own dependencies may offer them.
+    can_fix = scan.scan_type == 'open_source'
+    has_fixable_vulns = can_fix and any(
         vuln.get('fixedIn') or vuln.get('upgradePath')
         for vuln in vulnerabilities
     )
@@ -396,6 +411,7 @@ def snyk_scan_detail(request, scan_id):
         'scan': scan,
         'vulnerabilities': vulnerabilities,
         'has_fixable_vulns': has_fixable_vulns,
+        'can_fix': can_fix,
         'current_tab': 'snyk',
     })
 
@@ -602,11 +618,12 @@ def _pip_upgrade_refusal(package, version):
 
 def snyk_fix_index(recent=5):
     """{package name (lower case): {fix versions}} from the latest completed
-    Snyk scans. The remediation views install only a version a scan reported
+    dependency scans (never from an image, whose packages are not this
+    server's). The remediation views install only a version a scan reported
     as the fix for that package, never one the request names on its own."""
     from ..models import SnykScan
     index = {}
-    for data in SnykScan.objects.filter(status='completed').order_by('-started_at') \
+    for data in SnykScan.objects.filter(status='completed', scan_type='open_source').order_by('-started_at') \
             .values_list('vulnerabilities', flat=True)[:recent]:
         vulns = data.get('vulnerabilities', []) if isinstance(data, dict) else []
         for vuln in vulns:

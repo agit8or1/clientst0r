@@ -7,10 +7,12 @@ import uuid
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from core import snyk_results
+from core.container_images import is_image_reference
 from core.models import SnykScan, SystemSetting
 
 logger = logging.getLogger(__name__)
 
+NO_IMAGE = 'No image to scan. Enter it under Snyk Container on the Snyk page.'
 SNYK_MISSING = 'Snyk CLI is not installed. Install with: npm install -g snyk'
 
 
@@ -21,6 +23,24 @@ def failure_message(exc) -> str:
     if isinstance(exc, snyk_results.ScanFailed):
         return str(exc)
     return f'The scan failed ({type(exc).__name__}). Details are in the server log.'
+
+
+def scan_command(snyk_path, scan_type, settings) -> list:
+    """The command line of one scan."""
+    threshold = settings.snyk_severity_threshold
+    if scan_type == 'code' and threshold == 'critical':
+        threshold = 'high'   # the highest level Snyk Code knows
+    cmd = [snyk_path, *{'code': ['code'], 'container': ['container'], 'iac': ['iac']}.get(scan_type, []),
+           'test', '--json', f'--severity-threshold={threshold}']
+    if settings.snyk_org_id:
+        cmd.append(f'--org={settings.snyk_org_id}')
+    if scan_type == 'iac':
+        cmd.append('.')
+    if scan_type == 'container':
+        if not is_image_reference(settings.snyk_container_image):
+            raise snyk_results.ScanFailed(NO_IMAGE)
+        cmd.append(settings.snyk_container_image)
+    return cmd
 
 
 class Command(BaseCommand):
@@ -129,26 +149,7 @@ class Command(BaseCommand):
             if not snyk_path:
                 raise FileNotFoundError(SNYK_MISSING)
 
-            # Build Snyk command based on scan type
-            if scan_type == 'open_source':
-                cmd = [snyk_path, 'test', '--json', f'--severity-threshold={settings.snyk_severity_threshold}']
-            elif scan_type == 'code':
-                # Snyk Code knows no 'critical' level; its highest is 'high'.
-                threshold = settings.snyk_severity_threshold
-                cmd = [snyk_path, 'code', 'test', '--json',
-                       f'--severity-threshold={"high" if threshold == "critical" else threshold}']
-            elif scan_type == 'container':
-                # For container, we need a Docker image reference - use project name
-                cmd = [snyk_path, 'container', 'test', '--json', f'--severity-threshold={settings.snyk_severity_threshold}', '.']
-            elif scan_type == 'iac':
-                cmd = [snyk_path, 'iac', 'test', '--json', f'--severity-threshold={settings.snyk_severity_threshold}', '.']
-            else:
-                cmd = [snyk_path, 'test', '--json', f'--severity-threshold={settings.snyk_severity_threshold}']
-
-            # Add organization if configured
-            if settings.snyk_org_id:
-                cmd.append(f'--org={settings.snyk_org_id}')
-
+            cmd = scan_command(snyk_path, scan_type, settings)
             self.stdout.write(f'Running: {" ".join(cmd)}')
 
             # Set environment variables

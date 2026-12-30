@@ -33269,16 +33269,23 @@
    "title": "TLS for the database connection"
   },
   "157.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "The container scan passes no image to the Snyk tool, so it always fails.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/container_images.py",
+    "core/management/commands/run_snyk_scan.py",
+    "templates/core/settings_snyk.html"
+   ],
+   "implementation_note": "The Snyk page has a field for the image to scan; findings of an image never offer a fix on this server.",
    "phase": "157",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not run with a real Snyk account or registry; the CLI's answers are simulated in the tests.",
    "reviewed": "2026-12-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_snyk_container_157.py::ImageNameTests",
+    "core/tests/test_snyk_container_157.py::ContainerScanTests"
+   ],
+   "testing": "automated",
    "title": "Snyk container scan names its image"
   }
  },

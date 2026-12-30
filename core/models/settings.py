@@ -4,6 +4,7 @@ core.models.settings: moved verbatim from core/models.py (roadmap 153.71).
 """
 from django.db import models
 from vault.secret_fields import EncryptedTextField
+from core.container_images import validate_image_reference
 from core.backgrounds import (
     DEFAULT_COLOR as DEFAULT_BACKGROUND_COLOR, DEFAULT_STARTING_PRESET as DEFAULT_BACKGROUND_STARTING_PRESET,
     PRESET_CHOICES as BACKGROUND_PRESET_CHOICES,
@@ -278,6 +279,9 @@ class SystemSetting(models.Model):
     snyk_test_open_source = models.BooleanField(default=True, help_text='Scan dependencies with Snyk Open Source (snyk test)')
     snyk_test_code = models.BooleanField(default=False, help_text='Scan source code with Snyk Code (snyk code test) - Requires Snyk Code enabled in dashboard')
     snyk_test_container = models.BooleanField(default=False, help_text='Scan Docker images with Snyk Container (snyk container test)')
+    snyk_container_image = models.CharField(
+        max_length=255, blank=True, default='', validators=[validate_image_reference],
+        help_text='Image that Snyk Container scans, such as registry.example.com/team/app:1.2')
     snyk_test_iac = models.BooleanField(default=False, help_text='Scan IaC files with Snyk IaC (snyk iac test)')
 
     # Snyk CLI update check (core.snyk_cli). Written by the daily scheduled

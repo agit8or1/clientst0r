@@ -187,7 +187,7 @@
                                                     <i class="fas fa-external-link-alt"></i> Details
                                                 </a>
                                                 {% endif %}
-                                                {% if vuln.fixedIn %}
+                                                {% if can_fix and vuln.fixedIn %}
                                                 <button type="button" class="btn btn-outline-success remediate-btn"
                                                         data-vuln-id="{{ vuln.id }}"
                                                         data-package="{{ vuln.moduleName|default:vuln.packageName }}"

@@ -5,6 +5,18 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.934] - 2026-12-30
+
+Snyk container scans check the image you name.
+
+### Added
+- **An image for Snyk container scans.** Enter the image to scan under Snyk Container on the Snyk page. Container scans
+  never named one before, so they always failed (157.15).
+
+### Changed
+- Fixes from Snyk results are offered for scans of this installation's own dependencies only, never for packages found
+  inside an image.
+
 ## [3.17.933] - 2026-12-30
 
 Automatic Snyk scans follow the settings page, and a failed scan no longer looks clean.

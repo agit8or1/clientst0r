@@ -51,7 +51,9 @@ def _iac_findings(document):
 def _document_findings(document):
     """The findings of one answer document, or None when it holds no known list."""
     if isinstance(document.get('vulnerabilities'), list):
-        return document['vulnerabilities']
+        # A container scan lists the applications inside the image next to its system packages.
+        applications = document.get('applications') or []
+        return document['vulnerabilities'] + [v for app in applications for v in app.get('vulnerabilities') or []]
     if 'infrastructureAsCodeIssues' in document:
         return list(_iac_findings(document))
     if isinstance(document.get('runs'), list):
