@@ -20203,9 +20203,10 @@
    "implementation": "complete",
    "implementation_evidence": [
     "core/guides.py",
+    "core/guides_views.py",
     "core/urls.py"
    ],
-   "implementation_note": "In-app docs reader with search and screenshots.",
+   "implementation_note": "In-app docs reader with search and screenshots. Guide images use directory-relative opens without following links.",
    "phase": "67",
    "readiness": "ready",
    "readiness_gap": "",
