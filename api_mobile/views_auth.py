@@ -17,6 +17,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from audit.models import AuditLog
+from field_ops.models import MobileDevice
 
 from .auth_utils import (
     client_ip, consume_mfa_token, issue_mfa_token, user_has_2fa_enabled,
@@ -224,7 +225,10 @@ def logout_view(request):
     was made with. Other devices stay signed in."""
     user = request.user
     if isinstance(request.auth, MobileAuthToken):
+        # A signed-out phone gets no more notifications.
+        MobileDevice.objects.filter(user=user, token=request.auth).update(revoked=True, expo_push_token='')
         request.auth.revoke()
+        MobileAuthToken.stop_push_without_session(user)
     _audit(user, 'logout', request, {'channel': 'mobile'})
     return Response({'detail': 'Logged out'})
 

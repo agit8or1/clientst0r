@@ -237,6 +237,7 @@ ORG_MARKERS = {
     'user_has_org_perm': 'permission at the record / customer',
     'has_perm_for_org': 'permission at the record / customer',
     'staff_holds_at': 'permission at the record / customer',
+    'ticket_reach': 'ticket visibility (api_mobile.scoping)',
     'orgs_with_perm': 'customers holding the permission',
     'filter_by_org_perm': 'customers holding the permission',
     'client_org_ids_for_perm': 'customers holding the permission',
@@ -262,7 +263,7 @@ OBJECT_MARKERS = {
     'get_org_object_or_404', 'get_scoped_object_or_404', 'can_access_object', 'user_has_org_perm',
     'has_perm_for_org', 'staff_holds_at', 'scoped_queryset', 'scope_q', 'scope_to_request', 'for_organization',
     'accessible_org_ids', 'orgs_with_perm', 'filter_by_org_perm', 'client_org_ids_for_perm', 'portal_membership',
-    'portal_ticket_queryset', 'visible_tickets', 'tickets_visible_to', '_user_reach_ids', 'resolve_scope_org_ids',
+    'portal_ticket_queryset', 'visible_tickets', 'tickets_visible_to', 'ticket_reach', '_user_reach_ids', 'resolve_scope_org_ids',
     'can_view_ticket', 'can_edit_in_org', 'can_create_in_org',
 }
 

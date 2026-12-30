@@ -52,6 +52,16 @@ def redacted_extra(extra_data, path=''):
     return shown
 
 
+# Set on the request when Django refused the credentials it carried.
+FAILED_SIGN_IN_ATTR = '_audit_sign_in_failed'
+
+
+def note_failed_sign_in(sender, request=None, **kwargs):
+    """user_login_failed receiver (connected in audit.apps)."""
+    if request is not None:
+        setattr(request, FAILED_SIGN_IN_ATTR, True)
+
+
 class AuditLoggingMiddleware(MiddlewareMixin):
     """
     Comprehensive middleware that automatically logs ALL user actions.
@@ -169,7 +179,7 @@ class AuditLoggingMiddleware(MiddlewareMixin):
                 user_agent=user_agent,
                 path=request.path,
                 extra_data=extra_data,
-                success=200 <= response.status_code < 400
+                success=action != 'login_failed' and 200 <= response.status_code < 400
             )
         except Exception as e:
             # An ordinary request is not undone when its audit entry fails,
@@ -188,6 +198,9 @@ class AuditLoggingMiddleware(MiddlewareMixin):
 
         # Handle authentication
         if 'login' in path:
+            if getattr(request, FAILED_SIGN_IN_ATTR, False) and method == 'POST':
+                # The form is shown again with 200: the status says nothing.
+                return 'login_failed'
             if response.status_code in [200, 302] and request.method == 'POST':
                 return 'login'
             elif request.method == 'POST':

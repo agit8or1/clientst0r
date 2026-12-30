@@ -15,10 +15,57 @@ from rest_framework.response import Response
 from accounts.permission_utils import user_has_org_perm, user_has_perm
 from psa.visibility import (
     customer_holds,
-    customer_visible_tickets, is_msp_staff, msp_technicians, visible_comments,
+    is_msp_staff, msp_technicians, visible_comments,
 )
 
-from .scoping import accessible_org_ids
+from .scoping import accessible_org_ids, ticket_reach
+
+
+def _time_and_agreement(t):
+    """(total minutes, billable minutes, agreement) of a ticket, for technicians."""
+    # v3.17.479 — bill rollup. Sum all TicketTimeEntry rows for this
+    # ticket and surface total / billable / non-billable minutes so
+    # the mobile detail screen can render the totals card without a
+    # second round trip. When the client has an active block_hours
+    # contract, also include a `contract` sub-object with used /
+    # remaining / type so the techs can see how much bucket is left.
+    total_minutes = 0
+    billable_minutes = 0
+    try:
+        for e in t.time_entries.all():
+            total_minutes += e.duration_minutes or 0
+            if e.is_billable:
+                billable_minutes += e.duration_minutes or 0
+    except Exception:
+        pass
+
+    contract_obj = None
+    try:
+        from psa.models import Contract
+        c = Contract.for_ticket(t)
+        if c is not None:
+            # Phase 101.2: figures come from the prepaid-hour ledger
+            # (approved time only; current cycle for per-cycle retainers).
+            p = c.prepaid
+            if p.unlimited:
+                total_alw = None
+                remaining = None
+                used = c.hours_used_minutes or 0
+            else:
+                total_alw = int(((p.purchased + p.adjusted) * 60).to_integral_value())
+                used = int((p.used * 60).to_integral_value())
+                remaining = max(0, int((p.remaining * 60).to_integral_value()))
+            contract_obj = {
+                'id': c.id,
+                'name': c.name,
+                'type': c.contract_type,
+                'total_minutes': total_alw,
+                'used_minutes': used,
+                'remaining_minutes': remaining,
+            }
+    except Exception:
+        contract_obj = None
+    return total_minutes, billable_minutes, contract_obj
 
 
 def _serialize_ticket(t, *, detail=False, viewer=None):
@@ -50,56 +97,17 @@ def _serialize_ticket(t, *, detail=False, viewer=None):
             if getattr(t, 'updated_at', None) else None,
     }
     if detail:
-        # v3.17.479 — bill rollup. Sum all TicketTimeEntry rows for this
-        # ticket and surface total / billable / non-billable minutes so
-        # the mobile detail screen can render the totals card without a
-        # second round trip. When the client has an active block_hours
-        # contract, also include a `contract` sub-object with used /
-        # remaining / type so the techs can see how much bucket is left.
-        total_minutes = 0
-        billable_minutes = 0
-        try:
-            for e in t.time_entries.all():
-                total_minutes += e.duration_minutes or 0
-                if e.is_billable:
-                    billable_minutes += e.duration_minutes or 0
-        except Exception:
-            pass
-
-        contract_obj = None
-        try:
-            from psa.models import Contract
-            c = Contract.for_ticket(t)
-            if c is not None:
-                # Phase 101.2: figures come from the prepaid-hour ledger
-                # (approved time only; current cycle for per-cycle retainers).
-                p = c.prepaid
-                if p.unlimited:
-                    total_alw = None
-                    remaining = None
-                    used = c.hours_used_minutes or 0
-                else:
-                    total_alw = int(((p.purchased + p.adjusted) * 60).to_integral_value())
-                    used = int((p.used * 60).to_integral_value())
-                    remaining = max(0, int((p.remaining * 60).to_integral_value()))
-                contract_obj = {
-                    'id': c.id,
-                    'name': c.name,
-                    'type': c.contract_type,
-                    'total_minutes': total_alw,
-                    'used_minutes': used,
-                    'remaining_minutes': remaining,
-                }
-        except Exception:
-            contract_obj = None
-
+        # Time, the agreement and the closure category are technician working
+        # data; the keys stay for the app, empty for customer users.
+        staff = viewer is None or is_msp_staff(viewer)
+        total_minutes, billable_minutes, contract_obj = _time_and_agreement(t) if staff else (0, 0, None)
         out.update({
             'description': t.description,
             'requester_name': t.requester_name,
             'requester_email': t.requester_email,
             'is_terminal': t.status.is_terminal if t.status_id else False,
             'resolution_summary': t.resolution_summary or '',
-            'closure_category': t.closure_category or '',
+            'closure_category': (t.closure_category or '') if staff else '',
             'resolution_due_at': t.resolution_due_at.isoformat()
                 if getattr(t, 'resolution_due_at', None) else None,
             'total_minutes': total_minutes,
@@ -238,13 +246,7 @@ def ticket_list_view(request):
     qs = Ticket.objects.select_related(
         'status', 'priority', 'organization', 'assigned_to',
     )
-    # v3.17.477 — tickets_view_all unlocks cross-org reads. Without it
-    # we keep the membership scope.
-    # tickets_view_all is an MSP-staff capability; customer users stay in
-    # their own customers and see only tickets shared with the client.
-    if not (is_msp_staff(request.user) and user_has_perm(request.user, 'tickets_view_all')):
-        qs = qs.filter(organization_id__in=org_ids)
-    qs = customer_visible_tickets(qs, request.user)
+    qs = ticket_reach(qs, request.user)
 
     status_filter = request.query_params.get('status')
     if status_filter:
@@ -326,13 +328,9 @@ def ticket_detail_view(request, pk: int):
     """
     from psa.models import Ticket, TicketStatus, TicketPriority
 
-    org_ids = accessible_org_ids(request.user)
-    base_qs = Ticket.objects.select_related(
+    base_qs = ticket_reach(Ticket.objects.select_related(
         'status', 'priority', 'organization', 'assigned_to',
-    )
-    if not (is_msp_staff(request.user) and user_has_perm(request.user, 'tickets_view_all')):
-        base_qs = base_qs.filter(organization_id__in=org_ids)
-    base_qs = customer_visible_tickets(base_qs, request.user)
+    ), request.user)
     try:
         ticket = base_qs.get(pk=pk)
     except Ticket.DoesNotExist:
@@ -341,7 +339,9 @@ def ticket_detail_view(request, pk: int):
     if request.method == 'GET':
         return Response(_detail_payload(ticket, request.user))
 
-    # PATCH
+    # PATCH: a technician operation, as on the web ticket page.
+    if not is_msp_staff(request.user):
+        return Response({'detail': "You don't have permission to edit tickets."}, status=403)
     data = request.data or {}
     prior_status = ticket.status
     prior_priority_id = ticket.priority_id
@@ -514,10 +514,8 @@ def ticket_comment_view(request, pk: int):
     """POST /api/mobile/v1/tickets/<id>/comments/ — add a comment."""
     from psa.models import Ticket, TicketComment
 
-    org_ids = accessible_org_ids(request.user)
     try:
-        ticket = customer_visible_tickets(
-            Ticket.objects.filter(organization_id__in=org_ids), request.user).get(pk=pk)
+        ticket = ticket_reach(Ticket.objects.all(), request.user, members_only=True).get(pk=pk)
     except Ticket.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)
 
@@ -584,10 +582,8 @@ def ticket_time_view(request, pk: int):
     from django.utils import timezone
     from datetime import UTC, datetime, timedelta
 
-    org_ids = accessible_org_ids(request.user)
     try:
-        ticket = customer_visible_tickets(
-            Ticket.objects.filter(organization_id__in=org_ids), request.user).get(pk=pk)
+        ticket = ticket_reach(Ticket.objects.all(), request.user, members_only=True).get(pk=pk)
     except Ticket.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)
 
@@ -730,10 +726,9 @@ def ticket_time_entry_view(request, pk: int, entry_id: int):
 
     if not is_msp_staff(request.user):
         return Response({'detail': 'Time entries are available to MSP staff only.'}, status=403)
-    org_ids = accessible_org_ids(request.user)
     try:
-        ticket = Ticket.objects.select_related('organization').filter(
-            organization_id__in=org_ids).get(pk=pk)
+        ticket = ticket_reach(Ticket.objects.select_related('organization'), request.user,
+                              members_only=True).get(pk=pk)
     except Ticket.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)
     entry = ticket.time_entries.filter(pk=entry_id).first()
@@ -785,10 +780,8 @@ def ticket_policy_ack_view(request, pk: int):
     if not is_msp_staff(request.user):
         return Response({'detail': 'Not found'}, status=404)
     base_qs = Ticket.objects.select_related('organization')
-    if not user_has_perm(request.user, 'tickets_view_all'):
-        base_qs = base_qs.filter(organization_id__in=accessible_org_ids(request.user))
     try:
-        ticket = base_qs.get(pk=pk)
+        ticket = ticket_reach(base_qs, request.user).get(pk=pk)
     except Ticket.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)
     from customer360.policies import acknowledge, notice_as_dict, ticket_notice
@@ -822,10 +815,8 @@ def ticket_billing_view(request, pk: int):
     from psa.models import Ticket
     from psa.ticket_charges_views import _scoped_catalog_item
 
-    org_ids = accessible_org_ids(request.user)
     try:
-        ticket = customer_visible_tickets(
-            Ticket.objects.filter(organization_id__in=org_ids), request.user).get(pk=pk)
+        ticket = ticket_reach(Ticket.objects.all(), request.user, members_only=True).get(pk=pk)
     except Ticket.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)
     if not is_msp_staff(request.user):

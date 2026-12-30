@@ -239,3 +239,28 @@ class AuditIntegrityTests(_Base):
         self.assertFalse(admin.has_delete_permission(request))
         self.assertFalse(admin.has_change_permission(request))
         self.assertFalse(admin.has_add_permission(request))
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class SignInOutcomeTests(TestCase):
+    """The sign-in form answers 200 both for a wrong password and for the
+    next step, so the entry's outcome comes from the authentication itself."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('outcome-user', 'o@example.test', 'pw-Outcome-1!')
+
+    def _sign_in(self, password):
+        AuditLog.objects.all().delete()
+        self.client.post(reverse('two_factor:login'), {
+            'auth-username': self.user.username, 'auth-password': password,
+            'login_view-current_step': 'auth'})
+        return AuditLog.objects.filter(action__in=('login', 'login_failed')).first()
+
+    def test_wrong_password_is_a_failed_sign_in(self):
+        row = self._sign_in('wrong')
+        self.assertEqual((row.action, row.success), ('login_failed', False))
+        self.assertNotIn('wrong', str(row.extra_data))
+
+    def test_right_password_is_a_sign_in(self):
+        row = self._sign_in('pw-Outcome-1!')
+        self.assertEqual((row.action, row.success, row.user), ('login', True, self.user))

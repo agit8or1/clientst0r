@@ -131,6 +131,22 @@ class GenerateFloorPlanOrganizationTests(TestCase):
         fp = self._assert_filed_under(self.loc, self.alpha)
         self.assertNotEqual(fp.diagram_id, other.pk)
 
+    def test_customer_ai_policy_applies(self):
+        from psa_ai.models import AIBusinessPolicy
+        client = self._client(self.editor, self.alpha)
+        policy = AIBusinessPolicy.objects.create(organization=self.alpha, local_only=True)
+        with mock.patch('core.ai_config.get', return_value='anthropic'):
+            self._post(client, self.loc)
+        self.generator.generate_floor_plan.assert_not_called()
+        with mock.patch('core.ai_config.get', return_value='ollama'):
+            self._post(client, self.loc)
+        self.generator.generate_floor_plan.assert_called_once()
+        policy.ai_excluded = True
+        policy.save()
+        with mock.patch('core.ai_config.get', return_value='ollama'):
+            self._post(client, self.loc)
+        self.generator.generate_floor_plan.assert_called_once()
+
     def test_other_customers_location_is_404(self):
         r = self._post(self._client(self.editor, self.alpha), self.bravo_loc)
         self.assertEqual(r.status_code, 404)

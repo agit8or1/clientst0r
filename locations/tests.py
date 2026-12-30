@@ -351,6 +351,20 @@ class ImportPropertyFromURLTests(TestCase):
                     self.assertEqual(data['error'], 'That URL is not allowed. Use a public http:// or https:// address.')
         importer.import_from_url.assert_not_called()
 
+    def test_customer_ai_policy_applies(self):
+        from psa_ai.models import AIBusinessPolicy
+        self._login(self.editor)
+        for field in ('ai_excluded', 'local_only'):
+            with self.subTest(field):
+                AIBusinessPolicy.objects.update_or_create(
+                    organization=self.org, defaults={'ai_excluded': False, 'local_only': False, field: True})
+                patcher, importer = self._importer()
+                with patcher:
+                    resp = self._post('https://example.com/parcel')
+                self.assertEqual(resp.status_code, 403)
+                self.assertFalse(resp.json()['success'])
+                importer.import_from_url.assert_not_called()
+
     # -- outcomes ----------------------------------------------------------
     def test_valid_public_url_updates_location(self):
         self._login(self.editor)

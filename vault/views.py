@@ -401,7 +401,10 @@ def password_reveal(request, pk):
     rule_evaluated = 'rule_reason' in decision.context
     rule_denied = (not decision.allowed and decision.code == CODE_REVEAL_DENIED and rule_evaluated)
     if rule_evaluated:
-        AuditLog.log(
+        # Not the disclosure row: a failed write is reported, and the reveal
+        # itself is then refused with 503 by disclose().
+        audit_or_report(
+            'credential_reveal_policy', request=request,
             user=request.user,
             action='read',
             organization=password.organization,
@@ -423,9 +426,10 @@ def password_reveal(request, pk):
         )
     if not decision.allowed:
         if decision.code == CODE_APPROVAL_REQUIRED:
-            AuditLog.objects.create(
+            audit_or_report(
+                'credential_reveal_refused', request=request,
                 organization=password.organization,
-                user=request.user, username=request.user.username,
+                user=request.user,
                 action='reveal_blocked_no_approval',
                 object_type='password', object_id=password.pk,
                 object_repr=password.title,

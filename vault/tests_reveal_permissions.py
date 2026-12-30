@@ -169,3 +169,95 @@ class WebOtpAndQrHonorVaultPolicyTests(_Customers):
         # Without a policy problem the same member gets a code.
         resp = c.get(reverse('vault:generate_otp', args=[self.otp.pk]))
         self.assertEqual(resp.status_code, 200, resp.content[:300])
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, REQUIRE_2FA=False)
+class ChannelRevealPermissionTests(_Customers):
+    """The same people against the reveal endpoint of every staff channel: a
+    refusal answers 401/403/404 without the value and without decrypting."""
+
+    PW = 'reg01-Passw0rd!'
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        # Every role may use the API and the extension, so a refusal below is
+        # about the reveal, not about the channel.
+        for role in (cls.see_only, cls.reveal, cls.editor):
+            role.api_access = role.vault_extension_use = True
+            role.save()
+        cls.owner = User.objects.create_user('reg01-ch-owner', password=cls.PW)
+        Membership.objects.create(user=cls.owner, organization=cls.a, role=Role.EDITOR,
+                                  role_template=cls.reveal, is_active=True)
+        cls.personal = Password(organization=cls.a, title='My bank', is_personal=True, personal_owner=cls.owner)
+        cls.personal.set_password(SECRET)
+        cls.personal.save()
+        cls.elsewhere = User.objects.create_user('reg01-ch-other', password=cls.PW)
+        Membership.objects.create(user=cls.elsewhere, organization=cls.b, role=Role.OWNER,
+                                  role_template=cls.editor, is_active=True)
+        cls.branch_only = User.objects.create_user('reg01-ch-branch', password=cls.PW)
+        Membership.objects.create(user=cls.branch_only, organization=cls.a_branch, role=Role.OWNER,
+                                  role_template=cls.editor, is_active=True)
+        cls.tech = _make_msp_tech(User.objects.create_user('reg01-ch-tech', password=cls.PW),
+                                  global_role=cls.see_only)
+        cls.tech.is_staff = True
+        cls.tech.save()
+        cls.root = User.objects.create_superuser('reg01-ch-root', 'root@reg01.test', cls.PW)
+        cls.root2 = User.objects.create_superuser('reg01-ch-root2', 'root2@reg01.test', cls.PW)
+
+    def _posts(self, user, entry, *, disable=False):
+        """{channel: response} of one reveal through web, REST, mobile and the
+        extension; credentials are issued before `disable` switches the user off."""
+        from api.models import APIKey
+        from api_mobile.models import MobileAuthToken
+        from vault.models import WebExtensionAuthToken
+        web = Client()
+        _login(web, user, self.a)
+        _, key = APIKey.create_key(self.a, user, 'reg01', role=Role.OWNER, resource_scopes=None)
+        mobile, _ = MobileAuthToken.issue(user)
+        ext, _ = WebExtensionAuthToken.issue(user=user, organization=self.a)
+        if disable:
+            user.is_active = False
+            user.save()
+        c = Client()
+        return {
+            'web': web.post(reverse('vault:password_reveal', args=[entry.pk])),
+            'api': c.post(f'/api/passwords/{entry.pk}/reveal/', HTTP_AUTHORIZATION=f'Bearer {key}'),
+            'mobile': c.post(f'/api/mobile/v1/vault/{entry.pk}/reveal/',
+                             HTTP_AUTHORIZATION=f'Token {mobile}'),
+            'extension': c.post(f'/vault/api/extension/{entry.pk}/reveal/', HTTP_AUTHORIZATION=f'Bearer {ext}'),
+        }
+
+    def assert_refused_everywhere(self, user, entry, **kw):
+        with patch.object(Password, 'get_password', side_effect=AssertionError('decrypted')) as reader:
+            for channel, resp in self._posts(user, entry, **kw).items():
+                with self.subTest(channel=channel):
+                    # 302: a signed-out browser goes to the sign-in page.
+                    self.assertIn(resp.status_code, (302, 401, 403, 404), resp.content[:300])
+                    self.assertNotIn(SECRET.encode(), resp.content)
+        reader.assert_not_called()
+
+    def test_permitted_member_reveals_on_every_channel(self):
+        for channel, resp in self._posts(self.revealer, self.entry).items():
+            with self.subTest(channel=channel):
+                self.assertEqual(resp.status_code, 200, resp.content[:300])
+                self.assertIn(SECRET.encode(), resp.content)
+                self.assertIn('no-store', resp.get('Cache-Control', ''))
+
+    def test_read_only_member_is_refused(self):
+        self.assert_refused_everywhere(self.reader, self.entry)
+
+    def test_grant_at_another_customer_is_refused(self):
+        self.assert_refused_everywhere(self.elsewhere, self.entry)
+
+    def test_membership_at_the_child_does_not_reach_the_parent(self):
+        self.assert_refused_everywhere(self.branch_only, self.entry)
+
+    def test_personal_entry_is_refused_to_a_superuser(self):
+        self.assert_refused_everywhere(self.root, self.personal)
+
+    def test_disabled_administrator_is_refused(self):
+        self.assert_refused_everywhere(self.root2, self.entry, disable=True)
+
+    def test_staff_without_the_reveal_permission_is_refused(self):
+        self.assert_refused_everywhere(self.tech, self.entry)

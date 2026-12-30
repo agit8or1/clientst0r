@@ -5,6 +5,26 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.931] - 2026-12-30
+
+Access fixes from a review of who can see what. Update soon if your technicians use the mobile app or if customer
+administrators can sign in.
+
+### Critical security
+- A technician limited to selected customers reaches only those customers' tickets in the mobile app (117.180). Before,
+  the app could open and change tickets of every customer when one of the technician's roles held "View all tickets".
+- The audit log no longer shows customer administrators what technicians typed, internal notes included (117.181).
+
+### Fixed
+- In the mobile API, customer users can no longer change a ticket's status, priority or due date, and they no longer
+  get time totals, contract hours or the closure category (117.180).
+- An API key can't reveal a password that needs an approval, also when a classification policy asks for it (117.182).
+- A wrong password on the sign-in page is recorded in the audit log as a failed sign-in, not a successful one (117.181).
+- Phone notifications no longer carry the text of internal notes, and stop when you sign out of the app (117.183).
+  Phones already signed in follow this once the app registers again.
+- Secure note pages are not kept in the browser cache (117.182).
+- Floor plan generation and property import follow the customer's AI settings (117.184, OPTIONAL AI).
+
 ## [3.17.930] - 2026-12-29
 
 Fixes for five privately reported issues. Update soon if you turn e-mails into tickets.

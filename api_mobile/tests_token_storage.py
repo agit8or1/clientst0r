@@ -4,6 +4,7 @@ v3.17.611 — mobile API tokens are hashed, per sign-in, and revocable.
 import importlib
 from types import SimpleNamespace
 import json
+import uuid
 from datetime import timedelta
 from io import StringIO
 
@@ -201,3 +202,35 @@ class LegacyAuthtokenMigrationTests(TestCase):
         # idempotent
         self._run('api_mobile.migrations.0001_initial', 'copy_authtokens')
         self.assertEqual(MobileAuthToken.objects.count(), 1)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class PushFollowsSessionTests(TestCase):
+    """Device notifications end with the last mobile session."""
+
+    def setUp(self):
+        from field_ops.models import MobileDevice
+        self.user = User.objects.create_user('push-session', password='pw')
+        self.device = MobileDevice.objects.create(
+            user=self.user, device_id=uuid.uuid4(), platform='android', expo_push_token='ExponentPushToken[one]')
+
+    def _registered(self):
+        self.device.refresh_from_db()
+        return not self.device.revoked and bool(self.device.expo_push_token)
+
+    def test_last_sign_out_stops_push(self):
+        first, _ = MobileAuthToken.issue(self.user)
+        second, _ = MobileAuthToken.issue(self.user)
+        _post(first, '/api/mobile/v1/auth/logout/')
+        self.assertTrue(self._registered())
+        _post(second, '/api/mobile/v1/auth/logout/')
+        self.assertFalse(self._registered())
+
+    def test_ending_every_session_stops_push(self):
+        MobileAuthToken.issue(self.user)
+        MobileAuthToken.revoke_all_for(self.user)
+        self.assertFalse(self._registered())
+
+    def test_other_users_device_is_untouched(self):
+        MobileAuthToken.revoke_all_for(User.objects.create_user('push-other', password='pw'))
+        self.assertTrue(self._registered())

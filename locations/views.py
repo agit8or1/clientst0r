@@ -552,6 +552,14 @@ def generate_floor_plan(request, location_id):
             )
             return redirect('locations:location_detail', location_id=location.id)
 
+        # The customer's AI policy (excluded, local models only) applies here too.
+        from core import ai_config
+        from docs.services.ai_guard import policy_refusal
+        refusal = policy_refusal(diagram_org, (ai_config.get('LLM_PROVIDER') or '').lower())
+        if refusal:
+            messages.error(request, refusal)
+            return redirect('locations:location_detail', location_id=location.id)
+
         # Get generation parameters
         try:
             floor_number_raw = request.POST.get('floor_number', 1)
@@ -856,6 +864,12 @@ def import_property_from_url(request, location_id):
         )
 
     _require_location_perm(request, location.organization, 'assets_edit')
+
+    # The importer always uses Anthropic, a cloud provider.
+    from docs.services.ai_guard import policy_refusal
+    refusal = policy_refusal(location.organization, 'anthropic')
+    if refusal:
+        return JsonResponse({'success': False, 'error': refusal}, status=403)
 
     try:
         import json

@@ -93,8 +93,7 @@ def _register_ticket_signals():
     def _ticket_comment_postsave(sender, instance, created, **kwargs):
         """Push the ticket's assignee when someone else comments on
         their ticket. Internal comments still push — the assignee
-        usually wants the visibility, and internal/external is the
-        comment's audience scope, not whether to notify the owner."""
+        usually wants the visibility - but without their text."""
         if not created:
             return
         try:
@@ -109,7 +108,9 @@ def _register_ticket_signals():
                 instance.author.get_full_name() or instance.author.username
                 if instance.author_id else 'Someone'
             )
-            body = (instance.body or '')[:160]
+            # Pushes pass through an outside relay and show on a locked phone:
+            # the text of an internal note stays in the app.
+            body = 'added an internal note' if instance.is_internal else (instance.body or '')[:160]
             _dispatch_push(
                 ticket.assigned_to,
                 title=f'New comment on {ticket_num}',

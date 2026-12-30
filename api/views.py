@@ -521,12 +521,25 @@ class PasswordViewSet(OrganizationScopedViewSet):
         from vault.channel_access import api_key_may_reveal, api_scope_refusal
         if not api_key_may_reveal(self.request):
             return api_scope_refusal()
-        if (password is not None and password.requires_reveal_approval
-                and is_machine_identity(self.request)):
-            return RevealDenied(
-                403, 'This credential needs an approval before reveal; approved reveals are made by '
-                     'signing in to Clientst0r, not with an API key.')
+        if password is not None and is_machine_identity(self.request):
+            return self._approval_denial(password)
         return None
+
+    def _approval_denial(self, password):
+        """The refusal for a machine identity when the entry needs an approval,
+        by its own flag or by its classification policy; None otherwise. A
+        policy that cannot be read refuses."""
+        from vault.approvals import approval_needed, policy_for
+        try:
+            needed = approval_needed(password, policy_for(password, self.request))
+        except Exception:  # fail closed
+            logger.exception('vault policy unavailable for entry %s', password.pk)
+            return RevealDenied(503, 'The vault policy could not be evaluated; nothing was revealed.')
+        if not needed:
+            return None
+        return RevealDenied(
+            403, 'This credential needs an approval before reveal; approved reveals are made by '
+                 'signing in to Clientst0r, not with an API key.')
 
     def _audit_change(self, password, *, operation, action, description, fields=None):
         """Durable audit entry for a REST vault change, written inside the

@@ -171,9 +171,16 @@ def audit_log_detail(request, pk):
     org = get_request_organization(request)
     log = get_object_or_404(AuditLog, pk=pk, organization=org)
 
+    from psa.visibility import is_msp_staff
+
     from .middleware import redact_path, redacted_extra
+    shown_extra = redacted_extra(log.extra_data, log.path)
+    if not is_msp_staff(request.user) and isinstance(shown_extra, dict):
+        # What was typed or searched is for MSP staff; customer administrators
+        # see who did what, and when.
+        shown_extra = {k: v for k, v in shown_extra.items() if k not in ('form_data', 'query_params')}
     return render(request, 'audit/audit_log_detail.html', {
         'log': log,
-        'shown_extra': redacted_extra(log.extra_data, log.path),
+        'shown_extra': shown_extra,
         'shown_path': redact_path(log.path),
     })

@@ -12,7 +12,7 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .scoping import accessible_org_ids, perm_org_ids
+from .scoping import accessible_org_ids, perm_org_ids, readable_tickets
 
 
 def _safe_count(model_path, **filters):
@@ -61,10 +61,9 @@ def dashboard_view(request):
             raise LookupError('service desk module off')
         from psa.models import Ticket  # noqa: WPS433 — soft import: PSA may be uninstalled
         from .views_tickets import _serialize_ticket
-        from psa.visibility import customer_visible_tickets
         # Customer users count and see only tickets shared with the client,
         # the same rule as the ticket list.
-        open_qs = customer_visible_tickets(Ticket.objects.filter(
+        open_qs = readable_tickets(Ticket.objects.filter(
             organization_id__in=org_ids, status__is_terminal=False,
         ), request.user)
         # Four counts, not one conditional aggregate: measured at 1,000,000
@@ -241,9 +240,11 @@ def organization_detail_view(request, pk: int):
     asset_count = (_safe_count('assets.models.Asset', organization_id=pk)
                    if can_view_assets else 0)
     from core.feature_gates import feature_on
-    ticket_count = _safe_count(
-        'psa.models.Ticket', organization_id=pk, status__is_terminal=False,
-    ) if feature_on('psa_enabled') else 0
+    ticket_count = 0
+    if feature_on('psa_enabled'):
+        from psa.models import Ticket
+        ticket_count = readable_tickets(
+            Ticket.objects.filter(organization_id=pk, status__is_terminal=False), request.user).count()
     contact_count = (_safe_count('assets.models.Contact', organization_id=pk)
                      if can_view_assets else 0)
 

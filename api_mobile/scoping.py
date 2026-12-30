@@ -59,3 +59,29 @@ def has_any_perm(user: User, perm: str) -> bool:
     from accounts.permission_utils import orgs_with_perm
     allowed = orgs_with_perm(user, perm)
     return allowed is None or bool(allowed)
+
+
+def readable_tickets(qs, user):
+    """Narrow a Ticket queryset to what `user` may read, by the web's rules:
+    MSP staff by `tickets_view` at each customer (accounts.permission_utils),
+    customer users by the portal rule (psa.visibility)."""
+    from accounts.permission_utils import filter_by_org_perm
+    from psa.visibility import customer_visible_tickets, is_msp_staff
+    if is_msp_staff(user):
+        return filter_by_org_perm(qs, user, 'tickets_view')
+    return customer_visible_tickets(qs, user)
+
+
+def ticket_reach(qs, user, *, members_only=False):
+    """`readable_tickets` of the customers the app shows `user`: their
+    memberships and, for MSP staff unless `members_only`, the customers where
+    a grant holds `tickets_view_all`."""
+    from accounts.permission_utils import orgs_with_perm
+    from psa.visibility import is_msp_staff
+    ids = set(accessible_org_ids(user))
+    if is_msp_staff(user) and not members_only:
+        everywhere = orgs_with_perm(user, 'tickets_view_all')
+        ids = None if everywhere is None else ids | everywhere
+    if ids is not None:
+        qs = qs.filter(organization_id__in=ids)
+    return readable_tickets(qs, user)

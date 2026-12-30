@@ -19,8 +19,8 @@ from rest_framework.response import Response
 from django.db.models import Q
 
 from core.feature_gates import feature_on
-from .scoping import accessible_org_ids
-from psa.visibility import customer_visible_tickets, msp_staff_q
+from .scoping import accessible_org_ids, readable_tickets
+from psa.visibility import msp_staff_q
 
 
 def _assignments(user):
@@ -124,7 +124,7 @@ def dispatch_board_view(request):
         from psa.models import Ticket
         from .views_tickets import _serialize_ticket
         org_ids = accessible_org_ids(request.user)
-        ticket_qs = (customer_visible_tickets(Ticket.objects.all(), request.user)
+        ticket_qs = (readable_tickets(Ticket.objects.all(), request.user)
                      .filter(organization_id__in=org_ids,
                              assigned_to=request.user,
                              status__is_terminal=False)
@@ -205,7 +205,7 @@ def dispatch_calendar_view(request):
         # OR they have tickets_view_all. Membership-scoped reads aren't
         # filtered here because the calendar payload is per-user noise,
         # not cross-org leakage.
-        ticket_qs = (customer_visible_tickets(Ticket.objects.all(), request.user)
+        ticket_qs = (readable_tickets(Ticket.objects.all(), request.user)
                      .filter(resolution_due_at__gte=timezone.make_aware(datetime.combine(start, dtime.min)),
                              resolution_due_at__lt=timezone.make_aware(datetime.combine(end, dtime.min)))
                      .filter(Q(assigned_to=request.user)
@@ -383,7 +383,7 @@ def dispatch_upcoming_view(request):
             raise LookupError('service desk module off')
         from psa.models import Ticket
         from django.db.models import Q
-        ticket_qs = (customer_visible_tickets(Ticket.objects.all(), request.user)
+        ticket_qs = (readable_tickets(Ticket.objects.all(), request.user)
                      .filter(resolution_due_at__gte=timezone.make_aware(datetime.combine(today, dtime.min)),
                              resolution_due_at__lt=timezone.make_aware(datetime.combine(end, dtime.min)))
                      .filter(Q(assigned_to=request.user)

@@ -29,17 +29,13 @@ from . import workflows as wf
 
 
 def _ticket(request, pk):
-    from accounts.permission_utils import user_has_perm
-    from api_mobile.scoping import accessible_org_ids
+    from api_mobile.scoping import ticket_reach
     from psa.models import Ticket
-    from psa.visibility import customer_visible_tickets, is_msp_staff
+    from psa.visibility import is_msp_staff
     if not is_msp_staff(request.user):
         return None
     qs = Ticket.objects.select_related('status', 'organization', 'ticket_type', 'queue', 'priority')
-    if not user_has_perm(request.user, 'tickets_view_all'):
-        qs = qs.filter(organization_id__in=accessible_org_ids(request.user))
-    qs = customer_visible_tickets(qs, request.user)
-    return qs.filter(pk=pk).first()
+    return ticket_reach(qs, request.user).filter(pk=pk).first()
 
 
 def _iso(dt):

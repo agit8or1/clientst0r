@@ -75,7 +75,7 @@ class ChargeBundlingTests(_QueueBase):
         self.assertEqual(Invoice.objects.count(), 1)
         inv = Invoice.objects.get()
         self.assertEqual(inv.subtotal, D('-10.00'))
-        self.assertEqual(sorted(inv.line_items.values_list('source', 'source_id')),
+        self.assertCountEqual(inv.line_items.values_list('source', 'source_id'),
                          [('charge', str(a.pk)), ('charge', str(b.pk))])
         self.assertTrue(any('No uninvoiced' in str(m) for m in r.context['messages']))
         for c in (a, b):

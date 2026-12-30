@@ -295,10 +295,10 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 94.1,
-        "features": 467,
+        "development_pct": 94.2,
+        "features": 472,
         "implementation": {
-          "complete": 427,
+          "complete": 432,
           "early": 0,
           "not_started": 22,
           "partial": 4,
@@ -307,11 +307,11 @@
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 63.8,
-        "ready": 298,
-        "tested": 441,
+        "readiness_pct": 64.2,
+        "ready": 303,
+        "tested": 446,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.4
+        "testing_pct": 94.5
       },
       {
         "development_pct": 76.3,
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 92.5,
-      "features": 1495,
+      "features": 1500,
       "implementation": {
-        "complete": 1351,
+        "complete": 1356,
         "early": 0,
         "not_started": 95,
         "partial": 22,
         "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 69.5,
-      "ready": 1039,
+      "readiness_pct": 69.6,
+      "ready": 1044,
       "scope": {
-        "current": 1495,
+        "current": 1500,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1392,
+      "tested": 1397,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.1,
-      "total": 1625
+      "total": 1630
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.930",
+      "last_activity_version": "3.17.931",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1787,7 +1787,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.930",
+  "reference_version": "3.17.931",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -101,8 +101,18 @@ class MobileAuthToken(models.Model):
     @classmethod
     def revoke_all_for(cls, user) -> int:
         """End every mobile session of `user`. Returns how many were active."""
-        return cls.objects.filter(user=user, revoked_at__isnull=True).update(
+        ended = cls.objects.filter(user=user, revoked_at__isnull=True).update(
             revoked_at=timezone.now())
+        cls.stop_push_without_session(user)
+        return ended
+
+    @classmethod
+    def stop_push_without_session(cls, user) -> None:
+        """No mobile session left: the user's devices get no more notifications.
+        The next sign-in registers the device again."""
+        from field_ops.models import MobileDevice
+        if not cls.active_for(user).exists():
+            MobileDevice.objects.filter(user=user, revoked=False).update(revoked=True, expo_push_token='')
 
     # ------------------------------------------------------------------
     @property

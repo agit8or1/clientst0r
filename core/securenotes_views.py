@@ -11,11 +11,23 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.http import Http404
 from django.views.decorators.http import require_POST
+from vault.disclosure import no_store
 from .client_ip import get_client_ip
 from .models import SecureNote
 from .middleware import get_request_organization
 
 logger = logging.getLogger(__name__)
+
+
+def _content_or_placeholder(request, note):
+    """The decrypted message; the reason for a failure goes to the log only."""
+    try:
+        return note.get_content()
+    except Exception as exc:  # noqa: BLE001
+        logger.error('secure note %s could not be decrypted (%s)', note.pk, type(exc).__name__)
+        messages.error(request, 'This note could not be decrypted.')
+        return '[Unable to decrypt]'
+
 
 # Wrong-password attempts allowed per note per client within the window.
 NOTE_PASSWORD_MAX_FAILURES = 10
@@ -128,19 +140,14 @@ def secure_note_detail(request, pk):
     if request.user != note.sender:
         note.mark_as_read(request.user)
 
-    # Decrypt content
-    try:
-        decrypted_content = note.get_content()
-    except Exception as e:
-        messages.error(request, f'Error decrypting note: {str(e)}')
-        decrypted_content = '[Unable to decrypt]'
+    decrypted_content = _content_or_placeholder(request, note)
 
-    return render(request, 'core/secure_note_detail.html', {
+    return no_store(render(request, 'core/secure_note_detail.html', {
         'note': note,
         'content': decrypted_content,
         'recipients': note.recipients.all(),
         'read_by': note.read_by.all(),
-    })
+    }))
 
 
 @login_required
@@ -276,9 +283,7 @@ def _render_link_created(request, note):
         'note': note,
         'share_url': note.get_share_url(request),
     })
-    # Never cached: the page carries a credential.
-    response['Cache-Control'] = 'no-store, private'
-    return response
+    return no_store(response)  # the page carries a credential
 
 
 @login_required
@@ -490,12 +495,7 @@ def secure_note_view_link(request, token):
         user=request.user if request.user.is_authenticated else None
     )
 
-    # Decrypt content
-    try:
-        decrypted_content = note.get_content()
-    except Exception as e:
-        messages.error(request, f'Error decrypting note: {str(e)}')
-        decrypted_content = '[Unable to decrypt]'
+    decrypted_content = _content_or_placeholder(request, note)
 
     # Phase 12: a secure message sent with a ticket reply can be answered
     # securely from here. The reply form carries a signed, short-lived token
@@ -507,10 +507,10 @@ def secure_note_view_link(request, token):
     except Exception:
         logger.exception('secure reply form unavailable for note %s', note.pk)
 
-    return render(request, 'core/secure_note_detail.html', {
+    return no_store(render(request, 'core/secure_note_detail.html', {
         'note': note,
         'content': decrypted_content,
         'is_link_access': True,
         'read_once_warning': note.read_once,
         'secure_reply': secure_reply,
-    })
+    }))

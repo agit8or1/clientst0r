@@ -30043,6 +30043,103 @@
    ],
    "title": "E-mail replies by ticket number come from people on the ticket"
   },
+  "117.180": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "api_mobile/scoping.py",
+    "api_mobile/views_tickets.py",
+    "api_mobile/views_dashboard.py",
+    "api_mobile/views_dispatch.py"
+   ],
+   "implementation_note": "The mobile API reads and changes tickets only where the technician holds the permission at that customer; customer users change no status, priority or dates and get no time totals, contract hours or closure category; the customer page counts shared tickets only.",
+   "test_evidence": [
+    "psa/tests/test_customer_visibility_matrix.py::MobileTests"
+   ],
+   "title": "Mobile tickets follow each customer grant"
+  },
+  "117.181": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "audit/views.py",
+    "audit/middleware.py",
+    "audit/apps.py"
+   ],
+   "implementation_note": "Entry details with submitted form text are for technicians; a refused web sign-in is stored as failed.",
+   "test_evidence": [
+    "psa/tests/test_customer_visibility_matrix.py::StaffPageTests",
+    "audit/tests_guard.py::SignInOutcomeTests"
+   ],
+   "title": "Audit entries keep technician text from customer administrators and record failed sign-ins"
+  },
+  "117.182": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "api/views.py",
+    "core/securenotes_views.py",
+    "vault/views.py"
+   ],
+   "implementation_note": "An approval required by a classification policy refuses an API key like the entry's own flag does; secure note pages send no-store and keep decryption errors in the log; a web reveal answers 503 when its audit entry cannot be written.",
+   "test_evidence": [
+    "vault/tests_vault_gates.py::MachineIdentityApprovalTests",
+    "vault/tests_vault_gates.py::SecureNotePageTests"
+   ],
+   "title": "API keys never use a reveal approval; note pages are not cached"
+  },
+  "117.183": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "api_mobile/signals.py",
+    "api_mobile/views_auth.py",
+    "api_mobile/models.py"
+   ],
+   "implementation_note": "The text of an internal note stays out of the push relay; signing out ends the notifications of that phone, and the last session ends all of them.",
+   "test_evidence": [
+    "api_mobile/tests_push_privacy.py::PushPrivacyTests",
+    "api_mobile/tests_token_storage.py::PushFollowsSessionTests"
+   ],
+   "title": "Phone notifications without internal note text, and none after sign-out"
+  },
+  "117.184": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-29 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "locations/views.py"
+   ],
+   "implementation_note": "A customer excluded from AI, or limited to local models, is refused on both pages (OPTIONAL AI).",
+   "test_evidence": [
+    "locations/tests_floor_plan_generate.py::GenerateFloorPlanOrganizationTests"
+   ],
+   "title": "Floor plan generation and property import follow the customer's AI settings"
+  },
   "117.174": {
    "implementation": "complete",
    "phase": "117",

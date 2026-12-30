@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import uuid
 
-from .authentication import MobileTokenAuthentication
 from rest_framework.decorators import (
     api_view, authentication_classes, permission_classes,
 )
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+
+from .authentication import MobileTokenAuthentication
+from .models import MobileAuthToken
 
 
 @api_view(['POST'])
@@ -64,6 +66,7 @@ def register_push_view(request):
             'platform': platform,
             'name': name,
             'expo_push_token': token,
+            'token': request.auth if isinstance(request.auth, MobileAuthToken) else None,
             'notifications_enabled': enabled,
             'revoked': False,
         },

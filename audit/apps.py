@@ -37,3 +37,7 @@ class AuditConfig(AppConfig):
 
     def ready(self):
         install_log_filter()
+        from django.contrib.auth.signals import user_login_failed
+
+        from .middleware import note_failed_sign_in
+        user_login_failed.connect(note_failed_sign_in, dispatch_uid='audit.note_failed_sign_in')
