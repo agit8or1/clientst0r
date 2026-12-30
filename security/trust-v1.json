@@ -525,8 +525,8 @@
    "method": "Read the code named in the evidence.",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:09:24Z",
-   "status": "partial",
-   "limitations": "Some actions still ask for a second administrator, a fresh password or a customer assignment (ticket AI and RMM actions). A superuser can grant themselves such an assignment, subject to protected changes.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/SECURITY_SETTINGS.md. Some actions still ask for a second administrator, a fresh password or a customer assignment (ticket AI and RMM actions). A superuser can grant themselves such an assignment, subject to protected changes.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/accounts/permission_utils.py#L440-L471",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/docs/SECURITY_SETTINGS.md"
@@ -576,8 +576,8 @@
    "method": "Read the code named in the evidence.",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:09:24Z",
-   "status": "partial",
-   "limitations": "This is a boundary, not a control. Some host actions are recorded, but a host administrator can prevent or alter that.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/CLIENT_DATA_PROTECTION.md. This is a boundary, not a control. Some host actions are recorded, but a host administrator can prevent or alter that.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/docs/CLIENT_DATA_PROTECTION.md",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/tech_access/tests_superuser_653.py#L200"
@@ -862,8 +862,8 @@
    "method": "Read the code named in the evidence.",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:09:24Z",
-   "status": "partial",
-   "limitations": "With an unlisted proxy, callers share its address. Docker Compose needs the container address added.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. With an unlisted proxy, callers share its address. Docker Compose needs the container address added.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/config/settings.py",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/api_access/tests.py"
@@ -879,8 +879,8 @@
    "method": "Read the code named in the evidence.",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:09:24Z",
-   "status": "partial",
-   "limitations": "These limits cover the REST and mobile APIs, not web pages. AI limits belong to the AI review.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: api/throttles.py, config/settings.py. These limits cover the REST and mobile APIs, not web pages. AI limits belong to the AI review.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/config/settings.py",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/api/throttles.py",
@@ -929,8 +929,8 @@
    "method": "Read the code named in the evidence.",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:09:24Z",
-   "status": "partial",
-   "limitations": "The order of the checks was read from the guide and the preset tests, not tested end to end here.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/SECURITY_SETTINGS.md. The order of the checks was read from the guide and the preset tests, not tested end to end here.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/docs/SECURITY_SETTINGS.md",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/tech_access/tests.py#L65"
@@ -1044,8 +1044,8 @@
    "method": "source review; vault.tests_release_652, vault.tests_server_use and vault.tests_log_secrets, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/breach_checker.py#L17-L66",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/models/scheduling.py#L447",
@@ -1064,8 +1064,8 @@
    "method": "core.tests.test_no_cdn and core.tests.test_csp, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "verified",
-   "limitations": "Map tiles come from OpenStreetMap and the diagram editor from diagrams.net, so these services see the visitor address. Pictures in documents and pages added by an administrator were not part of the test.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. Map tiles come from OpenStreetMap and the diagram editor from diagrams.net, so these services see the visitor address. Pictures in documents and pages added by an administrator were not part of the test.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/tests/test_no_cdn.py#L35",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/tests/test_no_cdn.py#L43",
@@ -1087,8 +1087,8 @@
    "method": "source review; core.tests.test_ai_gate, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it is also off until configured. Documentation AI has no switch of its own: the master switch and a provider are enough.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: api_mobile/views_ocr.py, core/tests/test_ai_gate.py. Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it is also off until configured. Documentation AI has no switch of its own: the master switch and a provider are enough.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/ai_gate.py#L29-L57",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/models/settings.py#L568",
@@ -1106,8 +1106,8 @@
    "method": "source review; psa_ai.tests_ai_security and docs.tests_ollama_outbound, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Receipt photos and pages for property import are sent when those features are used. What a provider keeps, and for how long, depends on your contract with it and is unknown to the project. No live provider was contacted in this review.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/services/ai_guard.py, docs/services/llm_providers.py. Receipt photos and pages for property import are sent when those features are used. What a provider keeps, and for how long, depends on your contract with it and is unknown to the project. No live provider was contacted in this review.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/services/evidence.py#L106-L160",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/docs/services/llm_providers.py#L262-L440",
@@ -1126,8 +1126,8 @@
    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "verified",
-   "limitations": "This covers stored vault entries. A password that someone typed into a ticket or a document is ordinary text to the software and is only caught when it matches a known pattern.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: psa_ai/tests_ai_security.py. This covers stored vault entries. A password that someone typed into a ticket or a document is ordinary text to the software and is only caught when it matches a known pattern.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/ai_boundary.py",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/tests_ai_security.py#L90",
@@ -1144,8 +1144,8 @@
    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Pattern matching, not a guarantee: a secret in ordinary words can be missed, and names in running text stay. The installation-wide setting AI_PII_REDACTION_ENABLED has no effect in this build.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: psa_ai/tests_ai_security.py. Pattern matching, not a guarantee: a secret in ordinary words can be missed, and names in running text stay. The installation-wide setting AI_PII_REDACTION_ENABLED has no effect in this build.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/services/evidence.py#L30-L56",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/tests_ai_security.py#L85",
@@ -1162,8 +1162,8 @@
    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Tested for ticket AI and documentation AI only. Receipt reading is not tied to a customer, so a customer policy does not apply to it.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/services/ai_guard.py, psa_ai/tests_ai_security.py. Tested for ticket AI and documentation AI only. Receipt reading is not tied to a customer, so a customer policy does not apply to it.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/services/tenant_rules.py#L15-L28",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/docs/services/ai_guard.py#L106-L150",
@@ -1181,8 +1181,8 @@
    "method": "psa_ai.tests_ai_security, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Tested for suggested ticket actions and replies. Message sentiment, when turned on, stores a label on a ticket without a review step, and generated notes are stored for the technician until someone reviews them.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: psa_ai/tests_ai_security.py. Tested for suggested ticket actions and replies. Message sentiment, when turned on, stores a label on a ticket without a review step, and generated notes are stored for the technician until someone reviews them.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/tests_ai_security.py#L275",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/tests_ai_security.py#L268",
@@ -1199,8 +1199,8 @@
    "method": "source review; core.tests.test_ai_gate, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "Up to 3.17.931 documentation AI requests were counted but did not get an audit entry of their own. Costs are the business of your contract with the provider.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: core/ai_abuse_control.py, core/tests/test_ai_gate.py. Up to 3.17.931 documentation AI requests were counted but did not get an audit entry of their own. Costs are the business of your contract with the provider.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/ai_abuse_control.py#L21-L35",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/tests/test_ai_gate.py#L131",
@@ -1234,8 +1234,8 @@
    "method": "source review; integrations.tests_credential_destination, tests run 2026-12-29 on a development branch based on this build",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:28:00Z",
-   "status": "partial",
-   "limitations": "The server needs the key to use a credential, so someone who controls the running server can use it too. Disconnecting in Clientst0r does not withdraw the access at every provider; do that at the provider as well.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/CLIENT_DATA_PROTECTION.md. The server needs the key to use a credential, so someone who controls the running server can use it too. Disconnecting in Clientst0r does not withdraw the access at every provider; do that at the provider as well.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/integrations/models/connections.py#L18-L40",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/core/credential_destination.py",
@@ -1357,8 +1357,8 @@
    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "Whoever controls the running server and its keys can read standard entries.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/disclosure.py. Whoever controls the running server and its keys can read standard entries.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/disclosure.py#L259-L386",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_paths_web.py#L177"
@@ -1410,8 +1410,8 @@
    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "Opening an entry page or a list is recorded without this guarantee or, for the web list, not at all. A copy of a value already on screen is not a separate audit entry. Secure Notes use their own access list. The audit chain is sealed every few minutes and lives in the same database, so someone holding the database and the key could rewrite it.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/disclosure.py, vault/tests_disclosure_security.py, vault/tests_fin_151.py. Opening an entry page or a list is recorded without this guarantee or, for the web list, not at all. A copy of a value already on screen is not a separate audit entry. Secure Notes use their own access list. The audit chain is sealed every few minutes and lives in the same database, so someone holding the database and the key could rewrite it.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/disclosure.py#L259-L386",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_disclosure_security.py#L104",
@@ -1450,8 +1450,8 @@
    "method": "Read the code and ran its tests. Observed: the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the files released as 3.17.931.",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "verified",
-   "limitations": "Up to 3.17.930 an API key could use its owner's approval when only a classification policy asked for one. Entries that need no approval can be read with a key that has the permission.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/tests_vault_gates.py. Up to 3.17.930 an API key could use its owner's approval when only a classification policy asked for one. Entries that need no approval can be read with a key that has the permission.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/api/permissions.py#L114-L125",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/api/views.py",
@@ -1468,8 +1468,8 @@
    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "Off unless a rule or classification asks for it. A hardware key was not tested with a physical device.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/tests_disclosure_security.py. Off unless a rule or classification asks for it. A hardware key was not tested with a physical device.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_disclosure_security.py#L187",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_s2_verify.py#L208"
@@ -1503,8 +1503,8 @@
    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "The header asks browsers and proxies not to keep the answer; it cannot make them. The statement covers vault values only.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/disclosure.py, vault/tests_disclosure_security.py. The header asks browsers and proxies not to keep the answer; it cannot make them. The statement covers vault values only.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/disclosure.py#L77-L82",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_disclosure_security.py#L56"
@@ -1536,8 +1536,8 @@
    "method": "source review; automated test run 2026-12-29 of the shared counter (passed); the mobile limit was reviewed in source only",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "partial",
-   "limitations": "One-time codes have separate limits. Up to 3.17.931 My Vault items and attachments had no hourly limit. With several application servers the counters need the shared cache setting.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: api/throttles.py. One-time codes have separate limits. Up to 3.17.931 My Vault items and attachments had no hourly limit. With several application servers the counters need the shared cache setting.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/api/tests_vault_policy.py#L56",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/api/throttles.py#L131-L134"
@@ -1639,8 +1639,8 @@
    "method": "disposable installation 2026-12-29 (synthetic data, throwaway keys): backup, restore with the right key, with a wrong key and after rotation; automated test run 2026-12-29 of the restore tests (passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "Entries moved to envelope encryption also need the root key file or its recovery kit and passphrase; license keys and authenticator seeds still need the master key then. MariaDB dumps were not restored in this review. Nobody, the maintainer included, can recover lost keys.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/vault_security/RECOVERY.md. Entries moved to envelope encryption also need the root key file or its recovery kit and passphrase; license keys and authenticator seeds still need the master key then. MariaDB dumps were not restored in this review. Nobody, the maintainer included, can recover lost keys.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_backup_recovery.py#L151",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_backup_recovery.py#L295",
@@ -1674,8 +1674,8 @@
    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "A password that someone typed into a ticket or document is not recognised as a vault value. Pattern matching removes common forms such as \"password: …\" and known key formats, and can miss others.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: psa_ai/tests_vault_exclusion.py. A password that someone typed into a ticket or document is not recognised as a vault value. Pattern matching removes common forms such as \"password: …\" and known key formats, and can miss others.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/ai_boundary.py#L112-L150",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/psa_ai/tests_vault_exclusion.py#L137",
@@ -1693,8 +1693,8 @@
    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed); the outside service was replaced by a stub",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "An outbound connection that is on by default. Entries whose policy forbids server use, locked-down entries and high-security entries are skipped. Passwords saved through the API or an import are first checked by the daily job. An installation without outbound access shows entries as unchecked.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/tests_server_use.py. An outbound connection that is on by default. Entries whose policy forbids server use, locked-down entries and high-security entries are skipped. Passwords saved through the API or an import are first checked by the daily job. An installation without outbound access shows entries as unchecked.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/breach_checker.py#L20-L71",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_server_use.py#L58",
@@ -1744,8 +1744,8 @@
    "method": "source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "The uploaded export file of the other product is in clear on the administrator's own computer.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/tests_disclosure_security.py. The uploaded export file of the other product is in clear on the administrator's own computer.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_disclosure_security.py#L247"
    ]
@@ -1760,8 +1760,8 @@
    "method": "disposable installation 2026-12-29: a search without any key found the document text in the database and the file content in the media folder; ticket text by source review; source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "This includes files attached to vault entries.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/tests_fin_151.py. This includes files attached to vault entries.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/docs/models.py#L187",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_fin_151.py#L325"
@@ -1777,8 +1777,8 @@
    "method": "disposable installation 2026-12-29: the key was not found in the database file or in the encrypted backup; source review; automated test run 2026-12-29 on the 3.17.930 application code (local, SQLite, synthetic data; the cited tests passed)",
    "commit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
    "reviewedAt": "2026-12-29T23:24:00Z",
-   "status": "verified",
-   "limitations": "The key is in a file on the application host. Someone who controls that host can read it. Backups of the whole host contain both.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: vault/tests_disclosure_security.py. The key is in a file on the application host. Someone who controls that host can read it. Backups of the whole host contain both.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/encryption_v2.py#L46-L66",
     "https://github.com/agit8or1/clientst0r/blob/dd80a263d807504819afb73bc53eea4bc4e93ebe/vault/tests_disclosure_security.py#L258"
@@ -1795,7 +1795,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681654974",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T06:34:06Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "A passed run means the analysis finished. Findings are triaged separately; accepted ones are listed with a reason and an expiry date.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681654974"
@@ -1810,7 +1810,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681654916",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T06:35:40Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Blocks new findings at or above the set severity. Accepted findings and findings in test code are reported but do not block. On a push, Semgrep compares with the previous commit; the full scan runs weekly.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681654916"
@@ -1825,7 +1825,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681655050",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T06:27:37Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Outside services are replaced by recorded or simulated answers.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681655050"
@@ -1840,7 +1840,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681654934",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T05:53:35Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Static analysis: it shows that a check exists, not that the check is right. The tests cover behaviour.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681654934"
@@ -1868,7 +1868,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681654865",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:50:43Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Blocks HIGH and CRITICAL problems that have a fix. Problems without a fix are reported only.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681654865"
@@ -1883,7 +1883,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681655006",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T06:33:06Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Covers the source snapshot only, not the container image. The run keeps its files for 30 days.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681655006"
@@ -1898,7 +1898,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681655023",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T06:42:56Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "Synthetic installs, one peer application.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681655023"
@@ -1913,7 +1913,7 @@
    "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/52681655080",
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T05:59:00Z",
-   "status": "verified",
+   "status": "stale",
    "limitations": "The run passing says the score was produced, not that it is high. Score on 2026-12-29: 7.3 of 10, with 0 for code review, fuzzing, signed releases, best-practices badge and contributors.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/actions/runs/52681655080"
@@ -2100,8 +2100,8 @@
    "enabledByDefault": true,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "Third party: as for the server check. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. Third party: as for the server check. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/templates/vault/password_form.html#L639",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/config/settings.py#L719"
@@ -2203,8 +2203,8 @@
    "enabledByDefault": true,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "The content security policy also allows server.arcgisonline.com; no page of the reviewed version loads from it. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. The content security policy also allows server.arcgisonline.com; no page of the reviewed version loads from it. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/static/js/dashboard_map.js#L411",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/config/settings.py#L675",
@@ -2224,8 +2224,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: locations/views.py. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/locations/services/geocoding.py#L66-L120",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/locations/services/satellite_imagery.py#L88-L118",
@@ -2306,8 +2306,8 @@
    "enabledByDefault": true,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "The editor is code served by diagrams.net at the time of use, so what it does with the diagram cannot be fixed or verified here. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. The editor is code served by diagrams.net at the time of use, so what it does with the diagram cannot be fixed or verified here. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/templates/docs/diagram_editor.html#L45",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/templates/docs/diagram_editor.html#L63",
@@ -2346,8 +2346,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "The default content security policy does not list these hosts, so a browser is expected to block them unless CSP_IMG_SRC_EXTRA adds them; this was not tried in a browser. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. The default content security policy does not list these hosts, so a browser is expected to block them unless CSP_IMG_SRC_EXTRA adds them; this was not tried in a browser. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/core/backgrounds.py#L19-L30",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/core/backgrounds.py#L58-L71",
@@ -2387,8 +2387,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "The app source was read on a development computer on 2026-12-29; it is not public, so readers cannot check this entry. The source has a crash reporting option (Sentry) that acts only when a build is made with an address for it and with its library, which is not in the dependency list of that source. The builds in the app store were not examined. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/PRIVACY_POLICY.md. The app source was read on a development computer on 2026-12-29; it is not public, so readers cannot check this entry. The source has a crash reporting option (Sentry) that acts only when a build is made with an address for it and with its library, which is not in the dependency list of that source. The builds in the app store were not examined. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/docs/PRIVACY_POLICY.md",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/api_mobile/views_notifications.py#L42-L83"
@@ -2446,8 +2446,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: integrations/providers/m365.py. Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/psa/graph_outbound.py#L82-L125",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/integrations/providers/m365.py#L559-L667"
@@ -2951,8 +2951,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: integrations/providers/m365.py. Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/integrations/providers/m365.py#L19-L60",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/integrations/m365_tenant/fetch.py#L23-L34"
@@ -3342,8 +3342,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/services/ai_guard.py, docs/services/llm_providers.py. Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/docs/services/llm_providers.py#L262-L440",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/docs/services/llm_providers.py#L604-L690",
@@ -3363,8 +3363,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "An address on another machine sends the text there, without encryption when it starts with http. None; the work is done on a system you run. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: docs/services/llm_providers.py. An address on another machine sends the text there, without encryption when it starts with http. None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/docs/services/llm_providers.py#L454-L520"
    ]
@@ -3382,8 +3382,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "It always uses Anthropic, also when another provider is selected. Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. Refused for a customer that is excluded from AI or limited to local models.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: locations/services/property_url_importer.py, locations/views.py. It always uses Anthropic, also when another provider is selected. Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. Refused for a customer that is excluded from AI or limited to local models.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/locations/services/property_url_importer.py#L25-L150",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/locations/views.py#L839-L894"
@@ -3402,8 +3402,8 @@
    "enabledByDefault": false,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "Up to 3.17.931 this setting was separate from the AI switch. Third party: Google, under your contract. Its retention is not known to the project. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: api_mobile/views_ocr.py. Up to 3.17.931 this setting was separate from the AI switch. Third party: Google, under your contract. Its retention is not known to the project. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/api_mobile/views_ocr.py#L34-L72"
    ]
@@ -3440,8 +3440,8 @@
    "enabledByDefault": true,
    "commit": "200d41a4dc4658219cd749158a2f6b0de9d80fcc",
    "reviewedAt": "2026-12-30T04:57:40Z",
-   "status": "partial",
-   "limitations": "If the database is on another host, the connection leaves this server; encrypting it is up to the operator. None; the work is done on a system you run. Read from the source; not observed on the network.",
+   "status": "stale",
+   "limitations": "Reviewed before these files changed: config/settings.py. If the database is on another host, the connection leaves this server; encrypting it is up to the operator. None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/config/settings.py",
     "https://github.com/agit8or1/clientst0r/blob/200d41a4dc4658219cd749158a2f6b0de9d80fcc/docker-compose.yml"
