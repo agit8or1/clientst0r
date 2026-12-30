@@ -91,6 +91,35 @@ class WebPushCryptoTests(SimpleTestCase):
         data = json.loads(webpush.b64u_decode(claims))
         self.assertEqual(data, {'aud': 'https://fcm.googleapis.com', 'exp': 1000 + 43200, 'sub': 'mailto:a@b.c'})
 
+    def test_endpoint_authority(self):
+        from psa import webpush
+        for bad in ('https://fcm.googleapis.com:/x', 'https://fcm.googleapis.com:0443/x',
+                    'https://-bad.push.apple.com/path', 'https://a..push.apple.com/path',
+                    'https://fcm.googleapis.com/x#fragment', 'https://a。b.push.apple.com/path'):
+            with self.subTest(endpoint=bad):
+                self.assertFalse(webpush.allowed_endpoint(bad))
+
+    def test_push_canonical_origin(self):
+        from psa import webpush
+        subscription = mock.Mock(endpoint='https://FCM.GOOGLEAPIS.COM.:443/push/a%2Fb?token=abc%3D')
+        with mock.patch.object(webpush, 'vapid_keys', return_value=(None, 'public')), \
+                mock.patch.object(webpush, 'encrypt', return_value=b'body'), \
+                mock.patch.object(webpush, 'vapid_jwt', return_value='signed') as jwt, \
+                mock.patch('requests.Session.post', return_value=mock.Mock(status_code=201)) as post:
+            self.assertTrue(webpush.deliver(subscription, {})['success'])
+        jwt.assert_called_once_with(None, 'https://fcm.googleapis.com')
+        self.assertEqual(post.call_args.args[0], 'https://fcm.googleapis.com/push/a%2Fb?token=abc%3D')
+        self.assertFalse(post.call_args.kwargs['allow_redirects'])
+
+    def test_invalid_stored_push(self):
+        from psa import webpush
+        subscription = mock.Mock(endpoint='https://fcm.googleapis.com:/push')
+        with mock.patch.object(webpush, 'vapid_keys') as keys, mock.patch.object(webpush, 'build_guarded_session') as session:
+            self.assertFalse(webpush.deliver(subscription, {})['success'])
+        keys.assert_not_called()
+        session.assert_not_called()
+        self.assertFalse(subscription.is_active)
+
     def test_endpoint_allow_list(self):
         from psa import webpush
         self.assertTrue(webpush.allowed_endpoint(FCM))

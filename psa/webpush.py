@@ -32,6 +32,7 @@ import base64
 import json
 import logging
 import os
+import re
 import struct
 import time
 from datetime import timedelta
@@ -214,20 +215,44 @@ def encrypt(payload: bytes, p256dh: str, auth: str, *, _server_key=None, _salt: 
 # Endpoints
 # ---------------------------------------------------------------------------
 
-def allowed_endpoint(endpoint: str) -> bool:
-    """HTTPS on a browser push service (settings.WEBPUSH_ALLOWED_HOST_SUFFIXES
-    widens the list for self-hosted push services)."""
-    if not isinstance(endpoint, str) or endpoint != endpoint.strip():
-        return False
+def _push_url(endpoint: str) -> str | None:
+    """Build an HTTPS target from a validated provider and opaque push resource.
+
+    The subscription is untrusted even after storage. Use the same normalized
+    authority for VAPID and HTTP, without URL joining or decoding the resource.
+    """
+    if not isinstance(endpoint, str) or endpoint != endpoint.strip() or '#' in endpoint:
+        return None
     try:
         parts = urlsplit(validate_public_url(endpoint))
-        if parts.scheme != 'https' or not parts.hostname or parts.port not in (None, 443):
-            return False
+        if parts.scheme != 'https' or not parts.hostname or not parts.netloc.isascii():
+            return None
+        if parts.netloc.lower() not in (parts.hostname, parts.hostname + ':443'):
+            return None
+        host = parts.hostname.removesuffix('.')
+        if len(host) > 253 or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label)
+                                      for label in host.split('.')):
+            return None
+        configured = getattr(settings, 'WEBPUSH_ALLOWED_HOST_SUFFIXES', ()) or ()
+        if isinstance(configured, str):
+            configured = (configured,)
+        for suffix in (*DEFAULT_PUSH_HOST_SUFFIXES, *configured):
+            if not isinstance(suffix, str) or not suffix.isascii():
+                continue
+            provider = suffix.lower().lstrip('.')
+            if host == provider or host.endswith('.' + provider):
+                resource = parts.path or '/'
+                if parts.query:
+                    resource += '?' + parts.query
+                return validate_public_url('https://' + host + resource)
     except ValueError:
-        return False
-    host = parts.hostname.lower().rstrip('.')
-    suffixes = tuple(getattr(settings, 'WEBPUSH_ALLOWED_HOST_SUFFIXES', ()) or ()) + DEFAULT_PUSH_HOST_SUFFIXES
-    return any(host == s or host.endswith('.' + s) for s in (x.lower().lstrip('.') for x in suffixes))
+        return None
+    return None
+
+
+def allowed_endpoint(endpoint: str) -> bool:
+    """Apply the same browser push policy at registration and delivery."""
+    return _push_url(endpoint) is not None
 
 
 def _audience(endpoint: str) -> str:
@@ -268,8 +293,8 @@ def deliver(subscription, message: dict, *, topic: str = '') -> dict:
         subscription.save(update_fields=fields)
         return {'success': False, 'error': err, 'retryable': retryable}
 
-    endpoint = subscription.endpoint
-    if not allowed_endpoint(endpoint):
+    endpoint = _push_url(subscription.endpoint)
+    if endpoint is None:
         return _fail('Push endpoint is not an HTTPS browser push service.', deactivate=True)
     try:
         key, public = vapid_keys()
