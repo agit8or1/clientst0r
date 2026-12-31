@@ -1,5 +1,6 @@
 import copy
 import json
+from unittest import mock
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -62,6 +63,9 @@ class PolicyVersionTests(TestCase):
         old, new = StandardVersion.objects.get(key='nist'), self.newer()
         self.assertEqual(Finding.objects.get().level, 'low')
         got = policies.impact(new)
+        self.assertFalse(got['partial'])
+        with mock.patch.object(policies, 'IMPACT_RECORDS', 0):
+            self.assertTrue(policies.impact(new)['partial'])
         self.assertEqual((got['customers'], got['assets'], len(got['rules']['changed'])), (1, 1, 1))
         self.assertEqual(got['moved'], [('Meets the policy', 'Not allowed', 1)])
         policies.decide(new, self.boss, True)

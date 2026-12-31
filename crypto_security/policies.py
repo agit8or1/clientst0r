@@ -36,7 +36,7 @@ BUNDLED = ('nist', 'usg_joint', 'bsi', 'ncsc')
 DEFAULT = 'nist'
 IMPORT_KINDS = frozenset({'organization', 'customer', 'industry', 'vendor', 'informational'})
 MAX_BYTES = 1024 * 1024
-IMPACT_CUSTOMERS = 500
+IMPACT_CUSTOMERS, IMPACT_RECORDS = 500, 20000
 STALE_DAYS = 180
 
 
@@ -171,18 +171,18 @@ def impact(row):
     old, new, now = _in_use(row.key), load(row), timezone.now()
     moved, customers, assets = Counter(), set(), set()
     switches = ScopeSwitch.objects.filter(site_key=0, enabled=True).select_related('organization').order_by('pk')
-    affected = [s.organization for s in switches[:IMPACT_CUSTOMERS] if key_for(s.organization) == row.key]
-    for organization in affected:
-        rows = CryptoRecord.objects.filter(organization=organization, retired_at=None).select_related('current')
-        for record in rows:
-            before = assessment.judge(record, old, now).outcome if old else 'unknown'
-            after = assessment.judge(record, new, now).outcome
-            if before != after:
-                moved[(before, after)] += 1
-                customers.add(organization.pk)
-                assets.add(record.asset_id or f'r{record.pk}')
+    affected = [s.organization_id for s in switches[:IMPACT_CUSTOMERS] if key_for(s.organization) == row.key]
+    rows = CryptoRecord.objects.filter(organization__in=affected, retired_at=None).select_related('current').order_by('organization_id', 'pk')
+    for record in rows[:IMPACT_RECORDS]:
+        before = assessment.judge(record, old, now).outcome if old else 'unknown'
+        after = assessment.judge(record, new, now).outcome
+        if before != after:
+            moved[(before, after)] += 1
+            customers.add(record.organization_id)
+            assets.add(record.asset_id or f'r{record.pk}')
     labels = dict(assessment.OUTCOMES)
     return {'rules': changes(old, new), 'using': len(affected), 'customers': len(customers), 'assets': len(assets),
+            'partial': switches.count() > IMPACT_CUSTOMERS or rows.count() > IMPACT_RECORDS,
             'moved': [(labels[a], labels[b], n) for (a, b), n in moved.most_common()]}
 
 
