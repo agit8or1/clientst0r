@@ -1089,7 +1089,7 @@ SECTIONS = (
             gate=_all(_msp_staff, _crypto_security_on, _crypto_viewer), render_tabs=False, tabs=(
         Tab(_('Cryptographic Security'), 'crypto_security:overview', 'fa-lock',
             keywords='encryption tls certificates ciphers algorithms post-quantum pqc cbom',
-            also=('crypto_security:customer', 'crypto_security:inventory', 'crypto_security:import',
+            also=('crypto_security:customer', 'crypto_security:inventory', 'crypto_security:record', 'crypto_security:import',
                   'crypto_security:import_run', 'crypto_security:finding_list',
                   'crypto_security:finding_detail', 'crypto_security:exception_new', 'crypto_security:readiness',
                   'crypto_security:context_list',

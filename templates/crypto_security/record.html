@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ record.algorithm_name }}: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=record.algorithm_name title_suffix=org.name icon="fas fa-lock" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:inventory' org.pk %}">Inventory</a>{% endpage_header %}
+<dl class="row">
+  <dt class="col-sm-3">Asset</dt><dd class="col-sm-9">{% if record.asset %}<a href="{% url 'assets:asset_detail' record.asset_id %}">{{ record.asset.name }}</a>{% elif record.asset_name %}{{ record.asset_name }} (no longer in the asset list){% else %}None{% endif %}</dd>
+  <dt class="col-sm-3">Service or component</dt><dd class="col-sm-9">{{ record.component|default:"Not stated" }} {{ record.component_version }}</dd>
+  <dt class="col-sm-3">Used for</dt><dd class="col-sm-9">{{ record.get_purpose_display }}</dd>
+  <dt class="col-sm-3">Protocol</dt><dd class="col-sm-9">{{ record.protocol|default:"Not stated" }} {{ record.protocol_version }}</dd>
+  {% if verdict %}<dt class="col-sm-3">Result</dt><dd class="col-sm-9">{{ verdict.label }}. {{ verdict.reason }}{% if verdict.next_date %} {{ verdict.next_status }} from {{ verdict.next_date|date:"Y-m-d" }}{% if verdict.planned %} (planned){% endif %}.{% endif %}</dd>{% endif %}
+</dl>
+{% if record.conflicting %}<div class="alert alert-warning" role="alert">The sources disagree about this record. Both statements are kept below; check the setting on the asset.</div>{% endif %}
+<h2 class="h5">Evidence history</h2>
+<div class="table-responsive"><table class="table"><caption class="visually-hidden">Evidence, newest first</caption><thead><tr><th scope="col">Seen</th><th scope="col">State</th><th scope="col">Source</th><th scope="col">Confidence</th><th scope="col">Valid until</th></tr></thead><tbody>{% for e in page %}<tr><th scope="row">{{ e.observed_at|date:"Y-m-d H:i" }}{% if e.last_seen_at != e.observed_at %} to {{ e.last_seen_at|date:"Y-m-d H:i" }}{% endif %}</th><td>{{ e.get_state_display }}</td><td>{{ e.get_source_display }}{% if sensitive and e.source_record %}<div class="small text-muted">{{ e.source_record }}</div>{% endif %}</td><td>{{ e.get_confidence_display }}</td><td>{{ e.fresh_until|date:"Y-m-d" }}{% if e.fresh_until < now %} (expired){% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% include "crypto_security/_pages.html" %}
+{% if impacts %}<h2 class="h5">Findings</h2><ul>{% for i in impacts %}<li><a href="{% url 'crypto_security:finding_detail' org.pk i.finding.number %}">{{ i.finding.title }}</a>: {% if i.cleared_at %}settled {{ i.cleared_at|date:"Y-m-d" }}{% else %}open{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-sm btn-primary" href="{% url 'crypto_security:customer' org.pk %}">Open Cryptographic Security</a>
+  {% if may.view_findings %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'crypto_security:finding_list' org.pk %}">Findings and exceptions</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'crypto_security:readiness' org.pk %}">Readiness</a>{% endif %}
+  {% if may.view_inventory %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'crypto_security:inventory' org.pk %}">Inventory</a>{% endif %}
+  {% if may.manage_authorization %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'crypto_security:scope_list' org.pk %}">Authorizations</a>{% endif %}
+</div>
+{% if not on %}<p>Off for this customer. Nothing is collected or assessed; stored records are kept.</p>{% elif not scopes %}<p>No current authorization, so no evidence can be collected.</p>{% endif %}
+<p>Last assessed: {{ assessed_at|date:"Y-m-d H:i"|default:"never" }}</p>
+{% if may.view_findings %}
+<div class="row">
+  <div class="col-12 col-lg-6"><h3 class="h6">Open findings</h3><ul>{% for row in exposure %}{% if row.all %}<li>{{ row.label }}: {{ row.all }}{% if row.accepted %} ({{ row.accepted }} accepted for now){% endif %}</li>{% endif %}{% endfor %}</ul>
+    <h3 class="h6">First things to do</h3><ul>{% for f in top %}<li><a href="{% url 'crypto_security:finding_detail' org.pk f.number %}">{{ f.title }}</a> ({{ f.get_level_display|lower }})</li>{% empty %}<li>No open findings. Without evidence that does not mean everything is fine.</li>{% endfor %}</ul></div>
+  <div class="col-12 col-lg-6"><h3 class="h6">Post-quantum readiness</h3><ul><li>Assets with current evidence: {{ coverage.covered }} of {{ coverage.assets }}</li><li>Places where it is possible: {{ metrics.capable }} of {{ metrics.places }}</li><li>Places where it is switched on: {{ metrics.deployed }} of {{ metrics.places }}</li><li>Places left to migrate: {{ metrics.remaining }} of {{ metrics.places }}</li></ul>
+    <h3 class="h6">Next policy dates</h3><ul>{% for f in deadlines %}<li>{{ f.deadline|date:"Y-m-d" }}: {{ f.title }}</li>{% empty %}<li>None</li>{% endfor %}</ul></div>
+  <div class="col-12 col-lg-6"><h3 class="h6">Exceptions in force</h3><ul>{% for e in exceptions %}<li>{{ e.finding.title }}, until {{ e.expires_on|date:"Y-m-d" }}</li>{% empty %}<li>None</li>{% endfor %}</ul></div>
+  <div class="col-12 col-lg-6"><h3 class="h6">Recent changes</h3><ul>{% for e in changes %}<li>{{ e.at|date:"Y-m-d" }}: CS-{{ e.finding.number }} {{ e.kind }}{% if e.after %} to {{ e.after }}{% endif %}</li>{% empty %}<li>None</li>{% endfor %}</ul></div>
+</div>
+{% endif %}

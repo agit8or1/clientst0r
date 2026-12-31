@@ -21,6 +21,7 @@ from .models import (
     CollectionAuthorization,
     CryptoRecord,
     CryptoSecuritySettings,
+    FindingImpact,
     ScopeSwitch,
 )
 
@@ -162,6 +163,19 @@ def inventory(request, org_id):
         'can_export': access.has_perm(request.user, request.crypto_org, 'crypto_export'),
         'categories': vocab.COLLECTION_CATEGORIES, 'profile': assessment.profile(),
         'rows': [{'record': r, 'verdict': verdicts.get(r.pk)} for r in page], 'now': timezone.now()})
+
+
+@access.require_org_perm('crypto_view_inventory')
+def record(request, org_id, pk):
+    """One record with its whole evidence history."""
+    org = request.crypto_org
+    row = get_object_or_404(CryptoRecord.objects.select_related('current', 'asset'), organization=org, pk=pk)
+    show = access.has_perm(request.user, org, 'crypto_view_findings')
+    return render(request, 'crypto_security/record.html', {
+        'org': org, 'record': row, 'page': _page(request, row.observations.all()), 'now': timezone.now(),
+        'verdict': assessment.assess([row])[row.pk] if show else None,
+        'sensitive': access.has_perm(request.user, org, 'crypto_view_sensitive'),
+        'impacts': FindingImpact.objects.filter(record=row).select_related('finding') if show else []})
 
 
 # --- authorizations ----------------------------------------------------------------

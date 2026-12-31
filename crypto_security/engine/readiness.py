@@ -55,9 +55,10 @@ def _with(safe):
         return 'verified'
     if active:
         return _strongest(active, ('pq_enabled', 'hybrid_enabled'))
-    if any(use.state == 'disabled' for use in safe):
+    states = {use.state for use in safe}
+    if 'disabled' in states:
         return 'disabled'
-    return _strongest([use for use in safe if use.state in CAPABLE], ('pq_supported', 'hybrid_supported'))
+    return _strongest(safe, ('pq_supported', 'hybrid_supported')) if states & CAPABLE else ''
 
 
 def status_of(uses):

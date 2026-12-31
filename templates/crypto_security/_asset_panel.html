@@ -1,0 +1,9 @@
+{% if panel %}
+<section class="card mt-3" aria-labelledby="crypto-panel-title"><div class="card-header"><h2 class="h6 mb-0" id="crypto-panel-title"><i class="fas fa-lock" aria-hidden="true"></i> Cryptographic Security</h2></div><div class="card-body">
+{% if panel.rows %}<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Cryptographic records of this asset</caption>
+  <thead><tr><th scope="col">Algorithm</th><th scope="col">Used for</th><th scope="col">Evidence</th><th scope="col">Result</th></tr></thead>
+  <tbody>{% for row in panel.rows %}<tr><th scope="row"><a href="{% url 'crypto_security:record' panel.org.pk row.record.pk %}">{{ row.record.algorithm_name }}</a>{% if row.record.component %}<div class="small text-muted fw-normal">{{ row.record.component }}</div>{% endif %}</th><td>{{ row.record.get_purpose_display }}</td><td>{% if row.record.current %}{{ row.record.current.get_state_display }}, {{ row.record.current.last_seen_at|date:"Y-m-d" }}{% else %}None{% endif %}</td><td>{% if row.verdict %}{{ row.verdict.label }}{% else %}Not shown for your role{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if panel.findings %}<p class="mb-1">Open findings:</p><ul class="mb-0">{% for f in panel.findings %}<li><a href="{% url 'crypto_security:finding_detail' panel.org.pk f.number %}">{{ f.title }}</a></li>{% endfor %}</ul>{% endif %}
+{% else %}<p class="mb-0">No cryptographic records for this asset. Nothing is known about it.</p>{% endif %}
+</div></section>
+{% endif %}

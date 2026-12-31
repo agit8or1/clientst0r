@@ -119,3 +119,9 @@ conflicting evidence counts as unknown. A place where the old algorithm is still
 list of places to migrate.
 
 With *Scheduled assessments* switched on, every customer is assessed once a day.
+
+## On the customer and asset pages
+
+A customer's page has a **Cryptographic Security** tab with open findings, readiness, the next policy dates, exceptions
+and recent changes. An asset's page lists its cryptographic records. Open a record to see its whole evidence history,
+which is kept when the asset is removed.

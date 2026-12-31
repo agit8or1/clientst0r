@@ -14,6 +14,7 @@ urlpatterns = gate_patterns([
     path('<int:org_id>/', views.customer, name='customer'),
     path('<int:org_id>/switch/', views.customer_switch, name='customer_switch'),
     path('<int:org_id>/inventory/', views.inventory, name='inventory'),
+    path('<int:org_id>/inventory/<int:pk>/', views.record, name='record'),
     path('<int:org_id>/inventory/export/', views_import.export, name='export'),
     path('settings/weights/', views_findings.weights, name='weights'),
     path('<int:org_id>/findings/', views_findings.finding_list, name='finding_list'),

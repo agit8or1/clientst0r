@@ -33415,11 +33415,12 @@
    "implementation_note": "One record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; the evidence history of a record has no page.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_inventory.py::IngestTests",
+    "crypto_security/tests/test_panels.py::PanelTests",
     "crypto_security/tests/test_views.py::PageTests"
    ],
    "testing": "automated",
@@ -33507,16 +33508,21 @@
    "title": "Post-quantum readiness and long-term confidentiality"
   },
   "158.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crypto_security/panels.py",
+    "crypto_security/templatetags/crypto_security_tags.py"
+   ],
    "implementation_note": "Overview for all customers and for one, with a tab at the customer and the asset.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; no dashboard across customers and no trends.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_panels.py::PanelTests"
+   ],
+   "testing": "automated",
    "title": "Dashboards, Customer 360 and asset pages"
   },
   "158.10": {

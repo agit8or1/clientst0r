@@ -11,7 +11,7 @@
 <div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Cryptographic records</caption>
   <thead><tr><th scope="col">Where</th><th scope="col">Algorithm</th><th scope="col">Used for</th><th scope="col">Evidence</th><th scope="col">Result</th></tr></thead>
   <tbody>{% for row in rows %}{% with r=row.record e=row.record.current v=row.verdict %}<tr>
-    <th scope="row">{{ r.asset_name|default:r.component }}{% if r.asset_name and r.component %}<div class="small text-muted fw-normal">{{ r.component }} {{ r.component_version }}</div>{% endif %}</th>
+    <th scope="row"><a href="{% url 'crypto_security:record' org.pk r.pk %}">{{ r.asset_name|default:r.component|default:r.algorithm_name }}</a>{% if r.asset_name and r.component %}<div class="small text-muted fw-normal">{{ r.component }} {{ r.component_version }}</div>{% endif %}</th>
     <td>{{ r.algorithm_name }}{% if not r.algorithm_key %} <span class="badge text-bg-secondary">not recognized</span>{% endif %}</td>
     <td>{{ r.get_purpose_display }}{% if r.protocol %}<div class="small text-muted">{{ r.protocol }} {{ r.protocol_version }}</div>{% endif %}</td>
     <td>{% if e %}{{ e.get_state_display }}<div class="small text-muted">{{ e.get_source_display }}, {{ e.last_seen_at|date:"Y-m-d" }}, confidence {{ e.get_confidence_display|lower }}{% if e.fresh_until < now %}, out of date{% endif %}</div>{% else %}None{% endif %}</td>

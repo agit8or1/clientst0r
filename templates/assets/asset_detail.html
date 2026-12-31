@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% load asset_tags page_header %}
-{% load office_tags m365docs_tags threat_exposure_tags topology_tags %}
+{% load office_tags m365docs_tags threat_exposure_tags topology_tags crypto_security_tags %}
 
 {% block title %}{{ asset.name }}{% endblock %}
 
@@ -646,6 +646,7 @@
 
 {# 119.15 threats matched with this asset (staff with threat_view_details; module and Threat intelligence on). #}
 {% threat_intel_record_panel asset %}
+{% crypto_asset_panel asset %}
 
 {% include "files/_image_modals.html" with entity_type="asset" entity_id=asset.id entity_label="Asset" %}
 {% endblock %}
