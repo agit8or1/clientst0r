@@ -94,7 +94,7 @@ use. For everyone else they are a recommendation.
 ## Who can do what
 
 Roles are described in [Roles and access](ROLES_AND_ACCESS.md). No built-in role may delete assessment data. Customers
-see nothing of this module today.
+see nothing of this module until you switch on *Customer portal visibility*.
 
 ## Importing and exporting
 

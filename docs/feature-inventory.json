@@ -33699,7 +33699,7 @@
    "implementation_note": "The requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; one report has no verified source; no custom time zones, maintenance windows or event-triggered reports.",
+   "readiness_gap": "Not released; one report has no verified source; the report builder has no charts, sorting, grouping or watermarks; no custom time zones, maintenance windows or event-triggered reports.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
@@ -33818,7 +33818,7 @@
    "implementation_note": "Fictional customers only, kept apart from real records.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not measured on a customer-sized MariaDB server.",
+   "readiness_gap": "Not measured on a customer-sized MariaDB server; demo data covers three kinds of customers; no automated accessibility or small-screen test of the pages.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
