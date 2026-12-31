@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Receive alerts{% endblock %}
+{% block content %}
+{% page_header title="Receive alerts" icon="fas fa-lock" subtitle="By e-mail, only when there is something new, and only about customers you may see." %}{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}{% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button>{% if row.pk %} <button class="btn btn-outline-danger" type="submit" name="action" value="delete">Stop</button>{% endif %} <a class="btn btn-link" href="{% url 'crypto_security:alert_list' %}">Cancel</a>
+</form>
+{% endblock %}

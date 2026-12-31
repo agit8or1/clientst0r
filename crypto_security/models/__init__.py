@@ -1,3 +1,4 @@
+from .alerts import Alert, AlertSubscription
 from .authorization import AuthorizationEvent, CollectionAuthorization
 from .config import FEATURE_SWITCHES, SWITCH_KEYS, CryptoSecuritySettings, ScopeSwitch
 from .findings import (
@@ -11,6 +12,7 @@ from .findings import (
 from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
 from .planning import CATEGORIES, Estimate, FindingTicket, MigrationPlan
+from .portal import CustomerRequest
 from .reports import CryptoReport, ReportSchedule, ReportTemplate
 from .snapshots import Snapshot, SnapshotContent
 from .standards import ProfileChoice, StandardVersion
@@ -20,6 +22,8 @@ __all__ = [
            'CATEGORIES',
            'FEATURE_SWITCHES',
            'SWITCH_KEYS',
+           'Alert',
+           'AlertSubscription',
            'AuthorizationEvent',
            'BusinessContext',
            'CollectionAuthorization',
@@ -27,6 +31,7 @@ __all__ = [
            'CryptoRecord',
            'CryptoReport',
            'CryptoSecuritySettings',
+           'CustomerRequest',
            'Estimate',
            'Finding',
            'FindingEvent',

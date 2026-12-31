@@ -24,6 +24,7 @@ from customer360 import portal_exposure as _c360_portal  # noqa: E402
 # Threat & Exposure in the portal: the customer risk summary (118.16; 404 unless customer-facing
 # visibility is on) and customer questionnaires (118.15; 404 unless switched on).
 from threat_exposure import portal_views as _te_portal  # noqa: E402
+from crypto_security import portal as _crypto_portal  # noqa: E402
 from threat_exposure import views_reports as _te_reports  # noqa: E402
 from threat_exposure import views_ti_workflows as _te_wf  # noqa: E402  (119.28)
 # Co-managed IT pages (77.10): 404 unless co-managed access is on for the customer.
@@ -126,6 +127,13 @@ urlpatterns = [
     path('security-risk/reports/<int:pk>/', views.portal_required(_te_reports.portal_report), name='te_report'),
     path('security-risk/reports/<int:pk>/pdf/', views.portal_required(_te_reports.portal_report_pdf),
          name='te_report_pdf'),
+    # 158: Cryptographic Security, 404 unless customer visibility is on.
+    path('encryption/', views.portal_required(_crypto_portal.home), name='crypto_home'),
+    path('encryption/reports/<int:pk>/', views.portal_required(_crypto_portal.report), name='crypto_report'),
+    path('encryption/reports/<int:pk>/pdf/', views.portal_required(_crypto_portal.report_pdf), name='crypto_report_pdf'),
+    path('encryption/questions/<int:pk>/', views.portal_required(_crypto_portal.question), name='crypto_question'),
+    path('encryption/questions/<int:pk>/answer/', views.portal_required(_crypto_portal.question_answer),
+         name='crypto_question_answer'),
     path('profile/contacts/<int:contact_id>/confirm/', views.portal_required(_c360_portal.portal_contact_confirm),
          name='c360_contact_confirm'),
     path('profile/send/', views.portal_required(_c360_portal.portal_submit), name='c360_submit'),

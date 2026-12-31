@@ -4,7 +4,7 @@
   <header class="te-report__head">
     {% if logos %}<div class="te-report__logos">{% for url, _path, alt in logos %}<img src="{{ url }}" alt="{{ alt }}" class="te-report__logo">{% endfor %}</div>{% endif %}
     <h1 class="h3 mb-1" id="te-report-title">{{ c.meta.title }}</h1>
-    <p class="te-sub mb-1">{{ c.meta.customer }} · reporting period {{ c.meta.period_start }} to {{ c.meta.period_end }}{% if msp_name %} · prepared by {{ msp_name }}{% endif %} · generated {{ c.meta.generated_at }}</p>
+    <p class="te-sub mb-1">{{ c.meta.customer }} · {% if c.meta.period %}{{ c.meta.period }}{% else %}reporting period {{ c.meta.period_start }} to {{ c.meta.period_end }}{% endif %}{% if msp_name %} · prepared by {{ msp_name }}{% endif %} · generated {{ c.meta.generated_at }}</p>
     <p class="te-sub mb-0">{{ c.meta.direction_note }}{% if c.meta.audience == 'internal' %} <strong>Internal technical report: not for distribution to the customer.</strong>{% endif %}</p>
   </header>
   {% for s in c.sections %}

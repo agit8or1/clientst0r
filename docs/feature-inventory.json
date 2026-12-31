@@ -33677,29 +33677,41 @@
    "title": "Report center with catalog, builder and schedules"
   },
   "158.18": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/models/portal.py",
+    "crypto_security/portal.py",
+    "crypto_security/views_requests.py"
+   ],
    "implementation_note": "Off by default; only what was published to the customer.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_portal.py::PortalTests"
+   ],
+   "testing": "automated",
    "title": "Customer portal pages"
   },
   "158.19": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/alerts.py",
+    "crypto_security/conditions.py",
+    "crypto_security/views_alerts.py"
+   ],
    "implementation_note": "Grouped, without repeats or secrets.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; no alerts about integrations.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_alerts.py::AlertTests"
+   ],
+   "testing": "automated",
    "title": "Alerts and digests"
   },
   "158.20": {

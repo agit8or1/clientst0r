@@ -183,3 +183,31 @@ to events; the inventory is always as of the day the report is made.
   publish permission has published it.
 - **Schedules** make a report every day, week, month, quarter or year, with the permissions of the schedule's owner,
   checked again each time.
+
+## What the customer sees
+
+Switch on *Customer portal visibility*. People at the customer who hold *View executive summary* then get the page
+**Encryption** in the portal. It shows totals and progress by month, and the reports you published. It never shows assets,
+findings or internal notes.
+
+With **Questions** on the customer's page you can ask the customer to accept a risk, review an approved migration plan,
+confirm a fact, answer a question or review completed work. The customer reads exactly the text you wrote. An
+administrator of the customer answers with their full name; the text, the answer and the time are kept.
+
+An answer changes nothing by itself. If you asked the customer about an exception, though, it can't be approved until the
+customer has agreed. Prices of a plan are shown only if you choose so, and hours and your hourly rate never.
+
+## Alerts
+
+Switch on *Notifications*. The page **Alerts** then lists what needs attention: new serious findings, policy dates that come
+near or have passed, exceptions and authorizations that end, expired evidence, failed imports, vendor news, late plans,
+exceeded budgets, answers of a customer and more. Conditions are checked about once an hour. An alert ends by itself when
+its reason is gone.
+
+Nobody receives messages until they choose **Receive alerts**: at once, once a day or every Monday, for one customer or for
+all they may see. A message is sent only when there is something new, and what the person may see is checked again when it
+is sent. In the settings you can set quiet hours and pass urgent alerts nobody has seen on to one more person. On a
+customer's page you can pause messages, for example during maintenance.
+
+Website monitoring already reports certificates that end soon, so they are not repeated here. Alerts about integrations will
+come with the integrations.

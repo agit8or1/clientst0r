@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from .findings import log
 from .models import CryptoException, Finding
+from .portal import missing_consent
 
 
 def ask(finding, user, **fields):
@@ -46,6 +47,9 @@ def decide(row, user, approve, note=''):
             raise PermissionDenied('Someone other than the requester has to decide this.')
         if approve and row.expires_on <= timezone.localdate():
             raise ValidationError('The end date has passed. Ask again with a new date.')
+        why = missing_consent(row) if approve else ''
+        if why:
+            raise ValidationError(f'{why} Withdraw the question to decide without an answer.')
         row.status = CryptoException.APPROVED if approve else CryptoException.REJECTED
         row.decided_by, row.decided_at = user, timezone.now()
         row.save()

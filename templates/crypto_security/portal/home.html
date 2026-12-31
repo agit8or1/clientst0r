@@ -1,0 +1,19 @@
+{% extends "portal/base.html" %}
+{% block title %}Encryption{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Encryption</h1>
+<p class="text-body-secondary mb-3">Encryption protects your data and connections. Some methods in wide use today will not withstand future quantum computers and are being replaced step by step. This page shows how far that is.</p>
+{% if waiting %}<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Waiting for your answer</h2></div><ul class="list-group list-group-flush">{% for q in waiting %}<li class="list-group-item"><a href="{% url 'portal:crypto_question' q.pk %}">{{ q.title }}</a>{% if q.due_on %} <span class="small text-body-secondary">by {{ q.due_on|date:"Y-m-d" }}</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+<h2 class="h5">Where you stand</h2>
+{% if now %}<ul>
+  <li>{{ now.metrics.verified }} of {{ now.metrics.places }} places were seen using encryption that withstands quantum computers.</li>
+  <li>{{ now.metrics.remaining }} of {{ now.metrics.places }} places still use a method that has to be replaced.</li>
+  <li>{{ now.metrics.unknown }} of {{ now.metrics.places }} places are unknown.</li>
+  <li>{{ now.coverage.covered }} of {{ now.coverage.assets }} devices have current information. Nothing is stated here about the others.</li>
+</ul>
+<div class="table-responsive"><table class="table table-sm"><caption>Progress by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Places known</th><th scope="col">Seen in use</th><th scope="col">Left to replace</th><th scope="col">Unknown</th></tr></thead><tbody>{% for m in months %}<tr><th scope="row">{{ m.month }}</th><td>{{ m.metrics.places }}</td><td>{{ m.metrics.verified }}</td><td>{{ m.metrics.remaining }}</td><td>{{ m.metrics.unknown }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No assessment yet.</p>{% endif %}
+<h2 class="h5">Reports</h2>
+{% if reports %}<ul>{% for r in reports %}<li><a href="{% url 'portal:crypto_report' r.pk %}">{{ r.title }}</a>, {{ r.published_at|date:"Y-m-d" }} (<a href="{% url 'portal:crypto_report_pdf' r.pk %}" aria-label="PDF of {{ r.title }}">PDF</a>)</li>{% endfor %}</ul>{% else %}<p>No report was published yet.</p>{% endif %}
+{% if answered %}<h2 class="h5">Your answers</h2><ul>{% for q in answered %}<li><a href="{% url 'portal:crypto_question' q.pk %}">{{ q.title }}</a>: {{ q.get_status_display|lower }}, {{ q.answered_at|date:"Y-m-d" }}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

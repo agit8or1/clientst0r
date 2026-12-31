@@ -18,7 +18,7 @@ import io
 from typing import Any, Mapping, Optional, Sequence
 
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import (
@@ -146,11 +146,11 @@ def _esc(text):
     return escape(str(text if text is not None else ''))
 
 
-def build_pdf(*, title, subtitle='', kpis=None, tables=None, logos=None, footer=''):
-    """The PDF bytes of render_pdf (see there for the arguments)."""
+def build_pdf(*, title, subtitle='', kpis=None, tables=None, logos=None, footer='', wide=False):
+    """The PDF bytes of render_pdf (see there for the arguments); `wide` turns the page."""
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
-        buf, pagesize=letter,
+        buf, pagesize=landscape(letter) if wide else letter,
         leftMargin=0.5 * inch, rightMargin=0.5 * inch,
         topMargin=0.5 * inch, bottomMargin=0.5 * inch,
         title=title,

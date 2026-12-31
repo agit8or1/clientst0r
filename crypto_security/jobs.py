@@ -8,6 +8,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from . import (
+    alerts,
     exceptions,
     findings,
     importing,
@@ -53,4 +54,4 @@ def run():
     if switches.suspended():
         return f'stopped; exceptions ended: {ended}'
     return (f'exceptions ended: {ended}, imports: {importing.run_queue()}, customers assessed: {assess_due()}, '
-            f'reports made: {reports.run_schedules()}')
+            f'reports made: {reports.run_schedules()}, alerts checked: {alerts.check_due()}, sent: {alerts.send_due()}')

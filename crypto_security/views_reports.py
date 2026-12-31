@@ -138,7 +138,7 @@ def _may_export(user, row):
 def file_of(row, kind):
     """(content type, bytes) of a stored report."""
     if kind == 'pdf':
-        from threat_exposure.report_pdf import render as pdf
+        from .reporting.pdf import render as pdf
         name, logos = _brand(row)
         return 'application/pdf', pdf(row.content, msp_name=name, logos=[path for _url, path, _alt in logos if path])
     if kind == 'cbom' and row.organization_id and row.source_key == 'r23':

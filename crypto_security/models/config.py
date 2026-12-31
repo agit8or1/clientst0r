@@ -46,6 +46,13 @@ class CryptoSecuritySettings(models.Model):
     auto_ticket_level = models.CharField(
         'open a ticket automatically for new findings', max_length=10, choices=TICKET_LEVELS, blank=True, default='',
         help_text='One ticket per customer and assessment, for all of them together. Needs the remediation workflow.')
+    digest_hour = models.PositiveSmallIntegerField('send daily and weekly alerts from this hour', default=7)
+    quiet_from = models.PositiveSmallIntegerField('send no alerts from this hour', null=True, blank=True)
+    quiet_until = models.PositiveSmallIntegerField('until this hour', null=True, blank=True)
+    escalate_days = models.PositiveSmallIntegerField(
+        'pass on an urgent alert nobody has seen after this many days', default=0, help_text='0 passes nothing on.')
+    escalate_to = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+', verbose_name='pass it on to')
     # Emergency stop: collection, assessments and integration activity are
     # refused while set, whatever the switches say. Pages stay readable.
     suspended_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -79,6 +86,8 @@ class ScopeSwitch(models.Model):
     assessed_at = models.DateTimeField(null=True, blank=True, editable=False)
     # A failed run moves only this, so it neither blocks the others nor reads as done.
     attempted_at = models.DateTimeField(null=True, blank=True, editable=False)
+    alerts_checked_at = models.DateTimeField(null=True, blank=True, editable=False)
+    alerts_paused_until = models.DateTimeField(null=True, blank=True, editable=False)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+', editable=False)
     updated_at = models.DateTimeField(auto_now=True)

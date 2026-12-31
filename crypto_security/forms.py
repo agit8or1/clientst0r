@@ -1,26 +1,34 @@
 from datetime import timedelta
 
 from django import forms
+from django.contrib.auth import get_user_model
+from django.core.validators import MaxValueValidator
 from django.db.models import Q
 from django.utils import timezone
 
 from assets.models import Asset
+from core.models import Organization
 from customer360.sites import customer_locations
+from psa.visibility import msp_staff_q
 from threat_exposure.connectors.files import MAX_BYTES
 
 from . import access, vocab
 from .engine import risk
 from .models import (
     FEATURE_SWITCHES,
+    AlertSubscription,
     BusinessContext,
     CollectionAuthorization,
+    CryptoException,
     CryptoReport,
     CryptoSecuritySettings,
+    CustomerRequest,
     Estimate,
     Finding,
     MigrationPlan,
     ReportSchedule,
     ReportTemplate,
+    ScopeSwitch,
     VendorProduct,
 )
 from .reporting.base import DATASETS, MAX_ROWS
@@ -50,7 +58,8 @@ class SettingsForm(_Styled, forms.ModelForm):
     class Meta:
         model = CryptoSecuritySettings
         fields = (*[f for f, _l in FEATURE_SWITCHES], 'disabled_categories', 'two_person_approval',
-                  'max_authorization_days', 'max_exception_days', 'auto_ticket_level')
+                  'max_authorization_days', 'max_exception_days', 'auto_ticket_level',
+                  'digest_hour', 'quiet_from', 'quiet_until', 'escalate_days', 'escalate_to')
 
     def __init__(self, *args, may_ai=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -60,6 +69,9 @@ class SettingsForm(_Styled, forms.ModelForm):
         self.fields['two_person_approval'].label = 'A second person approves collection authorizations'
         self.fields['max_authorization_days'].label = 'Longest authorization, in days'
         self.fields['max_exception_days'].label = 'Longest exception, in days'
+        self.fields['escalate_to'].queryset = get_user_model().objects.filter(msp_staff_q(), is_active=True).order_by('username')
+        for name in ('digest_hour', 'quiet_from', 'quiet_until'):
+            self.fields[name].validators.append(MaxValueValidator(23))
         self.style()
 
     def _days(self, name):
@@ -73,6 +85,18 @@ class SettingsForm(_Styled, forms.ModelForm):
 
     def clean_max_exception_days(self):
         return self._days('max_exception_days')
+
+    def clean(self):
+        data = super().clean()
+        if (data.get('quiet_from') is None) != (data.get('quiet_until') is None):
+            self.add_error('quiet_until', 'Fill in both hours, or neither.')
+        if data.get('escalate_days') and not data.get('escalate_to'):
+            self.add_error('escalate_to', 'Choose a person.')
+        return data
+
+    @property
+    def alert_fields(self):
+        return [self[name] for name in ('digest_hour', 'quiet_from', 'quiet_until', 'escalate_days', 'escalate_to')]
 
     @property
     def switch_fields(self):
@@ -363,4 +387,58 @@ class ScheduleForm(_Styled, forms.ModelForm):
             self.add_error('audience', error)
         if data.get('publish') and data.get('audience') != 'customer':
             self.add_error('publish', 'Only a report for the customer can be published.')
+        return data
+
+
+class RequestForm(_Styled, forms.ModelForm):
+    with_costs = forms.BooleanField(required=False, label='Show prices of the plan')
+
+    class Meta:
+        model = CustomerRequest
+        fields = ('kind', 'title', 'text', 'exception', 'plan', 'with_costs', 'due_on')
+        labels = {'kind': 'What do you ask?', 'title': 'Title', 'exception': 'Exception', 'plan': 'Approved plan'}
+        widgets = {'due_on': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+                   'text': forms.Textarea(attrs={'rows': 6})}
+        help_texts = {'text': 'Write it in plain words. The customer reads exactly this.'}
+
+    def __init__(self, *args, organization, costs, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['exception'].queryset = CryptoException.objects.filter(
+            organization=organization, status=CryptoException.PENDING).select_related('finding')
+        self.fields['exception'].label_from_instance = lambda row: f'{row.finding}, until {row.expires_on}'
+        self.fields['plan'].queryset = MigrationPlan.objects.filter(organization=organization, status=MigrationPlan.APPROVED)
+        if not costs:
+            _drop(self, ('with_costs',))
+        self.style()
+
+    def clean(self):
+        data = super().clean()
+        for name in ('exception', 'plan'):
+            if data.get('kind') == name and not data.get(name):
+                self.add_error(name, 'Choose one.')
+            elif data.get('kind') != name:
+                data[name] = None
+        return data
+
+
+class SubscriptionForm(_Styled, forms.ModelForm):
+    class Meta:
+        model = AlertSubscription
+        fields = ('organization', 'every', 'urgent_only', 'push')
+        labels = {'organization': 'Customer'}
+
+    def __init__(self, *args, ids, **kwargs):
+        super().__init__(*args, **kwargs)
+        rows = Organization.objects.filter(pk__in=ScopeSwitch.objects.filter(site_key=0, enabled=True).values('organization_id'))
+        field = self.fields['organization']
+        field.queryset = (rows if ids is None else rows.filter(pk__in=ids)).order_by('name')
+        field.empty_label = 'Every customer I may see'
+        self.style()
+
+    def clean(self):
+        data = super().clean()
+        org = data.get('organization')
+        twins = AlertSubscription.objects.filter(user=self.instance.user, org_key=org.pk if org else 0).exclude(pk=self.instance.pk)
+        if not self.errors and twins.exists():
+            self.add_error('organization', 'You already receive alerts for this. Change that entry instead.')
         return data

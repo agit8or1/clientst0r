@@ -5,11 +5,13 @@ from core.feature_gates import gate_patterns
 
 from . import (
     views,
+    views_alerts,
     views_findings,
     views_import,
     views_plans,
     views_policies,
     views_reports,
+    views_requests,
     views_snapshots,
     views_vendors,
 )
@@ -27,6 +29,11 @@ urlpatterns = gate_patterns([
     path('<int:org_id>/inventory/export/', views_import.export, name='export'),
     path('vendors/', views_vendors.vendor_list, name='vendor_list'),
     path('vendors/new/', views_vendors.vendor_edit, name='vendor_new'),
+    path('alerts/', views_alerts.alert_list, name='alert_list'),
+    path('alerts/change/', views_alerts.alert_work, name='alert_work'),
+    path('alerts/receive/', views_alerts.subscription_edit, name='subscription_new'),
+    path('alerts/receive/<int:pk>/', views_alerts.subscription_edit, name='subscription_edit'),
+    path('<int:org_id>/alerts/pause/', views_alerts.alert_pause, name='alert_pause'),
     path('vendors/<int:pk>/', views_vendors.vendor_detail, name='vendor_detail'),
     path('vendors/<int:pk>/edit/', views_vendors.vendor_edit, name='vendor_edit'),
     path('settings/policies/', views_policies.policy_list, name='policies'),
@@ -48,6 +55,9 @@ urlpatterns = gate_patterns([
     path('<int:org_id>/plans/<int:pk>/action/', views_plans.plan_action, name='plan_action'),
     path('<int:org_id>/tickets/', views_plans.make_tickets, name='make_tickets'),
     path('<int:org_id>/findings/<int:number>/estimate/', views_plans.estimate_edit, name='estimate'),
+    path('<int:org_id>/questions/', views_requests.request_list, name='request_list'),
+    path('<int:org_id>/questions/new/', views_requests.request_new, name='request_new'),
+    path('<int:org_id>/questions/<int:pk>/withdraw/', views_requests.request_withdraw, name='request_withdraw'),
     # org_id 0: across customers.
     path('<int:org_id>/reports/', views_reports.report_center, name='report_center'),
     path('<int:org_id>/reports/new/<slug:key>/', views_reports.report_new, name='report_new'),

@@ -4,6 +4,7 @@
 {% block content %}
 {% page_header title="Cryptographic Security" icon="fas fa-lock" subtitle="Where cryptography is used, whether it meets the policy, and what has to change by when." %}
   <a class="btn btn-outline-secondary" href="{% url 'crypto_security:vendor_list' %}">Vendors</a>
+  {% if alerts_on %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:alert_list' %}">Alerts</a>{% endif %}
   {% if portfolio_reports %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_center' 0 %}">Reports</a>{% endif %}
   {% if can_settings %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:settings' %}">Settings</a>{% endif %}
 {% endpage_header %}

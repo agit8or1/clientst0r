@@ -5,6 +5,7 @@
 {% load portal_comanaged %}
 {% load customer360_portal %}
 {% load threat_exposure_tags %}
+{% load crypto_security_tags %}
 {% load backup_portal %}
 {% portal_theme_mode as theme_mode %}
 {% portal_brand_name as msp_name %}
@@ -72,6 +73,9 @@
                 {% endif %}
                 {% if request|te_portal_risk %}
                 <a href="{% url 'portal:te_risk' %}" {% if current == 'te_risk' %}aria-current="page"{% endif %}><i class="fas fa-shield-virus" aria-hidden="true"></i> Security risk</a>
+                {% endif %}
+                {% if request|crypto_portal %}
+                <a href="{% url 'portal:crypto_home' %}" {% if current == 'crypto' %}aria-current="page"{% endif %}><i class="fas fa-lock" aria-hidden="true"></i> Encryption</a>
                 {% endif %}
                 {% if request|te_portal_questionnaires %}
                 <a href="{% url 'portal:threat_questionnaires' %}" {% if current == 'threat_questionnaires' %}aria-current="page"{% endif %}><i class="fas fa-clipboard-question" aria-hidden="true"></i> Security questionnaires</a>

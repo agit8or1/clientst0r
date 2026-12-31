@@ -1,0 +1,15 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ q.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'portal:crypto_home' %}">Encryption</a></p>
+<h1 class="h4">{{ q.title }}</h1>
+<p>{{ q.text|linebreaksbr }}</p>
+{% for phase in q.content.phases %}<h2 class="h6">{{ phase.label }}</h2><div class="table-responsive"><table class="table table-sm"><caption class="visually-hidden">{{ phase.label }}</caption><thead><tr><th scope="col">Work</th><th scope="col">By</th>{% if q.content.costs %}<th scope="col">Price</th>{% endif %}</tr></thead><tbody>{% for w in phase.work %}<tr><th scope="row" class="fw-normal">{{ w.title }}</th><td>{{ w.on }}</td>{% if q.content.costs %}<td>{{ w.price|default_if_none:"Unknown" }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>{% endfor %}
+{% with c=q.content.costs %}{% if c %}<p>Known price: {{ c.known }}, plus {{ c.monthly }} per month.{% if c.unpriced != '0' %} The price of {{ c.unpriced }} item{{ c.unpriced|pluralize }} is not known yet.{% endif %}</p>{% endif %}{% endwith %}
+{% if q.status != 'open' %}<div class="alert alert-info">{{ q.get_status_display }} by {{ q.answer_name }} on {{ q.answered_at|date:"Y-m-d H:i" }}{% if q.answer %}: {{ q.answer|linebreaksbr }}{% endif %}</div>
+{% elif may_answer %}<form method="post" action="{% url 'portal:crypto_question_answer' q.pk %}">{% csrf_token %}<input type="hidden" name="seen" value="{{ q.sha256 }}">
+  <div class="mb-3"><label class="form-label" for="q-answer">{% if q.yes_no %}Note (optional){% else %}Your answer{% endif %}</label><textarea class="form-control" id="q-answer" name="answer" rows="4" maxlength="4000"{% if not q.yes_no %} required{% endif %}></textarea></div>
+  <div class="mb-3"><label class="form-label" for="q-name">Your full name</label><input class="form-control" id="q-name" name="name" maxlength="200" autocomplete="name" required></div>
+  {% if q.yes_no %}<button class="btn btn-primary" type="submit" name="choice" value="accepted">Agree</button> <button class="btn btn-outline-secondary" type="submit" name="choice" value="declined">Decline</button>{% else %}<button class="btn btn-primary" type="submit">Send</button>{% endif %}
+</form>{% else %}<p>An administrator of your company can answer this.</p>{% endif %}
+{% endblock %}

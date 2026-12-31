@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Questions to {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Questions to the customer" title_suffix=org.name icon="fas fa-lock" subtitle="An administrator of the customer answers in the portal. An answer changes nothing by itself." %}{% if can_send %}<a class="btn btn-primary" href="{% url 'crypto_security:request_new' org.pk %}">Ask the customer</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+{% for q in page %}<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">{{ q.title }}</h2></div><div class="card-body">
+  <p><strong>{{ q.get_status_display }}</strong>. {{ q.get_kind_display }}. Sent {{ q.created_at|date:"Y-m-d" }} by {% include "crypto_security/_person.html" with who=q.created_by %}{% if q.due_on %}, answer wanted by {{ q.due_on|date:"Y-m-d" }}{% endif %}.</p>
+  <p>{{ q.text|linebreaksbr }}</p>
+  {% if q.answered_at %}<p>{{ q.answer_name }} on {{ q.answered_at|date:"Y-m-d H:i" }}{% if q.answer %}: {{ q.answer|linebreaksbr }}{% endif %}</p>{% endif %}
+  {% if can_send and q.status == 'open' %}<form method="post" action="{% url 'crypto_security:request_withdraw' org.pk q.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit" aria-label="Withdraw {{ q.title }}">Withdraw</button></form>{% endif %}
+</div></div>{% empty %}<p>Nothing was asked yet.</p>{% endfor %}
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

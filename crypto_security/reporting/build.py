@@ -83,9 +83,14 @@ def _evidence_text(facts):
     return f'{text} The evidence of {facts["expired"]} has expired.' if facts['expired'] else text
 
 
+def _period(scope):
+    end = scope.end or scope.today
+    return f'{scope.start} to {end}' if scope.start else f'Up to {end}'
+
+
 def _head(plan, scope, meta):
     policies = sorted({f'{p.title}, {p.version}' for p in scope.profiles.values()})
-    rows = [('Customer', meta['customer']), ('Site', meta['site']), ('Period', f'{meta["period_start"]} to {meta["period_end"]}'),
+    rows = [('Customer', meta['customer']), ('Site', meta['site']), ('Period', meta['period']),
             ('Made on', meta['generated_at']), ('Prepared by', meta['prepared_by']), ('Policy', '; '.join(policies)),
             ('Evidence', _evidence_text(_facts(scope))), ('Confidentiality', meta['notice'])]
     return {'title': 'About this report', 'kv': [[k, v] for k, v in rows if v],
@@ -99,7 +104,8 @@ def build(plan, scope, *, audience='internal', site='', prepared_by=''):
     """The report as JSON-ready data."""
     now = timezone.localtime(scope.now)
     meta = {'title': plan.title, 'customer': scope.single.name if scope.single else f'{len(scope.orgs)} customers',
-            'site': site, 'period_start': str(scope.start or 'the beginning'), 'period_end': str(scope.end or scope.today),
+            'site': site, 'period_start': str(scope.start or ''), 'period_end': str(scope.end or scope.today),
+            'period': _period(scope),
             'generated_at': f'{now:%Y-%m-%d %H:%M} {now.tzname()}', 'prepared_by': prepared_by, 'audience': audience,
             'notice': NOTICES[audience], 'direction_note': NOTICES[audience]}
     sections = [_head(plan, scope, meta), *(_section(block, scope, audience) for block in plan.blocks)]

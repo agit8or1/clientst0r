@@ -71,6 +71,8 @@ def overview(request):
             for org in page]
     return render(request, 'crypto_security/overview.html', {
         'page': page, 'rows': rows, 'query': query, 'conf': CryptoSecuritySettings.get(),
+        'alerts_on': switches.feature_enabled('notifications_enabled')
+        and access.org_ids(request.user, 'crypto_view_findings') != set(),
         'portfolio_reports': switches.feature_enabled('reports_enabled')
         and access.org_ids(request.user, 'crypto_view_portfolio') != set(),
         'can_settings': access.can_manage_install(request.user, access.SETTINGS_PERM)})
@@ -128,6 +130,15 @@ def emergency_stop(request):
 
 # --- one customer ------------------------------------------------------------------
 
+def _pause(request, org, switch):
+    """Whether alerts about this customer can be paused, and until when they are."""
+    if switch is None or not switch.enabled or not switches.feature_enabled('notifications_enabled'):
+        return {'pause': False}
+    until = switch.alerts_paused_until
+    return {'pause': access.has_perm(request.user, org, 'crypto_create_tickets'),
+            'paused_until': until if until and until > timezone.now() else None}
+
+
 @access.require_org_perm('crypto_view')
 def customer(request, org_id):
     org = request.crypto_org
@@ -136,7 +147,10 @@ def customer(request, org_id):
     may = {perm: access.has_perm(request.user, org, f'crypto_{perm}')
            for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import', 'manage_policies')}
     return render(request, 'crypto_security/customer.html', {
-        'org': org, 'may': may, 'profile': profile, 'reports_on': switches.feature_enabled('reports_enabled'), 'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
+        'org': org, 'may': may, 'profile': profile, 'reports_on': switches.feature_enabled('reports_enabled'),
+        'portal_on': switches.feature_enabled('portal_enabled'),
+        **_pause(request, org, switch),
+        'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
         'scopes': authorization.current(org.pk).count(), 'records': records.count(),
         'conflicts': records.filter(conflicting=True).count(),
         'summary': assessment.summary(org, profile) if may['view_findings'] else None,

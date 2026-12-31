@@ -60,6 +60,8 @@ KINDS = {
     'vault_incident': 'vault.notify.deliver_outbox_row',
     'operator_email': 'core.operator_alerts.deliver_outbox_row',
     'package_scan': 'core.operator_alerts.run_package_scan',
+    # 158: alerts of Cryptographic Security, one message per person.
+    'crypto_alerts': 'crypto_security.alerts.deliver_outbox_row',
     # 103.5: quote expiry reminders to the customer (psa.quote_lifecycle).
     'quote_reminder': 'psa.quote_lifecycle.deliver_reminder_row',
 }
