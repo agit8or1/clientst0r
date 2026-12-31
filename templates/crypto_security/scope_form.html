@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}New collection authorization: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="New collection authorization" title_suffix=org.name icon="fas fa-file-signature" subtitle="Say what may be read, from which source, and until when. The next page shows exactly what it covers before you approve it." %}{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Continue to the preview</button>
+  <a class="btn btn-link" href="{% url 'crypto_security:scope_list' org.pk %}">Cancel</a>
+</form>
+{% endblock %}

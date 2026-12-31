@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Cryptographic Security{% endblock %}
+{% block content %}
+{% page_header title="Cryptographic Security" icon="fas fa-lock" subtitle="Where cryptography is used, whether it meets the policy, and what has to change by when." %}
+  {% if can_settings %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:settings' %}">Settings</a>{% endif %}
+{% endpage_header %}
+{% include "crypto_security/_stopped.html" %}
+<form method="get" class="row g-2 mb-3" role="search">
+  <div class="col-auto"><label class="visually-hidden" for="crypto-q">Find a customer</label><input class="form-control" type="search" name="q" id="crypto-q" value="{{ query }}" placeholder="Find a customer"></div>
+  <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Search</button></div>
+</form>
+<div class="table-responsive"><table class="table align-middle">
+  <caption class="visually-hidden">Customers and their cryptographic inventory</caption>
+  <thead><tr><th scope="col">Customer</th><th scope="col">State</th><th scope="col">Current authorizations</th><th scope="col">Records</th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <th scope="row"><a href="{% url 'crypto_security:customer' row.org.pk %}">{{ row.org.name }}</a></th>
+    <td>{% if row.on %}<span class="badge text-bg-success">On</span>{% else %}<span class="badge text-bg-secondary">Off</span>{% endif %}</td>
+    <td>{{ row.scopes }}</td><td>{{ row.records }}</td>
+  </tr>{% empty %}<tr><td colspan="4">No customers found.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

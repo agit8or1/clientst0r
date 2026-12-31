@@ -160,6 +160,8 @@ class ScheduledTask(models.Model):
         # module or the "Integration adapters" switch is off).
         ('threat_exposure_adapters', 'Threat & Exposure: Integration Adapters'),
         ('threat_exposure_intel', 'Threat & Exposure: Threat Intelligence Correlation'),
+        # Phase 158: queued imports (idle while Cryptographic Security is off).
+        ('crypto_security_run', 'Cryptographic Security: Queued Work'),
         # Phase 119 (119.2): threat intelligence tasks (threat_exposure.jobs.TI_TASKS). Seeded
         # disabled; each is idle while the module, "Threat intelligence" or its switch is off.
         ('ti_feeds_vuln', 'Threat Intelligence: Vulnerability Feeds'),
@@ -1121,6 +1123,13 @@ class ScheduledTask(models.Model):
                            'ageing and review dates show (does nothing while the module or Automated scoring '
                            'is off)',
             'interval_minutes': 1440,
+            'enabled': True,
+        },
+        {
+            # 158: idle unless Cryptographic Security is on and not stopped.
+            'task_type': 'crypto_security_run',
+            'description': 'Apply queued cryptographic inventory imports (does nothing while the module is off)',
+            'interval_minutes': 5,
             'enabled': True,
         },
         {

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Collection authorization: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Collection authorization" title_suffix=org.name icon="fas fa-file-signature" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:scope_list' org.pk %}">All authorizations</a>{% endpage_header %}
+<dl class="row">
+  <dt class="col-sm-3">State</dt><dd class="col-sm-9">{% if row.status == 'approved' and row.expires_at <= now %}Expired{% else %}{{ row.get_status_display }}{% endif %}</dd>
+  <dt class="col-sm-3">Source</dt><dd class="col-sm-9">{{ row.get_source_display }}</dd>
+  <dt class="col-sm-3">Site</dt><dd class="col-sm-9">{{ row.location|default:"Every site" }}</dd>
+  <dt class="col-sm-3">May be collected</dt><dd class="col-sm-9">{{ categories|join:", " }}</dd>
+  <dt class="col-sm-3">Data classifications</dt><dd class="col-sm-9">{{ classes|join:", "|default:"None named" }}</dd>
+  <dt class="col-sm-3">Valid</dt><dd class="col-sm-9">{{ row.effective_from|date:"Y-m-d H:i" }} to {{ row.expires_at|date:"Y-m-d H:i" }}</dd>
+  <dt class="col-sm-3">Reason</dt><dd class="col-sm-9">{{ row.justification|linebreaksbr }}</dd>
+  {% if row.document_ref %}<dt class="col-sm-3">Document</dt><dd class="col-sm-9">{{ row.document_ref }}</dd>{% endif %}
+</dl>
+<h2 class="h5">Covers {{ page.paginator.count }} asset{{ page.paginator.count|pluralize }} today</h2>
+{% if row.all_assets %}<p>Assets added later are covered too.</p>{% endif %}
+<ul>{% for asset in page %}<li>{{ asset.name }} ({{ asset.get_asset_type_display }})</li>{% empty %}<li>None</li>{% endfor %}</ul>
+{% include "crypto_security/_pages.html" %}
+{% if excluded %}<h2 class="h5">Never included</h2><ul>{% for asset in excluded %}<li>{{ asset.name }}</li>{% endfor %}</ul>{% endif %}
+{% if row.status != 'revoked' %}<div class="card mb-3"><div class="card-body"><form method="post" action="{% url 'crypto_security:scope_decide' org.pk row.pk %}">{% csrf_token %}
+  {% if row.status == 'draft' %}{% if needs_other %}<p>You asked for this, so someone else has to approve it.</p>{% else %}<p>Approving lets evidence be accepted within exactly this scope.</p>{% include "crypto_security/_confirm.html" with prefix="approve" %}
+  <button class="btn btn-primary" type="submit" name="action" value="approve">Approve</button>{% endif %}{% endif %}
+  <button class="btn btn-outline-danger" type="submit" name="action" value="revoke">{% if row.status == 'draft' %}Withdraw{% else %}Revoke now{% endif %}</button>
+</form></div></div>{% endif %}
+<h2 class="h5">History</h2>
+<ul>{% for event in events %}<li>{{ event.at|date:"Y-m-d H:i" }}: {{ event.action }}{% if event.actor %} by {{ event.actor.get_full_name|default:event.actor.username }}{% endif %}{% if event.note %}: {{ event.note }}{% endif %}</li>{% endfor %}</ul>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Cryptographic Security: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Cryptographic Security" title_suffix=org.name icon="fas fa-lock" %}
+  {% if may.view_inventory %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:inventory' org.pk %}">Inventory</a>{% endif %}
+  {% if may.import %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:import' org.pk %}">Import</a>{% endif %}
+  {% if may.manage_authorization %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:scope_list' org.pk %}">Authorizations</a>{% endif %}
+{% endpage_header %}
+{% include "crypto_security/_stopped.html" %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-3 align-items-center">
+  <div>{% if on %}<strong>On</strong> for this customer.{% else %}<strong>Off</strong> for this customer. Nothing is collected; stored records are kept.{% endif %}</div>
+  {% if may.manage_authorization %}<form method="post" action="{% url 'crypto_security:customer_switch' org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit" name="enabled" value="{% if on %}0{% else %}1{% endif %}">Switch {% if on %}off{% else %}on{% endif %}</button></form>{% endif %}
+</div></div>
+<dl class="row"><dt class="col-sm-4">Current authorizations</dt><dd class="col-sm-8">{{ scopes }}{% if not scopes %}: nothing can be collected yet{% endif %}</dd>
+<dt class="col-sm-4">Records in the inventory</dt><dd class="col-sm-8">{{ records }}</dd>
+<dt class="col-sm-4">Records where sources disagree</dt><dd class="col-sm-8">{{ conflicts }}</dd></dl>
+{% if summary is not None %}<h2 class="h5">Compared with the NIST transition dates</h2>
+{% if records %}<div class="table-responsive"><table class="table w-auto"><caption class="visually-hidden">Records by result</caption><thead><tr><th scope="col">Result</th><th scope="col">Records</th></tr></thead><tbody>{% for row in summary %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small text-muted">These dates bind US federal use. For everyone else they are a recommendation. "Unknown" is never counted as meeting the policy, and an algorithm being phased out does not mean that a system was compromised.</p>
+{% else %}<p>There are no records yet, so nothing can be said about this customer.</p>{% endif %}{% endif %}
+{% endblock %}

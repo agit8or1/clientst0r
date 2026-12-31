@@ -28,7 +28,7 @@ class Migration(migrations.Migration):
                 ('source', models.CharField(choices=[('clientst0r', 'Records in Clientst0r'), ('connect', 'Agit8or Connect'), ('rmm', 'RMM integration'), ('mdm', 'Device management'), ('import', 'File import'), ('cbom', 'CBOM import'), ('vendor', 'Vendor attestation'), ('manual', 'Manual entry')], max_length=20)),
                 ('source_ref', models.CharField(blank=True, help_text='The one connection it covers, if any.', max_length=120)),
                 ('categories', models.JSONField(default=list)),
-                ('data_classes', models.JSONField(default=list)),
+                ('data_classes', models.JSONField(blank=True, default=list)),
                 ('justification', models.TextField()),
                 ('document_ref', models.CharField(blank=True, help_text='Contract or authorization document.', max_length=300)),
                 ('effective_from', models.DateTimeField()),

@@ -79,7 +79,7 @@ def _attested(source, state):
     return 'manual_attested' if source == 'manual' and state == 'observed' else state
 
 
-def _problem(fact, now):
+def problem_with(fact, now):
     if not str(fact.algorithm or '').strip():
         return 'algorithm_missing'
     if fact.state not in _STATES or fact.purpose not in _PURPOSES:
@@ -93,7 +93,7 @@ def store(organization, facts, *, source, source_ref='', now=None) -> Outcome:
     now = now or timezone.now()
     outcome = Outcome()
     for fact in facts:
-        problem = _problem(fact, now)
+        problem = problem_with(fact, now)
         if problem:
             outcome.refused[problem] += 1
             continue

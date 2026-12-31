@@ -1,0 +1,227 @@
+"""Pages of Cryptographic Security (158). Every view goes through access.py;
+every change is written to the audit log."""
+from __future__ import annotations
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from core.models import Organization
+from tech_access.protected import confirm_identity
+
+from . import access, assessment, audit, authorization, vocab
+from .forms import AuthorizationForm, SettingsForm
+from .models import (
+    AuthorizationEvent,
+    CollectionAuthorization,
+    CryptoRecord,
+    CryptoSecuritySettings,
+    ScopeSwitch,
+)
+
+PAGE = 50
+AUTHORIZE = 'crypto_manage_authorization'
+
+
+def _page(request, rows):
+    return Paginator(rows, PAGE).get_page(request.GET.get('page'))
+
+
+def _refused(request, error):
+    text = error.messages[0] if isinstance(error, ValidationError) else str(error)
+    messages.error(request, text)
+
+
+# --- all customers -----------------------------------------------------------------
+
+@access.require_staff_perm('crypto_view')
+def overview(request):
+    orgs = Organization.objects.filter(is_active=True)
+    if request.crypto_org_ids is not None:
+        orgs = orgs.filter(pk__in=request.crypto_org_ids)
+    query = request.GET.get('q', '').strip()[:100]
+    if query:
+        orgs = orgs.filter(name__icontains=query)
+    page = _page(request, orgs.order_by('name', 'pk'))
+    ids = [org.pk for org in page]
+    enabled = set(ScopeSwitch.objects.filter(organization__in=ids, site_key=0, enabled=True)
+                  .values_list('organization_id', flat=True))
+    records = dict(CryptoRecord.objects.filter(organization__in=ids, retired_at=None).order_by()
+                   .values_list('organization_id').annotate(Count('pk')))
+    now = timezone.now()
+    scopes = dict(CollectionAuthorization.objects.filter(
+        organization__in=ids, status=CollectionAuthorization.APPROVED, effective_from__lte=now, expires_at__gt=now)
+        .order_by().values_list('organization_id').annotate(Count('pk')))
+    rows = [{'org': org, 'on': org.pk in enabled, 'records': records.get(org.pk, 0), 'scopes': scopes.get(org.pk, 0)}
+            for org in page]
+    return render(request, 'crypto_security/overview.html', {
+        'page': page, 'rows': rows, 'query': query, 'conf': CryptoSecuritySettings.get(),
+        'can_settings': access.can_manage_install(request.user, access.SETTINGS_PERM)})
+
+
+# --- settings and emergency stop ---------------------------------------------------
+
+@access.require_install_perm(access.SETTINGS_PERM)
+def settings_view(request):
+    conf = CryptoSecuritySettings.get()
+    names = SettingsForm.Meta.fields
+    before = {name: getattr(conf, name) for name in names}
+    form = SettingsForm(request.POST or None, instance=conf,
+                        may_ai=access.can_manage_install(request.user, 'crypto_manage_ai'))
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            conf = form.save()
+            changes = audit.diff(before, {name: getattr(conf, name) for name in names})
+            if changes:
+                audit.record(request, 'update', conf, 'Cryptographic Security settings changed',
+                             event='crypto_settings_changed', changes=changes)
+        messages.success(request, 'Settings saved.' if changes else 'Nothing changed.')
+        return redirect('crypto_security:settings')
+    return render(request, 'crypto_security/settings.html', {'form': form, 'conf': CryptoSecuritySettings.get()})
+
+
+def _set_stop(request, stop):
+    """Record the emergency stop, or its end, and who did it."""
+    values = ({'suspended_at': timezone.now(), 'suspended_by': request.user,
+               'suspended_reason': request.POST.get('reason', '').strip()[:300]} if stop else
+              {'suspended_at': None, 'suspended_by': None, 'suspended_reason': ''})
+    with transaction.atomic():
+        conf = CryptoSecuritySettings.objects.select_for_update().get(pk=CryptoSecuritySettings.get().pk)
+        for name, value in values.items():
+            setattr(conf, name, value)
+        conf.save()
+        audit.record(request, 'update', conf, 'Emergency stop used' if stop else 'Emergency stop lifted',
+                     event='crypto_suspended' if stop else 'crypto_resumed')
+
+
+@access.require_install_perm(access.SETTINGS_PERM)
+@require_POST
+def emergency_stop(request):
+    """Stopping takes one click; starting again needs the password."""
+    stop = request.POST.get('action') == 'stop'
+    error = '' if stop else confirm_identity(request)
+    if error:
+        messages.error(request, error)
+        return redirect('crypto_security:settings')
+    _set_stop(request, stop)
+    messages.success(request, 'Collection, assessments and integrations are stopped.' if stop else
+                     'The emergency stop is lifted.')
+    return redirect('crypto_security:settings')
+
+
+# --- one customer ------------------------------------------------------------------
+
+@access.require_org_perm('crypto_view')
+def customer(request, org_id):
+    org = request.crypto_org
+    records = CryptoRecord.objects.filter(organization=org, retired_at=None)
+    may = {perm: access.has_perm(request.user, org, f'crypto_{perm}')
+           for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import')}
+    return render(request, 'crypto_security/customer.html', {
+        'org': org, 'may': may, 'on': ScopeSwitch.objects.filter(organization=org, site_key=0, enabled=True).exists(),
+        'scopes': authorization.current(org.pk).count(), 'records': records.count(),
+        'conflicts': records.filter(conflicting=True).count(),
+        'summary': assessment.summary(org) if may['view_findings'] else None, 'conf': CryptoSecuritySettings.get()})
+
+
+@access.require_org_perm(AUTHORIZE)
+@require_POST
+def customer_switch(request, org_id):
+    on = request.POST.get('enabled') == '1'
+    with transaction.atomic():
+        row, _created = ScopeSwitch.objects.update_or_create(
+            organization=request.crypto_org, site_key=0, defaults={'enabled': on, 'updated_by': request.user})
+        audit.record(request, 'update', row, f'Cryptographic Security switched {"on" if on else "off"} for a customer',
+                     event='crypto_customer_switched', organization=request.crypto_org)
+    messages.success(request, f'Switched {"on" if on else "off"} for {request.crypto_org}.')
+    return redirect('crypto_security:customer', org_id=org_id)
+
+
+@access.require_org_perm('crypto_view_inventory')
+def inventory(request, org_id):
+    rows = CryptoRecord.objects.filter(organization=request.crypto_org, retired_at=None).select_related('current')
+    query = request.GET.get('q', '').strip()[:100]
+    category = request.GET.get('category', '')
+    if query:
+        rows = rows.filter(Q(asset_name__icontains=query) | Q(component__icontains=query)
+                           | Q(algorithm_name__icontains=query))
+    if category in vocab.CATEGORY_KEYS:
+        rows = rows.filter(category=category)
+    page = _page(request, rows)
+    verdicts = assessment.assess(page.object_list) if access.has_perm(
+        request.user, request.crypto_org, 'crypto_view_findings') else {}
+    return render(request, 'crypto_security/inventory.html', {
+        'org': request.crypto_org, 'page': page, 'query': query, 'category': category,
+        'can_export': access.has_perm(request.user, request.crypto_org, 'crypto_export'),
+        'categories': vocab.COLLECTION_CATEGORIES, 'profile': assessment.profile(),
+        'rows': [{'record': r, 'verdict': verdicts.get(r.pk)} for r in page], 'now': timezone.now()})
+
+
+# --- authorizations ----------------------------------------------------------------
+
+@access.require_org_perm(AUTHORIZE)
+def scope_list(request, org_id):
+    rows = CollectionAuthorization.objects.filter(organization=request.crypto_org).select_related(
+        'location', 'approved_by')
+    return render(request, 'crypto_security/scope_list.html', {
+        'org': request.crypto_org, 'page': _page(request, rows), 'now': timezone.now()})
+
+
+@access.require_org_perm(AUTHORIZE)
+def scope_new(request, org_id):
+    form = AuthorizationForm(request.POST or None, organization=request.crypto_org)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            row = form.save(commit=False)
+            row.requested_by = request.user
+            row.save()
+            form.save_m2m()
+            authorization.record_event(row, 'requested', request.user)
+            audit.record(request, 'create', row, 'Collection authorization requested', event='crypto_scope_requested')
+        messages.info(request, 'Check exactly what this covers, then approve it. Nothing is collected before that.')
+        return redirect('crypto_security:scope_detail', org_id=org_id, pk=row.pk)
+    return render(request, 'crypto_security/scope_form.html', {'org': request.crypto_org, 'form': form})
+
+
+@access.require_org_perm(AUTHORIZE)
+def scope_detail(request, org_id, pk):
+    row = get_object_or_404(CollectionAuthorization, organization=request.crypto_org, pk=pk)
+    shown = authorization.preview(row)
+    conf = CryptoSecuritySettings.get()
+    return render(request, 'crypto_security/scope_detail.html', {
+        'org': request.crypto_org, 'row': row, 'page': _page(request, shown['assets']), 'excluded': shown['excluded'],
+        'events': AuthorizationEvent.objects.filter(authorization=row).select_related('actor'), 'now': timezone.now(),
+        'categories': [label for key, label in vocab.COLLECTION_CATEGORIES if key in row.categories],
+        'classes': [label for key, label in vocab.DATA_CLASSES if key in row.data_classes],
+        'needs_other': conf.two_person_approval and row.requested_by_id == request.user.pk})
+
+
+@access.require_org_perm(AUTHORIZE)
+@require_POST
+def scope_decide(request, org_id, pk):
+    """Approve (with the password) or revoke (at once)."""
+    row = get_object_or_404(CollectionAuthorization, organization=request.crypto_org, pk=pk)
+    back = redirect('crypto_security:scope_detail', org_id=org_id, pk=pk)
+    approving = request.POST.get('action') == 'approve'
+    error = confirm_identity(request) if approving else ''
+    if error:
+        messages.error(request, error)
+        return back
+    try:
+        with transaction.atomic():
+            if approving:
+                authorization.approve(row, request.user)
+            else:
+                authorization.revoke(row, request.user, request.POST.get('note', '').strip())
+            word = 'approved' if approving else 'revoked'
+            audit.record(request, 'update', row, f'Collection authorization {word}', event=f'crypto_scope_{word}')
+    except (ValidationError, PermissionDenied) as exc:
+        _refused(request, exc)
+        return back
+    messages.success(request, 'Approved.' if approving else 'Revoked. Nothing more is collected under it.')
+    return back

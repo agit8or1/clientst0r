@@ -41,7 +41,7 @@ def _refuse(reason):
     return Decision(False, reason)
 
 
-def _switch_refusal(organization_id, asset, source, category):
+def _install_refusal(source, category):
     row = CryptoSecuritySettings.get()
     if not switches.module_enabled():
         return 'module_off'
@@ -53,6 +53,13 @@ def _switch_refusal(organization_id, asset, source, category):
         return 'integrations_off'
     if category in (row.disabled_categories or []):
         return 'category_off'
+    return ''
+
+
+def _switch_refusal(organization_id, asset, source, category):
+    refusal = _install_refusal(source, category)
+    if refusal:
+        return refusal
     if not switches.scope_enabled(organization_id):
         return 'customer_off'
     if asset is not None and asset.pk in switches.switched_off_asset_ids(organization_id):
@@ -76,20 +83,24 @@ def decide(organization_id, source, category, asset=None, source_ref='', data_cl
     if refusal:
         return _refuse(refusal)
     rows = list(current(organization_id, now))
-    if asset is not None and CollectionAuthorization.excluded_assets.through.objects.filter(
-            collectionauthorization_id__in=[r.pk for r in rows], asset_id=asset.pk).exists():
+    if _excluded(rows, asset):
         return _refuse('excluded')
     for row in rows:
-        if row.source != source or category not in row.categories:
-            continue
-        if row.source_ref and row.source_ref != source_ref:
-            continue
-        if data_class and data_class not in row.data_classes:
-            continue
-        if not _covers(row, asset):
-            continue
-        return Decision(True, 'authorized', row.pk)
+        if _names(row, source, source_ref, category, data_class) and _covers(row, asset):
+            return Decision(True, 'authorized', row.pk)
     return _refuse('not_authorized')
+
+
+def _excluded(rows, asset):
+    """An exclusion in any current scope wins over every inclusion."""
+    return asset is not None and CollectionAuthorization.excluded_assets.through.objects.filter(
+        collectionauthorization_id__in=[r.pk for r in rows], asset_id=asset.pk).exists()
+
+
+def _names(row, source, source_ref, category, data_class):
+    """Whether a scope names this source, kind of record and data class."""
+    return (row.source == source and category in row.categories and row.source_ref in ('', source_ref)
+            and (not data_class or data_class in row.data_classes))
 
 
 def _covers(row, asset):

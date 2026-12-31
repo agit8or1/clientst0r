@@ -1,0 +1,11 @@
+<div class="mb-3">
+  {% if f.field.widget.input_type == 'checkbox' and not f.field.choices %}
+  <div class="form-check">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+  {% elif f.field.widget.input_type == 'checkbox' %}
+  <fieldset><legend class="form-label fs-6">{{ f.label }}</legend>{% for box in f %}<div class="form-check">{{ box.tag }} <label class="form-check-label" for="{{ box.id_for_label }}">{{ box.choice_label }}</label></div>{% endfor %}</fieldset>
+  {% else %}
+  <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+  {% endif %}
+  {% if f.help_text %}<div class="form-text" id="{{ f.auto_id }}_helptext">{{ f.help_text }}</div>{% endif %}
+  {% for error in f.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+</div>

@@ -110,6 +110,9 @@ GUIDES = (
           'Build wallboards for a wall-mounted screen, and act on the Pricing Advisor\'s profitability findings.'),
     Guide('security-alerts-and-incidents', 'docs/SECURITY_ALERTS_AND_INCIDENTS.md', 'Everyday work',
           'Receive, triage and ticket security alerts, connect vendors and SIEMs, and handle incidents with playbooks.'),
+    Guide('cryptographic-security', 'docs/CRYPTOGRAPHIC_SECURITY.md', 'Everyday work',
+          'See where cryptography is used at each customer, compare it with published transition dates, and '
+          'authorize what may be collected.'),
     Guide('threat-exposure', 'docs/THREAT_EXPOSURE.md', 'Everyday work',
           'Assess each customer\'s security and exposure: risk scores, the assessment wizard, findings, history, '
           'the MSP-wide dashboard and threat intelligence (sources, customer impact, health, retention).'),

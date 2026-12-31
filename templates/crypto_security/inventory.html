@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Cryptographic inventory: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Cryptographic inventory" title_suffix=org.name icon="fas fa-lock" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% if can_export %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:export' org.pk %}?format=csv">Export CSV</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:export' org.pk %}?format=cbom">Export CycloneDX</a>{% endif %}{% endpage_header %}
+<form method="get" class="row g-2 mb-3" role="search">
+  <div class="col-auto"><label class="visually-hidden" for="inv-q">Search</label><input class="form-control" type="search" name="q" id="inv-q" value="{{ query }}" placeholder="Asset, service or algorithm"></div>
+  <div class="col-auto"><label class="visually-hidden" for="inv-c">Category</label><select class="form-select" name="category" id="inv-c"><option value="">Every category</option>{% for key, label in categories %}<option value="{{ key }}"{% if key == category %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Filter</button></div>
+</form>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Cryptographic records</caption>
+  <thead><tr><th scope="col">Where</th><th scope="col">Algorithm</th><th scope="col">Used for</th><th scope="col">Evidence</th><th scope="col">Result</th></tr></thead>
+  <tbody>{% for row in rows %}{% with r=row.record e=row.record.current v=row.verdict %}<tr>
+    <th scope="row">{{ r.asset_name|default:r.component }}{% if r.asset_name and r.component %}<div class="small text-muted fw-normal">{{ r.component }} {{ r.component_version }}</div>{% endif %}</th>
+    <td>{{ r.algorithm_name }}{% if not r.algorithm_key %} <span class="badge text-bg-secondary">not recognized</span>{% endif %}</td>
+    <td>{{ r.get_purpose_display }}{% if r.protocol %}<div class="small text-muted">{{ r.protocol }} {{ r.protocol_version }}</div>{% endif %}</td>
+    <td>{% if e %}{{ e.get_state_display }}<div class="small text-muted">{{ e.get_source_display }}, {{ e.last_seen_at|date:"Y-m-d" }}, confidence {{ e.get_confidence_display|lower }}{% if e.fresh_until < now %}, out of date{% endif %}</div>{% else %}None{% endif %}</td>
+    <td>{% if v %}<strong>{{ v.label }}</strong><div class="small text-muted">{{ v.reason }}{% if v.next_date %} {{ v.next_status }} from {{ v.next_date|date:"Y-m-d" }}{% if v.planned %} (planned){% endif %}.{% endif %}</div>{% else %}<span class="text-muted">Not shown for your role</span>{% endif %}</td>
+  </tr>{% endwith %}{% empty %}<tr><td colspan="5">No records.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "crypto_security/_pages.html" %}
+<p class="small text-muted">Policy: {{ profile.title }}, {{ profile.version }}. {{ profile.applicability }}</p>
+{% endblock %}

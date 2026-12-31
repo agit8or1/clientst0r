@@ -33347,37 +33347,42 @@
    "title": "Snyk container scan names its image"
   },
   "158.1": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
+    "crypto_security/access.py",
+    "crypto_security/models/config.py",
     "crypto_security/switches.py",
-    "crypto_security/models/config.py"
+    "crypto_security/views.py"
    ],
    "implementation_note": "Off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Rules and tests exist; no settings page or role permissions yet.",
+   "readiness_gap": "Not released; a site is switched in the data only, not on a page.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
-    "crypto_security/tests/test_authorization.py::AuthorizationTests"
+    "crypto_security/tests/test_authorization.py::AuthorizationTests",
+    "crypto_security/tests/test_views.py::PageTests"
    ],
    "testing": "automated",
    "title": "Module switch, feature switches and emergency stop"
   },
   "158.2": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "crypto_security/authorization.py",
-    "crypto_security/models/authorization.py"
+    "crypto_security/models/authorization.py",
+    "crypto_security/views.py"
    ],
    "implementation_note": "Evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and no scan target can be entered anywhere.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "No pages, audit log entries or review reminders yet.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
-    "crypto_security/tests/test_authorization.py::AuthorizationTests"
+    "crypto_security/tests/test_authorization.py::AuthorizationTests",
+    "crypto_security/tests/test_views.py::PageTests"
    ],
    "testing": "automated",
    "title": "Collection authorizations"
@@ -33400,35 +33405,42 @@
    "title": "Algorithm classification"
   },
   "158.4": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
+    "crypto_security/assessment.py",
+    "crypto_security/ingest.py",
     "crypto_security/models/inventory.py",
-    "crypto_security/ingest.py"
+    "crypto_security/views.py"
    ],
    "implementation_note": "One record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "No pages and no collection from existing records yet.",
+   "readiness_gap": "Not released; the evidence history of a record has no page.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
-    "crypto_security/tests/test_inventory.py::IngestTests"
+    "crypto_security/tests/test_inventory.py::IngestTests",
+    "crypto_security/tests/test_views.py::PageTests"
    ],
    "testing": "automated",
    "title": "Cryptographic inventory with evidence history"
   },
   "158.5": {
-   "implementation": "early",
+   "implementation": "substantial",
    "implementation_evidence": [
-    "crypto_security/engine/cbom.py"
+    "crypto_security/engine/cbom.py",
+    "crypto_security/exporting.py",
+    "crypto_security/importing.py",
+    "crypto_security/views_import.py"
    ],
    "implementation_note": "CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Only the CycloneDX reader exists; no upload, preview or export.",
+   "readiness_gap": "Not released; no snapshots or comparison.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
+    "crypto_security/tests/test_import.py::ImportTests",
     "crypto_security/tests/test_inventory.py::CbomTests"
    ],
    "testing": "automated",
@@ -33662,12 +33674,14 @@
    "title": "Retention, health page and audit trail"
   },
   "158.23": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "early",
+   "implementation_evidence": [
+    "scripts/demo/seed_crypto.py"
+   ],
    "implementation_note": "Fictional customers only, kept apart from real records.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "No screenshots or measurements.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [],

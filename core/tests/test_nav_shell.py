@@ -40,7 +40,7 @@ BEFORE_152_12 = {
     'docs_documents', 'docs_kb', 'docs_diagrams', 'docs_review', 'docs_readiness', 'vault_passwords',
     'vault_personal', 'vault_notes',
     'security_alerts:overview', 'events:list', 'events:source_health', 'mod_security', 'mod_security_ops',
-    'mod_threat_exposure', 'mod_threat_intel', 'ops_alerts', 'ops_monitoring',
+    'mod_crypto_security', 'mod_threat_exposure', 'mod_threat_intel', 'ops_alerts', 'ops_monitoring',
     'mod_reports',
 }
 

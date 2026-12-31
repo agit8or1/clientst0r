@@ -129,6 +129,7 @@ urlpatterns = [
     path('client-health/', include('health_score.urls')),
     # Threat & Exposure Assessment (Phase 118): staff pages, off by default.
     path('threat-exposure/', include('threat_exposure.urls')),
+    path('crypto-security/', include('crypto_security.urls')),
     path('telephony/', include('telephony.urls')),  # Phase 99 phone system integration
     path('security/events/', include('events.urls')),  # shared event layer (Phase 82)
     path('security/', include('security_alerts.urls')),

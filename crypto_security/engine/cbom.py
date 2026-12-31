@@ -149,8 +149,14 @@ def read(data: bytes) -> Bom:
             bom.warnings.append('A cryptographic component of an unknown kind was skipped.')
         else:
             bom.components.append(component)
+    bom.dependencies.update(_dependencies(document, seen))
+    return bom
+
+
+def _dependencies(document, known):
+    found = {}
     for row in _list(document.get('dependencies')):
         ref = _text(_dict(row).get('ref'))
-        if ref in seen:
-            bom.dependencies[ref] = [t for t in map(_text, _list(row.get('dependsOn'))) if t in seen]
-    return bom
+        if ref in known:
+            found[ref] = [t for t in map(_text, _list(row.get('dependsOn'))) if t in known]
+    return found

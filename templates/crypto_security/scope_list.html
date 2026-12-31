@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Collection authorizations: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Collection authorizations" title_suffix=org.name icon="fas fa-file-signature" subtitle="Evidence is accepted only while an approved authorization covers it." %}
+  <a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a><a class="btn btn-primary" href="{% url 'crypto_security:scope_new' org.pk %}">New authorization</a>
+{% endpage_header %}
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Collection authorizations</caption>
+  <thead><tr><th scope="col">Source</th><th scope="col">Covers</th><th scope="col">State</th><th scope="col">Valid</th></tr></thead>
+  <tbody>{% for row in page %}<tr>
+    <th scope="row"><a href="{% url 'crypto_security:scope_detail' org.pk row.pk %}">{{ row.get_source_display }}</a></th>
+    <td>{% if row.location %}{{ row.location }}: {% endif %}{% if row.all_assets %}every managed asset{% else %}chosen assets{% endif %}</td>
+    <td>{% if row.status == 'approved' and row.expires_at <= now %}Expired{% else %}{{ row.get_status_display }}{% endif %}</td>
+    <td>{{ row.effective_from|date:"Y-m-d" }} to {{ row.expires_at|date:"Y-m-d" }}</td>
+  </tr>{% empty %}<tr><td colspan="4">None yet. Without one, nothing is collected.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

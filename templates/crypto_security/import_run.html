@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Import {{ run.filename }}: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Import" title_suffix=run.filename icon="fas fa-file-import" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:import' org.pk %}">All files</a>{% endpage_header %}
+<p><strong>{{ run.get_status_display }}</strong>{% if run.note %}: {{ run.note }}{% endif %}</p>
+{% if shown %}
+<p>{{ shown.ready }} record{{ shown.ready|pluralize }} can be imported.</p>
+{% if shown.problems %}<h2 class="h5">Left out</h2><ul>{% for text, count in shown.problems %}<li>{{ text }}: {{ count }}</li>{% endfor %}</ul>{% endif %}
+{% if shown.unused %}<p>Columns that aren't used: {{ shown.unused|join:", " }}</p>{% endif %}
+{% for text in shown.warnings %}<p>{{ text }}</p>{% endfor %}
+{% if shown.rows %}<div class="table-responsive"><table class="table"><caption class="visually-hidden">First records of the file</caption>
+  <thead><tr><th scope="col">Asset</th><th scope="col">Service or component</th><th scope="col">Algorithm</th><th scope="col">State</th></tr></thead>
+  <tbody>{% for fact in shown.rows %}<tr><td>{{ fact.asset.name|default:"" }}</td><td>{{ fact.component }}</td><td>{{ fact.algorithm }}</td><td>{{ fact.state }}</td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+<form method="post">{% csrf_token %}
+  {% if shown.ready %}<button class="btn btn-primary" type="submit" name="action" value="import">Import {{ shown.ready }} record{{ shown.ready|pluralize }}</button>{% else %}<p>Nothing in this file can be imported. An approved authorization for this source, category and asset is needed.</p>{% endif %}
+  <button class="btn btn-outline-secondary" type="submit" name="action" value="discard">Discard</button>
+</form>
+{% elif run.status == 'queued' or run.status == 'running' %}<p>Large files are imported in the background. Reload this page to see the result.</p>
+{% elif run.status == 'done' %}
+<ul><li>New records: {{ run.counts.created }}</li><li>New evidence: {{ run.counts.updated }}</li><li>Unchanged: {{ run.counts.unchanged }}</li>{% for text, count in refused %}<li>{{ text }}: {{ count }}</li>{% endfor %}</ul>
+<p><a href="{% url 'crypto_security:inventory' org.pk %}">Open the inventory</a></p>
+{% endif %}
+{% endblock %}

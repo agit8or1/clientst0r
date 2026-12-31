@@ -115,6 +115,8 @@ COMMAND_TASKS = {
     'threat_exposure_adapters': ('threat_exposure_adapters', []),
     # 118.25: threat intelligence correlation (does nothing while the module or its switch is off).
     'threat_exposure_intel': ('threat_exposure_intel', []),
+    # 158: queued imports (does nothing while Cryptographic Security is off or stopped).
+    'crypto_security_run': ('crypto_security_run', []),
     # 119.2: Phase 119 threat intelligence (threat_exposure.jobs.TI_TASKS; each idle while switched off).
     'ti_feeds_vuln': ('threat_intel_feeds', ['--kind', 'vuln']),
     'ti_feeds_news': ('threat_intel_feeds', ['--kind', 'news']),

@@ -110,6 +110,11 @@ def _threat_exposure_on(ctx):
     return bool(getattr(ctx.get('system_settings'), 'threat_exposure_enabled', False))
 
 
+def _crypto_security_on(ctx):
+    """Cryptographic Security (Phase 158) is off for a new install: read the setting itself."""
+    return bool(getattr(ctx.get('system_settings'), 'crypto_security_enabled', False))
+
+
 def _ai_enabled(ctx):
     """OPTIONAL AI: the AI pages 404 or stay empty unless `psa_ai_enabled` is on."""
     return bool(getattr(ctx.get('system_settings'), 'psa_ai_enabled', False))
@@ -473,6 +478,19 @@ def _check_threat_exposure_admin(u, ctx):
     return can_manage_install(u, 'threat_manage_scoring')
 
 
+def _check_crypto_viewer(u, ctx):
+    """crypto_security.views.overview: access.require_staff_perm('crypto_view')."""
+    from crypto_security.access import org_ids
+    allowed = org_ids(u, 'crypto_view')
+    return allowed is None or bool(allowed)
+
+
+def _check_crypto_admin(u, ctx):
+    """crypto_security.views.settings_view: access.require_install_perm(SETTINGS_PERM)."""
+    from crypto_security.access import SETTINGS_PERM, can_manage_install
+    return can_manage_install(u, SETTINGS_PERM)
+
+
 def _check_threat_dashboard(u, ctx):
     """threat_exposure.views_dashboard.require_dashboard: the "MSP risk
     dashboard" switch and threat_view_global_dashboard at a customer."""
@@ -565,6 +583,8 @@ _office_templates = _view_check(_check_office_templates)
 _field_ops_admin = _view_check(_check_field_ops_admin)
 _threat_exposure_admin = _view_check(_check_threat_exposure_admin)
 _threat_dashboard = _view_check(_check_threat_dashboard)
+_crypto_viewer = _view_check(_check_crypto_viewer)
+_crypto_admin = _view_check(_check_crypto_admin)
 _threat_intel = _view_check(_check_threat_intel)
 _threat_intel_watch = _view_check(_check_threat_intel_watch)
 _timesheet_approver = _view_check(_check_timesheet_approver)
@@ -1057,6 +1077,15 @@ SECTIONS = (
         Tab(_('Alert Response Times'), 'reports:security_alert_mtta', 'fa-stopwatch',
             gate=_msp_wide('reports_view_sla'), keywords='mtta security response analytics'),
     )),
+    # Cryptographic Security (Phase 158): MSP staff with crypto_view at a customer, module on.
+    Section('mod_crypto_security', 'modules', _('Cryptographic Security'),
+            gate=_all(_msp_staff, _crypto_security_on, _crypto_viewer), render_tabs=False, tabs=(
+        Tab(_('Cryptographic Security'), 'crypto_security:overview', 'fa-lock',
+            keywords='encryption tls certificates ciphers algorithms post-quantum pqc cbom',
+            also=('crypto_security:customer', 'crypto_security:inventory', 'crypto_security:import',
+                  'crypto_security:import_run', 'crypto_security:scope_list',
+                  'crypto_security:scope_new', 'crypto_security:scope_detail')),
+    )),
     # Threat & Exposure (Phase 118): the MSP-wide dashboard (118.19), MSP
     # staff with threat_view_global_dashboard while the module is on.
     Section('mod_threat_exposure', 'modules', _('Threat & Exposure'),
@@ -1353,6 +1382,9 @@ SECTIONS = (
         Tab(_('Optional Modules'), 'core:settings_modules', 'fa-puzzle-piece', gate=_superuser),
         Tab(_('Field Ops'), 'field_ops:settings', 'fa-location-crosshairs', gate=_field_ops_admin,
             keywords='gps geofence retention'),
+        Tab(_('Cryptographic Security'), 'crypto_security:settings', 'fa-lock',
+            gate=_all(_crypto_security_on, _crypto_admin),
+            keywords='encryption post-quantum emergency stop collection authorization'),
         Tab(_('Threat & Exposure'), 'threat_exposure:settings', 'fa-shield-halved',
             gate=_all(_threat_exposure_on, _threat_exposure_admin),
             keywords='threat exposure risk assessment weights scoring templates',
@@ -1856,6 +1888,8 @@ PRIMARY = (
               keywords='edr siem vendor connections auto-ticket rules digest'),
         Entry(_('Security Incidents'), section='mod_security_ops', icon='fa-fire',
               keywords='incidents playbooks threats mtta response'),
+        Entry(_('Cryptographic Security'), section='mod_crypto_security', icon='fa-lock', nest=False,
+              keywords='encryption tls certificates algorithms post-quantum pqc cbom'),
         Entry(_('Threat & Exposure'), section='mod_threat_exposure', icon='fa-shield-virus', nest=False,
               keywords='threat exposure risk score assessment dashboard customers mfa edr backup queries'),
         Entry(_('Threat Intelligence'), section='mod_threat_intel', icon='fa-satellite-dish', nest=False,

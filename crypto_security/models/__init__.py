@@ -1,5 +1,6 @@
 from .authorization import AuthorizationEvent, CollectionAuthorization
 from .config import FEATURE_SWITCHES, SWITCH_KEYS, CryptoSecuritySettings, ScopeSwitch
+from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
 
 __all__ = [
@@ -9,6 +10,7 @@ __all__ = [
            'CollectionAuthorization',
            'CryptoRecord',
            'CryptoSecuritySettings',
+           'ImportRun',
            'Observation',
            'ScopeSwitch',
 ]

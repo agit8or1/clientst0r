@@ -31,7 +31,7 @@ class CollectionAuthorization(models.Model):
     source = models.CharField(max_length=20, choices=vocab.SOURCES)
     source_ref = models.CharField(max_length=120, blank=True, help_text='The one connection it covers, if any.')
     categories = models.JSONField(default=list)
-    data_classes = models.JSONField(default=list)
+    data_classes = models.JSONField(default=list, blank=True)
     justification = models.TextField()
     document_ref = models.CharField(max_length=300, blank=True, help_text='Contract or authorization document.')
     effective_from = models.DateTimeField()
@@ -65,17 +65,20 @@ class CollectionAuthorization(models.Model):
     def clean(self):
         self.categories = clean_keys(self.categories, vocab.CATEGORY_KEYS, 'collection categories')
         self.data_classes = clean_keys(self.data_classes, vocab.DATA_CLASS_KEYS, 'data classifications')
-        errors = {}
+        errors = self._period_errors()
         if not self.categories:
             errors['categories'] = 'Choose at least one collection category.'
         if not (self.justification or '').strip():
             errors['justification'] = 'Say why this collection is needed.'
         if self.location_id and self.organization_id and not site_of(self.organization, self.location_id):
             errors['location'] = 'This site belongs to another customer.'
-        if self.effective_from and self.expires_at and self.expires_at <= self.effective_from:
-            errors['expires_at'] = 'The end must be after the start.'
         if errors:
             raise ValidationError(errors)
+
+    def _period_errors(self):
+        if self.effective_from and self.expires_at and self.expires_at <= self.effective_from:
+            return {'expires_at': 'The end must be after the start.'}
+        return {}
 
 
 class AuthorizationEvent(models.Model):

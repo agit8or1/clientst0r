@@ -1,0 +1,1 @@
+{% if conf.suspended_at %}<div class="alert alert-danger" role="alert"><strong>Emergency stop is on</strong> since {{ conf.suspended_at|date:"Y-m-d H:i" }}{% if conf.suspended_reason %}: {{ conf.suspended_reason }}{% endif %}. Nothing is collected or assessed on a schedule, and integrations are paused. Stored records stay readable.</div>{% endif %}

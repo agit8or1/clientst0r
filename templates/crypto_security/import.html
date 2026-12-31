@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Import cryptographic inventory: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Import inventory" title_suffix=org.name icon="fas fa-file-import" subtitle="You see what a file contains before anything is stored. Files with keys or passwords are refused." %}
+  <a class="btn btn-outline-secondary" href="{% url 'crypto_security:import_template' org.pk %}">Empty CSV file</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>
+{% endpage_header %}
+<form method="post" enctype="multipart/form-data" novalidate class="mb-4">{% csrf_token %}
+  {% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Show preview</button>
+</form>
+<h2 class="h5">Earlier files</h2>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Uploaded files</caption>
+  <thead><tr><th scope="col">File</th><th scope="col">State</th><th scope="col">Uploaded</th></tr></thead>
+  <tbody>{% for run in runs %}<tr><th scope="row"><a href="{% url 'crypto_security:import_run' org.pk run.pk %}">{{ run.filename }}</a></th><td>{{ run.get_status_display }}</td><td>{{ run.created_at|date:"Y-m-d H:i" }}{% if run.created_by %} by {{ run.created_by.get_full_name|default:run.created_by.username }}{% endif %}</td></tr>{% empty %}<tr><td colspan="3">None yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

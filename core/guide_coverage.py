@@ -64,6 +64,7 @@ SECTION_GUIDES = {
     'mod_reports': 'reports',
     'mod_security': 'security-alerts-and-incidents',
     'mod_security_ops': 'security-alerts-and-incidents',
+    'mod_crypto_security': 'cryptographic-security',
     'mod_threat_exposure': 'threat-exposure',
     'mod_threat_intel': 'threat-exposure',  # 119.13/119.30: Threat Intelligence (docs/THREAT_EXPOSURE.md, the guide's chapter)
     'ops_monitoring': 'monitoring',

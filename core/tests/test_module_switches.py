@@ -68,6 +68,7 @@ NOT_MODULES = {
     'asset_age_warnings_enabled': False,
     'warranty_checks_enabled': False,
     'firmware_checks_enabled': False,
+    'crypto_security_enabled': False,  # Phase 158: new module, off by default
     'threat_exposure_enabled': False,  # Phase 118: new module, off by default
 }
 

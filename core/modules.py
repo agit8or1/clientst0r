@@ -163,6 +163,15 @@ MODULES = (
         field='client_health_enabled', works_better_with=('psa',), group='Business',
     ),
     Module(
+        'crypto_security', 'Cryptographic Security', 'fa-lock',
+        'Where cryptography is used at each customer, whether it meets published transition dates, and how ready '
+        'it is for post-quantum cryptography. Works from authorized records only; nothing is scanned. Off for a '
+        'new install; turning it off stops it and keeps every record.',
+        shows=('Security → Cryptographic Security for MSP staff with permission',),
+        settings_links=(('Cryptographic Security settings', 'crypto_security:settings'),),
+        field='crypto_security_enabled', works_better_with=('threat_exposure',), group='Business',
+    ),
+    Module(
         'threat_exposure', 'Threat & Exposure Assessment', 'fa-shield-virus',
         'Per-customer security and exposure profile with a deterministic, explainable risk score '
         '(higher means more risk). Off for a new install; turning it off hides it and stops its jobs '
