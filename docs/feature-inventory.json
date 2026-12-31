@@ -789,6 +789,19 @@
    "testing": "automated",
    "title": "Review before posting"
   },
+  "102.17": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Contract._advance_billing adds a month to the last billing date, so the original day is lost after a shorter month.",
+   "phase": "102",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Billing day at the end of the month"
+  },
   "102.2": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -30139,6 +30152,43 @@
     "locations/tests_floor_plan_generate.py::GenerateFloorPlanOrganizationTests"
    ],
    "title": "Floor plan generation and property import follow the customer's AI settings"
+  },
+  "117.185": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "core/address_match.py",
+    "psa/visibility.py",
+    "psa/management/commands/psa_poll_email.py"
+   ],
+   "implementation_note": "core.address_match.same_address: iexact plus a binary comparison on MariaDB; used where an address decides access.",
+   "test_evidence": [
+    "psa/tests/test_look_alike_addresses.py::LookAlikeAddressTests",
+    "psa/tests/test_email_participants.py::EmailParticipantTests"
+   ],
+   "title": "E-mail addresses are compared exactly"
+  },
+  "117.186": {
+   "implementation": "complete",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "testing": "automated",
+   "implementation_evidence": [
+    "psa/management/commands/psa_poll_email.py"
+   ],
+   "implementation_note": "Address headers are parsed first; an unclear sender belongs to no ticket and more than one sender header is held.",
+   "test_evidence": [
+    "psa/tests/test_email_participants.py::EmailParticipantTests"
+   ],
+   "title": "Sender and copied addresses are read before names are decoded"
   },
   "117.174": {
    "implementation": "complete",

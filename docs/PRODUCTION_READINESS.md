@@ -81,7 +81,7 @@ roadmap annotations, CI.
 | RMM | N-able N-central | `rmm/nable_ncentral.py` | No | 63.27 |
 | RMM | N-able N-sight | `rmm/nable_nsight.py` | No | 63.28 |
 | RMM | Syncro | `rmm/syncro_rmm.py` | No | 63.26 (in progress on another branch) |
-| RMM | Tactical RMM | `rmm/tactical_rmm.py` | No | — |
+| RMM | Tactical RMM | `rmm/tactical_rmm.py` | In live use | In live use, confirmed by the project owner on 2026-12-31; no test run with a version is recorded |
 | RMM | MeshCentral | `rmm/meshcentral.py` | No | 63.32 |
 | RMM | Pulseway | `rmm/pulseway.py` | No | 63.31 |
 | PSA mirror | ConnectWise PSA | `integrations/providers/connectwise.py` | No | — |
@@ -117,7 +117,7 @@ roadmap annotations, CI.
 | MDM | Android Enterprise | `mdm/providers/android.py` | No | 106.1 |
 | Cloud | Microsoft 365 (Graph) | `integrations/providers/m365.py` | No | 51.59, 117.99 |
 | Cloud | Google Workspace licensing | licensing (73.1) | No | 73.1 |
-| Network | UniFi | `integrations/providers/unifi.py` | No recorded run | — |
+| Network | UniFi | `integrations/providers/unifi.py` | In live use | In live use, confirmed by the project owner on 2026-12-31; no test run with a version is recorded |
 | Network | Omada | `integrations/providers/omada.py` | No recorded run | — |
 | Network | Grandstream | `integrations/providers/grandstream.py` | No recorded run | — |
 | Editors | ONLYOFFICE | `office/` | No | 62.2, 62.8 |

@@ -184,11 +184,12 @@ def _still_allowed(job) -> bool:
     allowed to see the contract when the queued e-mail goes out."""
     from django.contrib.auth import get_user_model
     from . import permissions as perms
+    from core.address_match import same_address
     uid = (job.payload or {}).get('user_id')
     if job.contract_id is None:
         return True
     user = get_user_model().objects.filter(pk=uid).first() if uid else \
-        get_user_model().objects.filter(email__iexact=(job.payload or {}).get('to', ''), is_active=True).first()
+        get_user_model().objects.filter(same_address('email', (job.payload or {}).get('to', '')), is_active=True).first()
     if user is None:
         return False
     contract = ContractDocument.objects.get(pk=job.contract_id)

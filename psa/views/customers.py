@@ -11,6 +11,7 @@ from audit.models import AuditLog
 from django.urls import reverse
 from core.decorators import require_admin
 from django.views.decorators.http import require_http_methods
+from core.address_match import same_address
 from core.safe_redirect import redirect_to_current_path
 from ..visibility import is_msp_staff
 from ._common import _client_ip, _customer_orgs
@@ -160,7 +161,7 @@ def portal_invite(request, org_id):
             messages.info(request, f'Enabled the customer portal for {org.name}.')
 
         first, _, last = full_name.partition(' ')
-        existing = User.objects.filter(email__iexact=email).order_by('pk').first()
+        existing = User.objects.filter(same_address('email', email)).order_by('pk').first()
         if existing is not None and (
                 existing.is_superuser or existing.is_staff or is_msp_staff(existing)):
             # A portal invite would mint a set-password link for this account

@@ -34,7 +34,7 @@ responses only. None has been run against a live or sandbox account. Details per
 [PRODUCTION_READINESS.md — external integration validation](PRODUCTION_READINESS.md#external-integration-validation).
 
 - RMM: NinjaOne (63.20), Datto RMM, Atera, ConnectWise Automate, ConnectWise RMM (63.30), Kaseya VSA 10 (63.29),
-  N-central (63.27), N-sight (63.28), Syncro RMM (63.26, in progress on another branch), Tactical RMM, MeshCentral
+  N-central (63.27), N-sight (63.28), Syncro RMM (63.26, in progress on another branch), MeshCentral
   (63.32), Pulseway (63.31); policy assignment per provider (63.24, future).
 - PSA ticket mirrors: ConnectWise PSA, Autotask (51.102), HaloPSA, Syncro, ITFlow, Freshservice, Zendesk, Alga PSA,
   RangerMSP, Kaseya BMS.

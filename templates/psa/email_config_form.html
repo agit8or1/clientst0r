@@ -203,7 +203,7 @@
                     <input type="checkbox" class="form-check-input" id="enforce_dmarc" name="enforce_dmarc" {% if item.enforce_dmarc %}checked{% endif %}>
                     <label class="form-check-label" for="enforce_dmarc">Hold messages that fail DMARC</label>
                 </div>
-                <small class="text-muted">Uses the result your mail server writes into the message. Held messages open no ticket.</small>
+                <small class="text-muted">Uses the result your mail server writes into the message. A message without a result is not held, so your mail server must check DMARC. Held messages open no ticket.</small>
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="spam_keyword_threshold">Hold at this many spam phrases</label>

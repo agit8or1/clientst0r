@@ -27,7 +27,7 @@ import email
 import logging
 import re
 from email.header import decode_header
-from email.utils import parseaddr, getaddresses
+from email.utils import getaddresses
 
 from django.conf import settings
 from django.core.files.base import ContentFile
@@ -35,6 +35,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from core.address_match import same_address
 from psa.email_parsing import (
     clean_reply_body, detect_auto_responder, parse_authentication_results,
     sanitize_html, spam_keyword_score,
@@ -75,6 +76,23 @@ def _decode_header(s: str) -> str:
         return ''.join(decoded)
     except Exception:
         return _decode(s)
+
+
+def _addresses(msg, *headers) -> list[str]:
+    """The addresses in these headers. They are read before anything is
+    decoded: an encoded name can hold brackets and commas that would otherwise
+    move or hide the real address (117.186)."""
+    raw = [str(value) for name in headers for value in msg.get_all(name, [])]
+    return [addr for _, addr in getaddresses(raw) if addr]
+
+
+def _sender(msg) -> tuple[str, str]:
+    """(name, address) of the sender; empty when it is not exactly one."""
+    raw = [str(value) for value in msg.get_all('From', [])]
+    found = [pair for pair in getaddresses(raw) if '@' in pair[1]]
+    if len(raw) != 1 or len(found) != 1 or '<@' in raw[0]:
+        return '', ''
+    return _decode_header(found[0][0]).strip(), found[0][1]
 
 
 def _extract_bodies(msg) -> tuple[str, str]:
@@ -202,12 +220,15 @@ def _quarantine_reason(msg, *, dmarc_strict: bool, spam_threshold: int) -> str:
 
     Order:
       1. Auto-responder / NDR / out-of-office headers + heuristics.
-      2. DMARC verdict (only enforced when ``dmarc_strict``).
-      3. Spam-keyword score (only enforced when ``spam_threshold > 0``).
+      2. More than one sender header: nobody can say which one was checked.
+      3. DMARC verdict (only enforced when ``dmarc_strict``).
+      4. Spam-keyword score (only enforced when ``spam_threshold > 0``).
     """
     reason = detect_auto_responder(msg)
     if reason:
         return reason
+    if len(msg.get_all('From', [])) > 1:
+        return 'more than one From header'
 
     if dmarc_strict:
         verdicts = parse_authentication_results(msg)
@@ -252,7 +273,7 @@ def _is_staff_sender(sender_email: str) -> bool:
     from django.contrib.auth import get_user_model
     from psa.visibility import is_msp_staff
     users = get_user_model().objects.filter(
-        email__iexact=sender_email, is_active=True)
+        same_address('email', sender_email), is_active=True)
     return any(is_msp_staff(u) for u in users[:5])
 
 
@@ -277,14 +298,14 @@ def _associate_requester(organization, sender_email):
 
     from assets.models import Contact
     contacts = list(Contact.objects.filter(
-        organization=organization, email__iexact=email_addr).order_by('pk')[:2])
+        same_address('email', email_addr), organization=organization).order_by('pk')[:2])
     contact = contacts[0] if len(contacts) == 1 else None
 
     from django.contrib.auth import get_user_model
     from psa.visibility import is_msp_staff
     users = [
         u for u in get_user_model().objects.filter(
-            email__iexact=email_addr, is_active=True,
+            same_address('email', email_addr), is_active=True,
             memberships__organization=organization,
             memberships__is_active=True,
         ).distinct().order_by('pk')[:3]
@@ -337,7 +358,7 @@ def _is_participant(ticket, sender_email, msg) -> bool:
         return True
     from django.contrib.auth import get_user_model
     from psa.visibility import user_can_view_ticket
-    users = get_user_model().objects.filter(email__iexact=addr, is_active=True)[:5]
+    users = get_user_model().objects.filter(same_address('email', addr), is_active=True)[:5]
     return any(user_can_view_ticket(u, ticket) for u in users)
 
 
@@ -521,7 +542,7 @@ class Command(BaseCommand):
         caller is responsible for marking the source message read afterwards.
         """
         subject = _decode_header(msg.get('Subject', '')).strip()[:300]
-        from_name, from_email = parseaddr(_decode_header(msg.get('From', '')))
+        from_name, from_email = _sender(msg)
         text_body, html_body = _extract_bodies(msg)
         body = text_body.strip()[:50000]
 
@@ -695,8 +716,7 @@ class Command(BaseCommand):
             # existing ticket only someone already on it can add people.
             try:
                 from psa.ticket_secure import merge_cc, parse_addresses
-                cc_raw = [addr for _, addr in getaddresses([_decode_header(msg.get('Cc', ''))]) if addr]
-                cc_valid, _ = parse_addresses(cc_raw)
+                cc_valid, _ = parse_addresses(_addresses(msg, 'Cc'))
                 own = {(getattr(config, a, '') or '') for a in ('email_address', 'username', 'graph_mailbox')}
                 if cc_valid and may_copy and not _is_staff_sender(from_email):
                     merge_cc(target, cc_valid, exclude=own | {from_email or ''})
@@ -717,10 +737,7 @@ class Command(BaseCommand):
             # sanitized at write time so the Phase 10.4 conversation panel can
             # render it directly.
             if claim is not None:
-                to_addrs = [addr for _, addr in
-                            getaddresses([_decode_header(msg.get('To', '')),
-                                          _decode_header(msg.get('Cc', ''))])
-                            if addr]
+                to_addrs = _addresses(msg, 'To', 'Cc')
                 # The claim row was created up front (ticket empty); fill it in
                 # now that the ticket is known. Same fields as before.
                 claim.ticket = target

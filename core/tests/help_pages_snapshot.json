@@ -89,8 +89,8 @@
   ]
  },
  "features/": {
-  "sha256": "ffcb117da6e2edcef20b810faaad04f7ba17276e1ff959881b8943c4d57a434a",
-  "tokens": 5727,
+  "sha256": "48623c4a55609625c66ca64132a1cfc4034893d661e934944024a3b3ad4f040b",
+  "tokens": 5769,
   "headings": [
    "Clientst0r Features",
    "How to read this page",
@@ -238,6 +238,7 @@
    "docs/STATUS_PAGES_AND_CONFIG_BACKUPS.md#configuration-backups",
    "docs/NETWORK_TOPOLOGY_DATA.md",
    "docs/INTEGRATION_SETUP_GUIDE.md",
+   "docs/INTEGRATION_SETUP_GUIDE.md",
    "docs/BACKUP_MONITORING.md",
    "docs/BACKUP_MONITORING.md",
    "docs/BACKUP_MONITORING.md#restore-requests",
@@ -255,6 +256,7 @@
    "docs/ROADMAP.md",
    "docs/ROADMAP.md",
    "#8-security-alerts-siem-and-events",
+   "docs/INTEGRATION_SETUP_GUIDE.md#tactical-rmm",
    "docs/INTEGRATION_SETUP_GUIDE.md",
    "docs/INTEGRATION_SETUP_GUIDE.md#more-read-only-rmm-providers",
    "docs/REM0TE_COMPATIBILITY.md",

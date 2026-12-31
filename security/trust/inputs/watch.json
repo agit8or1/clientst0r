@@ -40,9 +40,9 @@
   "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
  },
  "psa/visibility.py": {
-  "sha256": "f7ae9e3f81969dce85f39648ac2adf1f8f5956e9fb21d408d0d30cddda698bd1",
-  "reviewedAt": "2026-12-29T23:38:50Z",
-  "note": "Read for the 2026-12-29 review, with the access fixes of 117.180 to 117.184"
+  "sha256": "ef61931e8abed32b808a79db4c1ef6934c61272dd80733a60caa7cd197e8726b",
+  "reviewedAt": "2026-12-31T14:58:59Z",
+  "note": "Read the change: own tickets match an address exactly instead of by collation, which only narrows access. The statements that cite this file still hold."
  },
  "vault/ai_boundary.py": {
   "sha256": "1082d451dbb80a50286f8ba955ba93d7d2e0dc6d24d168ebd5dd06fd8568fefe",

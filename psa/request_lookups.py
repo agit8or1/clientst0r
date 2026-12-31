@@ -65,10 +65,11 @@ def can_search(field, ctx):
 
 def _own_contacts(ctx):
     from assets.models import Contact
+    from core.address_match import same_address
     email = (getattr(ctx.user, 'email', '') or '').strip()
     if not email or ctx.organization is None:
         return Contact.objects.none()
-    return Contact.objects.filter(organization_id=ctx.organization.pk, email__iexact=email)
+    return Contact.objects.filter(same_address('email', email), organization_id=ctx.organization.pk)
 
 
 def _contact_label(c):

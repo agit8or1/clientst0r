@@ -26,6 +26,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 
 from . import access
+from core.address_match import same_address
 from core.client_ip import get_client_ip
 
 logger = logging.getLogger('customer360.policies')
@@ -111,7 +112,7 @@ def _requester_q(ticket):
         return Q(contact_id=ticket.contact_id)
     email = (ticket.requester_email or '').strip()
     if email:
-        return Q(contact__email__iexact=email)
+        return same_address('contact__email', email)
     return None
 
 

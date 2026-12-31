@@ -20,20 +20,20 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.5%** | 1370 complete, 27 substantial, 22 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1411 of 1515 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.6%** | 1055 of 1515 features implemented, tested and without a known gap |
+| **Development completion** | **92.4%** | 1372 complete, 27 substantial, 22 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1413 of 1518 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.6%** | 1057 of 1518 features implemented, tested and without a known gap |
 
-1515 current features counted; 125 future and 5 withdrawn features are excluded (1645 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1518 current features counted; 125 future and 5 withdrawn features are excluded (1648 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 162 | 97.7% | 96.3% | 82.7% |
 | Ticketing | 130 | 92.3% | 94.6% | 81.5% |
-| Billing | 138 | 81.3% | 81.9% | 62.3% |
+| Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 487 | 94.1% | 94.5% | 64.5% |
+| Security | 489 | 94.2% | 94.5% | 64.6% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -4154,6 +4154,8 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
   counts, quantity or price changes, an unusual change in total (Settings → Billing threshold, 25% by default),
   failed syncs or an approval hold, and the draft invoice shows the same list; reminders only, every invoice is
   still approved and sent by a person)* — needs-review list before charges are posted.
+- **102.17 Billing day at the end of the month** *(planned)* — a contract billed on the 29th, 30th or 31st moves to an
+  earlier day after a shorter month and stays there; keep the original day. No period is skipped today.
 
 </details>
 
@@ -5125,6 +5127,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.182 API keys never use a reveal approval; note pages are not cached** *(shipped v3.17.931 — an approval required by a classification policy refuses an API key like the entry's own flag does; secure note pages send no-store and keep decryption errors in the log; a web reveal answers 503 when its audit entry cannot be written)*
 - **117.183 Phone notifications without internal note text, and none after sign-out** *(shipped v3.17.931 — the text of an internal note stays out of the push relay; signing out ends the notifications of that phone, and the last session ends all of them)*
 - **117.184 Floor plan generation and property import follow the customer's AI settings** *(shipped v3.17.931 — a customer excluded from AI, or limited to local models, is refused on both pages (OPTIONAL AI))*
+- **117.185 E-mail addresses are compared exactly** *(shipped v3.17.936 — a customer's own tickets, the support mailbox, portal invitations, contact lookups and authorized requesters match an address by the same characters, upper and lower case aside, also where the database collation ignores accents)*
+- **117.186 Sender and copied addresses are read before names are decoded** *(shipped v3.17.936 — completes 117.178: address headers of inbound e-mail are parsed first, an unclear sender belongs to no ticket, more than one sender header is held; the mailbox page says DMARC results come from the mail server)*
 - **117.166 GraphQL: user list and asset changes follow the caller's customers and record scope** *(shipped v3.17.927 — Found while rechecking the GraphQL customer boundary fixed in v3.17.593: `users` and `user(id)` returned every account to a technician limited to selected customers, and now return members of the customers they reach plus staff colleagues; `updateAsset` and `deleteAsset` checked the permission at the customer but not the record scope, and now use `can_act_on_record` like the web and REST. `api/tests_graphql_tenancy.py` covers every resolver and mutation across customers.)*
 - **117.169 Authenticator seeds in old vault logs can be removed, and the vault log is private** *(shipped v3.17.927 — v3.4.6 to v3.17.606 logged TOTP seeds and updating left them in `vault.log`. `manage.py vault_scrub_logs` (`vault/log_scrub.py`) finds them in the log directory, lists the entries whose seed to replace and overwrites them with `--apply`, rotated and `.gz` copies included; the system journal and log collectors stay a documented manual step (SECURITY.md, Log Files). `vault.log` is 0640, existing files included (`config/log_handlers.py`); installers create the log directory 0750. Vault breach-check, Bitwarden-import, code and QR error logs carry the error type only, so no message can quote a value or a password's hash prefix. Regression tests added for the customer portal's access rules and for read-only members in network configuration backup)*
 

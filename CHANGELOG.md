@@ -5,6 +5,23 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.936] - 2026-12-31
+
+Closes two gaps in the fixes of 3.17.930. Update soon if you turn e-mails into tickets.
+
+### Critical security
+- The sender of an e-mail to the support mailbox is read more strictly, so a message can't pass as coming from someone
+  on the ticket (117.186). Messages with more than one sender header are held. After updating, check the Cc field of
+  open tickets for addresses you don't know.
+
+### Fixed
+- E-mail addresses that differ only by accents or look-alike letters count as different people, also on MariaDB
+  (117.185). This applies to a customer's own tickets, e-mails to the support mailbox and portal invitations.
+- Senders whose encoded name contains a comma keep their address on the ticket (117.186).
+
+### Changed
+- The feature list shows Tactical RMM and UniFi as Available: both are in live use.
+
 ## [3.17.935] - 2026-12-30
 
 The connection to a database on another host can be encrypted and its certificate checked.

@@ -238,23 +238,23 @@
         "testing_pct": 94.6
       },
       {
-        "development_pct": 81.3,
-        "features": 138,
+        "development_pct": 80.8,
+        "features": 139,
         "implementation": {
           "complete": 111,
           "early": 0,
-          "not_started": 25,
+          "not_started": 26,
           "partial": 1,
           "substantial": 1
         },
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 62.3,
+        "readiness_pct": 61.9,
         "ready": 86,
         "tested": 113,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 81.9
+        "testing_pct": 81.3
       },
       {
         "development_pct": 91.3,
@@ -295,10 +295,10 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 94.1,
-        "features": 487,
+        "development_pct": 94.2,
+        "features": 489,
         "implementation": {
-          "complete": 446,
+          "complete": 448,
           "early": 0,
           "not_started": 23,
           "partial": 4,
@@ -307,9 +307,9 @@
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 64.5,
-        "ready": 314,
-        "tested": 460,
+        "readiness_pct": 64.6,
+        "ready": 316,
+        "tested": 462,
         "tested_share_of_implemented_pct": 99.3,
         "testing_pct": 94.5
       },
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 92.5,
-      "features": 1515,
+      "development_pct": 92.4,
+      "features": 1518,
       "implementation": {
-        "complete": 1370,
+        "complete": 1372,
         "early": 0,
-        "not_started": 96,
+        "not_started": 97,
         "partial": 22,
         "substantial": 27
       },
       "implemented_untested": 7,
       "readiness_pct": 69.6,
-      "ready": 1055,
+      "ready": 1057,
       "scope": {
-        "current": 1515,
+        "current": 1518,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1411,
+      "tested": 1413,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.1,
-      "total": 1645
+      "total": 1648
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.931",
+      "last_activity_version": "3.17.936",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1798,7 +1798,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.935",
+  "reference_version": "3.17.936",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

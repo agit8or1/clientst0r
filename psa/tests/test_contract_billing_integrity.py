@@ -140,7 +140,8 @@ class AutoRenewalKeepsBillingTests(TestCase):
         self.old.save()
         _run('psa_auto_renew_contracts')
         new = self._renewal()
-        self.assertEqual(new.next_billing_date, self.today)
+        # Not always today: a month after 30 November is 30 December, also on the 31st.
+        self.assertEqual(new.next_billing_date, self.last_period + relativedelta(months=1))
         _run('psa_generate_recurring_invoices')
         self.assertFalse(Invoice.objects.filter(
             source_contract=new,

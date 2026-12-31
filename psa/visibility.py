@@ -142,8 +142,9 @@ def own_tickets_q(user, prefix=''):
     q = Q(**{f'{prefix}created_by': user})
     email = (getattr(user, 'email', '') or '').strip()
     if email:
-        q |= Q(**{f'{prefix}requester_email__iexact': email})
-        q |= Q(**{f'{prefix}contact__email__iexact': email})
+        from core.address_match import same_address
+        q |= same_address(f'{prefix}requester_email', email)
+        q |= same_address(f'{prefix}contact__email', email)
     return q
 
 

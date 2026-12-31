@@ -419,16 +419,17 @@ class ArrearsTests(_Base):
 
     def test_billed_after_the_period_ends(self):
         start = self.today - relativedelta(months=1)
+        end = start + relativedelta(months=1)   # the day before today at the end of some months
         c = self._managed(bill_in_arrears=True, next_billing_date=self.today)
         _run()
         self.assertFalse(Invoice.objects.exists())                   # current period not over
         Contract.objects.filter(pk=c.pk).update(next_billing_date=start)
         _run()
         inv = Invoice.objects.get()
-        self.assertEqual((inv.billing_period_start, inv.invoice_date), (start, self.today))
+        self.assertEqual((inv.billing_period_start, inv.invoice_date), (start, end))
         self.assertIn('in arrears', inv.title)
         c.refresh_from_db()
-        self.assertEqual(c.next_billing_date, self.today)
+        self.assertEqual(c.next_billing_date, end)
         _run()
         self.assertEqual(Invoice.objects.count(), 1)
 
