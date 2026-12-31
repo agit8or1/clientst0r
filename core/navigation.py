@@ -1093,6 +1093,8 @@ SECTIONS = (
                   'crypto_security:import_run', 'crypto_security:finding_list',
                   'crypto_security:finding_detail', 'crypto_security:exception_new', 'crypto_security:readiness',
                   'crypto_security:customer_policy', 'crypto_security:history', 'crypto_security:compare',
+                  'crypto_security:plan_list', 'crypto_security:plan_new', 'crypto_security:plan_detail',
+                  'crypto_security:plan_edit', 'crypto_security:estimate',
                   'crypto_security:vendor_list', 'crypto_security:vendor_detail', 'crypto_security:vendor_new',
                   'crypto_security:vendor_edit',
                   'crypto_security:context_list',

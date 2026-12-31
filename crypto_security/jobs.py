@@ -7,7 +7,15 @@ from datetime import timedelta
 from django.db.models import F, Q
 from django.utils import timezone
 
-from . import exceptions, findings, importing, policies, snapshots, switches
+from . import (
+    exceptions,
+    findings,
+    importing,
+    policies,
+    remediation,
+    snapshots,
+    switches,
+)
 from .models import ScopeSwitch
 
 log = logging.getLogger('crypto_security.jobs')
@@ -26,6 +34,7 @@ def assess_due(now=None, limit=CUSTOMERS_PER_RUN):
         ScopeSwitch.objects.filter(pk=row.pk).update(attempted_at=now)
         try:
             snapshots.assess(row.organization, now)
+            remediation.automatic_ticket(row.organization)
             done += 1
         except findings.NotAllowed:
             break       # stopped while running

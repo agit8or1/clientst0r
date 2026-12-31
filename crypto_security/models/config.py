@@ -42,6 +42,10 @@ class CryptoSecuritySettings(models.Model):
     max_authorization_days = models.PositiveSmallIntegerField(
         default=365, help_text='Longest time a collection authorization may run before it is renewed.')
     max_exception_days = models.PositiveSmallIntegerField(default=365, help_text='Longest time an exception may run.')
+    TICKET_LEVELS = (('', 'Never'), ('critical', 'Critical'), ('high', 'High and critical'))
+    auto_ticket_level = models.CharField(
+        'open a ticket automatically for new findings', max_length=10, choices=TICKET_LEVELS, blank=True, default='',
+        help_text='One ticket per customer and assessment, for all of them together. Needs the remediation workflow.')
     # Emergency stop: collection, assessments and integration activity are
     # refused while set, whatever the switches say. Pages stay readable.
     suspended_at = models.DateTimeField(null=True, blank=True, editable=False)

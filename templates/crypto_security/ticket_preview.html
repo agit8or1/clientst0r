@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Create a ticket: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Create one ticket for these findings?" title_suffix=org.name icon="fas fa-lock" %}{% endpage_header %}
+<ul>{% for row in rows %}<li>{{ row.finding }}{% if row.ticket %} (left out: ticket {{ row.ticket.ticket_number }} is open){% elif not row.finding.is_open %} (left out: closed){% endif %}</li>{% endfor %}</ul>
+<p>The ticket is visible to staff only.</p>
+<form method="post" action="{% url 'crypto_security:make_tickets' org.pk %}">{% csrf_token %}{% for row in rows %}<input type="hidden" name="finding" value="{{ row.finding.number }}">{% endfor %}<button class="btn btn-primary" type="submit" name="confirmed" value="1">Create ticket</button> <a class="btn btn-link" href="{% url 'crypto_security:finding_list' org.pk %}">Cancel</a></form>
+{% endblock %}

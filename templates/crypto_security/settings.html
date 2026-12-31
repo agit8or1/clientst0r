@@ -12,6 +12,7 @@
     <p class="small text-muted">A switch prepares a feature; features that are still being built do nothing yet. AI assistance also needs AI to be switched on for the installation.</p>
     {% include "crypto_security/_field.html" with f=form.disabled_categories %}
     {% include "crypto_security/_field.html" with f=form.two_person_approval %}
+    {% include "crypto_security/_field.html" with f=form.auto_ticket_level %}
     {% include "crypto_security/_field.html" with f=form.max_authorization_days %}
     {% include "crypto_security/_field.html" with f=form.max_exception_days %}
     <button class="btn btn-primary" type="submit">Save</button>

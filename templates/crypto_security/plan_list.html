@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Migration plans: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Migration plans" title_suffix=org.name icon="fas fa-lock" subtitle="Compare ways to work through the open findings, then approve one." %}{% if can_edit %}<a class="btn btn-primary" href="{% url 'crypto_security:plan_new' org.pk %}">New plan</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Plans</caption><thead><tr><th scope="col">Plan</th><th scope="col">State</th><th scope="col">Approach</th><th scope="col">Made</th></tr></thead><tbody>{% for p in page %}<tr><th scope="row"><a href="{% url 'crypto_security:plan_detail' org.pk p.pk %}">{{ p.name }}</a></th><td>{{ p.get_status_display }}</td><td>{{ p.get_scenario_display }}</td><td>{{ p.created_at|date:"Y-m-d" }}</td></tr>{% empty %}<tr><td colspan="4">No plans yet.</td></tr>{% endfor %}</tbody></table></div>
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

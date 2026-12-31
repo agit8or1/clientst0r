@@ -14,6 +14,9 @@ from .models import (
     BusinessContext,
     CollectionAuthorization,
     CryptoSecuritySettings,
+    Estimate,
+    Finding,
+    MigrationPlan,
     VendorProduct,
 )
 
@@ -41,7 +44,7 @@ class SettingsForm(_Styled, forms.ModelForm):
     class Meta:
         model = CryptoSecuritySettings
         fields = (*[f for f, _l in FEATURE_SWITCHES], 'disabled_categories', 'two_person_approval',
-                  'max_authorization_days', 'max_exception_days')
+                  'max_authorization_days', 'max_exception_days', 'auto_ticket_level')
 
     def __init__(self, *args, may_ai=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -196,4 +199,46 @@ class VendorForm(_Styled, forms.ModelForm):
         for name in ('limitations', 'roadmap', 'open_questions'):
             self.fields[name].widget.attrs['rows'] = 3
         self.fields['open_questions'].help_text = 'One per line. They are added to the text you can copy.'
+        self.style()
+
+
+def _drop(form, names):
+    for name in names:
+        form.fields.pop(name, None)
+
+
+class EstimateForm(_Styled, forms.ModelForm):
+    MONEY = ('cost', 'monthly', 'price_kind', 'actual_cost')
+
+    class Meta:
+        model = Estimate
+        fields = ('category', 'hours', 'cost', 'monthly', 'price_kind', 'downtime_minutes', 'refresh_on', 'wanted_on',
+                  'needs', 'impact', 'compatibility', 'validation', 'rollback', 'actual_hours', 'actual_cost')
+        widgets = {name: forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')
+                   for name in ('refresh_on', 'wanted_on')}
+
+    def __init__(self, *args, finding, money, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['needs'].queryset = Finding.objects.filter(organization=finding.organization).exclude(
+            pk=finding.pk).exclude(status__in=Finding.CLOSED).order_by('number')
+        for name in ('impact', 'compatibility', 'validation', 'rollback'):
+            self.fields[name].widget.attrs['rows'] = 2
+        if not money:
+            _drop(self, self.MONEY)
+        self.style()
+
+
+class PlanForm(_Styled, forms.ModelForm):
+    MONEY = ('budget', 'hourly_rate')
+
+    class Meta:
+        model = MigrationPlan
+        fields = ('name', 'location', 'scenario', 'budget', 'hourly_rate', 'note')
+
+    def __init__(self, *args, money, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['location'].queryset = customer_locations(self.instance.organization)
+        self.fields['note'].widget.attrs['rows'] = 2
+        if not money:
+            _drop(self, self.MONEY)
         self.style()

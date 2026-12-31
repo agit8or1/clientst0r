@@ -152,3 +152,18 @@ for another check after half a year. *Announced* and *Preview only* never count 
 
 A product's page shows where it is used and a list of questions for the vendor. Copy the text and send it yourself;
 Clientst0r never contacts a vendor.
+
+## Plans, tickets, projects and quotes
+
+Open a finding and select **Estimate** to record hours, costs, downtime and what has to be done first. Leave what you
+don't know empty: plans show it as unknown, never as zero.
+
+Under **Plans**, create a plan and compare seven approaches side by side, for example highest risk first or together with
+hardware replacement. Three rules apply to all of them, whatever the budget: what the policy does not allow today is
+immediate, nothing is planned after its policy date, and what must be done first comes first. Approving a plan needs its
+own permission and your password, and keeps the plan as it was. From an approved plan you can create a project and a
+draft quote. Work without a price is named in the quote and not priced. Nothing is sent to the customer.
+
+You can also create one ticket for one or several findings, or let the module open one ticket per assessment for new
+findings (*Settings*). Closing a ticket does not resolve a finding. It moves to *Pending verification*, and the next
+current evidence decides.

@@ -4,7 +4,7 @@
 {% block content %}
 {% page_header title="Cryptographic Security" title_suffix=org.name icon="fas fa-lock" %}
   {% if may.view_inventory %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:inventory' org.pk %}">Inventory</a>{% endif %}
-  {% if may.view_findings %}<a class="btn btn-primary" href="{% url 'crypto_security:finding_list' org.pk %}">Findings</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:readiness' org.pk %}">Readiness</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:history' org.pk %}">History</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:context_list' org.pk %}">Business facts</a>{% endif %}
+  {% if may.view_findings %}<a class="btn btn-primary" href="{% url 'crypto_security:finding_list' org.pk %}">Findings</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:readiness' org.pk %}">Readiness</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:history' org.pk %}">History</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:context_list' org.pk %}">Business facts</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:plan_list' org.pk %}">Plans</a>{% endif %}
   {% if may.manage_policies %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer_policy' org.pk %}">Policy</a>{% endif %}
   {% if may.import %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:import' org.pk %}">Import</a>{% endif %}
   {% if may.manage_authorization %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:scope_list' org.pk %}">Authorizations</a>{% endif %}

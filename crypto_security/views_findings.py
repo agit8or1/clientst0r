@@ -14,7 +14,16 @@ from django.views.decorators.http import require_POST
 from assets.models import Asset
 from tech_access.protected import confirm_identity
 
-from . import access, audit, exceptions, findings, policies, readiness, snapshots
+from . import (
+    access,
+    audit,
+    exceptions,
+    findings,
+    policies,
+    readiness,
+    remediation,
+    snapshots,
+)
 from .engine import risk
 from .forms import ContextForm, ExceptionForm, WeightsForm
 from .models import BusinessContext, CryptoException, Finding, ScoringConfig
@@ -59,7 +68,8 @@ def finding_list(request, org_id):
     return render(request, 'crypto_security/finding_list.html', {
         'org': request.crypto_org, 'page': Paginator(rows, 50).get_page(request.GET.get('page')), 'query': query,
         'level': level, 'state': state, 'levels': risk.CLASSES,
-        'can_run': access.has_perm(request.user, request.crypto_org, 'crypto_run_assessments')})
+        'can_run': access.has_perm(request.user, request.crypto_org, 'crypto_run_assessments'),
+        'can_ticket': remediation.can_create(request.user, request.crypto_org, 'ticket')})
 
 
 @access.require_org_perm('crypto_run_assessments')
@@ -98,6 +108,9 @@ def finding_detail(request, org_id, number):
         'exceptions': row.exceptions.select_related('requested_by', 'decided_by'),
         'events': row.events.select_related('actor')[:100], 'statuses': findings.BY_HAND,
         'people': _people(org) if may['work'] else [],
+        'tickets': row.tickets.select_related('ticket__status'),
+        'can_ticket': row.is_open and remediation.can_create(request.user, org, 'ticket')
+        and remediation.open_ticket(row) is None,
         'can_ask': may['ask'] and row.is_open and row.status != 'accepted_risk'})
 
 

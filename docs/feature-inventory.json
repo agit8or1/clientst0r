@@ -33580,42 +33580,57 @@
    "title": "Agit8or Connect inventory contracts"
   },
   "158.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/engine/planning.py",
+    "crypto_security/plans.py",
+    "crypto_security/views_plans.py"
+   ],
    "implementation_note": "Actions by period, dependencies, unmet deadlines and budget shortfalls side by side.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_plans.py::PlanTests",
+    "crypto_security/tests/test_plans.py::ScenarioTests"
+   ],
+   "testing": "automated",
    "title": "Migration planner with scenarios"
   },
   "158.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/remediation.py"
+   ],
    "implementation_note": "No duplicates, preview for large actions; a closed ticket never verifies a finding.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_plans.py::PlanTests"
+   ],
+   "testing": "automated",
    "title": "Tickets, projects and quotes from findings"
   },
   "158.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crypto_security/models/planning.py"
+   ],
    "implementation_note": "Estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; no forecast by quarter or across customers.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_plans.py::ScenarioTests"
+   ],
+   "testing": "automated",
    "title": "Cost forecast"
   },
   "158.16": {

@@ -14,7 +14,7 @@ import json
 from django.db import transaction
 from django.utils import timezone
 
-from . import assessment, findings, policies, readiness, vocab
+from . import assessment, findings, policies, readiness, remediation, vocab
 from .models import CryptoRecord, Snapshot, SnapshotContent
 
 FIELDS = ('record', 'asset', 'component', 'purpose', 'algorithm', 'state', 'outcome')
@@ -50,6 +50,7 @@ def take(organization, now=None, user=None):
 def assess(organization, now=None, user=None):
     now = now or timezone.now()
     outcome = findings.refresh(organization, now)
+    remediation.follow_tickets(organization)
     take(organization, now, user)
     return outcome
 

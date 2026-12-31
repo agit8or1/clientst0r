@@ -3,6 +3,7 @@
 {% block title %}CS-{{ finding.number }}: {{ org.name }}{% endblock %}
 {% block content %}
 {% page_header title=finding.title title_suffix=org.name icon="fas fa-lock" %}
+  {% if may.work %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:estimate' org.pk finding.number %}">Estimate</a>{% endif %}{% if can_ticket %}<form method="post" action="{% url 'crypto_security:make_tickets' org.pk %}">{% csrf_token %}<input type="hidden" name="finding" value="{{ finding.number }}"><button class="btn btn-outline-primary" type="submit">Create ticket</button></form>{% endif %}
   {% if can_ask %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:exception_new' org.pk finding.number %}">Ask for an exception</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{% url 'crypto_security:finding_list' org.pk %}">All findings</a>
 {% endpage_header %}
@@ -24,6 +25,7 @@
   <div class="col-12 col-md-4"><label class="form-label" for="s-note">Note</label><input class="form-control" name="note" id="s-note" maxlength="1000"></div>
   <div class="col-auto"><button class="btn btn-primary" type="submit">Save</button></div>
 </form><p class="form-text mb-0">"Resolved" is set when current evidence shows it, not by hand.</p></div></div>{% endif %}
+{% if tickets %}<h2 class="h5">Tickets</h2><ul>{% for t in tickets %}<li><a href="{% url 'psa:ticket_detail' t.ticket.ticket_number %}">{{ t.ticket.ticket_number }}</a>: {{ t.ticket.status.name }}</li>{% endfor %}</ul>{% endif %}
 <h2 class="h5">Affects {{ affected }} record{{ affected|pluralize }}</h2>
 {% if page %}<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Affected records</caption><thead><tr><th scope="col">Where</th><th scope="col">Class</th><th scope="col">Evidence</th><th scope="col">State</th></tr></thead><tbody>{% for i in page %}<tr>
   <th scope="row">{{ i.record.asset_name|default:i.record.component }}{% if i.record.asset_name and i.record.component %}<div class="small text-muted fw-normal">{{ i.record.component }}</div>{% endif %}</th><td>{{ i.get_level_display }}</td>

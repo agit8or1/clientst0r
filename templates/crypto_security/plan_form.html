@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Migration plan: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Migration plan" title_suffix=org.name icon="fas fa-lock" subtitle="You can compare every approach on the next page and change it there." %}{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save and compare</button> <a class="btn btn-link" href="{% url 'crypto_security:plan_list' org.pk %}">Cancel</a>
+</form>
+{% endblock %}

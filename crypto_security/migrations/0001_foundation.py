@@ -88,6 +88,7 @@ class Migration(migrations.Migration):
                 ('two_person_approval', models.BooleanField(default=False, help_text='A collection authorization is approved by someone other than its requester.')),
                 ('max_authorization_days', models.PositiveSmallIntegerField(default=365, help_text='Longest time a collection authorization may run before it is renewed.')),
                 ('max_exception_days', models.PositiveSmallIntegerField(default=365, help_text='Longest time an exception may run.')),
+                ('auto_ticket_level', models.CharField(blank=True, choices=[('', 'Never'), ('critical', 'Critical'), ('high', 'High and critical')], default='', help_text='One ticket per customer and assessment, for all of them together. Needs the remediation workflow.', max_length=10, verbose_name='open a ticket automatically for new findings')),
                 ('suspended_at', models.DateTimeField(blank=True, editable=False, null=True)),
                 ('suspended_reason', models.CharField(blank=True, editable=False, max_length=300)),
                 ('updated_at', models.DateTimeField(auto_now=True)),

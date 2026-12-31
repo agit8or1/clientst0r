@@ -10,11 +10,13 @@ from .findings import (
 )
 from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
+from .planning import CATEGORIES, Estimate, FindingTicket, MigrationPlan
 from .snapshots import Snapshot, SnapshotContent
 from .standards import ProfileChoice, StandardVersion
 from .vendors import VendorProduct
 
 __all__ = [
+           'CATEGORIES',
            'FEATURE_SWITCHES',
            'SWITCH_KEYS',
            'AuthorizationEvent',
@@ -23,10 +25,13 @@ __all__ = [
            'CryptoException',
            'CryptoRecord',
            'CryptoSecuritySettings',
+           'Estimate',
            'Finding',
            'FindingEvent',
            'FindingImpact',
+           'FindingTicket',
            'ImportRun',
+           'MigrationPlan',
            'Observation',
            'ProfileChoice',
            'ScopeSwitch',
