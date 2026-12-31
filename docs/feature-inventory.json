@@ -33535,16 +33535,20 @@
    "title": "Dashboards, Customer 360 and asset pages"
   },
   "158.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/guide.py"
+   ],
    "implementation_note": "Guided steps from authorization to the first assessment, with plain-language explanations.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; no guides for integrations.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_guide.py::GuideTests"
+   ],
+   "testing": "automated",
    "title": "Setup and task wizards with built-in guide"
   },
   "158.11": {

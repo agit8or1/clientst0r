@@ -229,3 +229,9 @@ stay until those backups expire.
 
 **Settings → Health** shows whether the background work runs, what waits, what failed and how old the evidence is. The
 download for support holds no names of customers, people or devices.
+
+## Guided setup
+
+**Setup and guides** on a customer's page lists every step with its current state and the next thing to do. The state is read
+from the settings and records themselves, so you can stop at any time and a colleague can go on. Below it are short guides
+for common tasks, each with a link to the page where it starts.

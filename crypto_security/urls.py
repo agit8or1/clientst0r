@@ -41,6 +41,7 @@ urlpatterns = gate_patterns([
     path('settings/retention/', views_care.retention_view, name='retention'),
     path('settings/health/', views_care.health_view, name='health'),
     path('settings/health/export/', views_care.health_export, name='health_export'),
+    path('<int:org_id>/guide/', views.setup_guide, name='guide'),
     path('<int:org_id>/data/', views_care.customer_data, name='customer_data'),
     path('<int:org_id>/data/hold/', views_care.customer_hold, name='customer_hold'),
     path('settings/policies/<int:pk>/', views_policies.policy_detail, name='policy_detail'),

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Setup and guides: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Setup and guides" title_suffix=org.name icon="fas fa-lock" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+{% include "crypto_security/_stopped.html" %}
+<p>This module lists where cryptography is used, compares it with a policy you choose and helps to plan the replacement. It reads records you allow. It never scans a network, tests a connection or collects keys and passwords, and it can only say something about what it has evidence for.</p>
+<p><strong>{{ done }} of {{ steps|length }} steps done.</strong> {% if next %}Next: {{ next.title }}.{% else %}Everything that is needed is set up.{% endif %} You can stop at any time; this page always shows the current state.</p>
+<ol class="list-group list-group-numbered mb-4">{% for s in steps %}<li class="list-group-item d-flex gap-2"{% if s == next %} aria-current="step"{% endif %}><div class="flex-grow-1"><strong>{{ s.title }}</strong> <span class="badge {% if s.state == 'done' %}text-bg-success{% elif s.state == 'todo' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{% if s.state == 'done' %}Done{% elif s.state == 'todo' %}To do{% else %}Optional{% endif %}</span><div>{{ s.text }}</div><div class="small text-muted">Now: {{ s.now }}</div></div><div>{% if s.url %}<a class="btn btn-sm {% if s == next %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{{ s.url }}" aria-label="{{ s.action }}: {{ s.title }}">{{ s.action }}</a>{% elif s.state != 'done' %}<span class="small text-muted">Someone with more permissions does this.</span>{% endif %}</div></li>{% endfor %}</ol>
+<h2 class="h5">How do I…</h2>
+{% for task, url in tasks %}<details class="card mb-2"><summary class="card-header">{{ task.title }}</summary><div class="card-body"><ol>{% for line in task.steps %}<li>{{ line }}</li>{% endfor %}</ol><a class="btn btn-sm btn-primary" href="{{ url }}" aria-label="Start: {{ task.title }}">Start</a></div></details>{% empty %}<p>Your role has no tasks here.</p>{% endfor %}
+{% endblock %}

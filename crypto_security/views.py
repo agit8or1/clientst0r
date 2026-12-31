@@ -20,6 +20,7 @@ from . import (
     audit,
     authorization,
     findings,
+    guide,
     policies,
     switches,
     vocab,
@@ -267,3 +268,12 @@ def scope_decide(request, org_id, pk):
         return back
     messages.success(request, 'Approved.' if approving else 'Revoked. Nothing more is collected under it.')
     return back
+
+
+@access.require_org_perm('crypto_view')
+def setup_guide(request, org_id):
+    """What is set up at this customer, what comes next, and how common tasks go."""
+    steps, done, first = guide.setup(request.user, request.crypto_org)
+    return render(request, 'crypto_security/guide.html', {
+        'org': request.crypto_org, 'steps': steps, 'done': done, 'next': first,
+        'tasks': list(guide.tasks(request.user, request.crypto_org)), 'conf': CryptoSecuritySettings.get()})
