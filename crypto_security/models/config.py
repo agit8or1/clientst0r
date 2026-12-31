@@ -53,6 +53,12 @@ class CryptoSecuritySettings(models.Model):
         'pass on an urgent alert nobody has seen after this many days', default=0, help_text='0 passes nothing on.')
     escalate_to = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='+', verbose_name='pass it on to')
+    cleanup_enabled = models.BooleanField('delete expired records every day', default=False)
+    keep_snapshots_days = models.PositiveSmallIntegerField('keep assessments, in days', default=1095)
+    keep_findings_days = models.PositiveSmallIntegerField('keep settled findings, in days', default=1095)
+    keep_reports_days = models.PositiveSmallIntegerField('keep reports, in days', default=1095)
+    keep_imports_days = models.PositiveSmallIntegerField('keep import entries and past alerts, in days', default=365)
+    cleaned_at = models.DateTimeField(null=True, blank=True, editable=False)
     # Emergency stop: collection, assessments and integration activity are
     # refused while set, whatever the switches say. Pages stay readable.
     suspended_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -87,6 +93,9 @@ class ScopeSwitch(models.Model):
     # A failed run moves only this, so it neither blocks the others nor reads as done.
     attempted_at = models.DateTimeField(null=True, blank=True, editable=False)
     alerts_checked_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # Legal hold: nothing of this customer is deleted.
+    on_hold = models.BooleanField(default=False, editable=False)
+    hold_reason = models.CharField(max_length=300, blank=True, editable=False)
     alerts_paused_until = models.DateTimeField(null=True, blank=True, editable=False)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+', editable=False)

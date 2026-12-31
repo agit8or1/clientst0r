@@ -33747,16 +33747,22 @@
    "title": "Assistance with explanations and summaries (OPTIONAL AI)"
   },
   "158.22": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/health.py",
+    "crypto_security/retention.py",
+    "crypto_security/views_care.py"
+   ],
    "implementation_note": "Retention preview and clean-up, job state and a diagnostic export without secrets.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; no figures of integrations.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_care.py::CareTests"
+   ],
+   "testing": "automated",
    "title": "Retention, health page and audit trail"
   },
   "158.23": {

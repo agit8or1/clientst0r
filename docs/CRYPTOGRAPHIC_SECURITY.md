@@ -215,3 +215,17 @@ come with the integrations.
 ## API
 
 Other tools can read the results and hand in inventory records: see [the API page](CRYPTO_SECURITY_API.md).
+
+## Keeping and deleting data
+
+Nothing is deleted until an administrator switches it on under **Settings → Keeping data**. The page shows first what would be
+deleted. Each authorization sets how long its evidence is kept; assessments, settled findings, reports and import entries
+have their own periods. Evidence that counts now and everything an open finding rests on always stay, and so does the audit
+log.
+
+**Stored data** on a customer's page shows what the module keeps about that customer. There you can place a customer on hold,
+so nothing of it is deleted, or delete everything after switching the module off for the customer. Copies in older backups
+stay until those backups expire.
+
+**Settings → Health** shows whether the background work runs, what waits, what failed and how old the evidence is. The
+download for support holds no names of customers, people or devices.

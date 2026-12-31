@@ -145,7 +145,8 @@ def customer(request, org_id):
     records = CryptoRecord.objects.filter(organization=org, retired_at=None)
     switch, profile = ScopeSwitch.objects.filter(organization=org, site_key=0).first(), policies.profile_for(org)
     may = {perm: access.has_perm(request.user, org, f'crypto_{perm}')
-           for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import', 'manage_policies')}
+           for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import', 'manage_policies',
+                        'manage_retention')}
     return render(request, 'crypto_security/customer.html', {
         'org': org, 'may': may, 'profile': profile, 'reports_on': switches.feature_enabled('reports_enabled'),
         'portal_on': switches.feature_enabled('portal_enabled'),

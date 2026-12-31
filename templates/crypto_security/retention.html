@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Keeping data{% endblock %}
+{% block content %}
+{% page_header title="Keeping data" icon="fas fa-lock" subtitle="Nothing is deleted until you switch it on. What is in use now, open findings and the audit log always stay." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:settings' %}">Settings</a>{% endpage_header %}
+<div class="card mb-3"><div class="card-body"><form method="post" novalidate>{% csrf_token %}{% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+<p class="small text-muted">Each authorization sets how long its evidence is kept. Assessments older than 90 days are kept once a month.</p>
+{% include "crypto_security/_confirm.html" with prefix="keep" %}<button class="btn btn-primary" type="submit">Save</button></form></div></div>
+<h2 class="h5">What {% if conf.cleanup_enabled %}the next run deletes{% else %}would be deleted{% endif %}</h2>
+{% if conf.cleaned_at %}<p>Last run: {{ conf.cleaned_at|date:"Y-m-d H:i" }}</p>{% endif %}
+{% if rows %}<div class="table-responsive"><table class="table"><caption class="visually-hidden">Expired records</caption><thead><tr><th scope="col">Customer</th><th scope="col">What</th></tr></thead><tbody>{% for name, kinds in rows %}<tr><th scope="row">{{ name|default:"Across customers" }}</th><td>{% for label, count in kinds.items %}{{ label }}: {{ count }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Nothing has expired.</p>{% endif %}
+{% endblock %}

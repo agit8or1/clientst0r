@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Cryptographic Security health{% endblock %}
+{% block content %}
+{% page_header title="Health" icon="fas fa-lock" subtitle="State of the module. Integrations are listed once there are any." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:health_export' %}">Download for support</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:settings' %}">Settings and emergency stop</a>{% endpage_header %}
+<div class="row">{% for title, rows in parts.items %}<div class="col-12 col-lg-6"><h2 class="h5">{{ title }}</h2><dl class="row">{% for label, value in rows.items %}<dt class="col-8">{{ label }}</dt><dd class="col-4">{% if value.year %}{{ value|date:"Y-m-d H:i" }}{% else %}{{ value|default_if_none:"Never" }}{% endif %}</dd>{% endfor %}</dl></div>{% endfor %}</div>
+{% endblock %}

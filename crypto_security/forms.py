@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django import forms
 from django.contrib.auth import get_user_model
-from django.core.validators import MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import Q
 from django.utils import timezone
 
@@ -442,3 +442,17 @@ class SubscriptionForm(_Styled, forms.ModelForm):
         if not self.errors and twins.exists():
             self.add_error('organization', 'You already receive alerts for this. Change that entry instead.')
         return data
+
+
+class RetentionForm(_Styled, forms.ModelForm):
+    class Meta:
+        model = CryptoSecuritySettings
+        fields = ('cleanup_enabled', 'keep_snapshots_days', 'keep_findings_days', 'keep_reports_days', 'keep_imports_days')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.fields:
+            if name.startswith('keep_'):
+                self.fields[name].validators.extend([MinValueValidator(30), MaxValueValidator(3650)])
+                self.fields[name].help_text = 'From 30 to 3650 days.'
+        self.style()

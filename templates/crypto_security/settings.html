@@ -3,7 +3,7 @@
 {% block title %}Cryptographic Security settings{% endblock %}
 {% block content %}
 {% page_header title="Cryptographic Security settings" icon="fas fa-lock" subtitle="Everything starts off. Each customer is switched on separately, and nothing is collected without an approved authorization." %}
-  <a class="btn btn-outline-secondary" href="{% url 'crypto_security:policies' %}">Policies</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:weights' %}">Risk weights</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:overview' %}">Customers</a>
+  <a class="btn btn-outline-secondary" href="{% url 'crypto_security:policies' %}">Policies</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:weights' %}">Risk weights</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:retention' %}">Keeping data</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:health' %}">Health</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:overview' %}">Customers</a>
 {% endpage_header %}
 {% include "crypto_security/_stopped.html" %}
 <div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Features</h2></div><div class="card-body">

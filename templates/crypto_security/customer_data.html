@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Stored data: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Stored data" title_suffix=org.name icon="fas fa-lock" %}{% if can_export %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:inventory' org.pk %}">Inventory and export</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+{% if rows %}<ul>{% for label, count in rows %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>{% else %}<p>Nothing is stored about this customer.</p>{% endif %}
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Hold</h2></div><div class="card-body"><form method="post" action="{% url 'crypto_security:customer_hold' org.pk %}">{% csrf_token %}
+{% if switch.on_hold %}<p>Nothing of this customer is deleted. Reason: {{ switch.hold_reason }}</p>{% include "crypto_security/_confirm.html" with prefix="hold" %}<button class="btn btn-outline-secondary" type="submit" name="action" value="end">End the hold</button>
+{% else %}<p>While a customer is on hold, for example in a legal dispute, nothing of it is deleted.</p><label class="form-label" for="h-reason">Reason</label><input class="form-control mb-2" id="h-reason" name="reason" maxlength="300"><button class="btn btn-outline-primary" type="submit" name="action" value="hold">Place on hold</button>{% endif %}</form></div></div>
+{% if may_delete and rows %}<div class="card border-danger"><div class="card-header"><h2 class="h6 mb-0">Delete everything</h2></div><div class="card-body">{% if switch.on_hold %}<p>Not possible while the customer is on hold.</p>{% elif switch.enabled %}<p>Switch the module off for this customer first.</p>{% else %}<form method="post">{% csrf_token %}
+<p>Deletes every cryptographic record, finding, plan and report of this customer, and reports across customers that include it. This can't be undone. Assets, tickets, projects, quotes and the audit log stay. Copies in older backups stay until those backups expire.</p>
+<label class="form-label" for="d-name">Type {{ org.name }}</label><input class="form-control mb-2" id="d-name" name="name" autocomplete="off">{% include "crypto_security/_confirm.html" with prefix="delete" %}<button class="btn btn-danger" type="submit">Delete everything</button></form>{% endif %}</div></div>{% endif %}
+{% endblock %}

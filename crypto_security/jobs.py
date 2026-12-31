@@ -15,6 +15,7 @@ from . import (
     policies,
     remediation,
     reports,
+    retention,
     snapshots,
     switches,
 )
@@ -54,4 +55,5 @@ def run():
     if switches.suspended():
         return f'stopped; exceptions ended: {ended}'
     return (f'exceptions ended: {ended}, imports: {importing.run_queue()}, customers assessed: {assess_due()}, '
-            f'reports made: {reports.run_schedules()}, alerts checked: {alerts.check_due()}, sent: {alerts.send_due()}')
+            f'reports made: {reports.run_schedules()}, alerts checked: {alerts.check_due()}, sent: {alerts.send_due()}, '
+            f'expired records deleted: {retention.run()}')
