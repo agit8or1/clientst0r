@@ -5,6 +5,7 @@
 {% page_header title="Cryptographic Security" title_suffix=org.name icon="fas fa-lock" %}
   {% if may.view_inventory %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:inventory' org.pk %}">Inventory</a>{% endif %}
   {% if may.view_findings %}<a class="btn btn-primary" href="{% url 'crypto_security:finding_list' org.pk %}">Findings</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:readiness' org.pk %}">Readiness</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:context_list' org.pk %}">Business facts</a>{% endif %}
+  {% if may.manage_policies %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer_policy' org.pk %}">Policy</a>{% endif %}
   {% if may.import %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:import' org.pk %}">Import</a>{% endif %}
   {% if may.manage_authorization %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:scope_list' org.pk %}">Authorizations</a>{% endif %}
 {% endpage_header %}
@@ -19,8 +20,8 @@
 <dt class="col-sm-4">Records where sources disagree</dt><dd class="col-sm-8">{{ conflicts }}</dd></dl>
 {% if exposure %}<h2 class="h5">Open findings</h2>
 <div class="table-responsive"><table class="table w-auto"><caption class="visually-hidden">Open findings by class</caption><thead><tr><th scope="col">Class</th><th scope="col">Open</th><th scope="col">Of these, accepted for now</th></tr></thead><tbody>{% for row in exposure %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.all }}</td><td>{{ row.accepted }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
-{% if summary is not None %}<h2 class="h5 mt-4">Compared with the NIST transition dates</h2>
+{% if summary is not None %}<h2 class="h5 mt-4">Compared with: {{ profile.title }}</h2>
 {% if records %}<div class="table-responsive"><table class="table w-auto"><caption class="visually-hidden">Records by result</caption><thead><tr><th scope="col">Result</th><th scope="col">Records</th></tr></thead><tbody>{% for row in summary %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>
-<p class="small text-muted">These dates bind US federal use. For everyone else they are a recommendation. "Unknown" is never counted as meeting the policy, and an algorithm being phased out does not mean that a system was compromised.</p>
+<p class="small text-muted">{{ profile.applicability }} "Unknown" is never counted as meeting the policy, and an algorithm being phased out does not mean that a system was compromised.</p>
 {% else %}<p>There are no records yet, so nothing can be said about this customer.</p>{% endif %}{% endif %}
 {% endblock %}

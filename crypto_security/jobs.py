@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.db.models import F, Q
 from django.utils import timezone
 
-from . import exceptions, findings, importing, switches
+from . import exceptions, findings, importing, policies, switches
 from .models import ScopeSwitch
 
 log = logging.getLogger('crypto_security.jobs')
@@ -39,6 +39,7 @@ def run():
     if not switches.module_enabled():
         return 'off'
     ended = exceptions.end_due()
+    policies.sync()
     if switches.suspended():
         return f'stopped; exceptions ended: {ended}'
     return f'exceptions ended: {ended}, imports: {importing.run_queue()}, customers assessed: {assess_due()}'

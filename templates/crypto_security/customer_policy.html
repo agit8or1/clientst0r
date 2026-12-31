@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Policy: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Policy" title_suffix=org.name icon="fas fa-lock" subtitle="What this customer's inventory is compared with." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+<p>{{ profile.applicability }}</p>
+<form method="post" class="row g-2 align-items-end">{% csrf_token %}<div class="col-auto"><label class="form-label" for="p-key">Policy</label><select class="form-select" name="profile" id="p-key">{% for key, title in usable %}<option value="{{ key }}"{% if key == current %} selected{% endif %}>{{ title }}</option>{% endfor %}</select></div><div class="col-auto"><button class="btn btn-primary" type="submit">Save</button></div></form>
+<p class="form-text">Findings of the earlier policy are set aside at the next assessment. A result under a policy is not a statement about what the law requires of this customer.</p>
+{% endblock %}

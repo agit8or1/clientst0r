@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from assets.models import Asset
 
-from . import assessment, vocab
+from . import assessment, policies, vocab
 from .engine import readiness as engine
 from .engine.taxonomy import get
 from .models import CryptoRecord, FindingImpact
@@ -58,7 +58,7 @@ def _coverage(organization, results, now):
 def report(organization, now=None):
     now = now or timezone.now()
     rows = CryptoRecord.objects.filter(organization=organization, retired_at=None).select_related('current')
-    results = assessment.results(rows, now=now)
+    results = assessment.results(rows, policies.profile_for(organization), now)
     places = _places(results, _plans(organization), now)
     listed = [{'asset_id': key[0], 'asset': key[1], 'component': key[2], 'purpose': PURPOSE_LABELS[key[3]],
                'status': status, 'label': LABELS[status], 'remaining': _vulnerable(uses)}

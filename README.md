@@ -770,7 +770,7 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **91.5%** | 1372 complete, 34 substantial, 25 partial, 1 early, 109 not started (credit 100/75/50/25/0) |
+| **Development completion** | **91.5%** | 1372 complete, 35 substantial, 25 partial, 0 early, 109 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **92.3%** | 1423 of 1541 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
 
@@ -783,7 +783,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 512 | 91.3% | 92.2% | 61.7% |
+| Security | 512 | 91.4% | 92.2% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |

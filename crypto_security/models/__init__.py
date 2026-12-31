@@ -10,6 +10,7 @@ from .findings import (
 )
 from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
+from .standards import ProfileChoice, StandardVersion
 
 __all__ = [
            'FEATURE_SWITCHES',
@@ -25,6 +26,8 @@ __all__ = [
            'FindingImpact',
            'ImportRun',
            'Observation',
+           'ProfileChoice',
            'ScopeSwitch',
            'ScoringConfig',
+           'StandardVersion',
 ]

@@ -125,3 +125,14 @@ With *Scheduled assessments* switched on, every customer is assessed once a day.
 A customer's page has a **Cryptographic Security** tab with open findings, readiness, the next policy dates, exceptions
 and recent changes. An asset's page lists its cryptographic records. Open a record to see its whole evidence history,
 which is kept when the asset is removed.
+
+## Policies and their versions
+
+**Settings → Cryptographic policies** shows every policy, its version, its sources and when they were last checked. A new
+version that comes with an update waits for review. Its page shows how many customers, assets and records would get
+another result. Approving it, or bringing an earlier version back, needs the *approve standards* permission and your
+password. Stored records are then judged again; nothing is collected for it.
+
+You can import your own policy, such as a contract requirement, and choose a policy per customer. An imported policy can't
+use the name of an official one or call itself a government requirement. A result under a policy is not a statement about
+what the law requires.

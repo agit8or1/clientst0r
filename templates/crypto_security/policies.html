@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Cryptographic policies{% endblock %}
+{% block content %}
+{% page_header title="Cryptographic policies" icon="fas fa-lock" subtitle="What the inventory is compared with. A new version takes effect only after someone has reviewed it." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:settings' %}">Settings</a>{% endpage_header %}
+<form method="post" class="row g-2 align-items-end mb-4">{% csrf_token %}<div class="col-auto"><label class="form-label" for="p-default">Default for every customer</label><select class="form-select" name="profile" id="p-default">{% for key, title in usable %}<option value="{{ key }}"{% if key == default %} selected{% endif %}>{{ title }}</option>{% endfor %}</select></div><div class="col-auto"><button class="btn btn-primary" type="submit" name="action" value="choose">Save</button></div></form>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Policy versions</caption><thead><tr><th scope="col">Policy</th><th scope="col">Version</th><th scope="col">State</th><th scope="col">Who it applies to</th><th scope="col">Sources last checked</th></tr></thead><tbody>{% for row in rows %}<tr>
+  <th scope="row"><a href="{% url 'crypto_security:policy_detail' row.version.pk %}">{{ row.version.title }}</a><div class="small text-muted fw-normal">{{ row.version.get_origin_display }}</div></th><td>{{ row.version.version }}</td><td>{{ row.version.get_status_display }}</td><td>{{ row.profile.applicability }}</td><td>{{ row.profile.reviewed }}{% if row.stale %} <span class="badge text-bg-warning">check for changes</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if can_import %}<div class="card"><div class="card-header"><h2 class="h6 mb-0">Import your own policy</h2></div><div class="card-body"><p>For example a contract or company requirement. An imported policy can't present itself as an official source; those come only with a Clientst0r release.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "crypto_security/_field.html" with f=form.file %}<button class="btn btn-outline-primary" type="submit" name="action" value="import">Import for review</button></form></div></div>{% endif %}
+{% endblock %}

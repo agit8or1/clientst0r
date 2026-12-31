@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from core.models import Organization
 from tech_access.protected import confirm_identity
 
-from . import access, assessment, audit, authorization, findings, vocab
+from . import access, assessment, audit, authorization, findings, policies, vocab
 from .forms import AuthorizationForm, SettingsForm
 from .models import (
     AuthorizationEvent,
@@ -121,14 +121,14 @@ def emergency_stop(request):
 def customer(request, org_id):
     org = request.crypto_org
     records = CryptoRecord.objects.filter(organization=org, retired_at=None)
-    switch = ScopeSwitch.objects.filter(organization=org, site_key=0).first()
+    switch, profile = ScopeSwitch.objects.filter(organization=org, site_key=0).first(), policies.profile_for(org)
     may = {perm: access.has_perm(request.user, org, f'crypto_{perm}')
-           for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import')}
+           for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import', 'manage_policies')}
     return render(request, 'crypto_security/customer.html', {
-        'org': org, 'may': may, 'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
+        'org': org, 'may': may, 'profile': profile, 'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
         'scopes': authorization.current(org.pk).count(), 'records': records.count(),
         'conflicts': records.filter(conflicting=True).count(),
-        'summary': assessment.summary(org) if may['view_findings'] else None,
+        'summary': assessment.summary(org, profile) if may['view_findings'] else None,
         'exposure': findings.exposure(org) if may['view_findings'] else None, 'conf': CryptoSecuritySettings.get()})
 
 
@@ -155,13 +155,13 @@ def inventory(request, org_id):
                            | Q(algorithm_name__icontains=query))
     if category in vocab.CATEGORY_KEYS:
         rows = rows.filter(category=category)
-    page = _page(request, rows)
-    verdicts = assessment.assess(page.object_list) if access.has_perm(
+    page, profile = _page(request, rows), policies.profile_for(request.crypto_org)
+    verdicts = assessment.assess(page.object_list, profile) if access.has_perm(
         request.user, request.crypto_org, 'crypto_view_findings') else {}
     return render(request, 'crypto_security/inventory.html', {
         'org': request.crypto_org, 'page': page, 'query': query, 'category': category,
         'can_export': access.has_perm(request.user, request.crypto_org, 'crypto_export'),
-        'categories': vocab.COLLECTION_CATEGORIES, 'profile': assessment.profile(),
+        'categories': vocab.COLLECTION_CATEGORIES, 'profile': profile,
         'rows': [{'record': r, 'verdict': verdicts.get(r.pk)} for r in page], 'now': timezone.now()})
 
 
@@ -173,7 +173,7 @@ def record(request, org_id, pk):
     show = access.has_perm(request.user, org, 'crypto_view_findings')
     return render(request, 'crypto_security/record.html', {
         'org': org, 'record': row, 'page': _page(request, row.observations.all()), 'now': timezone.now(),
-        'verdict': assessment.assess([row])[row.pk] if show else None,
+        'verdict': assessment.assess([row], policies.profile_for(org))[row.pk] if show else None,
         'sensitive': access.has_perm(request.user, org, 'crypto_view_sensitive'),
         'impacts': FindingImpact.objects.filter(record=row).select_related('finding') if show else []})
 

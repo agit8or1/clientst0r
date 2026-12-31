@@ -42,6 +42,7 @@ class Profile:
     applicability: str
     sources: dict
     rules: tuple
+    reviewed: str = ''
 
 
 @dataclass(frozen=True)
@@ -131,7 +132,7 @@ def load_profile(data) -> Profile:
     ids = [rule['id'] for rule in data['rules']]
     _need(len(ids) == len(set(ids)), 'profile: a rule id is used twice')
     return Profile(data['key'], data['version'], data['title'], data['kind'], data['applicability'],
-                   data['sources'], tuple(data['rules']))
+                   data['sources'], tuple(data['rules']), data['reviewed'])
 
 
 def _bits(algorithm):

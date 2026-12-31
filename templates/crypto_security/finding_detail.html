@@ -12,7 +12,7 @@
   <dt class="col-sm-3">What to do</dt><dd class="col-sm-9">{{ why.action|default:"Nothing is stated." }}</dd>
   <dt class="col-sm-3">Why</dt><dd class="col-sm-9">{{ why.why }}{% if why.note %} {{ why.note }}{% endif %}</dd>
   <dt class="col-sm-3">Algorithm</dt><dd class="col-sm-9">{{ finding.algorithm_name }}, used for {{ finding.get_purpose_display|lower }}</dd>
-  <dt class="col-sm-3">Policy</dt><dd class="col-sm-9">{{ profile.title }}, {{ finding.profile_version }}{% if why.source %}: <a href="{{ why.source.url }}" rel="noopener noreferrer" target="_blank">{{ why.source.title }}</a>{% endif %}<div class="small text-muted">{{ profile.applicability }}</div></dd>
+  <dt class="col-sm-3">Policy</dt><dd class="col-sm-9">{{ profile.title|default:finding.profile_key }}, {{ finding.profile_version }}{% if why.source %}: <a href="{{ why.source.url }}" rel="noopener noreferrer" target="_blank">{{ why.source.title }}</a>{% endif %}<div class="small text-muted">{{ profile.applicability }}</div></dd>
   <dt class="col-sm-3">Next date</dt><dd class="col-sm-9">{% if finding.deadline %}{{ finding.deadline|date:"Y-m-d" }}{% if why.planned %} (planned){% endif %}{% else %}The policy gives no further date{% endif %}</dd>
   <dt class="col-sm-3">Raised by</dt><dd class="col-sm-9">{% for label, points in why.factors %}{{ label }} (+{{ points }}){% if not forloop.last %}, {% endif %}{% empty %}No business factor{% endfor %}. Priority {{ finding.points }} of 100.</dd>
   {% if why.missing %}<dt class="col-sm-3">Not known</dt><dd class="col-sm-9">{{ why.missing|join:"; " }}. <a href="{% url 'crypto_security:context_list' org.pk %}">Business facts</a></dd>{% endif %}

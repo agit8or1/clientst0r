@@ -2,7 +2,7 @@
 Both answer nothing, without a query of their own, while the module is off."""
 from __future__ import annotations
 
-from . import access, assessment, authorization, findings, readiness
+from . import access, assessment, authorization, findings, policies, readiness
 from .models import CryptoException, CryptoRecord, Finding, FindingEvent, ScopeSwitch
 
 SECTION_KEY = 'crypto'
@@ -49,7 +49,7 @@ def asset_panel(user, asset):
         return None
     records = list(CryptoRecord.objects.filter(asset=asset, retired_at=None).select_related('current')[:50])
     show = access.has_perm(user, org, 'crypto_view_findings')
-    verdicts = assessment.assess(records) if show else {}
+    verdicts = assessment.assess(records, policies.profile_for(org)) if show else {}
     related = Finding.objects.filter(impacts__record__asset=asset, impacts__cleared_at=None).exclude(
         status__in=Finding.CLOSED).distinct()[:20] if show else []
     return {'org': org, 'rows': [{'record': r, 'verdict': verdicts.get(r.pk)} for r in records], 'findings': related}

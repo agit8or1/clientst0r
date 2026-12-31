@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ row.title }}{% endblock %}
+{% block content %}
+{% page_header title=row.title title_suffix=row.version icon="fas fa-lock" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:policies' %}">All policies</a>{% endpage_header %}
+<p><strong>{{ row.get_status_display }}</strong>{% if row.decided_at %} since {{ row.decided_at|date:"Y-m-d H:i" }}{% if row.decided_by %}, by {% include "crypto_security/_person.html" with who=row.decided_by %}{% endif %}{% endif %}. {{ row.get_origin_display }}. {{ row.note }}</p>
+<p>{{ profile.applicability }}</p>
+{% if impact %}<h2 class="h5">What would change</h2>
+<p>{{ impact.using }} customer{{ impact.using|pluralize }} use this policy. The result would change for {{ impact.assets }} asset{{ impact.assets|pluralize }} at {{ impact.customers }} customer{{ impact.customers|pluralize }}.</p>
+<ul>{% for before, after, count in impact.moved %}<li>{{ before }} to {{ after }}: {{ count }} record{{ count|pluralize }}</li>{% endfor %}{% for title in impact.rules.added %}<li>New rule: {{ title }}</li>{% endfor %}{% for title in impact.rules.changed %}<li>Changed rule: {{ title }}</li>{% endfor %}{% for title in impact.rules.removed %}<li>Removed rule: {{ title }}</li>{% endfor %}</ul>
+{% if can_approve %}<form method="post" class="card mb-3"><div class="card-body">{% csrf_token %}<label class="form-label" for="p-note">Note</label><input class="form-control mb-2" name="note" id="p-note" maxlength="300">{% include "crypto_security/_confirm.html" with prefix="policy" %}
+{% if row.status == 'proposed' %}<button class="btn btn-primary" type="submit" name="action" value="approve">Approve and use</button> <button class="btn btn-outline-secondary" type="submit" name="action" value="reject">Reject</button>{% else %}<button class="btn btn-primary" type="submit" name="action" value="restore">Bring this version back</button>{% endif %}</div></form>{% endif %}{% endif %}
+<h2 class="h5">Sources</h2><ul>{% for key, source in profile.sources.items %}<li><a href="{{ source.url }}" rel="noopener noreferrer" target="_blank">{{ source.title }}</a>, {{ source.publisher }}, published {{ source.published }}, read {{ source.read }}</li>{% endfor %}</ul>
+<h2 class="h5">Rules</h2><div class="table-responsive"><table class="table"><caption class="visually-hidden">Rules</caption><thead><tr><th scope="col">Rule</th><th scope="col">Status over time</th><th scope="col">What to do</th></tr></thead><tbody>{% for rule in profile.rules %}<tr><th scope="row">{{ rule.title }}</th><td>{% for step in rule.steps %}{% if step.from %}From {{ step.from }}{% if step.planned %} (planned){% endif %}{% else %}Now{% endif %}: {{ step.status }}<br>{% endfor %}</td><td>{{ rule.action }}{% if rule.note %}<div class="small text-muted">{{ rule.note }}</div>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

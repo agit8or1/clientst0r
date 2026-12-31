@@ -21,7 +21,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
-from . import assessment, switches, vocab
+from . import assessment, policies, switches, vocab
 from .engine import risk, taxonomy
 from .models import (
     BusinessContext,
@@ -89,11 +89,11 @@ def _group(record, result):
     return (result.rule_id or result.reason, name, record.purpose)
 
 
-def _collect(organization, now):
+def _collect(organization, profile, now):
     """({group: [(record, result)]}, {record id: group or None})"""
     groups, seen = defaultdict(list), {}
     rows = CryptoRecord.objects.filter(organization=organization, retired_at=None).select_related('current')
-    for record, result in assessment.results(rows, now=now):
+    for record, result in assessment.results(rows, profile, now):
         group = seen[record.pk] = _group(record, result)
         if group:
             groups[group].append((record, result))
@@ -128,9 +128,9 @@ def _title(record, rule):
 
 
 class _Run:
-    def __init__(self, organization, now):
+    def __init__(self, organization, profile, now):
         self.org, self.now, self.outcome = organization, now, Outcome()
-        self.profile = assessment.profile()
+        self.profile = profile
         self.version, self.weights = ScoringConfig.current()
         self.contexts = _contexts(organization)
         self.existing = {f.group_key: f for f in Finding.objects.filter(organization=organization)}
@@ -202,6 +202,13 @@ class _Run:
         finding.save()
         log(finding, 'status', before, status, note)
 
+    def set_aside(self):
+        """Findings of a policy that no longer applies here. They come back if it is chosen again."""
+        for finding in Finding.objects.filter(organization=self.org).exclude(status__in=Finding.CLOSED).exclude(
+                profile_key=self.profile.key):
+            finding.impacts.filter(cleared_at=None).update(cleared_at=self.now)
+            self.move(finding, 'not_applicable', f'Another policy applies now: {self.profile.title}')
+
     def clear(self, seen, written):
         """Clear impacts that current evidence settles; resolve what has none left."""
         by_group = {f.group_key: f.pk for f in written.values()}
@@ -229,8 +236,10 @@ def refresh(organization, now=None) -> Outcome:
     now = now or timezone.now()
     with transaction.atomic():
         switch = ScopeSwitch.objects.select_for_update().get(organization=organization, site_key=0)
-        groups, seen = _collect(organization, now)
-        run = _Run(organization, now)
+        profile = policies.profile_for(organization)
+        groups, seen = _collect(organization, profile, now)
+        run = _Run(organization, profile, now)
+        run.set_aside()
         written = {group: run.write(group, members) for group, members in sorted(groups.items())}
         run.clear(seen, written)
         ScopeSwitch.objects.filter(pk=switch.pk).update(assessed_at=now)

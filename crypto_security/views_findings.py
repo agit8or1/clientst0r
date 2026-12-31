@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from assets.models import Asset
 from tech_access.protected import confirm_identity
 
-from . import access, assessment, audit, exceptions, findings, readiness
+from . import access, audit, exceptions, findings, policies, readiness
 from .engine import risk
 from .forms import ContextForm, ExceptionForm, WeightsForm
 from .models import BusinessContext, CryptoException, Finding, ScoringConfig
@@ -29,6 +29,14 @@ def _say(request, error):
 
 def _finding(request, number):
     return get_object_or_404(Finding.objects.select_related('assignee'), organization=request.crypto_org, number=number)
+
+
+def _named(key):
+    """The policy a finding was judged by, or None when it was withdrawn since."""
+    try:
+        return policies.active(key)
+    except ValidationError:
+        return None
 
 
 # --- list and detail ---------------------------------------------------------------
@@ -84,7 +92,7 @@ def finding_detail(request, org_id, number):
            (('work', WORK), ('ask', ASK), ('decide', DECIDE), ('inventory', 'crypto_view_inventory'))}
     impacts = row.impacts.select_related('record', 'record__current', 'record__asset')
     return render(request, 'crypto_security/finding_detail.html', {
-        'org': org, 'finding': row, 'why': row.explanation, 'may': may, 'profile': assessment.profile(),
+        'org': org, 'finding': row, 'why': row.explanation, 'may': may, 'profile': _named(row.profile_key),
         'page': Paginator(impacts, 50).get_page(request.GET.get('page')) if may['inventory'] else None,
         'affected': impacts.filter(cleared_at=None).count(),
         'exceptions': row.exceptions.select_related('requested_by', 'decided_by'),
