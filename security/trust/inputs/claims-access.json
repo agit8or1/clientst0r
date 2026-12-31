@@ -138,15 +138,15 @@
   "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
   "limitations": "An invoice for a ticket that is not shared names the ticket by number. A technician who shares a ticket shares its public conversation. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
   "status": "verified",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T23:09:24Z",
+  "version": "3.17.936",
+  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
+  "reviewedAt": "2026-12-31T16:06:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [
    {
     "path": "psa/visibility.py",
-    "lines": "155-168"
+    "lines": "156-169"
    },
    {
     "path": "psa/visibility.py",
@@ -182,9 +182,9 @@
   "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
   "limitations": "The resolution summary entered on closing is posted as a public comment. A comment on a ticket assigned to a technician is pushed to that technician through a third-party relay, internal ones included. Tests use a local mail backend. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
   "status": "verified",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T23:09:24Z",
+  "version": "3.17.936",
+  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
+  "reviewedAt": "2026-12-31T16:06:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [
@@ -433,17 +433,17 @@
   "defaultState": "on",
   "setup": "None.",
   "method": "Read the code and ran its tests. Observed: the tests cited here passed in a local run on 2026-12-29 (SQLite, invented customers) of the review branch, which is this commit plus changes for the next release.",
-  "limitations": "Tests use a local mail backend, not a mail server. Cc addresses are chosen by the technician. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
+  "limitations": "Tests use a local mail backend, not a mail server. Cc addresses are chosen by the technician, by whoever opens a ticket by e-mail, and by customers who are already on the ticket; they are not checked again. For e-mail tickets the sender is only as reliable as the DMARC result of the receiving mail server. psa/tests/test_customer_visibility_matrix.py on this branch covers it too.",
   "status": "verified",
-  "version": "3.17.930",
-  "reviewedCommit": "dd80a263d807504819afb73bc53eea4bc4e93ebe",
-  "reviewedAt": "2026-12-29T23:09:24Z",
+  "version": "3.17.936",
+  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
+  "reviewedAt": "2026-12-31T16:06:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [
    {
     "path": "psa/visibility.py",
-    "lines": "189-194"
+    "lines": "190-195"
    },
    {
     "path": "psa/tests/test_ticket_cc_secure.py",
@@ -1585,9 +1585,9 @@
   "method": "Looked for the outdated rows in the released file. Source reading only.",
   "limitations": "Vault and content policy rows belong to other reviewers; they were only compared with the roadmap.",
   "status": "partial",
-  "version": "3.17.932",
-  "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-  "reviewedAt": "2026-12-30T15:51:00Z",
+  "version": "3.17.936",
+  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
+  "reviewedAt": "2026-12-31T16:06:00Z",
   "ownerRole": "Access and identity maintainer",
   "retest": "When a cited file changes, and before each release.",
   "evidence": [
