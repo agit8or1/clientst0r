@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 187 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
+Totals: 186 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -200,7 +200,6 @@ Totals: 187 code findings and 3 dependency advisories in the register, 29 in-cod
 | py/clear-text-logging-sensitive-data | `integrations/network_assets.py` | 1 | Logs a network device's MAC address when its import fails (flagged as private data); no credentials are involved. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `integrations/providers/base.py` | 2 | Logs an API date string; the taint path is the ITFlow URL, whose key is now redacted in itflow.py. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `integrations/views/psa.py` | 1 | Logs PSA company and organization names only. | security maintainers | 2027-06-10 |
-| py/clear-text-logging-sensitive-data | `locations/views.py` | 1 | Logs floor-plan generation parameters (dimensions, head count, department names) entered by staff; no secrets. | security maintainers | 2027-06-10 |
 | py/full-ssrf | `office/net.py` | 1 | check_url runs on every hop against the editor instance's allowed origin, the address is resolved and pinned by the adapter, redirects are followed by hand and capped, and the response is size- and time-limited. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `office/test_data/managed/fake-docker` | 1 | Test fixture: a stand-in docker command that prints a dummy value from the test's environment so the office log-redaction tests can check it is removed; never installed or run outside tests. | security maintainers | 2027-06-11 |
 | py/stack-trace-exposure | `psa/field_mode.py` | 1 | WebPushError configuration message for staff. | security maintainers | 2027-06-10 |

@@ -115,3 +115,12 @@ class FloorPlanUsesConfiguredProviderTests(TestCase):
                         and f'{n.value.id}.{n.attr}' == 'anthropic.Anthropic'):
                     offenders.append(rel)
         self.assertEqual(sorted(set(offenders)), [])
+
+    def test_fallback_log_omits_provider_message(self):
+        provider = mock.Mock()
+        provider.generate.return_value = {'success': False, 'error': 'private-provider-detail'}
+        with self.assertLogs('locations', level='ERROR') as logs:
+            design = AIFloorPlanGenerator(provider=provider)._get_ai_design('x')
+        provider.generate.assert_called_once()
+        self.assertEqual(design['design_notes'], 'Basic fallback layout')
+        self.assertNotIn('private-provider-detail', ' '.join(logs.output))

@@ -30132,11 +30132,15 @@
    "scope": "current",
    "testing": "automated",
    "implementation_evidence": [
-    "locations/views.py"
+    "locations/views.py",
+    "locations/services/property_url_importer.py",
+    "locations/services/ai_floor_plan_generator.py"
    ],
-   "implementation_note": "A customer excluded from AI, or limited to local models, is refused on both pages (OPTIONAL AI).",
+   "implementation_note": "A customer excluded from AI, or limited to local models, is refused on both pages (OPTIONAL AI). Location errors use local messages and omit private inputs.",
    "test_evidence": [
-    "locations/tests_floor_plan_generate.py::GenerateFloorPlanOrganizationTests"
+    "locations/tests_floor_plan_generate.py::GenerateFloorPlanOrganizationTests",
+    "locations/tests.py::ImportPropertyFromURLTests",
+    "core/tests/test_floor_plan_provider.py::FloorPlanUsesConfiguredProviderTests"
    ],
    "title": "Floor plan generation and property import follow the customer's AI settings"
   },

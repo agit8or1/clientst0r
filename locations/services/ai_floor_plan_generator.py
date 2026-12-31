@@ -86,7 +86,7 @@ class AIFloorPlanGenerator:
             additional_requirements=additional_requirements
         )
 
-        logger.info(f"Generating floor plan for {building_name} ({width_feet}x{length_feet}ft)")
+        logger.info("Generating floor plan")
 
         # Get AI-generated design
         design = self._get_ai_design(prompt)
@@ -223,8 +223,8 @@ Conference rooms near reception, private offices along perimeter, open space in 
 
         except AIRequestRefused:
             raise
-        except Exception as e:
-            logger.error(f"AI design generation failed: {e}")
+        except Exception:
+            logger.error("AI design generation failed. Using the fallback layout.")
             # Fallback to basic design
             return self._get_fallback_design()
 
@@ -353,6 +353,6 @@ def generate_office_floor_plan(
     metadata['location_name'] = location_name
     metadata['address'] = address
 
-    logger.info(f"Generated floor plan for {location_name}: {len(xml_content)} bytes")
+    logger.info("Generated floor plan (%d bytes)", len(xml_content))
 
     return xml_content, metadata

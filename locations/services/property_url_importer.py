@@ -50,7 +50,7 @@ class PropertyURLImporter:
             FetchError: the page could not be retrieved
             PropertyImportError: the AI extraction failed
         """
-        logger.info("Importing property data from URL: %r", url)
+        logger.info("Starting property page import")
 
         # Fetch the HTML content
         html_content = self._fetch_html(url)
@@ -176,7 +176,6 @@ Example format:
 
             # Extract the JSON response
             response_text = response.content[0].text.strip()
-            logger.debug(f"Claude response: {response_text[:500]}")
 
             # The model's answer is untrusted: only the expected fields, with
             # the expected types and lengths, are kept (117.21).
@@ -187,17 +186,17 @@ Example format:
             property_data['source'] = 'url_import'
             property_data['extraction_method'] = 'ai'
 
-            logger.info(f"Successfully extracted property data: {property_data.get('property_id', 'unknown')} - {property_data.get('building_sqft', 'N/A')} sqft")
+            logger.info("Extracted property data")
 
             return property_data
 
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse JSON from AI response: {e}")
+            logger.error("Property import returned invalid JSON")
             raise PropertyImportError("AI returned invalid JSON") from e
         except PropertyImportError:
             raise
         except Exception as e:
-            logger.error(f"AI extraction failed: {e}", exc_info=True)
+            logger.error("Property import AI extraction failed")
             raise PropertyImportError("AI extraction failed") from e
         finally:
             self._record(prompt, response)
