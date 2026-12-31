@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from assets.models import Asset
 
-from . import assessment, policies, vocab
+from . import assessment, policies, vendors, vocab
 from .engine import readiness as engine
 from .engine.taxonomy import get
 from .models import CryptoRecord, FindingImpact
@@ -36,12 +36,14 @@ def _use(record, result, plans, now):
 
 
 def _places(results, plans, now):
-    places = defaultdict(list)
+    places, vendor = defaultdict(list), {}
+    directory = vendors.Directory()
     for record, result in results:
         if record.purpose in engine.PURPOSES:
             key = (record.asset_id, record.asset_name, record.component, record.purpose)
             places[key].append(_use(record, result, plans, now))
-    return places
+            vendor[key] = vendor.get(key) or directory.find(record.vendor, record.component)
+    return places, vendor
 
 
 def _vulnerable(uses):
@@ -59,9 +61,10 @@ def report(organization, now=None):
     now = now or timezone.now()
     rows = CryptoRecord.objects.filter(organization=organization, retired_at=None).select_related('current')
     results = assessment.results(rows, policies.profile_for(organization), now)
-    places = _places(results, _plans(organization), now)
+    places, vendor = _places(results, _plans(organization), now)
     listed = [{'asset_id': key[0], 'asset': key[1], 'component': key[2], 'purpose': PURPOSE_LABELS[key[3]],
-               'status': status, 'label': LABELS[status], 'remaining': _vulnerable(uses)}
+               'status': status, 'label': LABELS[status], 'remaining': _vulnerable(uses),
+               'vendor': vendor[key]}
               for key, uses in sorted(places.items(), key=lambda item: (item[0][1], item[0][2], item[0][3]))
               for status in [engine.status_of(uses)]]
     counts = Counter(row['status'] for row in listed)

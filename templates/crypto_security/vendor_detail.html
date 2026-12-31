@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ row }}{% endblock %}
+{% block content %}
+{% page_header title=row.product title_suffix=row.vendor icon="fas fa-lock" %}{% if can_edit %}<a class="btn btn-primary" href="{% url 'crypto_security:vendor_edit' row.pk %}">Edit</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:vendor_list' %}">All products</a>{% endpage_header %}
+{% if due %}<div class="alert alert-warning" role="alert">Last checked {{ row.verified_on|date:"Y-m-d" }}. Check the vendor's document again before you plan with this.</div>{% endif %}
+{% if row.status == 'announced' or row.status == 'preview' %}<div class="alert alert-info">Not generally available. Don't plan a migration date on it.</div>{% endif %}
+<dl class="row">
+<dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ row.get_status_display }}</dd>
+<dt class="col-sm-3">Post-quantum algorithms</dt><dd class="col-sm-9">{{ row.get_post_quantum_display }}</dd>
+<dt class="col-sm-3">Hybrid key exchange</dt><dd class="col-sm-9">{{ row.get_hybrid_display }}</dd>
+<dt class="col-sm-3">Versions with support</dt><dd class="col-sm-9">{{ row.supported_versions|default:"Unknown" }}{% if row.available_on %}, released {{ row.available_on|date:"Y-m-d" }}{% endif %}</dd>
+<dt class="col-sm-3">Needed for it</dt><dd class="col-sm-9">{% if row.required_firmware %}Firmware: {{ row.required_firmware }}<br>{% endif %}{% if row.required_software %}Software: {{ row.required_software }}<br>{% endif %}{% if row.required_licensing %}Licence: {{ row.required_licensing }}<br>{% endif %}{% if row.required_hardware %}Hardware: {{ row.required_hardware }}{% endif %}{% if not row.required_firmware and not row.required_software and not row.required_licensing and not row.required_hardware %}Unknown{% endif %}</dd>
+<dt class="col-sm-3">Published roadmap</dt><dd class="col-sm-9">{{ row.roadmap|linebreaksbr|default:"None recorded" }}</dd>
+<dt class="col-sm-3">Limitations</dt><dd class="col-sm-9">{{ row.limitations|linebreaksbr|default:"None recorded" }}</dd>
+<dt class="col-sm-3">End of support, end of life</dt><dd class="col-sm-9">{{ row.end_of_support|date:"Y-m-d"|default:"Unknown" }}, {{ row.end_of_life|date:"Y-m-d"|default:"unknown" }}</dd>
+<dt class="col-sm-3">Source</dt><dd class="col-sm-9">{{ row.source|default:"Not stated" }}{% if row.documentation_url %} <a href="{{ row.documentation_url }}" rel="noopener noreferrer" target="_blank">Vendor document</a>{% endif %} (confidence: {{ row.get_confidence_display|lower }})</dd>
+<dt class="col-sm-3">Responsible</dt><dd class="col-sm-9">{% include "crypto_security/_person.html" with who=row.owner %}</dd></dl>
+<h2 class="h5">Where it is used</h2>
+<p>{{ record_count }} cryptographic record{{ record_count|pluralize }} and {{ asset_count }} asset{{ asset_count|pluralize }} at customers whose inventory you may see. Matched by vendor and product name.</p>
+<ul>{% for r in records %}<li><a href="{% url 'crypto_security:record' r.organization_id r.pk %}">{{ r.component }}</a>, {{ r.algorithm_name }} ({{ r.organization.name }})</li>{% endfor %}{% for a in assets %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a> ({{ a.organization.name }})</li>{% endfor %}</ul>
+{% if record_count > shown or asset_count > shown %}<p>Only the first {{ shown }} of each are shown.</p>{% endif %}
+<h2 class="h5">Questions for the vendor</h2><p>Review this text and send it yourself. Clientst0r never contacts a vendor.</p>
+<label class="visually-hidden" for="v-letter">Text to copy</label><textarea class="form-control" id="v-letter" rows="14" readonly>{{ letter }}</textarea>
+{% endblock %}

@@ -33494,22 +33494,24 @@
    "title": "Findings and explainable risk classes"
   },
   "158.8": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "crypto_security/engine/readiness.py",
     "crypto_security/models/findings.py",
-    "crypto_security/readiness.py"
+    "crypto_security/readiness.py",
+    "crypto_security/vendors.py"
    ],
    "implementation_note": "Separate figures for coverage, compliance, capability, deployment and verified deployment.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; vendor, operating system and application readiness are not tracked.",
+   "readiness_gap": "Not released; operating system readiness is not tracked on its own.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_findings.py::RiskTests",
     "crypto_security/tests/test_readiness.py::ReadinessTests",
-    "crypto_security/tests/test_readiness.py::StatusTests"
+    "crypto_security/tests/test_readiness.py::StatusTests",
+    "crypto_security/tests/test_vendors.py::VendorTests"
    ],
    "testing": "automated",
    "title": "Post-quantum readiness and long-term confidentiality"
@@ -33546,16 +33548,22 @@
    "title": "Setup and task wizards with built-in guide"
   },
   "158.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/models/vendors.py",
+    "crypto_security/vendors.py",
+    "crypto_security/views_vendors.py"
+   ],
    "implementation_note": "Support, required upgrade and announced plans per product, with source and date checked.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_vendors.py::VendorTests"
+   ],
+   "testing": "automated",
    "title": "Vendor readiness"
   },
   "158.12": {

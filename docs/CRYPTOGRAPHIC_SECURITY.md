@@ -143,3 +143,12 @@ Every assessment keeps a snapshot: the figures, the results per record and the p
 **History** on a customer's page, choose two assessments and select **Compare** to see what is new, what changed and what
 is gone. If the policy changed in between, the page says so, because a result can then differ without any change on the
 asset.
+
+## Vendor readiness
+
+**Vendors** on the start page lists products and what their vendors have published about post-quantum support. The list
+starts empty: add the products your customers use. A statement needs a source and the date you checked it, and is marked
+for another check after half a year. *Announced* and *Preview only* never count as available.
+
+A product's page shows where it is used and a list of questions for the vendor. Copy the text and send it yourself;
+Clientst0r never contacts a vendor.

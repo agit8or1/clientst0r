@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{% if row %}{{ row }}{% else %}Add product{% endif %}{% endblock %}
+{% block content %}
+{% page_header title="Vendor statement" icon="fas fa-lock" subtitle="Record only what the vendor published or answered. Leave the rest as Unknown." %}{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button> <a class="btn btn-link" href="{% url 'crypto_security:vendor_list' %}">Cancel</a>
+</form>
+{% endblock %}

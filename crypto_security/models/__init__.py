@@ -12,6 +12,7 @@ from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
 from .snapshots import Snapshot, SnapshotContent
 from .standards import ProfileChoice, StandardVersion
+from .vendors import VendorProduct
 
 __all__ = [
            'FEATURE_SWITCHES',
@@ -33,4 +34,5 @@ __all__ = [
            'Snapshot',
            'SnapshotContent',
            'StandardVersion',
+           'VendorProduct',
 ]

@@ -14,6 +14,7 @@ from .models import (
     BusinessContext,
     CollectionAuthorization,
     CryptoSecuritySettings,
+    VendorProduct,
 )
 
 CATEGORY_HELP = 'Only these kinds of records may be read under this authorization.'
@@ -174,4 +175,25 @@ class ExceptionForm(_Styled, forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.style()
+
+
+class VendorForm(_Styled, forms.ModelForm):
+    class Meta:
+        model = VendorProduct
+        fields = ('vendor', 'product', 'family', 'status', 'post_quantum', 'hybrid', 'supported_versions', 'available_on',
+                  'documentation_url', 'source', 'verified_on', 'confidence', 'required_firmware', 'required_software',
+                  'required_licensing', 'required_hardware', 'limitations', 'roadmap', 'end_of_support', 'end_of_life',
+                  'open_questions', 'owner')
+        widgets = {name: forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')
+                   for name in ('available_on', 'verified_on', 'end_of_support', 'end_of_life')}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from psa.visibility import msp_staff_q
+        self.fields['owner'].queryset = self.fields['owner'].queryset.filter(
+            msp_staff_q(), is_active=True).order_by('username')
+        for name in ('limitations', 'roadmap', 'open_questions'):
+            self.fields[name].widget.attrs['rows'] = 3
+        self.fields['open_questions'].help_text = 'One per line. They are added to the text you can copy.'
         self.style()

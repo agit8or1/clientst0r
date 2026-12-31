@@ -3,7 +3,14 @@ from django.urls import path
 
 from core.feature_gates import gate_patterns
 
-from . import views, views_findings, views_import, views_policies, views_snapshots
+from . import (
+    views,
+    views_findings,
+    views_import,
+    views_policies,
+    views_snapshots,
+    views_vendors,
+)
 
 app_name = 'crypto_security'
 
@@ -16,6 +23,10 @@ urlpatterns = gate_patterns([
     path('<int:org_id>/inventory/', views.inventory, name='inventory'),
     path('<int:org_id>/inventory/<int:pk>/', views.record, name='record'),
     path('<int:org_id>/inventory/export/', views_import.export, name='export'),
+    path('vendors/', views_vendors.vendor_list, name='vendor_list'),
+    path('vendors/new/', views_vendors.vendor_edit, name='vendor_new'),
+    path('vendors/<int:pk>/', views_vendors.vendor_detail, name='vendor_detail'),
+    path('vendors/<int:pk>/edit/', views_vendors.vendor_edit, name='vendor_edit'),
     path('settings/policies/', views_policies.policy_list, name='policies'),
     path('settings/policies/<int:pk>/', views_policies.policy_detail, name='policy_detail'),
     path('<int:org_id>/policy/', views_policies.customer_policy, name='customer_policy'),
