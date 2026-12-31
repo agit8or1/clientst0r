@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Business facts: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Business facts" title_suffix=org.name icon="fas fa-lock" subtitle="How exposed and how important something is, and how long its data must stay confidential." %}
+  {% if can_edit %}<a class="btn btn-primary" href="{% url 'crypto_security:context_edit' org.pk 0 %}">Default for this customer</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>
+{% endpage_header %}
+<p>{% if default %}Assets without facts of their own use the customer's default: {{ default.get_exposure_display|lower }}, importance {{ default.get_criticality_display|lower }}, confidential for {{ default.get_lifetime_display|lower }}.{% else %}No default is stated, so assets without facts of their own count as unknown.{% endif %}</p>
+<form method="get" class="row g-2 mb-3" role="search"><div class="col-auto"><label class="visually-hidden" for="c-q">Find an asset</label><input class="form-control" type="search" name="q" id="c-q" value="{{ query }}" placeholder="Find an asset"></div><div class="col-auto"><button class="btn btn-outline-primary" type="submit">Search</button></div></form>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Assets and their business facts</caption><thead><tr><th scope="col">Asset</th><th scope="col">Reachable from</th><th scope="col">Importance</th><th scope="col">Confidential for</th></tr></thead><tbody>{% for row in rows %}<tr>
+  <th scope="row">{% if can_edit %}<a href="{% url 'crypto_security:context_edit' org.pk row.asset.pk %}">{{ row.asset.name }}</a>{% else %}{{ row.asset.name }}{% endif %}</th>
+  {% if row.facts %}<td>{{ row.facts.get_exposure_display }}</td><td>{{ row.facts.get_criticality_display }}</td><td>{{ row.facts.get_lifetime_display }}</td>{% else %}<td colspan="3" class="text-muted">Default</td>{% endif %}
+</tr>{% empty %}<tr><td colspan="4">No assets found.</td></tr>{% endfor %}</tbody></table></div>
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

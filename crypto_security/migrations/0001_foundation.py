@@ -87,6 +87,7 @@ class Migration(migrations.Migration):
                 ('disabled_categories', models.JSONField(blank=True, default=list, help_text='Collection categories switched off for every customer.')),
                 ('two_person_approval', models.BooleanField(default=False, help_text='A collection authorization is approved by someone other than its requester.')),
                 ('max_authorization_days', models.PositiveSmallIntegerField(default=365, help_text='Longest time a collection authorization may run before it is renewed.')),
+                ('max_exception_days', models.PositiveSmallIntegerField(default=365, help_text='Longest time an exception may run.')),
                 ('suspended_at', models.DateTimeField(blank=True, editable=False, null=True)),
                 ('suspended_reason', models.CharField(blank=True, editable=False, max_length=300)),
                 ('updated_at', models.DateTimeField(auto_now=True)),

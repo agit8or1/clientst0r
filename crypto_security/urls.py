@@ -3,7 +3,7 @@ from django.urls import path
 
 from core.feature_gates import gate_patterns
 
-from . import views, views_import
+from . import views, views_findings, views_import
 
 app_name = 'crypto_security'
 
@@ -15,6 +15,15 @@ urlpatterns = gate_patterns([
     path('<int:org_id>/switch/', views.customer_switch, name='customer_switch'),
     path('<int:org_id>/inventory/', views.inventory, name='inventory'),
     path('<int:org_id>/inventory/export/', views_import.export, name='export'),
+    path('settings/weights/', views_findings.weights, name='weights'),
+    path('<int:org_id>/findings/', views_findings.finding_list, name='finding_list'),
+    path('<int:org_id>/findings/assess/', views_findings.assess_now, name='assess_now'),
+    path('<int:org_id>/findings/<int:number>/', views_findings.finding_detail, name='finding_detail'),
+    path('<int:org_id>/findings/<int:number>/status/', views_findings.finding_status, name='finding_status'),
+    path('<int:org_id>/findings/<int:number>/exception/', views_findings.exception_new, name='exception_new'),
+    path('<int:org_id>/exceptions/<int:pk>/decide/', views_findings.exception_decide, name='exception_decide'),
+    path('<int:org_id>/context/', views_findings.context_list, name='context_list'),
+    path('<int:org_id>/context/<int:asset_id>/', views_findings.context_edit, name='context_edit'),
     path('<int:org_id>/import/', views_import.upload, name='import'),
     path('<int:org_id>/import/template/', views_import.template, name='import_template'),
     path('<int:org_id>/import/<int:pk>/', views_import.run_detail, name='import_run'),

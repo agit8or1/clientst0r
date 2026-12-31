@@ -145,6 +145,9 @@ _add('x25519kyber768', 'X25519 + Kyber768 (pre-standard)', 'Hybrid', 'hybrid', (
 _SIZED = re.compile(r'^(?:rsa|dsa|dh|dhe|ffdhe)[\s_-]*(\d{3,5})(?:[\s_-]*bits?)?$', re.IGNORECASE)
 _SIGNATURES = re.compile(r'^(md5|sha1|sha224|sha256|sha384|sha512)with(rsa|dsa)(?:encryption)?$')
 _ECDSA_WITH = re.compile(r'^ecdsawith(sha1|sha224|sha256|sha384|sha512)$')
+# "ECDSA P-256", "ecdsa-sha2-nistp256", "ecdsa_secp256r1_sha256", "ECDHE secp384r1"
+_ON_CURVE = re.compile(r'^(ecdsa|ecdhe?)(?:sha2)?((?:nist)?p(?:256|384|521)|secp(?:256|384|521)r1|prime256v1)'
+                       r'(?:sha(?:256|384|512))?$')
 MAX_NAME = 200
 
 
@@ -153,6 +156,20 @@ def signature_hash(name):
     squashed = _squash(str(name or '')[:MAX_NAME])
     match = _SIGNATURES.match(squashed) or _ECDSA_WITH.match(squashed)
     return match.group(1) if match else ''
+
+
+def _signature(original, squashed):
+    """A signature or key agreement named with its hash or curve; None otherwise."""
+    signature = _SIGNATURES.match(squashed)
+    if signature:
+        return replace(_TABLE[signature.group(2)], original=original, uses=(SIG,))
+    curve = _ON_CURVE.match(squashed)
+    if curve:
+        return replace(_TABLE[_ALIASES[curve.group(2)]], original=original,
+                       uses=(SIG,) if curve.group(1) == 'ecdsa' else (KEX,))
+    if _ECDSA_WITH.match(squashed):
+        return replace(_TABLE['ecdsa'], original=original)
+    return None
 
 
 def normalize(name) -> Algorithm:
@@ -165,12 +182,7 @@ def normalize(name) -> Algorithm:
     if sized:
         base = {'r': 'rsa', 'f': 'dh'}.get(original[0].lower()) or ('dsa' if original[:3].lower() == 'dsa' else 'dh')
         return replace(_TABLE[base], original=original, parameter=sized.group(1))
-    signature = _SIGNATURES.match(squashed)
-    if signature:
-        return replace(_TABLE[signature.group(2)], original=original, uses=(SIG,))
-    if _ECDSA_WITH.match(squashed):
-        return replace(_TABLE['ecdsa'], original=original)
-    return Algorithm('', original or 'Not stated', '', 'unknown', original=original)
+    return _signature(original, squashed) or Algorithm('', original or 'Not stated', '', 'unknown', original=original)
 
 
 def get(key):

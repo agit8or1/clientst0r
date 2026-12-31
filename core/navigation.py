@@ -491,6 +491,12 @@ def _check_crypto_admin(u, ctx):
     return can_manage_install(u, SETTINGS_PERM)
 
 
+def _check_crypto_policy_admin(u, ctx):
+    """crypto_security.views_findings.weights: access.require_install_perm('crypto_manage_policies')."""
+    from crypto_security.access import can_manage_install
+    return can_manage_install(u, 'crypto_manage_policies')
+
+
 def _check_threat_dashboard(u, ctx):
     """threat_exposure.views_dashboard.require_dashboard: the "MSP risk
     dashboard" switch and threat_view_global_dashboard at a customer."""
@@ -585,6 +591,7 @@ _threat_exposure_admin = _view_check(_check_threat_exposure_admin)
 _threat_dashboard = _view_check(_check_threat_dashboard)
 _crypto_viewer = _view_check(_check_crypto_viewer)
 _crypto_admin = _view_check(_check_crypto_admin)
+_crypto_policy_admin = _view_check(_check_crypto_policy_admin)
 _threat_intel = _view_check(_check_threat_intel)
 _threat_intel_watch = _view_check(_check_threat_intel_watch)
 _timesheet_approver = _view_check(_check_timesheet_approver)
@@ -1083,7 +1090,9 @@ SECTIONS = (
         Tab(_('Cryptographic Security'), 'crypto_security:overview', 'fa-lock',
             keywords='encryption tls certificates ciphers algorithms post-quantum pqc cbom',
             also=('crypto_security:customer', 'crypto_security:inventory', 'crypto_security:import',
-                  'crypto_security:import_run', 'crypto_security:scope_list',
+                  'crypto_security:import_run', 'crypto_security:finding_list',
+                  'crypto_security:finding_detail', 'crypto_security:exception_new', 'crypto_security:context_list',
+                  'crypto_security:context_edit', 'crypto_security:scope_list',
                   'crypto_security:scope_new', 'crypto_security:scope_detail')),
     )),
     # Threat & Exposure (Phase 118): the MSP-wide dashboard (118.19), MSP
@@ -1385,6 +1394,8 @@ SECTIONS = (
         Tab(_('Cryptographic Security'), 'crypto_security:settings', 'fa-lock',
             gate=_all(_crypto_security_on, _crypto_admin),
             keywords='encryption post-quantum emergency stop collection authorization'),
+        Tab(_('Cryptographic risk weights'), 'crypto_security:weights', 'fa-lock',
+            gate=_all(_crypto_security_on, _crypto_policy_admin), keywords='scoring priority factors'),
         Tab(_('Threat & Exposure'), 'threat_exposure:settings', 'fa-shield-halved',
             gate=_all(_threat_exposure_on, _threat_exposure_admin),
             keywords='threat exposure risk assessment weights scoring templates',

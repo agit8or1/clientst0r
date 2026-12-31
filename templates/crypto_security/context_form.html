@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Business facts: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Business facts" title_suffix=asset.name|default:org.name icon="fas fa-lock" subtitle="What you state here can raise the urgency of a finding, never lower it. Leave anything you don't know as Unknown." %}{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button> <a class="btn btn-link" href="{% url 'crypto_security:context_list' org.pk %}">Cancel</a>
+</form>
+{% endblock %}

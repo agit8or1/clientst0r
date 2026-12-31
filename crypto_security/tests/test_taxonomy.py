@@ -44,3 +44,14 @@ class TaxonomyTests(SimpleTestCase):
             self.assertEqual(bool(item.components), item.kind == 'hybrid', item.key)
             for part in item.components:
                 self.assertIsNotNone(get(part), f'{item.key}: {part}')
+
+    def test_signatures_and_key_agreement_named_with_their_curve(self):
+        for name, key, use in (
+                ('ECDSA P-256', 'p256', 'signature'), ('ecdsa-sha2-nistp384', 'p384', 'signature'),
+                ('ecdsa_secp256r1_sha256', 'p256', 'signature'), ('ECDSA prime256v1', 'p256', 'signature'),
+                ('ECDSA (P-521)', 'p521', 'signature'), ('ECDHE secp384r1', 'p384', 'key_establishment'),
+                ('ECDH P-256', 'p256', 'key_establishment')):
+            got = normalize(name)
+            self.assertEqual((got.key, got.uses, got.original), (key, (use,), name))
+        for name in ('ECDSA P-999', 'ECDSA P-256 / RSA-2048', 'ECDSA secp256k1', 'not ECDSA P-256'):
+            self.assertFalse(normalize(name).recognized, name)

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Risk weights{% endblock %}
+{% block content %}
+{% page_header title="Risk weights" icon="fas fa-lock" subtitle="The policy sets the class of a finding. These points can raise it, never lower it." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:overview' %}">Customers</a>{% endpage_header %}
+<p>{% if version %}Version {{ version }} is in use.{% else %}The built-in weights are in use.{% endif %}</p>
+<form method="post" novalidate>{% csrf_token %}{% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}<button class="btn btn-primary" type="submit">Save as a new version</button></form>
+<h2 class="h5 mt-4">Earlier versions</h2>
+<ul>{% for row in history %}<li>Version {{ row.version }}, {{ row.created_at|date:"Y-m-d" }}{% if row.created_by %} by {% include "crypto_security/_person.html" with who=row.created_by %}{% endif %}: {{ row.note }}</li>{% empty %}<li>None</li>{% endfor %}</ul>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}CS-{{ finding.number }}: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=finding.title title_suffix=org.name icon="fas fa-lock" %}
+  {% if can_ask %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:exception_new' org.pk finding.number %}">Ask for an exception</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'crypto_security:finding_list' org.pk %}">All findings</a>
+{% endpage_header %}
+<p>CS-{{ finding.number }} {% include "crypto_security/_level.html" with level=finding.level label=finding.get_level_display %} {{ finding.get_status_display }}</p>
+<p class="lead">{{ why.meaning }}</p>
+<dl class="row">
+  <dt class="col-sm-3">What to do</dt><dd class="col-sm-9">{{ why.action|default:"Nothing is stated." }}</dd>
+  <dt class="col-sm-3">Why</dt><dd class="col-sm-9">{{ why.why }}{% if why.note %} {{ why.note }}{% endif %}</dd>
+  <dt class="col-sm-3">Algorithm</dt><dd class="col-sm-9">{{ finding.algorithm_name }}, used for {{ finding.get_purpose_display|lower }}</dd>
+  <dt class="col-sm-3">Policy</dt><dd class="col-sm-9">{{ profile.title }}, {{ finding.profile_version }}{% if why.source %}: <a href="{{ why.source.url }}" rel="noopener noreferrer" target="_blank">{{ why.source.title }}</a>{% endif %}<div class="small text-muted">{{ profile.applicability }}</div></dd>
+  <dt class="col-sm-3">Next date</dt><dd class="col-sm-9">{% if finding.deadline %}{{ finding.deadline|date:"Y-m-d" }}{% if why.planned %} (planned){% endif %}{% else %}The policy gives no further date{% endif %}</dd>
+  <dt class="col-sm-3">Raised by</dt><dd class="col-sm-9">{% for label, points in why.factors %}{{ label }} (+{{ points }}){% if not forloop.last %}, {% endif %}{% empty %}No business factor{% endfor %}. Priority {{ finding.points }} of 100.</dd>
+  {% if why.missing %}<dt class="col-sm-3">Not known</dt><dd class="col-sm-9">{{ why.missing|join:"; " }}. <a href="{% url 'crypto_security:context_list' org.pk %}">Business facts</a></dd>{% endif %}
+</dl>
+<p class="small text-muted">The class says how urgent the work is under this policy. It is not the probability of an attack.</p>
+{% if may.work %}<div class="card mb-3"><div class="card-body"><form method="post" action="{% url 'crypto_security:finding_status' org.pk finding.number %}" class="row g-2 align-items-end">{% csrf_token %}
+  <div class="col-12 col-md-3"><label class="form-label" for="s-status">State</label><select class="form-select" name="status" id="s-status"><option value="">{{ finding.get_status_display }} (keep)</option>{% for key, label in statuses %}{% if key != finding.status %}<option value="{{ key }}">{{ label }}</option>{% endif %}{% endfor %}</select></div>
+  <div class="col-12 col-md-3"><label class="form-label" for="s-who">Assigned to</label><select class="form-select" name="assignee" id="s-who"><option value="">Nobody</option>{% for person in people %}<option value="{{ person.pk }}"{% if person.pk == finding.assignee_id %} selected{% endif %}>{{ person.get_full_name|default:person.username }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-md-4"><label class="form-label" for="s-note">Note</label><input class="form-control" name="note" id="s-note" maxlength="1000"></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Save</button></div>
+</form><p class="form-text mb-0">"Resolved" is set when current evidence shows it, not by hand.</p></div></div>{% endif %}
+<h2 class="h5">Affects {{ affected }} record{{ affected|pluralize }}</h2>
+{% if page %}<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Affected records</caption><thead><tr><th scope="col">Where</th><th scope="col">Class</th><th scope="col">Evidence</th><th scope="col">State</th></tr></thead><tbody>{% for i in page %}<tr>
+  <th scope="row">{{ i.record.asset_name|default:i.record.component }}{% if i.record.asset_name and i.record.component %}<div class="small text-muted fw-normal">{{ i.record.component }}</div>{% endif %}</th><td>{{ i.get_level_display }}</td>
+  <td>{% with e=i.record.current %}{% if e %}{{ e.get_state_display }}, {{ e.get_source_display }}, {{ e.last_seen_at|date:"Y-m-d" }}, confidence {{ e.get_confidence_display|lower }}{% else %}None{% endif %}{% endwith %}</td><td>{% if i.cleared_at %}Settled {{ i.cleared_at|date:"Y-m-d" }}{% else %}Open since {{ i.first_seen_at|date:"Y-m-d" }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% include "crypto_security/_pages.html" %}{% else %}<p>Your role does not show the inventory.</p>{% endif %}
+{% if exceptions %}<h2 class="h5">Exceptions</h2>{% for e in exceptions %}<div class="card mb-3"><div class="card-body">
+  <p><strong>{{ e.get_status_display }}</strong>, until {{ e.expires_on|date:"Y-m-d" }}. Asked by {% include "crypto_security/_person.html" with who=e.requested_by %}{% if e.decided_by %}, decided by {% include "crypto_security/_person.html" with who=e.decided_by %} on {{ e.decided_at|date:"Y-m-d" }}{% endif %}. Responsible: {{ e.responsible_owner }}.</p>
+  <p>{{ e.justification|linebreaksbr }}</p><p>Risk: {{ e.risk_description|linebreaksbr }}</p>{% if e.compensating_controls %}<p>Protected by: {{ e.compensating_controls|linebreaksbr }}</p>{% endif %}
+  {% if may.decide %}{% if e.status == 'pending' or e.status == 'approved' %}<form method="post" action="{% url 'crypto_security:exception_decide' org.pk e.pk %}">{% csrf_token %}
+    {% if e.status == 'pending' %}{% if e.requested_by_id == request.user.pk %}<p>You asked for this, so someone else has to decide.</p>{% else %}{% include "crypto_security/_confirm.html" with prefix="exception" %}<button class="btn btn-primary" type="submit" name="action" value="approve">Approve</button> <button class="btn btn-outline-secondary" type="submit" name="action" value="reject">Reject</button>{% endif %}{% endif %}
+    <button class="btn btn-outline-danger" type="submit" name="action" value="revoke">{% if e.status == 'pending' %}Withdraw{% else %}Revoke{% endif %}</button></form>{% endif %}{% endif %}
+</div></div>{% endfor %}{% endif %}
+<h2 class="h5">History</h2>
+<ul>{% for e in events %}<li>{{ e.at|date:"Y-m-d H:i" }}: {{ e.kind }}{% if e.before %} from {{ e.before }}{% endif %}{% if e.after %} to {{ e.after }}{% endif %}{% if e.actor %} by {% include "crypto_security/_person.html" with who=e.actor %}{% endif %}{% if e.note %}: {{ e.note }}{% endif %}</li>{% endfor %}</ul>
+{% endblock %}

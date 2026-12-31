@@ -57,7 +57,10 @@ from django.contrib.auth import get_user_model  # noqa: E402
 from django.contrib.sessions.backends.db import SessionStore  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
+from capture_screenshots import add_style  # noqa: E402
+
 from core.models import Organization  # noqa: E402
+
 
 def guard_not_production() -> None:
     db = settings.DATABASES['default']
@@ -256,8 +259,8 @@ def main() -> int:
 
         def visit(route: str, wait_text: str | None = None) -> None:
             page.goto(BASE + route, wait_until='networkidle', timeout=60000)
-            page.add_style_tag(content=HIDE)
-            page.add_style_tag(content=CAPTION_CSS)
+            add_style(page, HIDE)
+            add_style(page, CAPTION_CSS)
             if wait_text:
                 try:
                     page.wait_for_selector(f'text={wait_text}', timeout=15000)
@@ -275,8 +278,8 @@ def main() -> int:
             with page.expect_navigation(wait_until='networkidle', timeout=30000):
                 page.evaluate("() => document.querySelector('[data-action=toggleTheme]').click()")
             page.wait_for_timeout(600)
-            page.add_style_tag(content=HIDE)
-            page.add_style_tag(content=CAPTION_CSS)
+            add_style(page, HIDE)
+            add_style(page, CAPTION_CSS)
 
         # Load a real page and its styles up front. The opening beat is a card,
         # and a card drawn on about:blank has no stylesheet to draw with.

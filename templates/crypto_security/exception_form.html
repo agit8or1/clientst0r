@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Ask for an exception: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Ask for an exception" title_suffix=finding.title icon="fas fa-lock" subtitle="The finding and its class stay visible. On the end date it goes back to review." %}{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Ask</button> <a class="btn btn-link" href="{% url 'crypto_security:finding_detail' org.pk finding.number %}">Cancel</a>
+</form>
+{% endblock %}

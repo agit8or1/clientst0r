@@ -59,6 +59,16 @@ import sys
 DEFAULT_MANIFEST = pathlib.Path(__file__).resolve().parent / 'screenshot_manifest.json'
 
 
+def add_style(page, css):
+    """Add capture-only CSS. The app's content security policy refuses an inline
+    <style>, so this uses the browser's style interface and leaves the policy on."""
+    page.evaluate("""css => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }""", css)
+
+
 def _bootstrap_django() -> None:
     root = os.environ.get('DEMO_ROOT') or str(pathlib.Path(__file__).resolve().parent.parent)
     sys.path.insert(0, root)
@@ -328,7 +338,7 @@ def capture(entry, page, base, out_dir, failed=None, defaults=None) -> pathlib.P
     if current_theme(page) != entry.get('theme', 'light'):
         ensure_theme(page, base, entry.get('theme', 'light'))
         load_ready(page, url, failed)
-    page.add_style_tag(content=CAPTURE_CSS)
+    add_style(page, CAPTURE_CSS)
 
     # Optional form input or clicks before capture, e.g. to show a conditional
     # field or open a panel. Nothing is submitted.

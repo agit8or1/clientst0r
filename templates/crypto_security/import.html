@@ -12,6 +12,6 @@
 <h2 class="h5">Earlier files</h2>
 <div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Uploaded files</caption>
   <thead><tr><th scope="col">File</th><th scope="col">State</th><th scope="col">Uploaded</th></tr></thead>
-  <tbody>{% for run in runs %}<tr><th scope="row"><a href="{% url 'crypto_security:import_run' org.pk run.pk %}">{{ run.filename }}</a></th><td>{{ run.get_status_display }}</td><td>{{ run.created_at|date:"Y-m-d H:i" }}{% if run.created_by %} by {{ run.created_by.get_full_name|default:run.created_by.username }}{% endif %}</td></tr>{% empty %}<tr><td colspan="3">None yet.</td></tr>{% endfor %}</tbody>
+  <tbody>{% for run in runs %}<tr><th scope="row"><a href="{% url 'crypto_security:import_run' org.pk run.pk %}">{{ run.filename }}</a></th><td>{{ run.get_status_display }}</td><td>{{ run.created_at|date:"Y-m-d H:i" }}{% if run.created_by %} by {% include "crypto_security/_person.html" with who=run.created_by %}{% endif %}</td></tr>{% empty %}<tr><td colspan="3">None yet.</td></tr>{% endfor %}</tbody>
 </table></div>
 {% endblock %}

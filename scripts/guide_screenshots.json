@@ -8041,6 +8041,52 @@
       "caption": "Customer page → Lifecycle & Roadmap → a roadmap item."
     },
     {
+      "name": "guide-crypto-customer",
+      "guide": "docs/CRYPTOGRAPHIC_SECURITY.md",
+      "route": "/crypto-security/2/",
+      "theme": "light",
+      "max_h": 1100,
+      "alt": "A customer's Cryptographic Security page with numbered callouts on the switch for this customer, the current authorizations and records, and the results compared with the NIST transition dates",
+      "annotate": [
+        {
+          "selector": "main form[action$='/switch/'] button",
+          "note": "Switch the module on or off for this customer. Stored records are kept."
+        },
+        {
+          "selector": "main dl.row",
+          "note": "Current authorizations and records. Without an approved authorization nothing is collected."
+        },
+        {
+          "selector": "main table",
+          "note": "Results against the published dates. Unknown is shown separately and never counts as meeting the policy."
+        }
+      ],
+      "caption": "Security → Cryptographic Security → a customer."
+    },
+    {
+      "name": "guide-crypto-findings",
+      "guide": "docs/CRYPTOGRAPHIC_SECURITY.md",
+      "route": "/crypto-security/2/findings/",
+      "theme": "light",
+      "max_h": 1100,
+      "alt": "A customer's cryptographic findings with numbered callouts on Assess now, the filters and the findings table",
+      "annotate": [
+        {
+          "selector": "main form[action$='/assess/'] button",
+          "note": "Assess now compares every current record with the policy."
+        },
+        {
+          "selector": "main form[role='search']",
+          "note": "Filter by class or state, or search for a rule or an algorithm."
+        },
+        {
+          "selector": "main table",
+          "note": "One finding per cause, with its class, state, affected records, and the date the policy changes."
+        }
+      ],
+      "caption": "Security → Cryptographic Security → a customer → Findings."
+    },
+    {
       "name": "guide-tea-dashboard",
       "guide": "docs/THREAT_EXPOSURE.md",
       "route": "/threat-exposure/dashboard/",

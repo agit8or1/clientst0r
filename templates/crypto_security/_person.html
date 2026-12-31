@@ -1,0 +1,1 @@
+{% if who %}{{ who.get_full_name|default:who.username }}{% else %}{{ nobody|default:"a deleted account" }}{% endif %}

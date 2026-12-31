@@ -8,7 +8,13 @@ from customer360.sites import customer_locations
 from threat_exposure.connectors.files import MAX_BYTES
 
 from . import vocab
-from .models import FEATURE_SWITCHES, CollectionAuthorization, CryptoSecuritySettings
+from .engine import risk
+from .models import (
+    FEATURE_SWITCHES,
+    BusinessContext,
+    CollectionAuthorization,
+    CryptoSecuritySettings,
+)
 
 CATEGORY_HELP = 'Only these kinds of records may be read under this authorization.'
 
@@ -34,7 +40,7 @@ class SettingsForm(_Styled, forms.ModelForm):
     class Meta:
         model = CryptoSecuritySettings
         fields = (*[f for f, _l in FEATURE_SWITCHES], 'disabled_categories', 'two_person_approval',
-                  'max_authorization_days')
+                  'max_authorization_days', 'max_exception_days')
 
     def __init__(self, *args, may_ai=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -43,14 +49,20 @@ class SettingsForm(_Styled, forms.ModelForm):
         self.fields['ai_enabled'].disabled = not may_ai
         self.fields['two_person_approval'].label = 'A second person approves collection authorizations'
         self.fields['max_authorization_days'].label = 'Longest authorization, in days'
-        self.fields['max_authorization_days'].min_value = 1
+        self.fields['max_exception_days'].label = 'Longest exception, in days'
         self.style()
 
-    def clean_max_authorization_days(self):
-        days = self.cleaned_data['max_authorization_days']
+    def _days(self, name):
+        days = self.cleaned_data[name]
         if not 1 <= days <= 1095:
             raise forms.ValidationError('Choose between 1 and 1095 days.')
         return days
+
+    def clean_max_authorization_days(self):
+        return self._days('max_authorization_days')
+
+    def clean_max_exception_days(self):
+        return self._days('max_exception_days')
 
     @property
     def switch_fields(self):
@@ -114,3 +126,52 @@ class AuthorizationForm(_Styled, forms.ModelForm):
         if not data.get('all_assets') and not data.get('assets'):
             self.add_error('assets', 'Choose the assets, or tick "Every managed asset".')
         return data
+
+
+class ContextForm(_Styled, forms.ModelForm):
+    class Meta:
+        model = BusinessContext
+        fields = ('exposure', 'criticality', 'data_class', 'lifetime', 'trust', 'no_fix', 'business_owner',
+                  'storage_location', 'backup_retention', 'note')
+        labels = {'exposure': 'Reachable from', 'criticality': 'Business importance', 'data_class': 'Data classification',
+                  'lifetime': 'How long the data must stay confidential',
+                  'trust': 'Other systems rely on it for trust or sign-in', 'no_fix': 'No supported fix is known',
+                  'storage_location': 'Where the data is stored', 'backup_retention': 'How long backups are kept'}
+        widgets = {'note': forms.Textarea(attrs={'rows': 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.style()
+
+
+class WeightsForm(_Styled, forms.Form):
+    note = forms.CharField(max_length=300, label='Why are you changing this?')
+
+    def __init__(self, *args, weights, **kwargs):
+        super().__init__(*args, **kwargs)
+        for key, label, _points in risk.FACTORS:
+            self.fields[key] = forms.IntegerField(min_value=0, max_value=risk.MAX_WEIGHT, label=label,
+                                                  initial=weights[key])
+        self.order_fields([*risk.DEFAULT_WEIGHTS, 'note'])
+        self.style()
+
+    def weights(self):
+        return {key: self.cleaned_data[key] for key in risk.DEFAULT_WEIGHTS}
+
+
+class ExceptionForm(_Styled, forms.Form):
+    justification = forms.CharField(max_length=4000, widget=forms.Textarea(attrs={'rows': 3}), label='Why is it needed?')
+    risk_description = forms.CharField(max_length=4000, widget=forms.Textarea(attrs={'rows': 3}), label='What is the risk?')
+    compensating_controls = forms.CharField(max_length=4000, required=False, widget=forms.Textarea(attrs={'rows': 2}),
+                                            label='What protects it meanwhile?')
+    business_impact = forms.CharField(max_length=4000, required=False, widget=forms.Textarea(attrs={'rows': 2}),
+                                      label='Business impact')
+    responsible_owner = forms.CharField(max_length=200, label='Responsible person')
+    document_ref = forms.CharField(max_length=200, required=False, label='Contract or customer approval')
+    expires_on = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}), label='Ends on')
+    review_on = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Review on')
+    target_date = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Fixed by')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.style()

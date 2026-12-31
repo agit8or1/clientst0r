@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Cryptographic findings: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Findings" title_suffix=org.name icon="fas fa-lock" subtitle="One finding per cause. The assets it affects are listed inside." %}
+  {% if can_run %}<form method="post" action="{% url 'crypto_security:assess_now' org.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Assess now</button></form>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>
+{% endpage_header %}
+<form method="get" class="row g-2 mb-3" role="search">
+  <div class="col-auto"><label class="visually-hidden" for="f-q">Search</label><input class="form-control" type="search" name="q" id="f-q" value="{{ query }}" placeholder="Rule or algorithm"></div>
+  <div class="col-auto"><label class="visually-hidden" for="f-l">Class</label><select class="form-select" name="level" id="f-l"><option value="">Every class</option>{% for key, label in levels %}<option value="{{ key }}"{% if key == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="visually-hidden" for="f-s">State</label><select class="form-select" name="state" id="f-s"><option value="open"{% if state == 'open' %} selected{% endif %}>Open</option><option value="closed"{% if state == 'closed' %} selected{% endif %}>Closed</option><option value="all"{% if state == 'all' %} selected{% endif %}>All</option></select></div>
+  <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Filter</button></div>
+</form>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Findings</caption>
+  <thead><tr><th scope="col">Finding</th><th scope="col">Class</th><th scope="col">State</th><th scope="col">Affected records</th><th scope="col">Policy changes on</th><th scope="col">Assigned to</th></tr></thead>
+  <tbody>{% for row in page %}<tr>
+    <th scope="row"><a href="{% url 'crypto_security:finding_detail' org.pk row.number %}">CS-{{ row.number }}: {{ row.title }}</a></th>
+    <td>{% include "crypto_security/_level.html" with level=row.level label=row.get_level_display %}</td><td>{{ row.get_status_display }}</td><td>{{ row.affected }}</td>
+    <td>{{ row.deadline|date:"Y-m-d"|default:"No date" }}</td><td>{% include "crypto_security/_person.html" with who=row.assignee nobody="Nobody" %}</td>
+  </tr>{% empty %}<tr><td colspan="6">No findings here. Without an assessment, or without evidence, that does not mean everything is fine.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

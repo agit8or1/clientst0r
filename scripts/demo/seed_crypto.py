@@ -25,7 +25,7 @@ if 'demo' not in str(settings.DATABASES['default'].get('NAME', '')).lower():
 
 from assets.models import Asset
 from core.models import Organization, SystemSetting
-from crypto_security import authorization, vocab
+from crypto_security import authorization, findings, vocab
 from crypto_security.ingest import Fact, store
 from crypto_security.models import CollectionAuthorization, CryptoRecord, CryptoSecuritySettings, ScopeSwitch
 
@@ -64,7 +64,8 @@ def seed_customer(name, facts):
                  protocol_version=ver, asset=assets[i % len(assets)], data_class='internal')
             for i, (c, comp, proto, ver, a, p, s, k) in enumerate(facts)]
     out = store(org, rows, source='import', source_ref='Demo inventory file')
-    print(name, 'records', out.created, 'refused', dict(out.refused))
+    result = findings.refresh(org)
+    print(name, 'records', out.created, 'refused', dict(out.refused), 'findings', result.created)
 
 
 row = SystemSetting.get_settings()

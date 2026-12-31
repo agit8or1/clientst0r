@@ -6,6 +6,14 @@ to post-quantum cryptography. This guide covers the parts that exist today. The
 
 The module works from records you authorize. It scans nothing, attacks nothing and stores no keys or passwords.
 
+<!-- guide-figure: guide-crypto-customer -->
+![A customer's Cryptographic Security page with numbered callouts on the switch for this customer, the current authorizations and records, and the results compared with the NIST transition dates](images/guides/guide-crypto-customer.png "Security → Cryptographic Security → a customer.")
+
+1. Switch the module on or off for this customer. Stored records are kept.
+2. Current authorizations and records. Without an approved authorization nothing is collected.
+3. Results against the published dates. Unknown is shown separately and never counts as meeting the policy.
+<!-- /guide-figure -->
+
 ## Turning it on
 
 The module is **off by default**.
@@ -26,6 +34,39 @@ asset. The page shows exactly which assets are covered before you approve it wit
 - Assets added later are covered only if you ticked *Every managed asset*.
 - Revoking works at once, also for an import that is running.
 - With *A second person approves* switched on, you can't approve your own request.
+
+## Findings
+
+<!-- guide-figure: guide-crypto-findings -->
+![A customer's cryptographic findings with numbered callouts on Assess now, the filters and the findings table](images/guides/guide-crypto-findings.png "Security → Cryptographic Security → a customer → Findings.")
+
+1. Assess now compares every current record with the policy.
+2. Filter by class or state, or search for a rule or an algorithm.
+3. One finding per cause, with its class, state, affected records, and the date the policy changes.
+<!-- /guide-figure -->
+
+**Assess now** compares every current record with the policy and creates one finding per cause. The assets it affects are
+listed inside the finding.
+
+| Class | Meaning |
+|---|---|
+| Critical | The policy does not allow it today, and it protects something important or exposed |
+| High | Replace it ahead of normal planning |
+| Medium | Being phased out. Schedule the replacement |
+| Low | Fine today. Include the replacement in future planning |
+| Unknown | Not enough current information to judge |
+
+The policy sets the class. **Business facts**, such as how exposed or important an asset is, can raise it, never lower
+it. The class is not the probability of an attack.
+
+A finding becomes *Resolved* only when current evidence shows that the algorithm is off or meets the policy. Closing a
+ticket or letting evidence expire does not resolve it.
+
+### Exceptions
+
+An exception accepts a finding until an end date. Someone other than the requester approves it with their password. The
+finding and its class stay visible and are counted separately as accepted. On the end date the finding goes back to
+review.
 
 ## Emergency stop
 

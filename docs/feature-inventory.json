@@ -33466,29 +33466,40 @@
    "title": "Standards as versioned data"
   },
   "158.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/engine/risk.py",
+    "crypto_security/findings.py",
+    "crypto_security/views_findings.py"
+   ],
    "implementation_note": "Unknown is shown as unknown and never as compliant.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; no bulk assignment or bulk changes; labor, cost and downtime of a finding are not recorded yet.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_findings.py::FindingTests",
+    "crypto_security/tests/test_findings.py::RiskTests"
+   ],
+   "testing": "automated",
    "title": "Findings and explainable risk classes"
   },
   "158.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "early",
+   "implementation_evidence": [
+    "crypto_security/models/findings.py"
+   ],
    "implementation_note": "Separate figures for coverage, compliance, capability, deployment and verified deployment.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "No readiness tracking.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_findings.py::RiskTests"
+   ],
+   "testing": "automated",
    "title": "Post-quantum readiness and long-term confidentiality"
   },
   "158.9": {
@@ -33583,16 +33594,21 @@
    "title": "Cost forecast"
   },
   "158.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/exceptions.py",
+    "crypto_security/views_findings.py"
+   ],
    "implementation_note": "Request, approval, reminder and automatic return to review.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; nothing ends or reminds on a schedule yet, and customers cannot approve in the portal.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_findings.py::FindingTests"
+   ],
+   "testing": "automated",
    "title": "Exceptions with an end date"
   },
   "158.17": {
@@ -33674,14 +33690,15 @@
    "title": "Retention, health page and audit trail"
   },
   "158.23": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
+    "docs/images/guides/guide-crypto-findings.png",
     "scripts/demo/seed_crypto.py"
    ],
    "implementation_note": "Fictional customers only, kept apart from real records.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "No screenshots or measurements.",
+   "readiness_gap": "No measurements; most pages have no figure yet.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [],

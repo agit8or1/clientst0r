@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from core.models import Organization
 from tech_access.protected import confirm_identity
 
-from . import access, assessment, audit, authorization, vocab
+from . import access, assessment, audit, authorization, findings, vocab
 from .forms import AuthorizationForm, SettingsForm
 from .models import (
     AuthorizationEvent,
@@ -126,7 +126,8 @@ def customer(request, org_id):
         'org': org, 'may': may, 'on': ScopeSwitch.objects.filter(organization=org, site_key=0, enabled=True).exists(),
         'scopes': authorization.current(org.pk).count(), 'records': records.count(),
         'conflicts': records.filter(conflicting=True).count(),
-        'summary': assessment.summary(org) if may['view_findings'] else None, 'conf': CryptoSecuritySettings.get()})
+        'summary': assessment.summary(org) if may['view_findings'] else None,
+        'exposure': findings.exposure(org) if may['view_findings'] else None, 'conf': CryptoSecuritySettings.get()})
 
 
 @access.require_org_perm(AUTHORIZE)

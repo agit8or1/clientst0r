@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **91.3%** | 1372 complete, 32 substantial, 22 partial, 2 early, 113 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **92.1%** | 1419 of 1541 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **91.5%** | 1372 complete, 34 substantial, 23 partial, 2 early, 110 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **92.3%** | 1422 of 1541 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
 
 1541 current features counted; 125 future and 5 withdrawn features are excluded (1671 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 512 | 90.8% | 91.4% | 61.7% |
+| Security | 512 | 91.2% | 92.0% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -155,7 +155,7 @@ Work being implemented now or approved as the next P0 task.
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 | 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
-| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.7 findings and explainable risk classes | 118, 157 |
+| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.8 post-quantum readiness | 118, 157 |
 
 <!-- /generated:now -->
 
@@ -348,7 +348,7 @@ unchanged. Click a feature for its details.
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 | 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
-| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.7 findings and explainable risk classes |
+| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.8 post-quantum readiness |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5832,9 +5832,9 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 <a id="phase-158"></a>
 
 ## Phase 158 — Cryptographic security and post-quantum readiness **(XL · P1 · security)** [in progress]
-<!-- phase: ws=F area=security view=now deps="118, 157" next="158.7 findings and explainable risk classes" -->
+<!-- phase: ws=F area=security view=now deps="118, 157" next="158.8 post-quantum readiness" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 118, 157  
-**Next:** 158.7 findings and explainable risk classes
+**Next:** 158.8 post-quantum readiness
 
 
 <details markdown="1">
@@ -5856,9 +5856,9 @@ no key or password is collected. Policy dates come from official publications an
   CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.
 - **158.6 Standards as versioned data** *(partial — early, on a development branch)* —
   policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.
-- **158.7 Findings and explainable risk classes** *(planned)* —
+- **158.7 Findings and explainable risk classes** *(partial — works on a development branch; bulk changes planned)* —
   unknown is shown as unknown and never as compliant.
-- **158.8 Post-quantum readiness and long-term confidentiality** *(planned)* —
+- **158.8 Post-quantum readiness and long-term confidentiality** *(partial — early: business facts and confidentiality periods work on a development branch; readiness planned)* —
   separate figures for coverage, compliance, capability, deployment and verified deployment.
 - **158.9 Dashboards, Customer 360 and asset pages** *(planned)* —
   overview for all customers and for one, with a tab at the customer and the asset.
@@ -5874,7 +5874,7 @@ no key or password is collected. Policy dates come from official publications an
   no duplicates, preview for large actions; a closed ticket never verifies a finding.
 - **158.15 Cost forecast** *(planned)* —
   estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.
-- **158.16 Exceptions with an end date** *(planned)* —
+- **158.16 Exceptions with an end date** *(partial — works on a development branch; reminders, scheduled expiry and customer approval planned)* —
   request, approval, reminder and automatic return to review.
 - **158.17 Report center with catalog, builder and schedules** *(planned)* —
   the requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.
@@ -5888,7 +5888,7 @@ no key or password is collected. Policy dates come from official publications an
   off by default; never decides a classification, approval or authorization.
 - **158.22 Retention, health page and audit trail** *(planned)* —
   retention preview and clean-up, job state and a diagnostic export without secrets.
-- **158.23 Demo data, screenshots and measured limits** *(partial — early: invented demo data; screenshots and measurements planned)* —
+- **158.23 Demo data, screenshots and measured limits** *(partial — invented demo data and two guide figures on a development branch; measurements planned)* —
   fictional customers only, kept apart from real records.
 
 </details>

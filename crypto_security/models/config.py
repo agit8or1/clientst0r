@@ -41,6 +41,7 @@ class CryptoSecuritySettings(models.Model):
         default=False, help_text='A collection authorization is approved by someone other than its requester.')
     max_authorization_days = models.PositiveSmallIntegerField(
         default=365, help_text='Longest time a collection authorization may run before it is renewed.')
+    max_exception_days = models.PositiveSmallIntegerField(default=365, help_text='Longest time an exception may run.')
     # Emergency stop: collection, assessments and integration activity are
     # refused while set, whatever the switches say. Pages stay readable.
     suspended_at = models.DateTimeField(null=True, blank=True, editable=False)
