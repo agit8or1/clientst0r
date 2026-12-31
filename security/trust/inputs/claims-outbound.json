@@ -219,9 +219,9 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
     "status": "partial",
-    "version": "3.17.933",
-    "reviewedCommit": "762255adc76e2305aa5f362d1784012e5b6e7939",
-    "reviewedAt": "2026-12-30T18:49:00Z",
+    "version": "3.17.935",
+    "reviewedCommit": "780267caf85e0e85268d6cbc698787fbe9048769",
+    "reviewedAt": "2026-12-30T22:59:00Z",
     "ownerRole": "maintainer",
     "retest": "Any change to vault/breach_checker.py or the check command",
     "evidence": [
@@ -239,7 +239,7 @@
       },
       {
         "path": "config/settings.py",
-        "lines": "719"
+        "lines": "721"
       },
       {
         "path": "vault/tests_release_652.py",
@@ -264,9 +264,9 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "Map tiles come from OpenStreetMap and the diagram editor from diagrams.net, so these services see the visitor address. Pictures in documents and pages added by an administrator were not part of the test.",
     "status": "verified",
-    "version": "3.17.932",
-    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-    "reviewedAt": "2026-12-30T14:06:54Z",
+    "version": "3.17.935",
+    "reviewedCommit": "780267caf85e0e85268d6cbc698787fbe9048769",
+    "reviewedAt": "2026-12-30T22:59:00Z",
     "ownerRole": "maintainer",
     "retest": "Any template, static file or Content Security Policy change",
     "evidence": [
@@ -284,7 +284,7 @@
       },
       {
         "path": "config/settings.py",
-        "lines": "675"
+        "lines": "677"
       },
       {
         "path": "locations/dashboard_map.py",
@@ -300,7 +300,7 @@
       },
       {
         "path": "config/settings.py",
-        "lines": "723"
+        "lines": "725"
       }
     ],
     "publishedIn": [
