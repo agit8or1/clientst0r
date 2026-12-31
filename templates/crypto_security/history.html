@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}History: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="History" title_suffix=org.name icon="fas fa-lock" subtitle="The figures at each assessment. Choose two to see what changed." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+{% if page.object_list %}<form method="get" action="{% url 'crypto_security:compare' org.pk %}">
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Assessments, newest first</caption><thead><tr><th scope="col">Compare</th><th scope="col">Assessed</th><th scope="col">Critical</th><th scope="col">High</th><th scope="col">Medium</th><th scope="col">Low</th><th scope="col">Unknown</th><th scope="col">Left to migrate</th><th scope="col">Assets with evidence</th><th scope="col">Policy</th></tr></thead><tbody>
+{% for s in page %}<tr><td class="text-nowrap"><input class="form-check-input" type="radio" name="from" value="{{ s.pk }}" aria-label="From {{ s.taken_at|date:'Y-m-d H:i' }}"{% if forloop.counter == 2 or page.object_list|length == 1 %} checked{% endif %}> <input class="form-check-input" type="radio" name="to" value="{{ s.pk }}" aria-label="To {{ s.taken_at|date:'Y-m-d H:i' }}"{% if forloop.first %} checked{% endif %}></td>
+<th scope="row">{{ s.taken_at|date:"Y-m-d H:i" }}</th><td>{{ s.figures.findings.critical }}</td><td>{{ s.figures.findings.high }}</td><td>{{ s.figures.findings.medium }}</td><td>{{ s.figures.findings.low }}</td><td>{{ s.figures.findings.unknown }}</td><td>{{ s.figures.metrics.remaining }} of {{ s.figures.metrics.places }}</td><td>{{ s.figures.coverage.covered }} of {{ s.figures.coverage.assets }}</td><td>{{ s.profile_title }}, {{ s.profile_version }}</td></tr>{% endfor %}
+</tbody></table></div><button class="btn btn-primary" type="submit">Compare</button></form>
+<p class="small text-muted mt-2">A lower number is only an improvement if the assets with evidence did not drop as well.</p>
+{% include "crypto_security/_pages.html" %}
+{% else %}<p>No assessment yet.</p>{% endif %}
+{% endblock %}

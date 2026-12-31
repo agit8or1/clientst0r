@@ -33432,17 +33432,20 @@
     "crypto_security/engine/cbom.py",
     "crypto_security/exporting.py",
     "crypto_security/importing.py",
-    "crypto_security/views_import.py"
+    "crypto_security/snapshots.py",
+    "crypto_security/views_import.py",
+    "crypto_security/views_snapshots.py"
    ],
    "implementation_note": "CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; no snapshots or comparison.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_import.py::ImportTests",
-    "crypto_security/tests/test_inventory.py::CbomTests"
+    "crypto_security/tests/test_inventory.py::CbomTests",
+    "crypto_security/tests/test_snapshots.py::SnapshotTests"
    ],
    "testing": "automated",
    "title": "Imports and cryptographic bill of materials"

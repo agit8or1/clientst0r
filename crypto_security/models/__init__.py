@@ -10,6 +10,7 @@ from .findings import (
 )
 from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
+from .snapshots import Snapshot, SnapshotContent
 from .standards import ProfileChoice, StandardVersion
 
 __all__ = [
@@ -29,5 +30,7 @@ __all__ = [
            'ProfileChoice',
            'ScopeSwitch',
            'ScoringConfig',
+           'Snapshot',
+           'SnapshotContent',
            'StandardVersion',
 ]

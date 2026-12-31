@@ -1092,7 +1092,7 @@ SECTIONS = (
             also=('crypto_security:customer', 'crypto_security:inventory', 'crypto_security:record', 'crypto_security:import',
                   'crypto_security:import_run', 'crypto_security:finding_list',
                   'crypto_security:finding_detail', 'crypto_security:exception_new', 'crypto_security:readiness',
-                  'crypto_security:customer_policy',
+                  'crypto_security:customer_policy', 'crypto_security:history', 'crypto_security:compare',
                   'crypto_security:context_list',
                   'crypto_security:context_edit', 'crypto_security:scope_list',
                   'crypto_security:scope_new', 'crypto_security:scope_detail')),

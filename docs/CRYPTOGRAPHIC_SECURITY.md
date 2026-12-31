@@ -136,3 +136,10 @@ password. Stored records are then judged again; nothing is collected for it.
 You can import your own policy, such as a contract requirement, and choose a policy per customer. An imported policy can't
 use the name of an official one or call itself a government requirement. A result under a policy is not a statement about
 what the law requires.
+
+## History and comparison
+
+Every assessment keeps a snapshot: the figures, the results per record and the policy version they were judged by. Open
+**History** on a customer's page, choose two assessments and select **Compare** to see what is new, what changed and what
+is gone. If the policy changed in between, the page says so, because a result can then differ without any change on the
+asset.

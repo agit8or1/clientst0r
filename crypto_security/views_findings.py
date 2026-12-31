@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from assets.models import Asset
 from tech_access.protected import confirm_identity
 
-from . import access, audit, exceptions, findings, policies, readiness
+from . import access, audit, exceptions, findings, policies, readiness, snapshots
 from .engine import risk
 from .forms import ContextForm, ExceptionForm, WeightsForm
 from .models import BusinessContext, CryptoException, Finding, ScoringConfig
@@ -66,7 +66,7 @@ def finding_list(request, org_id):
 @require_POST
 def assess_now(request, org_id):
     try:
-        out = findings.refresh(request.crypto_org)
+        out = snapshots.assess(request.crypto_org, user=request.user)
     except findings.NotAllowed as exc:
         _say(request, exc)
     else:

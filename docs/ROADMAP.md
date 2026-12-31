@@ -155,7 +155,7 @@ Work being implemented now or approved as the next P0 task.
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 | 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
-| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.5 snapshots and comparison | 118, 157 |
+| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.11 vendor readiness | 118, 157 |
 
 <!-- /generated:now -->
 
@@ -348,7 +348,7 @@ unchanged. Click a feature for its details.
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 | 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
-| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.5 snapshots and comparison |
+| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.11 vendor readiness |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5832,9 +5832,9 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 <a id="phase-158"></a>
 
 ## Phase 158 — Cryptographic security and post-quantum readiness **(XL · P1 · security)** [in progress]
-<!-- phase: ws=F area=security view=now deps="118, 157" next="158.5 snapshots and comparison" -->
+<!-- phase: ws=F area=security view=now deps="118, 157" next="158.11 vendor readiness" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 118, 157  
-**Next:** 158.5 snapshots and comparison
+**Next:** 158.11 vendor readiness
 
 
 <details markdown="1">
@@ -5852,7 +5852,7 @@ no key or password is collected. Policy dates come from official publications an
   vendor names mapped to one algorithm with the original kept; an unrecognized name stays unknown.
 - **158.4 Cryptographic inventory with evidence history** *(partial — works on a development branch, not released yet)* —
   one record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.
-- **158.5 Imports and cryptographic bill of materials** *(partial — import with preview and both exports work on a development branch; snapshots and comparison planned)* —
+- **158.5 Imports and cryptographic bill of materials** *(partial — import with preview, both exports, snapshots, history and comparison work on a development branch, not released yet)* —
   CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.
 - **158.6 Standards as versioned data** *(partial — versioned policies with review, impact preview, rollback, own policies and a policy per customer work on a development branch; regional profiles and scheduled source checks planned)* —
   policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.

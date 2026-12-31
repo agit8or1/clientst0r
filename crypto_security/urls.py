@@ -3,7 +3,7 @@ from django.urls import path
 
 from core.feature_gates import gate_patterns
 
-from . import views, views_findings, views_import, views_policies
+from . import views, views_findings, views_import, views_policies, views_snapshots
 
 app_name = 'crypto_security'
 
@@ -26,6 +26,8 @@ urlpatterns = gate_patterns([
     path('<int:org_id>/findings/<int:number>/status/', views_findings.finding_status, name='finding_status'),
     path('<int:org_id>/findings/<int:number>/exception/', views_findings.exception_new, name='exception_new'),
     path('<int:org_id>/exceptions/<int:pk>/decide/', views_findings.exception_decide, name='exception_decide'),
+    path('<int:org_id>/history/', views_snapshots.history, name='history'),
+    path('<int:org_id>/history/compare/', views_snapshots.compare, name='compare'),
     path('<int:org_id>/readiness/', views_findings.readiness_page, name='readiness'),
     path('<int:org_id>/context/', views_findings.context_list, name='context_list'),
     path('<int:org_id>/context/<int:asset_id>/', views_findings.context_edit, name='context_edit'),

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}What changed: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="What changed" title_suffix=org.name icon="fas fa-lock" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:history' org.pk %}">History</a>{% endpage_header %}
+<p>From {{ old.taken_at|date:"Y-m-d H:i" }} to {{ new.taken_at|date:"Y-m-d H:i" }}.</p>
+{% if policy_changed %}<div class="alert alert-warning" role="alert">The policy changed in between ({{ old.profile_title }}, {{ old.profile_version }} to {{ new.profile_title }}, {{ new.profile_version }}). A different result may come from the policy, not from the asset.</div>{% endif %}
+{% for title, rows, count in groups %}<h2 class="h5 mt-4">{{ title }}: {{ count }}</h2>{% if rows %}
+<div class="table-responsive"><table class="table"><caption class="visually-hidden">{{ title }}</caption><thead><tr><th scope="col">Where</th><th scope="col">Algorithm</th><th scope="col">Used for</th><th scope="col">{% if rows.0.changes %}Change{% else %}State and result{% endif %}</th></tr></thead><tbody>{% for r in rows %}<tr><th scope="row">{{ r.asset|default:r.component }}{% if r.asset and r.component %}<div class="small text-muted fw-normal">{{ r.component }}</div>{% endif %}</th><td>{{ r.algorithm }}</td><td>{{ r.purpose }}</td><td>{% for before, after in r.changes %}{{ before }} to {{ after }}<br>{% empty %}{{ r.state }}; {{ r.outcome }}{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+{% if count > shown %}<p>Only the first {{ shown }} are shown.</p>{% endif %}{% endif %}{% endfor %}
+{% endblock %}
