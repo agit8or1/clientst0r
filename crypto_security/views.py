@@ -150,7 +150,7 @@ def customer(request, org_id):
                         'manage_retention')}
     return render(request, 'crypto_security/customer.html', {
         'org': org, 'may': may, 'profile': profile, 'reports_on': switches.feature_enabled('reports_enabled'),
-        'portal_on': switches.feature_enabled('portal_enabled'),
+        'portal_on': switches.feature_enabled('portal_enabled'), 'ai_on': switches.feature_enabled('ai_enabled'),
         **_pause(request, org, switch),
         'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
         'scopes': authorization.current(org.pk).count(), 'records': records.count(),

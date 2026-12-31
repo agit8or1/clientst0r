@@ -16,6 +16,7 @@ from tech_access.protected import confirm_identity
 
 from . import (
     access,
+    assist,
     audit,
     exceptions,
     findings,
@@ -111,6 +112,7 @@ def finding_detail(request, org_id, number):
         'tickets': row.tickets.select_related('ticket__status'),
         'can_ticket': row.is_open and remediation.can_create(request.user, org, 'ticket')
         and remediation.open_ticket(row) is None,
+        'ai_about': f'finding={row.number}', 'ai_kinds': assist.menu(request.user, org, assist.FOR_FINDING),
         'can_ask': may['ask'] and row.is_open and row.status != 'accepted_risk'})
 
 

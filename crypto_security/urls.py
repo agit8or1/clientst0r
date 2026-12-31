@@ -6,6 +6,7 @@ from core.feature_gates import gate_patterns
 from . import (
     views,
     views_alerts,
+    views_assist,
     views_care,
     views_findings,
     views_import,
@@ -41,6 +42,10 @@ urlpatterns = gate_patterns([
     path('settings/retention/', views_care.retention_view, name='retention'),
     path('settings/health/', views_care.health_view, name='health'),
     path('settings/health/export/', views_care.health_export, name='health_export'),
+    # OPTIONAL AI
+    path('<int:org_id>/ai/', views_assist.ai_list, name='ai_list'),
+    path('<int:org_id>/ai/new/', views_assist.ai_new, name='ai_new'),
+    path('<int:org_id>/ai/<int:pk>/', views_assist.ai_text, name='ai_text'),
     path('<int:org_id>/guide/', views.setup_guide, name='guide'),
     path('<int:org_id>/data/', views_care.customer_data, name='customer_data'),
     path('<int:org_id>/data/hold/', views_care.customer_hold, name='customer_hold'),

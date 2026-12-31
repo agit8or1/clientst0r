@@ -235,3 +235,17 @@ download for support holds no names of customers, people or devices.
 **Setup and guides** on a customer's page lists every step with its current state and the next thing to do. The state is read
 from the settings and records themselves, so you can stop at any time and a colleague can go on. Below it are short guides
 for common tasks, each with a link to the page where it starts.
+
+## Texts written with AI (OPTIONAL AI)
+
+Off by default, and everything else works without it. It needs AI switched on for the installation, the module's own AI switch
+and an AI policy for the customer, which also names the provider; a local one works too.
+
+**Write with AI** on a finding or a plan, and **Texts written with AI** on the customer's page, make drafts: explanations, texts
+for the customer or for management, checklists, ticket and project descriptions, questions for a vendor and more. You first see
+exactly what will be sent. The names of the customer, its people, devices and sites aren't added; look for names in imported
+text yourself. Prices are only included for people who may see costs.
+
+An answer with figures that aren't in those facts is refused. That check can't judge whether the words are right, so read the
+draft against the facts before you approve it. An approved text is something to copy: it changes no finding, plan or setting,
+and it is never sent to anyone.

@@ -1093,6 +1093,7 @@ SECTIONS = (
                   'crypto_security:import_run', 'crypto_security:finding_list',
                   'crypto_security:finding_detail', 'crypto_security:exception_new', 'crypto_security:readiness',
                   'crypto_security:customer_policy', 'crypto_security:history', 'crypto_security:compare',
+                  'crypto_security:ai_list', 'crypto_security:ai_new', 'crypto_security:ai_text',
                   'crypto_security:guide', 'crypto_security:retention', 'crypto_security:health', 'crypto_security:customer_data',
                   'crypto_security:alert_list', 'crypto_security:subscription_new', 'crypto_security:subscription_edit',
                   'crypto_security:request_list', 'crypto_security:request_new', 'crypto_security:report_center', 'crypto_security:report_new', 'crypto_security:report_detail',

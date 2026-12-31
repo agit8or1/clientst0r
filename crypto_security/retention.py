@@ -19,6 +19,7 @@ from django.db.models import Count
 from django.utils import timezone
 
 from .models import (
+    AIText,
     Alert,
     AlertSubscription,
     BusinessContext,
@@ -45,7 +46,7 @@ EVERY = timedelta(days=1)
 BATCH = 2000
 DAILY_SNAPSHOTS = timedelta(days=90)      # after that, one a month is kept
 LABELS = {'evidence': 'Older evidence', 'records': 'Records not seen any more', 'snapshots': 'Assessments', 'findings': 'Settled findings',
-          'reports': 'Reports', 'imports': 'Import entries', 'alerts': 'Alerts that are over'}
+          'reports': 'Reports', 'imports': 'Import entries', 'alerts': 'Alerts that are over', 'texts': 'Texts written with AI'}
 
 
 def held():
@@ -98,6 +99,7 @@ def _by_age(now, conf):
     yield 'findings', Finding.objects.filter(status__in=Finding.CLOSED, updated_at__lt=day['findings'])
     yield 'reports', CryptoReport.objects.filter(created_at__lt=day['reports']).exclude(
         status=CryptoReport.PUBLISHED, available_until__gte=timezone.localdate(now))
+    yield 'texts', AIText.objects.filter(created_at__lt=day['reports'])
     yield 'imports', ImportRun.objects.filter(created_at__lt=day['imports']).exclude(status__in=waiting)
     yield 'alerts', Alert.objects.filter(status=Alert.ENDED, ended_at__lt=day['imports'])
 
@@ -164,7 +166,7 @@ def run(now=None):
 # --- one customer ------------------------------------------------------------------
 
 # In this order: evidence protects the authorization it was collected with.
-OWNED = (CustomerRequest, CryptoException, MigrationPlan, Finding, CryptoRecord, Snapshot, SnapshotContent, CryptoReport,
+OWNED = (AIText, CustomerRequest, CryptoException, MigrationPlan, Finding, CryptoRecord, Snapshot, SnapshotContent, CryptoReport,
          ReportSchedule, ReportTemplate, ImportRun, Alert, AlertSubscription, BusinessContext, ProfileChoice,
          CollectionAuthorization)
 

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ row }}: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=row.get_kind_display title_suffix=org.name icon="fas fa-lock" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:ai_list' org.pk %}">All texts</a>{% endpage_header %}
+<p><strong>{{ row.get_status_display }}.</strong> Written with AI ({{ row.model_label }}) on {{ row.created_at|date:"Y-m-d H:i" }}, started by {% include "crypto_security/_person.html" with who=row.created_by %}.{% if row.edited %} Changed by a person since.{% endif %}{% if row.decided_at %} Decided by {% include "crypto_security/_person.html" with who=row.decided_by %} on {{ row.decided_at|date:"Y-m-d H:i" }}.{% endif %}</p>
+{% if row.finding %}<p>About <a href="{% url 'crypto_security:finding_detail' org.pk row.finding.number %}">{{ row.finding }}</a></p>{% elif row.plan %}<p>About <a href="{% url 'crypto_security:plan_detail' org.pk row.plan.pk %}">{{ row.plan }}</a></p>{% endif %}
+{% if row.status == 'draft' and may.save or row.status == 'draft' and may.approve %}<form method="post">{% csrf_token %}<label class="form-label" for="a-text">Text</label><textarea class="form-control mb-2" id="a-text" name="text" rows="14" maxlength="12000">{{ row.text }}</textarea>
+<p class="small text-muted">Compare it with the facts below before you approve it. You copy an approved text to where you need it.</p>
+{% if may.save %}<button class="btn btn-outline-primary" type="submit" name="action" value="save">Save</button>{% endif %} {% if may.approve %}<button class="btn btn-primary" type="submit" name="action" value="approve">I checked it: approve</button>{% endif %} {% if may.discard %}<button class="btn btn-outline-danger" type="submit" name="action" value="discard">Discard</button>{% endif %}</form>
+{% else %}<div class="card mb-3"><div class="card-body">{{ row.text|linebreaks }}</div></div>{% if row.status == 'approved' and may.discard %}<form method="post">{% csrf_token %}<button class="btn btn-outline-danger" type="submit" name="action" value="discard">Discard</button></form>{% endif %}{% endif %}
+<h2 class="h5 mt-4">Facts it was written from</h2>
+<pre class="border rounded p-3" tabindex="0" aria-label="Facts">{{ data }}</pre>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ label }}: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=label title_suffix=org.name icon="fas fa-lock" %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:ai_list' org.pk %}">Texts written with AI</a>{% endpage_header %}
+{% if finding or plan %}<p>About: {{ finding|default:plan }}</p>{% endif %}
+<p>Read what is sent. It goes to the AI provider in this customer's AI policy. The names of the customer, its people, devices and sites aren't included.</p>
+<pre class="border rounded p-3" tabindex="0" aria-label="What is sent">{{ data }}</pre>
+<form method="post">{% csrf_token %}<button class="btn btn-primary" type="submit">Send and write</button></form>
+<p class="small text-muted mt-2">An answer with figures that aren't in these facts is refused.</p>
+{% endblock %}

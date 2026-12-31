@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Texts written with AI: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Texts written with AI" title_suffix=org.name icon="fas fa-lock" subtitle="Drafts to check. They change nothing, and nothing is sent to anyone." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+{% if can_write %}<div class="d-flex flex-wrap gap-2 mb-3">{% for key, label in kinds %}<a class="btn btn-outline-primary" href="{% url 'crypto_security:ai_new' org.pk %}?kind={{ key }}">{{ label }}</a>{% endfor %}</div><p class="small text-muted">Texts about one finding or one plan start on its own page.</p>{% endif %}
+{% if page.object_list %}<div class="table-responsive"><table class="table"><caption class="visually-hidden">Texts</caption><thead><tr><th scope="col">Text</th><th scope="col">About</th><th scope="col">State</th><th scope="col">Written</th></tr></thead><tbody>{% for row in page %}<tr><th scope="row"><a href="{% url 'crypto_security:ai_text' org.pk row.pk %}">{{ row.get_kind_display }}</a></th><td>{{ row.finding|default:row.plan|default:"The customer" }}</td><td>{{ row.get_status_display }}</td><td>{{ row.created_at|date:"Y-m-d H:i" }}</td></tr>{% endfor %}</tbody></table></div>{% include "crypto_security/_pages.html" %}{% else %}<p>No texts yet.</p>{% endif %}
+{% endblock %}

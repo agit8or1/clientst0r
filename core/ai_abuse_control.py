@@ -2,13 +2,14 @@
 AI Endpoint Abuse Controls for Anthropic API.
 Provides cost protection, PII redaction, request size limits, and spend tracking.
 """
-import re
 import logging
+import re
+from decimal import Decimal
+
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
-from django.utils import timezone
 from django.urls import Resolver404, resolve
-from decimal import Decimal
+from django.utils import timezone
 
 from core import shared_counter
 
@@ -48,6 +49,7 @@ AI_ENDPOINT_NAMES = frozenset({
     'threat_exposure:ai_generate',
     'threat_exposure:ti_ai_generate',
     'threat_exposure:ti_org_ai_generate',
+    'crypto_security:ai_new',
     'security_alerts:incident_ai_summarize',
     'vehicles:receipt_ocr_extract',
     'api_mobile:ocr_receipt',
@@ -63,6 +65,7 @@ AI_ENDPOINT_NAMES = frozenset({
 AI_PATH_PREFIXES = (
     '/api/',
     '/assets/',
+    '/crypto-security/',
     '/customers/360/',
     '/docs/',
     '/locations/',

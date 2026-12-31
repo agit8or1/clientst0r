@@ -33738,16 +33738,23 @@
    "title": "API for the module"
   },
   "158.21": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/assist.py",
+    "crypto_security/models/assist.py",
+    "crypto_security/views_assist.py"
+   ],
    "implementation_note": "Off by default; never decides a classification, approval or authorization.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released; tested with a stand-in for the provider only.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_assist.py::AnswerTests",
+    "crypto_security/tests/test_assist.py::AssistTests"
+   ],
+   "testing": "automated",
    "title": "Assistance with explanations and summaries (OPTIONAL AI)"
   },
   "158.22": {

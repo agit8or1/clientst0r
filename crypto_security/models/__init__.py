@@ -1,4 +1,5 @@
 from .alerts import Alert, AlertSubscription
+from .assist import AIText
 from .authorization import AuthorizationEvent, CollectionAuthorization
 from .config import FEATURE_SWITCHES, SWITCH_KEYS, CryptoSecuritySettings, ScopeSwitch
 from .findings import (
@@ -22,6 +23,7 @@ __all__ = [
            'CATEGORIES',
            'FEATURE_SWITCHES',
            'SWITCH_KEYS',
+           'AIText',
            'Alert',
            'AlertSubscription',
            'AuthorizationEvent',

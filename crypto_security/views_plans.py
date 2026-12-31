@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from tech_access.protected import confirm_identity
 from threat_exposure.remediation import ActionUnavailable
 
-from . import access, audit, plans, remediation, switches
+from . import access, assist, audit, plans, remediation, switches
 from .forms import EstimateForm, PlanForm
 from .models import Estimate, Finding, MigrationPlan
 
@@ -101,6 +101,7 @@ def plan_detail(request, org_id, pk):
     plan, org = _plan(request, pk), request.crypto_org
     context = {'org': org, 'plan': plan, 'money': _money(request), 'today': timezone.localdate(),
                'can_edit': access.has_perm(request.user, org, WORK),
+               'ai_about': f'plan={plan.pk}', 'ai_kinds': assist.menu(request.user, org, assist.FOR_PLAN),
                'can_approve': access.has_perm(request.user, org, APPROVE)}
     if plan.status == MigrationPlan.DRAFT:
         context.update(_draft(plan))

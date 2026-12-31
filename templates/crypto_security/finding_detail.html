@@ -5,6 +5,7 @@
 {% page_header title=finding.title title_suffix=org.name icon="fas fa-lock" %}
   {% if may.work %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:estimate' org.pk finding.number %}">Estimate</a>{% endif %}{% if can_ticket %}<form method="post" action="{% url 'crypto_security:make_tickets' org.pk %}">{% csrf_token %}<input type="hidden" name="finding" value="{{ finding.number }}"><button class="btn btn-outline-primary" type="submit">Create ticket</button></form>{% endif %}
   {% if can_ask %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:exception_new' org.pk finding.number %}">Ask for an exception</a>{% endif %}
+  {% include "crypto_security/_ai_menu.html" %}
   <a class="btn btn-outline-secondary" href="{% url 'crypto_security:finding_list' org.pk %}">All findings</a>
 {% endpage_header %}
 <p>CS-{{ finding.number }} {% include "crypto_security/_level.html" with level=finding.level label=finding.get_level_display %} {{ finding.get_status_display }}</p>
