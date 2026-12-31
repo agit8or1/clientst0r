@@ -104,6 +104,8 @@ MODULES = {
     'portal': ('Customer portal', 'What a customer user may do in the portal beyond the basics.'),
     'threat': ('Threat & exposure', 'Threat & Exposure Assessment (Phase 118): risk scores, assessments, '
                                     'evidence, findings, exceptions and their reports.'),
+    'crypto': ('Cryptographic security', 'Cryptographic Security (Phase 158): inventory, authorizations, policies, '
+                                         'findings, remediation and reports.'),
 }
 
 
@@ -427,6 +429,71 @@ PERMISSIONS: List[Permission] = [
        'Compliance evidence packs, frameworks, attestations and reports for the customer (customer users: '
        'owners and administrators only)'),
 
+    # --- Cryptographic Security (Phase 158, accounts 0088) ------------------------
+    # Every page also needs the module switch and is scoped by crypto_security.access.
+    _p('crypto_view', 'crypto', 'view', S, False,
+       'Open the module and see its overview', staff_only=True),
+    _p('crypto_view_executive', 'crypto', 'view', S, True,
+       'See executive summaries (customer users: only what was published, while customer visibility is on)'),
+    _p('crypto_view_findings', 'crypto', 'view', E, False,
+       'See technical findings', staff_only=True),
+    _p('crypto_view_inventory', 'crypto', 'view', E, False,
+       'See the cryptographic inventory', staff_only=True),
+    _p('crypto_view_sensitive', 'crypto', 'view', X, False,
+       'See sensitive metadata of cryptographic records', staff_only=True),
+    _p('crypto_view_portfolio', 'crypto', 'view', E, False,
+       'See summaries across customers', staff_only=True),
+    _p('crypto_manage_authorization', 'crypto', 'approve', X, False,
+       'Create, approve and revoke collection authorizations', staff_only=True),
+    _p('crypto_manage_integrations', 'crypto', 'settings', X, False,
+       'Switch integrations of the module on or off', staff_only=True),
+    _p('crypto_manage_policies', 'crypto', 'settings', X, False,
+       'Choose and edit policy profiles', staff_only=True),
+    _p('crypto_manage_standards', 'crypto', 'settings', X, False,
+       'Import standards updates', staff_only=True),
+    _p('crypto_approve_standards', 'crypto', 'approve', X, False,
+       'Approve and roll back standards updates', staff_only=True),
+    _p('crypto_run_assessments', 'crypto', 'execute', E, False,
+       'Run an authorized assessment', staff_only=True),
+    _p('crypto_schedule_assessments', 'crypto', 'settings', E, False,
+       'Schedule assessments', staff_only=True),
+    _p('crypto_import', 'crypto', 'create', E, False,
+       'Import inventory and bill of materials files', staff_only=True),
+    _p('crypto_export', 'crypto', 'export', X, False,
+       'Export inventory and bill of materials files', staff_only=True),
+    _p('crypto_manage_exceptions', 'crypto', 'edit', E, False,
+       'Request and edit exceptions', staff_only=True),
+    _p('crypto_approve_exceptions', 'crypto', 'approve', X, False,
+       'Approve exceptions', staff_only=True),
+    _p('crypto_create_tickets', 'crypto', 'create', E, False,
+       'Create remediation tickets', staff_only=True),
+    _p('crypto_create_projects', 'crypto', 'create', E, False,
+       'Create remediation projects', staff_only=True),
+    _p('crypto_create_quotes', 'crypto', 'create', X, False,
+       'Create quote drafts from findings', staff_only=True),
+    _p('crypto_approve_remediation', 'crypto', 'approve', X, False,
+       'Approve remediation', staff_only=True),
+    _p('crypto_view_costs', 'crypto', 'view', X, False,
+       'See remediation cost estimates', staff_only=True),
+    _p('crypto_manage_costs', 'crypto', 'edit', X, False,
+       'Edit remediation cost estimates', staff_only=True),
+    _p('crypto_generate_reports', 'crypto', 'create', E, False,
+       'Generate reports', staff_only=True),
+    _p('crypto_schedule_reports', 'crypto', 'settings', E, False,
+       'Schedule reports', staff_only=True),
+    _p('crypto_publish_reports', 'crypto', 'send', X, False,
+       'Publish reports to the customer', staff_only=True),
+    _p('crypto_view_audit', 'crypto', 'audit', X, False,
+       'See the history of the module', staff_only=True),
+    _p('crypto_manage_retention', 'crypto', 'settings', X, False,
+       'Change how long data is kept', staff_only=True),
+    _p('crypto_delete_data', 'crypto', 'delete', X, False,
+       'Delete assessment data of a customer (no built-in role holds it)', staff_only=True),
+    _p('crypto_manage_ai', 'crypto', 'settings', X, False,
+       'Switch OPTIONAL AI assistance of the module on or off', staff_only=True),
+    _p('crypto_disable_module', 'crypto', 'settings', X, False,
+       'Use the emergency stop and switch the module on or off', staff_only=True),
+
     # --- Threat & Exposure Assessment (Phase 118, accounts 0080) ------------------
     # Every page also needs the module (threat_exposure_enabled) and is
     # scoped by threat_exposure.access. Customer users hold only the three
@@ -695,6 +762,8 @@ MODULE_COVERAGE = {
     'contracts': 'contracts_* (staff) and portal_contract_* (customer) via accounts.contract_access',
     'payments': 'manage_payment_providers / process_refunds (MSP staff); portal_billing_contact (customer)',
     'connect': 'view_app_connections / manage_app_connections (MSP staff); app API by DPoP token + tenant grant',
+    'crypto_security': 'crypto_* per customer (crypto_security.access; module crypto_security_enabled; customer '
+                       'users only crypto_view_executive while customer visibility is on)',
     'threat_exposure': 'threat_* per customer (threat_exposure.access; module threat_exposure_enabled; customer '
                        'users only threat_view_scores / threat_view_history while customer visibility is on)',
 }

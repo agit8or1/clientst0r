@@ -582,6 +582,37 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | `threat_mark_not_affected` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
 | `threat_manage_campaigns` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
 | `threat_run_sync` | ✔ | ✔ | ✔ |  |  |  | ✔ | ✔ |  |  |  |  |
+| **Cryptographic security** | | | | | | | | | | | | |
+| `crypto_view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  | ✔ | ✔ |
+| `crypto_view_executive` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  | ✔ | ✔ |
+| `crypto_view_findings` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
+| `crypto_view_inventory` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
+| `crypto_view_sensitive` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `crypto_view_portfolio` | ✔ | ✔ | ✔ |  |  |  | ✔ | ✔ |  |  |  | ✔ |
+| `crypto_manage_authorization` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_manage_integrations` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_manage_policies` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_manage_standards` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_approve_standards` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_run_assessments` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `crypto_schedule_assessments` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_import` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `crypto_export` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_manage_exceptions` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `crypto_approve_exceptions` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_create_tickets` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `crypto_create_projects` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_create_quotes` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_approve_remediation` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_view_costs` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  | ✔ |  |
+| `crypto_manage_costs` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  | ✔ |  |
+| `crypto_generate_reports` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `crypto_schedule_reports` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_publish_reports` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_view_audit` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  | ✔ |
+| `crypto_manage_retention` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_manage_ai` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `crypto_disable_module` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
 
 ### Customer roles and add-ons
 
@@ -627,6 +658,8 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | **Threat & exposure** | | | | | | | | | | | | | |
 | `threat_view_scores` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | `threat_view_history` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| **Cryptographic security** | | | | | | | | | | | | | |
+| `crypto_view_executive` | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## Built-in role mapping
 
@@ -1048,6 +1081,44 @@ Threat & Exposure Assessment (Phase 118): risk scores, assessments, evidence, fi
 | `threat_manage_campaigns` | Create | elevated | staff only | enforced | Create and run remediation campaigns across customers |
 | `threat_run_sync` | Edit | elevated | staff only | enforced | Run intelligence and inventory synchronization now |
 
+### Cryptographic security
+
+Cryptographic Security (Phase 158): inventory, authorizations, policies, findings, remediation and reports.
+
+| Key | Action | Sensitivity | Customer | Status | Description |
+|---|---|---|---|---|---|
+| `crypto_view` | View / list | standard | staff only | enforced | Open the module and see its overview |
+| `crypto_view_executive` | View / list | standard | yes | enforced | See executive summaries (customer users: only what was published, while customer visibility is on) |
+| `crypto_view_findings` | View / list | elevated | staff only | enforced | See technical findings |
+| `crypto_view_inventory` | View / list | elevated | staff only | enforced | See the cryptographic inventory |
+| `crypto_view_sensitive` | View / list | sensitive | staff only | enforced | See sensitive metadata of cryptographic records |
+| `crypto_view_portfolio` | View / list | elevated | staff only | enforced | See summaries across customers |
+| `crypto_manage_authorization` | Approve | sensitive | staff only | enforced | Create, approve and revoke collection authorizations |
+| `crypto_manage_integrations` | Manage settings | sensitive | staff only | enforced | Switch integrations of the module on or off |
+| `crypto_manage_policies` | Manage settings | sensitive | staff only | enforced | Choose and edit policy profiles |
+| `crypto_manage_standards` | Manage settings | sensitive | staff only | enforced | Import standards updates |
+| `crypto_approve_standards` | Approve | sensitive | staff only | enforced | Approve and roll back standards updates |
+| `crypto_run_assessments` | Execute scripts / actions | elevated | staff only | enforced | Run an authorized assessment |
+| `crypto_schedule_assessments` | Manage settings | elevated | staff only | enforced | Schedule assessments |
+| `crypto_import` | Create | elevated | staff only | enforced | Import inventory and bill of materials files |
+| `crypto_export` | Export / bulk export | sensitive | staff only | enforced | Export inventory and bill of materials files |
+| `crypto_manage_exceptions` | Edit | elevated | staff only | enforced | Request and edit exceptions |
+| `crypto_approve_exceptions` | Approve | sensitive | staff only | enforced | Approve exceptions |
+| `crypto_create_tickets` | Create | elevated | staff only | enforced | Create remediation tickets |
+| `crypto_create_projects` | Create | elevated | staff only | enforced | Create remediation projects |
+| `crypto_create_quotes` | Create | sensitive | staff only | enforced | Create quote drafts from findings |
+| `crypto_approve_remediation` | Approve | sensitive | staff only | enforced | Approve remediation |
+| `crypto_view_costs` | View / list | sensitive | staff only | enforced | See remediation cost estimates |
+| `crypto_manage_costs` | Edit | sensitive | staff only | enforced | Edit remediation cost estimates |
+| `crypto_generate_reports` | Create | elevated | staff only | enforced | Generate reports |
+| `crypto_schedule_reports` | Manage settings | elevated | staff only | enforced | Schedule reports |
+| `crypto_publish_reports` | Send / publish | sensitive | staff only | enforced | Publish reports to the customer |
+| `crypto_view_audit` | View audit history | sensitive | staff only | enforced | See the history of the module |
+| `crypto_manage_retention` | Manage settings | sensitive | staff only | enforced | Change how long data is kept |
+| `crypto_delete_data` | Delete | sensitive | staff only | enforced | Delete assessment data of a customer (no built-in role holds it) |
+| `crypto_manage_ai` | Manage settings | sensitive | staff only | enforced | Switch OPTIONAL AI assistance of the module on or off |
+| `crypto_disable_module` | Manage settings | sensitive | staff only | enforced | Use the emergency stop and switch the module on or off |
+
 ## Module coverage
 
 | Application | Governed by |
@@ -1094,6 +1165,7 @@ Threat & Exposure Assessment (Phase 118): risk scores, assessments, evidence, fi
 | `contracts` | contracts_* (staff) and portal_contract_* (customer) via accounts.contract_access |
 | `payments` | manage_payment_providers / process_refunds (MSP staff); portal_billing_contact (customer) |
 | `connect` | view_app_connections / manage_app_connections (MSP staff); app API by DPoP token + tenant grant |
+| `crypto_security` | crypto_* per customer (crypto_security.access; module crypto_security_enabled; customer users only crypto_view_executive while customer visibility is on) |
 | `threat_exposure` | threat_* per customer (threat_exposure.access; module threat_exposure_enabled; customer users only threat_view_scores / threat_view_history while customer visibility is on) |
 
 <!-- END GENERATED: manage.py roles_matrix -->

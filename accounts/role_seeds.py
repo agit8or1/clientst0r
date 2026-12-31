@@ -128,6 +128,34 @@ THREAT_READER = ('threat_view_scores', 'threat_view_details', 'threat_view_histo
                  'threat_view_intel')  # accounts 0081
 THREAT_CUSTOMER = ('threat_view_scores', 'threat_view_history')
 
+# Cryptographic Security (accounts 0088, Phase 158). Deleting data is held by no built-in role.
+CRYPTO_ALL = tuple(k for k in ALL_KEYS if k.startswith('crypto_') and k != 'crypto_delete_data')
+CRYPTO_TECH = (
+    'crypto_view', 'crypto_view_executive', 'crypto_view_findings',
+    'crypto_view_inventory', 'crypto_create_tickets',
+)
+CRYPTO_SENIOR_TECH = CRYPTO_TECH + (
+    'crypto_view_sensitive', 'crypto_import', 'crypto_run_assessments',
+    'crypto_manage_exceptions', 'crypto_generate_reports',
+)
+CRYPTO_MANAGER = CRYPTO_SENIOR_TECH + (
+    'crypto_view_portfolio', 'crypto_schedule_assessments', 'crypto_export',
+    'crypto_approve_exceptions', 'crypto_create_projects', 'crypto_create_quotes',
+    'crypto_approve_remediation', 'crypto_view_costs', 'crypto_manage_costs',
+    'crypto_schedule_reports', 'crypto_publish_reports',
+)
+CRYPTO_SECURITY_ADMIN = CRYPTO_MANAGER + (
+    'crypto_manage_authorization', 'crypto_manage_integrations', 'crypto_manage_policies',
+    'crypto_manage_standards', 'crypto_approve_standards', 'crypto_view_audit',
+    'crypto_manage_retention', 'crypto_manage_ai', 'crypto_disable_module',
+)
+CRYPTO_READER = (
+    'crypto_view', 'crypto_view_executive', 'crypto_view_findings',
+    'crypto_view_inventory', 'crypto_view_portfolio', 'crypto_view_audit',
+)
+CRYPTO_BILLING = ('crypto_view', 'crypto_view_executive', 'crypto_view_costs', 'crypto_manage_costs')
+CRYPTO_CUSTOMER = ('crypto_view_executive',)
+
 _OWNER = {k: True for k in ALL_KEYS}
 _OWNER.update(network_discovery_generate=False, vault_extension_use=False, vault_extension_offline_cache=False,
               portal_billing_contact=False, portal_contract_review=False, docs_view_internal=False,
@@ -136,7 +164,8 @@ _OWNER.update(network_discovery_generate=False, vault_extension_use=False, vault
               view_app_connections=False, manage_app_connections=False,
               # Vault security (accounts 0081, 151.2): off on every role, Owner included;
               # superusers hold it, anyone else is granted it explicitly.
-              vault_security_view=False, vault_security_admin=False)
+              vault_security_view=False, vault_security_admin=False,
+              crypto_delete_data=False)
 
 _ORG_ADMIN = _on(
     *VIEW_BASICS, 'org_invite_members', 'org_manage_members', 'org_manage_privileged', 'roles_manage',
@@ -164,6 +193,7 @@ _ORG_ADMIN = _on(
     'integrations_view_synced_psa', 'view_backup_status', 'manage_backup_integrations', 'manage_licensing', 'manage_customer_onboarding',
     'compliance_evidence',  # accounts 0079 (117.43)
     *THREAT_ALL,  # accounts 0080 (Phase 118)
+    *CRYPTO_ALL,  # accounts 0088 (Phase 158)
     'approve_backup_restore',  # accounts 0087 (74.11)
 )
 
@@ -187,6 +217,7 @@ _SERVICE_MANAGER = _on(
     'psa_manage_workflow_rules', 'timesheets_approve', 'view_backup_status',
     'compliance_evidence',  # accounts 0079 (117.43)
     *THREAT_MANAGER,  # accounts 0080 (Phase 118)
+    *CRYPTO_MANAGER,  # accounts 0088 (Phase 158)
 )
 
 _SALES_REP = _on(
@@ -203,6 +234,7 @@ _SALES_MANAGER = dict(_SALES_REP, **_on(
 ))
 
 _BILLING = _on(
+    *CRYPTO_BILLING,  # accounts 0088 (Phase 158)
     *VIEW_BASICS, 'billing_view_invoices', 'billing_send_invoices', 'billing_record_payments',
     'billing_view_aging', 'reports_view_financial', 'view_profitability', 'reports_manage_scheduled',
     'procurement_view', 'quotes_view', 'contracts_view', 'contracts_view_pricing', 'contracts_download_signed',
@@ -225,6 +257,7 @@ _AUDITOR = _on(
     'contracts_view', 'reports_view_sla', 'reports_view_capacity', 'vehicles_view',
     'view_backup_status', 'compliance_evidence',
     *THREAT_READER,  # accounts 0080 (Phase 118)
+    *CRYPTO_READER,  # accounts 0088 (Phase 158)
 )
 
 
@@ -242,6 +275,8 @@ def _tech(tier):
         extra['reports_export'] = True
     # accounts 0080 (Phase 118): technicians view and work assessments.
     extra.update({k: True for k in (THREAT_TECH if tier == 'l1' else THREAT_SENIOR_TECH)})
+    # accounts 0088 (Phase 158)
+    extra.update({k: True for k in (CRYPTO_TECH if tier == 'l1' else CRYPTO_SENIOR_TECH)})
     return name, dict(flags, **extra)
 
 
@@ -256,7 +291,8 @@ _CUSTOMER_MANAGER = dict(_CUSTOMER_USER, **_on(
 _CUSTOMER_ADMIN = dict(_CUSTOMER_MANAGER, **_on(
     'org_invite_members', 'org_manage_members', 'files_upload', 'procurement_view',
     'compliance_evidence',  # accounts 0079 (117.43)
-    *THREAT_CUSTOMER))  # accounts 0080 (Phase 118)
+    *THREAT_CUSTOMER,  # accounts 0080 (Phase 118)
+    *CRYPTO_CUSTOMER))  # accounts 0088 (Phase 158)
 
 
 # --- security operations (accounts 0064) ----------------------------------------
@@ -268,6 +304,7 @@ _SECURITY_ANALYST = _on(
     'compliance_evidence',  # accounts 0079 (117.43)
     *THREAT_SENIOR_TECH, 'threat_view_global_dashboard',  # accounts 0080 (Phase 118)
     'threat_run_sync',  # accounts 0081 (Phase 119)
+    *CRYPTO_SENIOR_TECH, 'crypto_view_portfolio',  # accounts 0088 (Phase 158)
 )
 _SECURITY_ADMIN = dict(_SECURITY_ANALYST, **_on(
     'security_alerts_manage_connections', 'security_alerts_create_rules', 'events_manage_ingestion',
@@ -276,6 +313,7 @@ _SECURITY_ADMIN = dict(_SECURITY_ANALYST, **_on(
     *THREAT_MANAGER, 'threat_manage_scoring', 'threat_manage_templates', 'threat_manage_integrations',
     'threat_manage_notifications', 'threat_approve_ai_adjustments',
     'threat_manage_intel_sources', 'threat_manage_catalog',  # accounts 0081 (Phase 119)
+    *CRYPTO_SECURITY_ADMIN,  # accounts 0088 (Phase 158)
 ))
 
 # The event layer permissions follow the security alert ones in every
@@ -307,39 +345,39 @@ def _definitions() -> List[RoleDef]:
         RoleDef('org_owner', 'Owner', 'internal',
                 'Organization owner: full business administration, users and administrators, billing, '
                 'security policy and ownership transfer. Not a platform superuser.',
-                _OWNER, version=14, adopt=('Owner',), spec_name='Organization Owner'),
+                _OWNER, version=15, adopt=('Owner',), spec_name='Organization Owner'),
         RoleDef('org_admin', 'Organization Administrator', 'internal',
                 'Manages users, roles, configuration and authorized integrations. No ownership transfer or '
-                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=10),
+                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=11),
         RoleDef('service_manager', 'Manager', 'internal',
                 'Service operations: queues, assignment, escalation, change / problem / release and service '
                 'reports for authorized clients. No billing administration, secrets or security settings.',
-                _SERVICE_MANAGER, version=6, spec_name='Service Manager', former_names=('Service Manager',)),
+                _SERVICE_MANAGER, version=7, spec_name='Service Manager', former_names=('Service Manager',)),
         RoleDef('tech_l1', 'L1 Tech', 'internal',
                 'Level 1 Technician: assigned tickets and authorized client records, approved documentation '
                 'and basic asset information. No stored passwords, remote shell, scripts, exports, '
                 'integrations, user administration or destructive operations.',
-                l1, adopt=(l1_name,), rmm_tier='l1', spec_name='Level 1 Technician', version=6,
+                l1, adopt=(l1_name,), rmm_tier='l1', spec_name='Level 1 Technician', version=7,
                 former_names=(l1_name,)),
         RoleDef('tech_l2', 'L2 Tech', 'internal',
                 'Level 2 Technician: Level 1 plus troubleshooting and asset-management actions. Remote '
                 'access and credentials stay separate permissions.',
-                l2, adopt=(l2_name,), rmm_tier='l2', spec_name='Level 2 Technician', version=6,
+                l2, adopt=(l2_name,), rmm_tier='l2', spec_name='Level 2 Technician', version=7,
                 former_names=(l2_name,)),
         RoleDef('tech_l3', 'L3 Tech', 'internal',
                 'Level 3 Technician: advanced technical work for authorized clients. Scripts, remote shell, '
                 'credentials and destructive actions stay explicit permissions; no organization '
                 'administration.',
-                l3, adopt=(l3_name,), rmm_tier='l3', spec_name='Level 3 Technician', version=6,
+                l3, adopt=(l3_name,), rmm_tier='l3', spec_name='Level 3 Technician', version=7,
                 former_names=(l3_name,)),
         RoleDef('security_analyst', 'Security Analyst', 'internal',
                 'Triage of security alerts and the shared event list for authorized clients: acknowledge, '
                 'link tickets and incidents, open tickets. No vendor connections, rules, ingestion settings, '
-                'credentials or remote tools.', _SECURITY_ANALYST, version=4),
+                'credentials or remote tools.', _SECURITY_ANALYST, version=5),
         RoleDef('security_admin', 'Security Administrator', 'internal',
                 'Security Analyst plus vendor connections, SIEM endpoints, auto-ticket rules, event ingestion '
                 'and retention, and the audit log. No billing, user administration or stored secrets.',
-                _SECURITY_ADMIN, version=4),
+                _SECURITY_ADMIN, version=5),
         RoleDef('sales_rep', 'Sales', 'internal',
                 'Leads, opportunities, quotes and contract drafts. No technical credentials, remote access, '
                 'internal technical notes or security administration; sending contracts, approving '
@@ -351,15 +389,15 @@ def _definitions() -> List[RoleDef]:
         RoleDef('billing_finance', 'Billing / Finance', 'internal',
                 'Billing records, invoices, payment status and financial reports; reads commercial '
                 'agreements and configures sales tax. No credentials, remote tools or security settings.',
-                _BILLING, version=6),
+                _BILLING, version=7),
         RoleDef('auditor', 'Auditor', 'internal',
                 'Reads authorized records, reports and the audit log. No editing or operational actions; '
-                'secret reveal, file downloads and exports stay separate.', _AUDITOR, version=6,
+                'secret reveal, file downloads and exports stay separate.', _AUDITOR, version=7,
                 spec_name='Internal Read-Only / Auditor', former_names=('Internal Read-Only / Auditor',)),
         RoleDef('customer_admin', 'Customer Administrator', 'customer',
                 "Manages the customer's portal users and contacts with approved customer roles; sees the "
                 "organization's tickets and customer-visible documents and assets. Not a contract signer "
-                'unless the Authorized Contract Signer role is added.', _CUSTOMER_ADMIN, version=3),
+                'unless the Authorized Contract Signer role is added.', _CUSTOMER_ADMIN, version=4),
         RoleDef('customer_manager', 'Customer Manager', 'customer',
                 "Views and coordinates the organization's tickets, submits requests, sees customer-visible "
                 'reports and documents. No user administration.', _CUSTOMER_MANAGER),

@@ -251,6 +251,31 @@ THREAT_EXPLICIT_ONLY_KEYS = ('threat_manage_integrations', 'threat_manage_notifi
                              'threat_manage_intel_sources', 'threat_manage_catalog')  # accounts 0081
 
 
+# Cryptographic Security (Phase 158, accounts 0088). Simple roles: Owner / Admin manage, writers read
+# and work; the rest is an explicit grant. Customer users are limited by crypto_security.access.
+CRYPTO_WORK_KEYS = (
+    'crypto_view', 'crypto_view_executive', 'crypto_view_findings',
+    'crypto_view_inventory', 'crypto_import', 'crypto_manage_exceptions',
+    'crypto_create_tickets',
+)
+CRYPTO_MANAGE_KEYS = (
+    'crypto_view_sensitive', 'crypto_view_portfolio', 'crypto_manage_authorization',
+    'crypto_manage_integrations', 'crypto_manage_policies', 'crypto_manage_standards',
+    'crypto_approve_standards', 'crypto_run_assessments', 'crypto_schedule_assessments',
+    'crypto_export', 'crypto_approve_exceptions', 'crypto_create_projects',
+    'crypto_create_quotes', 'crypto_approve_remediation', 'crypto_view_costs',
+    'crypto_manage_costs', 'crypto_generate_reports', 'crypto_schedule_reports',
+    'crypto_publish_reports', 'crypto_view_audit', 'crypto_manage_retention',
+)
+CRYPTO_EXPLICIT_ONLY_KEYS = ('crypto_delete_data', 'crypto_manage_ai', 'crypto_disable_module')
+
+
+def _crypto_legacy_flags(owner, admin, writer):
+    manage = bool(owner or admin)
+    return {**{k: bool(manage or writer) for k in CRYPTO_WORK_KEYS}, **{k: manage for k in CRYPTO_MANAGE_KEYS},
+            **dict.fromkeys(CRYPTO_EXPLICIT_ONLY_KEYS, False)}
+
+
 def _threat_legacy_flags(owner, admin, writer):
     manage = owner or admin
     out = {k: True for k in THREAT_VIEW_KEYS}
@@ -331,6 +356,7 @@ def derive_legacy_flags(ns, role):
         # visibility is on (threat_exposure.access); AI adjustment approval,
         # integrations and notifications stay explicit grants.
         **_threat_legacy_flags(owner, g('org_manage_settings'), writer),
+        **_crypto_legacy_flags(owner, g('org_manage_settings'), writer),
         # Shared event layer (accounts 0064): follows the security alert flags.
         'events_view': g('security_alerts_view'),
         'events_link': g('security_alerts_acknowledge'),
@@ -1251,6 +1277,38 @@ class RoleTemplate(BaseModel):
     threat_ai_generate = models.BooleanField(default=False)
     threat_confirm_ai = models.BooleanField(default=False)
     threat_approve_ai_adjustments = models.BooleanField(default=False)
+    # Cryptographic Security (Phase 158, accounts 0088): see accounts.permission_registry.
+    crypto_view = models.BooleanField(default=False)
+    crypto_view_executive = models.BooleanField(default=False)
+    crypto_view_findings = models.BooleanField(default=False)
+    crypto_view_inventory = models.BooleanField(default=False)
+    crypto_view_sensitive = models.BooleanField(default=False)
+    crypto_view_portfolio = models.BooleanField(default=False)
+    crypto_manage_authorization = models.BooleanField(default=False)
+    crypto_manage_integrations = models.BooleanField(default=False)
+    crypto_manage_policies = models.BooleanField(default=False)
+    crypto_manage_standards = models.BooleanField(default=False)
+    crypto_approve_standards = models.BooleanField(default=False)
+    crypto_run_assessments = models.BooleanField(default=False)
+    crypto_schedule_assessments = models.BooleanField(default=False)
+    crypto_import = models.BooleanField(default=False)
+    crypto_export = models.BooleanField(default=False)
+    crypto_manage_exceptions = models.BooleanField(default=False)
+    crypto_approve_exceptions = models.BooleanField(default=False)
+    crypto_create_tickets = models.BooleanField(default=False)
+    crypto_create_projects = models.BooleanField(default=False)
+    crypto_create_quotes = models.BooleanField(default=False)
+    crypto_approve_remediation = models.BooleanField(default=False)
+    crypto_view_costs = models.BooleanField(default=False)
+    crypto_manage_costs = models.BooleanField(default=False)
+    crypto_generate_reports = models.BooleanField(default=False)
+    crypto_schedule_reports = models.BooleanField(default=False)
+    crypto_publish_reports = models.BooleanField(default=False)
+    crypto_view_audit = models.BooleanField(default=False)
+    crypto_manage_retention = models.BooleanField(default=False)
+    crypto_delete_data = models.BooleanField(default=False)
+    crypto_manage_ai = models.BooleanField(default=False)
+    crypto_disable_module = models.BooleanField(default=False)
     # Threat intelligence (Phase 119, 119.2, accounts 0081).
     threat_view_intel = models.BooleanField(default=False)
     threat_manage_intel_sources = models.BooleanField(default=False)
