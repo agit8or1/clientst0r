@@ -296,22 +296,22 @@
       },
       {
         "development_pct": 89.9,
-        "features": 512,
+        "features": 513,
         "implementation": {
           "complete": 448,
           "early": 0,
           "not_started": 46,
           "partial": 4,
-          "substantial": 14
+          "substantial": 15
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 61.7,
+        "readiness_pct": 61.6,
         "ready": 316,
-        "tested": 462,
+        "tested": 463,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 90.2
+        "testing_pct": 90.3
       },
       {
         "development_pct": 76.3,
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 91.1,
-      "features": 1541,
+      "features": 1542,
       "implementation": {
         "complete": 1372,
         "early": 0,
         "not_started": 120,
         "partial": 22,
-        "substantial": 27
+        "substantial": 28
       },
       "implemented_untested": 7,
-      "readiness_pct": 68.6,
+      "readiness_pct": 68.5,
       "ready": 1057,
       "scope": {
-        "current": 1541,
+        "current": 1542,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1413,
+      "tested": 1414,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 91.7,
-      "total": 1671
+      "total": 1672
     },
     "source": "docs/feature-inventory.json"
   },
