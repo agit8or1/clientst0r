@@ -137,6 +137,29 @@ You can import your own policy, such as a contract requirement, and choose a pol
 use the name of an official one or call itself a government requirement. A result under a policy is not a statement about
 what the law requires.
 
+Four official policies come with Clientst0r. Each names the publications it was made from and only judges what they name:
+
+| Policy | Made from | Worth knowing |
+|---|---|---|
+| NIST | NIST transition dates of 30 December 2026 | Binding for US federal use, a recommendation for others |
+| US joint statement | Statement of 30 December 2026 | An order of urgency without dates |
+| BSI (Germany) | TR-02102-1, version 2026-01, and the notes on the BSI page | Asks for RSA of 3000 bits and curves of 384 bits |
+| NCSC (United Kingdom) | Timelines, TLS, IPsec and preparation guidance | Still recommends P-256 today, with the move done by 2035 |
+
+With *Standards updates* switched on, the official pages are read once a week and compared with the last visit. Only pages
+that came with the release are read, and nothing about your installation is sent. A changed page is marked until someone
+has read it. No policy changes by itself. Some sites refuse automatic visits; the page then says that it could not be read.
+
+## Sites
+
+**Sites** on a customer's page switches the module off at a single site. Nothing is collected about the assets of that site
+any more; stored records are kept.
+
+## Changing many findings
+
+Choose findings in the list, set a state, a person or both, and select **Change**. Either all chosen findings change or none
+does. A finding with an exception in force can't be changed this way, and approving needs its own permission.
+
 ## History and comparison
 
 Every assessment keeps a snapshot: the figures, the results per record and the policy version they were judged by. Open

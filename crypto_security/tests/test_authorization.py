@@ -24,7 +24,7 @@ def turn_on(*orgs, **fields):
     row.save()
     conf = CryptoSecuritySettings.get()
     for key, _label in FEATURE_SWITCHES:
-        setattr(conf, key, key != 'ai_enabled')
+        setattr(conf, key, key not in ('ai_enabled', 'standards_updates_enabled'))   # no network in tests
     for key, value in fields.items():
         setattr(conf, key, value)
     conf.save()

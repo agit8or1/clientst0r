@@ -9,8 +9,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from tech_access.protected import confirm_identity
 
-from . import access, audit, policies
-from .models import StandardVersion
+from . import access, audit, policies, sources, switches
+from .models import SourceCheck, StandardVersion
 
 MANAGE, IMPORT, APPROVE = 'crypto_manage_policies', 'crypto_manage_standards', 'crypto_approve_standards'
 
@@ -47,12 +47,25 @@ def _choose(request):
     return redirect('crypto_security:policies')
 
 
+def _seen(request):
+    _may(request, IMPORT)
+    pk = request.POST.get('source', '')
+    with transaction.atomic():
+        row = get_object_or_404(SourceCheck, pk=pk if pk.isdigit() else 0)
+        sources.seen(row, request.user)
+        audit.record(request, 'update', row, 'Changed official source read', event='crypto_source_read')
+    return redirect('crypto_security:policies')
+
+
+ACTIONS = {'import': _import, 'seen': _seen}
+
+
 @access.require_install_perm(MANAGE)
 def policy_list(request):
     policies.sync()
     if request.method == 'POST':
         try:
-            return (_import if request.POST.get('action') == 'import' else _choose)(request)
+            return ACTIONS.get(request.POST.get('action'), _choose)(request)
         except ValidationError as exc:
             _error(request, exc)
             return redirect('crypto_security:policies')
@@ -61,6 +74,7 @@ def policy_list(request):
         row['stale'] = row['version'].status == StandardVersion.ACTIVE and policies.stale(row['profile'])
     return render(request, 'crypto_security/policies.html', {
         'rows': rows, 'form': _PolicyFile(), 'usable': policies.usable(), 'default': policies.key_for(),
+        'sources': sources.rows(), 'checks_on': switches.feature_enabled('standards_updates_enabled'),
         'can_import': access.can_manage_install(request.user, IMPORT)})
 
 

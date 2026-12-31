@@ -77,8 +77,9 @@ def _check_source(key, source):
     for field in ('title', 'publisher', 'url'):
         _text(source[field], f'source {key} {field}')
     _need(source['url'].startswith('https://'), f'source {key}: https address expected')
-    for field in ('published', 'read'):
-        _day(source[field], f'source {key} {field}')
+    _day(source['read'], f'source {key} read')
+    if source['published'] != '':       # some official pages carry no date
+        _day(source['published'], f'source {key} published')
 
 
 def _check_match(rule_id, match):

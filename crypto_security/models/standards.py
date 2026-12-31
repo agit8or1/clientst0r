@@ -50,3 +50,27 @@ class ProfileChoice(models.Model):
     def save(self, *args, **kwargs):
         self.organization_key = self.organization_id or 0
         super().save(*args, **kwargs)
+
+
+class SourceCheck(models.Model):
+    """Whether an official page behind a policy still reads as before. It only
+    tells people to look; it never changes a policy."""
+    SAME, CHANGED, FAILED = 'same', 'changed', 'failed'
+    STATUSES = ((SAME, 'No change seen'), (CHANGED, 'Changed, please read it'), (FAILED, 'Could not be read'))
+
+    url = models.CharField(max_length=300, unique=True)
+    status = models.CharField(max_length=8, choices=STATUSES)
+    digest = models.CharField(max_length=64, blank=True)
+    tried_at = models.DateTimeField()
+    read_at = models.DateTimeField(null=True, blank=True)
+    changed_at = models.DateTimeField(null=True, blank=True)
+    seen_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'crypto_security_source_check'
+        ordering = ['url']
+        verbose_name = 'check of an official source'
+
+    def __str__(self):
+        return self.url

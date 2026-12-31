@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.models import Organization
+from customer360.sites import customer_locations, site_asset_ids
 from tech_access.protected import confirm_identity
 
 from . import (
@@ -171,6 +172,28 @@ def customer_switch(request, org_id):
                      event='crypto_customer_switched', organization=request.crypto_org)
     messages.success(request, f'Switched {"on" if on else "off"} for {request.crypto_org}.')
     return redirect('crypto_security:customer', org_id=org_id)
+
+
+@access.require_org_perm(AUTHORIZE)
+def customer_sites(request, org_id):
+    """Switch the module off at single sites. A site without a row follows the customer."""
+    org = request.crypto_org
+    places = customer_locations(org)
+    if request.method == 'POST':
+        chosen, on = request.POST.get('site', ''), request.POST.get('enabled') == '1'
+        site = get_object_or_404(places, pk=chosen if chosen.isdigit() else 0)
+        with transaction.atomic():
+            row, _created = ScopeSwitch.objects.update_or_create(
+                organization=org, site_key=site.pk, defaults={'location': site, 'enabled': on, 'updated_by': request.user})
+            audit.record(request, 'update', row, f'Cryptographic Security switched {"on" if on else "off"} at a site',
+                         event='crypto_site_switched', organization=org)
+        messages.success(request, f'Switched {"on" if on else "off"} at {site.name}.')
+        return redirect('crypto_security:customer_sites', org_id=org_id)
+    page = _page(request, places)
+    off = set(ScopeSwitch.objects.filter(organization=org, enabled=False).exclude(site_key=0).values_list('site_key', flat=True))
+    return render(request, 'crypto_security/sites.html', {
+        'org': org, 'page': page, 'on': switches.scope_enabled(org.pk),
+        'sites': [{'site': site, 'off': site.pk in off, 'assets': len(site_asset_ids(org, site))} for site in page]})
 
 
 @access.require_org_perm('crypto_view_inventory')

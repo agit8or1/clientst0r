@@ -16,7 +16,7 @@ from .planning import CATEGORIES, Estimate, FindingTicket, MigrationPlan
 from .portal import CustomerRequest
 from .reports import CryptoReport, ReportSchedule, ReportTemplate
 from .snapshots import Snapshot, SnapshotContent
-from .standards import ProfileChoice, StandardVersion
+from .standards import ProfileChoice, SourceCheck, StandardVersion
 from .vendors import VendorProduct
 
 __all__ = [
@@ -49,6 +49,7 @@ __all__ = [
            'ScoringConfig',
            'Snapshot',
            'SnapshotContent',
+           'SourceCheck',
            'StandardVersion',
            'VendorProduct',
 ]

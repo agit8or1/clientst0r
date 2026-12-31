@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from core.models import DeliveryOutbox, ScheduledTask
 
-from . import policies, retention
+from . import policies, retention, sources
 from .models import (
     FEATURE_SWITCHES,
     Alert,
@@ -67,6 +67,7 @@ def _policies(now):
         profile = policies.active(key)
         rows[title] = f'{profile.version}, not checked for a long time' if policies.stale(profile, today) else profile.version
     rows['Versions waiting for a decision'] = StandardVersion.objects.filter(status=StandardVersion.PROPOSED).count()
+    rows['Official sources that changed'] = sources.waiting()
     return rows
 
 

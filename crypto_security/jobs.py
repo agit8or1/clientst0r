@@ -18,6 +18,7 @@ from . import (
     reports,
     retention,
     snapshots,
+    sources,
     switches,
 )
 from .models import ScopeSwitch
@@ -58,4 +59,4 @@ def run():
     return (f'exceptions ended: {ended}, imports: {importing.run_queue()}, '
             f'collected: {collect.run_due()}, customers assessed: {assess_due()}, '
             f'reports made: {reports.run_schedules()}, alerts checked: {alerts.check_due()}, sent: {alerts.send_due()}, '
-            f'expired records deleted: {retention.run()}')
+            f'official sources read: {sources.run_due()}, expired records deleted: {retention.run()}')

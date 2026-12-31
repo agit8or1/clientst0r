@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Sites: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Cryptographic Security at the sites" title_suffix=org.name icon="fas fa-lock" subtitle="A site follows the customer unless you switch it off here." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+{% if not on %}<div class="alert alert-info">Cryptographic Security is off for this customer, so it is off at every site.</div>{% endif %}
+<p>Nothing is collected about the assets of a site that is off. Records that are already stored are kept. An asset that belongs to several sites is off when one of them is.</p>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Sites</caption><thead><tr><th scope="col">Site</th><th scope="col">Assets</th><th scope="col">State</th><th scope="col">Change</th></tr></thead><tbody>{% for row in sites %}<tr>
+  <th scope="row">{{ row.site.name }}</th><td>{{ row.assets }}</td><td>{% if row.off %}Off{% else %}Follows the customer{% endif %}</td>
+  <td><form method="post">{% csrf_token %}<input type="hidden" name="site" value="{{ row.site.pk }}"><button class="btn btn-sm btn-outline-primary" type="submit" name="enabled" value="{% if row.off %}1{% else %}0{% endif %}" aria-label="Switch {% if row.off %}on{% else %}off{% endif %} at {{ row.site.name }}">Switch {% if row.off %}on{% else %}off{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="4">This customer has no sites.</td></tr>{% endfor %}</tbody></table></div>
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

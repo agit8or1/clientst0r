@@ -1,0 +1,218 @@
+{
+ "schema": 1,
+ "key": "ncsc",
+ "version": "2026-12-31",
+ "title": "NCSC guidance (United Kingdom)",
+ "kind": "recommendation",
+ "applicability": "Recommendations of the UK NCSC, mainly for large organizations. The dates are indicative and not a law.",
+ "reviewed": "2026-12-31",
+ "sources": {
+  "ncsc-time": {
+   "title": "Timelines for migration to post-quantum cryptography",
+   "publisher": "National Cyber Security Centre (NCSC)",
+   "url": "https://www.ncsc.gov.uk/guidance/pqc-migration-timelines",
+   "published": "2025-03-20",
+   "read": "2026-12-31"
+  },
+  "ncsc-tls": {
+   "title": "Using TLS to protect data, version 1.2",
+   "publisher": "National Cyber Security Centre (NCSC)",
+   "url": "https://www.ncsc.gov.uk/guidance/using-tls-to-protect-data",
+   "published": "2026-10-15",
+   "read": "2026-12-31"
+  },
+  "ncsc-ipsec": {
+   "title": "Using IPsec to protect data, version 2.1",
+   "publisher": "National Cyber Security Centre (NCSC)",
+   "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data",
+   "published": "2016-09-23",
+   "read": "2026-12-31"
+  },
+  "ncsc-next": {
+   "title": "Next steps in preparing for post-quantum cryptography, version 2.0",
+   "publisher": "National Cyber Security Centre (NCSC)",
+   "url": "https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography",
+   "published": "2024-08-14",
+   "read": "2026-12-31"
+  }
+ },
+ "rules": [
+  {
+   "id": "ncsc-p256",
+   "title": "P-256",
+   "match": {
+    "keys": [
+     "p256"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "certificate",
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    },
+    {
+     "from": "2035-01-01",
+     "status": "deprecated"
+    }
+   ],
+   "action": "Plan the move to ML-KEM-768 and ML-DSA-65.",
+   "source": "ncsc-time",
+   "note": "The NCSC asks for the highest-priority systems by 2031 and everything by 2035. It wrote \"by 1st January 2031\" itself, so this policy reads \"by 2035\" as the start of that year. The TLS and IPsec guidance still recommends P-256 today. Other curves are not named there, so they are not judged."
+  },
+  {
+   "id": "ncsc-rsa",
+   "title": "RSA of 2048 bits or more",
+   "match": {
+    "keys": [
+     "rsa"
+    ],
+    "min_bits": 2048
+   },
+   "purposes": [
+    "signature",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    },
+    {
+     "from": "2035-01-01",
+     "status": "deprecated"
+    }
+   ],
+   "action": "Plan the move to ML-DSA-65.",
+   "source": "ncsc-time",
+   "note": "The NCSC asks for the highest-priority systems by 2031 and everything by 2035. It wrote \"by 1st January 2031\" itself, so this policy reads \"by 2035\" as the start of that year. RSA for key exchange is not mentioned."
+  },
+  {
+   "id": "ncsc-dh",
+   "title": "Diffie-Hellman group 14 (2048 bits)",
+   "match": {
+    "keys": [
+     "modp2048"
+    ]
+   },
+   "purposes": [
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    },
+    {
+     "from": "2035-01-01",
+     "status": "deprecated"
+    }
+   ],
+   "action": "Plan the move to ML-KEM-768.",
+   "source": "ncsc-time",
+   "note": "The NCSC asks for the highest-priority systems by 2031 and everything by 2035. It wrote \"by 1st January 2031\" itself, so this policy reads \"by 2035\" as the start of that year. The IPsec guidance recommends group 14 and expects its profile to be suitable for OFFICIAL information until at least the end of 2027."
+  },
+  {
+   "id": "ncsc-mlkem",
+   "title": "ML-KEM-768 and ML-KEM-1024",
+   "match": {
+    "keys": [
+     "mlkem768",
+     "mlkem1024"
+    ]
+   },
+   "purposes": [
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this policy.",
+   "source": "ncsc-tls",
+   "note": "ML-KEM-768 is recommended for most uses."
+  },
+  {
+   "id": "ncsc-hybrid",
+   "title": "ML-KEM combined with a classic method",
+   "match": {
+    "keys": [
+     "x25519mlkem768",
+     "p256mlkem768",
+     "p384mlkem1024"
+    ]
+   },
+   "purposes": [
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this policy.",
+   "source": "ncsc-tls",
+   "note": "Recommended as an interim measure on the way to post-quantum methods."
+  },
+  {
+   "id": "ncsc-mldsa",
+   "title": "ML-DSA-65",
+   "match": {
+    "keys": [
+     "mldsa65"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this policy.",
+   "source": "ncsc-next"
+  },
+  {
+   "id": "ncsc-aes",
+   "title": "AES",
+   "match": {
+    "keys": [
+     "aes128gcm",
+     "aes128cbc",
+     "aes128ctr",
+     "aes192gcm",
+     "aes192cbc",
+     "aes192ctr",
+     "aes256gcm",
+     "aes256cbc",
+     "aes256ctr",
+     "aes128xts",
+     "aes256xts"
+    ]
+   },
+   "purposes": [
+    "bulk_encryption",
+    "storage_encryption"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this policy.",
+   "source": "ncsc-next",
+   "note": "\"Existing symmetric algorithms with at least 128-bit keys (such as AES) can continue to be used.\" It says nothing about the mode or how keys are managed."
+  }
+ ]
+}

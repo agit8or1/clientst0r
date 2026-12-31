@@ -73,6 +73,9 @@ _add('p384', 'P-384', 'NIST curve', 'public_key', (SIG, KEX), 'vulnerable', 'sec
      parameter='P-384')
 _add('p521', 'P-521', 'NIST curve', 'public_key', (SIG, KEX), 'vulnerable', 'secp521r1', 'nistp521',
      parameter='P-521')
+for _b in (256, 320, 384, 512):
+    _add(f'brainpoolp{_b}r1', f'Brainpool P{_b}r1', 'Brainpool curve', 'public_key', (SIG, KEX), 'vulnerable',
+         parameter=f'brainpoolP{_b}r1')
 for _n, _b in ((1, 768), (2, 1024), (5, 1536), (14, 2048), (15, 3072), (16, 4096), (17, 6144), (18, 8192)):
     _add(f'modp{_b}', f'MODP {_b} (group {_n})', 'DH', 'public_key', (KEX,), 'vulnerable', f'modp-{_b}',
          f'dh group {_n}', f'diffie-hellman group {_n}', parameter=str(_b))

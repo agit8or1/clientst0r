@@ -67,11 +67,13 @@ def finding_list(request, org_id):
     # Counting drops the model's own order: sort by class, then priority.
     rows = rows.order_by(Case(*(When(level=key, then=-rank) for key, rank in risk.RANK.items()), default=0,
                               output_field=IntegerField()), '-points', 'number')
+    can_work = access.has_perm(request.user, request.crypto_org, WORK)
     return render(request, 'crypto_security/finding_list.html', {
         'org': request.crypto_org, 'page': Paginator(rows, 50).get_page(request.GET.get('page')), 'query': query,
         'level': level, 'state': state, 'levels': risk.CLASSES,
         'can_run': access.has_perm(request.user, request.crypto_org, 'crypto_run_assessments'),
-        'can_ticket': remediation.can_create(request.user, request.crypto_org, 'ticket')})
+        'can_ticket': remediation.can_create(request.user, request.crypto_org, 'ticket'), 'can_work': can_work,
+        'people': _people(request.crypto_org) if can_work else [], 'statuses': findings.BY_HAND})
 
 
 @access.require_org_perm('crypto_run_assessments')
@@ -117,13 +119,54 @@ def finding_detail(request, org_id, number):
         'can_ask': may['ask'] and row.is_open and row.status != 'accepted_risk'})
 
 
+BULK = 200
+
+
+def _may_set(request, status):
+    if status == 'approved' and not access.has_perm(request.user, request.crypto_org, 'crypto_approve_remediation'):
+        raise PermissionDenied('Approving needs its own permission.')
+
+
+def _change(request, rows, status, chosen):
+    """The same state and person for every chosen finding, or nothing at all."""
+    person = get_object_or_404(User, pk=chosen) if chosen.isdigit() else None
+    for row in rows:
+        try:
+            if status:
+                row = findings.set_status(row, status, request.user, request.POST.get('note', ''))
+            if chosen:
+                findings.assign(row, person, request.user)
+        except ValidationError as exc:
+            raise ValidationError(f'Nothing was changed. CS-{row.number}: {exc.messages[0]}') from None
+        audit.record(request, 'update', row, 'Cryptographic finding changed', event='crypto_finding_changed')
+
+
+@access.require_org_perm(WORK)
+@require_POST
+def finding_bulk(request, org_id):
+    status, chosen = request.POST.get('status', ''), request.POST.get('assignee', '')
+    numbers = {int(n) for n in request.POST.getlist('finding')[:BULK] if n.isdigit()}
+    _may_set(request, status)
+    rows = list(Finding.objects.filter(organization=request.crypto_org, number__in=numbers).select_related('assignee', 'organization'))
+    if not rows or not (status or chosen):
+        messages.error(request, 'Choose findings, and what to change.')
+        return redirect('crypto_security:finding_list', org_id=org_id)
+    try:
+        with transaction.atomic():
+            _change(request, rows, status, chosen)
+    except ValidationError as exc:
+        _say(request, exc)
+    else:
+        messages.success(request, f'Changed: {len(rows)}.')
+    return redirect('crypto_security:finding_list', org_id=org_id)
+
+
 @access.require_org_perm(WORK)
 @require_POST
 def finding_status(request, org_id, number):
     row = _finding(request, number)
     status = request.POST.get('status', '')
-    if status == 'approved' and not access.has_perm(request.user, request.crypto_org, 'crypto_approve_remediation'):
-        raise PermissionDenied('Approving needs its own permission.')
+    _may_set(request, status)
     chosen = request.POST.get('assignee', '')
     try:
         with transaction.atomic():

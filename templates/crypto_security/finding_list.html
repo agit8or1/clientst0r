@@ -12,15 +12,20 @@
   <div class="col-auto"><label class="visually-hidden" for="f-s">State</label><select class="form-select" name="state" id="f-s"><option value="open"{% if state == 'open' %} selected{% endif %}>Open</option><option value="closed"{% if state == 'closed' %} selected{% endif %}>Closed</option><option value="all"{% if state == 'all' %} selected{% endif %}>All</option></select></div>
   <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Filter</button></div>
 </form>
-{% if can_ticket %}<form method="post" action="{% url 'crypto_security:make_tickets' org.pk %}">{% csrf_token %}{% endif %}
+{% if can_ticket or can_work %}<form method="post" action="{% url 'crypto_security:make_tickets' org.pk %}">{% csrf_token %}{% endif %}
 <div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Findings</caption>
-  <thead><tr>{% if can_ticket %}<th scope="col">Choose</th>{% endif %}<th scope="col">Finding</th><th scope="col">Class</th><th scope="col">State</th><th scope="col">Affected records</th><th scope="col">Policy changes on</th><th scope="col">Assigned to</th></tr></thead>
-  <tbody>{% for row in page %}<tr>{% if can_ticket %}<td><input class="form-check-input" type="checkbox" name="finding" value="{{ row.number }}" aria-label="Choose CS-{{ row.number }}"></td>{% endif %}
+  <thead><tr>{% if can_ticket or can_work %}<th scope="col">Choose</th>{% endif %}<th scope="col">Finding</th><th scope="col">Class</th><th scope="col">State</th><th scope="col">Affected records</th><th scope="col">Policy changes on</th><th scope="col">Assigned to</th></tr></thead>
+  <tbody>{% for row in page %}<tr>{% if can_ticket or can_work %}<td><input class="form-check-input" type="checkbox" name="finding" value="{{ row.number }}" aria-label="Choose CS-{{ row.number }}"></td>{% endif %}
     <th scope="row"><a href="{% url 'crypto_security:finding_detail' org.pk row.number %}">CS-{{ row.number }}: {{ row.title }}</a></th>
     <td>{% include "crypto_security/_level.html" with level=row.level label=row.get_level_display %}</td><td>{{ row.get_status_display }}</td><td>{{ row.affected }}</td>
     <td>{{ row.deadline|date:"Y-m-d"|default:"No date" }}</td><td>{% include "crypto_security/_person.html" with who=row.assignee nobody="Nobody" %}</td>
   </tr>{% empty %}<tr><td colspan="7">No findings here. Without an assessment, or without evidence, that does not mean everything is fine.</td></tr>{% endfor %}</tbody>
 </table></div>
-{% if can_ticket %}<button class="btn btn-outline-primary mb-3" type="submit">Create a ticket for the chosen findings</button></form>{% endif %}
+{% if can_work %}<fieldset class="row g-2 align-items-end mb-3"><legend class="h6">Change the chosen findings</legend>
+  <div class="col-auto"><label class="form-label" for="b-s">State</label><select class="form-select" name="status" id="b-s"><option value="">Leave as it is</option>{% for key, label in statuses %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label" for="b-a">Assigned to</label><select class="form-select" name="assignee" id="b-a"><option value="">Leave as it is</option><option value="nobody">Nobody</option>{% for who in people %}<option value="{{ who.pk }}">{% firstof who.get_full_name who.username %}</option>{% endfor %}</select></div>
+  <div class="col"><label class="form-label" for="b-n">Note</label><input class="form-control" name="note" id="b-n" maxlength="300"></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit" formaction="{% url 'crypto_security:finding_bulk' org.pk %}">Change</button></div></fieldset>{% endif %}
+{% if can_ticket %}<button class="btn btn-outline-primary mb-3" type="submit">Create a ticket for the chosen findings</button>{% endif %}{% if can_ticket or can_work %}</form>{% endif %}
 {% include "crypto_security/_pages.html" %}
 {% endblock %}
