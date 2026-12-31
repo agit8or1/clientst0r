@@ -71,12 +71,12 @@ def overview(request):
         .order_by().values_list('organization_id').annotate(Count('pk')))
     rows = [{'org': org, 'on': org.pk in enabled, 'records': records.get(org.pk, 0), 'scopes': scopes.get(org.pk, 0)}
             for org in page]
+    can_findings, can_portfolio = (access.org_ids(request.user, perm) != set() for perm in ('crypto_view_findings', 'crypto_view_portfolio'))
     return render(request, 'crypto_security/overview.html', {
         'page': page, 'rows': rows, 'query': query, 'conf': CryptoSecuritySettings.get(),
-        'alerts_on': switches.feature_enabled('notifications_enabled')
-        and access.org_ids(request.user, 'crypto_view_findings') != set(),
-        'portfolio_reports': switches.feature_enabled('reports_enabled')
-        and access.org_ids(request.user, 'crypto_view_portfolio') != set(),
+        'can_findings': can_findings, 'can_portfolio': can_portfolio,
+        'alerts_on': can_findings and switches.feature_enabled('notifications_enabled'),
+        'portfolio_reports': can_portfolio and switches.feature_enabled('reports_enabled'),
         'can_settings': access.can_manage_install(request.user, access.SETTINGS_PERM)})
 
 

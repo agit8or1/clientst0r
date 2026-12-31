@@ -1,0 +1,30 @@
+/* Cryptographic Security dashboard. Colours come from the shared tokens; every bar also has its label and number. */
+.cs-crypto__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .75rem; }
+.cs-crypto__totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+.cs-crypto__totals .card { padding: .625rem .75rem; }
+.cs-crypto__totals dt { font-weight: var(--cs-font-weight-semibold, 600); }
+.cs-crypto__totals dd { margin: 0; }
+.cs-crypto__bars { list-style: none; margin: 0; padding: 0; display: grid; gap: .375rem; }
+.cs-crypto__bars li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; gap: .5rem; align-items: center; }
+.cs-crypto__label { overflow-wrap: anywhere; }
+.cs-crypto__bar { width: 100%; height: .5rem; display: block; }
+.cs-crypto__track { fill: var(--cs-color-bg-sunken); }
+.cs-crypto__fill { fill: var(--cs-color-text-secondary); }
+.cs-crypto__fill--critical { fill: var(--cs-color-risk-critical-fill); }
+.cs-crypto__fill--high { fill: var(--cs-color-risk-high-fill); }
+.cs-crypto__fill--medium { fill: var(--cs-color-risk-moderate-fill); }
+.cs-crypto__fill--low { fill: var(--cs-color-risk-low-fill); }
+.cs-crypto__fill--good { fill: var(--cs-color-risk-minimal-fill); }
+.cs-crypto__fill--unknown { fill: var(--cs-color-risk-unknown-fill); }
+.cs-crypto__trend { width: 100%; max-width: 60rem; height: auto; display: block; }
+.cs-crypto__axis { stroke: var(--cs-color-border-default); }
+.cs-crypto__text { fill: var(--cs-color-text-muted); font-size: 11px; }
+.cs-crypto__line polyline { fill: none; stroke: currentColor; stroke-width: 2; }
+.cs-crypto__line circle { fill: currentColor; }
+.cs-crypto__line--serious, .cs-crypto__key--serious::before { color: var(--cs-color-risk-critical-text); }
+.cs-crypto__line--remaining, .cs-crypto__key--remaining::before { color: var(--cs-color-risk-moderate-text); }
+.cs-crypto__line--verified, .cs-crypto__key--verified::before { color: var(--cs-color-risk-minimal-text); }
+.cs-crypto__line--remaining polyline { stroke-dasharray: 6 4; }
+.cs-crypto__line--verified polyline { stroke-dasharray: 2 3; }
+.cs-crypto__legend { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: .5rem 0; }
+.cs-crypto__key::before { content: "\25CF"; margin-right: .375rem; }

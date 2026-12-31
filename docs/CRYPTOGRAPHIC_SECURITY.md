@@ -268,3 +268,13 @@ than before, the old use ends; when a record disappears, nothing is concluded an
 
 The readiness page lists which systems are known to be capable, with the vendor's page for each. Systems that aren't listed
 weren't checked.
+
+## Dashboard
+
+**Dashboard** on the module's page shows every customer you may see; **Dashboard** on a customer's page shows that one. It
+counts findings by class, policy date, state, purpose and kind of system, the most used algorithms, the age of the evidence and
+website certificates, and draws the last 12 months. A figure about findings opens exactly the findings it counts. A customer
+that was never assessed shows "Unknown", not zero.
+
+Filters narrow the page; a set of filters can be saved under a name. Totals and trends belong to whole assessments, so they
+are left out while a filter other than the customer is set. Costs show only when you may see them at every customer on the page.

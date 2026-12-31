@@ -3,6 +3,8 @@
 {% block title %}Cryptographic Security{% endblock %}
 {% block content %}
 {% page_header title="Cryptographic Security" icon="fas fa-lock" subtitle="Where cryptography is used, whether it meets the policy, and what has to change by when." %}
+  {% if can_portfolio %}<a class="btn btn-primary" href="{% url 'crypto_security:dashboard' %}">Dashboard</a>{% endif %}
+  {% if can_findings %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:finding_search' %}">Findings</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{% url 'crypto_security:vendor_list' %}">Vendors</a>
   {% if alerts_on %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:alert_list' %}">Alerts</a>{% endif %}
   {% if portfolio_reports %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_center' 0 %}">Reports</a>{% endif %}

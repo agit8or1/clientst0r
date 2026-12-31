@@ -50,6 +50,12 @@ def portfolio(user, needs=frozenset()):
     return customers(ids)
 
 
+def readable(user):
+    """Customers with the module on whose findings this person may read."""
+    ids, held = _switched_on(), access.org_ids(user, READ)
+    return customers(ids if held is None else ids & held)
+
+
 def _allow(user, plan, organization):
     if not switches.feature_enabled('reports_enabled'):
         raise PermissionDenied('Reports are switched off.')

@@ -33524,18 +33524,22 @@
    "title": "Post-quantum readiness and long-term confidentiality"
   },
   "158.9": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
+    "crypto_security/dashboard.py",
+    "crypto_security/filters.py",
     "crypto_security/panels.py",
-    "crypto_security/templatetags/crypto_security_tags.py"
+    "crypto_security/templatetags/crypto_security_tags.py",
+    "crypto_security/views_dashboard.py"
    ],
    "implementation_note": "Overview for all customers and for one, with a tab at the customer and the asset.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; no dashboard across customers and no trends.",
+   "readiness_gap": "Not released; panels can not be rearranged.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
+    "crypto_security/tests/test_dashboard.py::DashboardTests",
     "crypto_security/tests/test_panels.py::PanelTests"
    ],
    "testing": "automated",

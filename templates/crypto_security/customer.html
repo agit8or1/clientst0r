@@ -4,6 +4,7 @@
 {% block content %}
 {% page_header title="Cryptographic Security" title_suffix=org.name icon="fas fa-lock" %}
   {% if ai_on and may.view_findings %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:ai_list' org.pk %}">Texts written with AI</a>{% endif %}
+  {% if may.view_findings %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer_dashboard' org.pk %}">Dashboard</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{% url 'crypto_security:guide' org.pk %}">Setup and guides</a>
   {% if may.view_inventory %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:inventory' org.pk %}">Inventory</a>{% endif %}
   {% if may.view_findings %}<a class="btn btn-primary" href="{% url 'crypto_security:finding_list' org.pk %}">Findings</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:readiness' org.pk %}">Readiness</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:history' org.pk %}">History</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:context_list' org.pk %}">Business facts</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:plan_list' org.pk %}">Plans</a>{% if portal_on %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:request_list' org.pk %}">Questions</a>{% endif %}{% if reports_on %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_center' org.pk %}">Reports</a>{% endif %}{% endif %}

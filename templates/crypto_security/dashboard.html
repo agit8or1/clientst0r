@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load page_header static l10n %}
+{% block title %}Cryptographic Security dashboard{% if org %}: {{ org.name }}{% endif %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/crypto_security.css' %}">{% endblock %}
+{% block content %}
+{% page_header title="Cryptographic Security dashboard" title_suffix=org.name icon="fas fa-lock" subtitle="Counts from stored assessments and current records. Nothing here is estimated or filled in." %}{% if org %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:finding_search' %}">Findings of all customers</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:overview' %}">Customers</a>{% endif %}{% endpage_header %}
+{% include "crypto_security/_stopped.html" %}
+{% include "crypto_security/_filters.html" %}
+{% if d.totals %}<dl class="cs-crypto__totals">{% for label, value, of, hint in d.totals %}<div class="card"><dt>{{ label }}</dt><dd><strong>{{ value }}</strong> of {{ of }}</dd><dd class="small text-muted">{{ hint }}</dd></div>{% endfor %}</dl>
+{% else %}<p class="alert alert-info">With these filters the page shows findings and records only. Totals and trends belong to whole assessments.</p>{% endif %}
+<p>{{ d.open }} finding{{ d.open|pluralize }} and {{ d.records }} record{{ d.records|pluralize }}.</p>
+<div class="cs-crypto__grid">
+{% include "crypto_security/_bars.html" with title="Findings by class" rows=d.levels empty="No findings. Without an assessment, that doesn't mean everything is fine." note="" %}
+{% include "crypto_security/_bars.html" with title="Policy dates" rows=d.dates empty="No findings with these filters." note="" %}
+{% include "crypto_security/_bars.html" with title="State of the work" rows=d.states empty="No findings with these filters." note="" %}
+{% include "crypto_security/_bars.html" with title="Used for" rows=d.purposes empty="No findings with these filters." note="" %}
+{% include "crypto_security/_bars.html" with title="Kind of system" rows=d.categories empty="No findings with these filters." note="A finding can affect several kinds." %}
+{% include "crypto_security/_bars.html" with title="Policy" rows=d.policies empty="No findings with these filters." note="" %}
+{% include "crypto_security/_bars.html" with title="Most used algorithms" rows=d.algorithms empty="No records yet." note="" %}
+{% include "crypto_security/_bars.html" with title="Age of the evidence" rows=d.evidence empty="No records yet." note="Old or disputed evidence proves nothing." %}
+{% include "crypto_security/_bars.html" with title="Website certificates" rows=d.certificates empty="No monitored website with a certificate." note="From the website monitor." %}
+</div>
+{% if d.trend %}<section class="card my-3"><div class="card-body"><h2 class="h6">Last 12 months</h2>{% if d.trend.points|length > 1 %}
+<svg class="cs-crypto__trend" viewBox="0 0 {{ d.trend.width }} {{ d.trend.height }}" role="img" aria-labelledby="ct-t ct-d"><title id="ct-t">Findings and migration by month</title><desc id="ct-d">The table after the chart has the same values.</desc>
+<line class="cs-crypto__axis" x1="{{ d.trend.left }}" x2="{{ d.trend.width }}" y1="{{ d.trend.base }}" y2="{{ d.trend.base }}"/><text class="cs-crypto__text" x="{{ d.trend.left|add:-6 }}" y="14" text-anchor="end">{{ d.trend.top }}</text><text class="cs-crypto__text" x="{{ d.trend.left|add:-6 }}" y="{{ d.trend.base }}" text-anchor="end">0</text>
+{% for line in d.trend.lines %}<g class="cs-crypto__line cs-crypto__line--{{ line.kind }}"><polyline points="{{ line.path }}"/>{% for x, y, month, value in line.dots %}<circle cx="{{ x|unlocalize }}" cy="{{ y|unlocalize }}" r="4"><title>{{ month }}: {{ value }} ({{ line.label }})</title></circle>{% endfor %}</g>{% endfor %}</svg>
+<ul class="cs-crypto__legend">{% for line in d.trend.lines %}<li class="cs-crypto__key cs-crypto__key--{{ line.kind }}">{{ line.label }}</li>{% endfor %}</ul>
+<details><summary>Show as a table</summary><div class="table-responsive"><table class="table table-sm"><caption class="visually-hidden">Values by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Customers assessed</th>{% for line in d.trend.lines %}<th scope="col">{{ line.label }}</th>{% endfor %}</tr></thead><tbody>{% for p in d.trend.points %}<tr><th scope="row">{{ p.month }}</th><td>{{ p.customers }}</td><td>{{ p.serious }}</td><td>{{ p.remaining }}</td><td>{{ p.verified }}</td></tr>{% endfor %}</tbody></table></div></details>
+<p class="small text-muted mb-0">A rise can also mean that more customers or systems were assessed.</p>{% else %}<p class="mb-0">A trend needs assessments from at least two months.</p>{% endif %}</div></section>{% endif %}
+{% if d.exceptions %}<h2 class="h5">Exceptions that end within 60 days</h2><ul>{% for e in d.exceptions %}<li>{{ e.expires_on|date:"Y-m-d" }}: <a href="{% url 'crypto_security:finding_detail' e.organization_id e.finding.number %}">{{ e.finding }}</a>{% if not org %} ({{ e.organization.name }}){% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if d.costs %}<h2 class="h5">Costs of these findings</h2><dl class="row">{% for label, value in d.costs %}<dt class="col-8 col-md-3">{{ label }}</dt><dd class="col-4 col-md-3">{{ value|default_if_none:"Unknown" }}</dd>{% endfor %}</dl><p class="small text-muted">Only what someone entered. Findings without an estimate aren't in these sums.</p>{% endif %}
+{% if not org %}<h2 class="h5">Customers</h2><div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Customers side by side</caption><thead><tr><th scope="col">Customer</th>{% for label in shown_levels %}<th scope="col">{{ label }}</th>{% endfor %}<th scope="col">Assets with evidence</th><th scope="col">Left to migrate</th><th scope="col">Last assessed</th></tr></thead><tbody>{% for row in d.customers %}<tr><th scope="row"><a href="{% url 'crypto_security:customer_dashboard' row.org.pk %}">{{ row.org.name }}</a></th>{% for n in row.levels %}<td>{% if n %}<a href="{{ row.url }}">{{ n }}</a>{% else %}{% if row.assessed %}0{% else %}Unknown{% endif %}{% endif %}</td>{% endfor %}<td>{% if row.covered %}{{ row.covered.covered }} of {{ row.covered.assets }}{% else %}Unknown{% endif %}</td><td>{% if row.metrics %}{{ row.metrics.remaining }}{% else %}Unknown{% endif %}</td><td>{{ row.assessed|date:"Y-m-d"|default:"Never" }}</td></tr>{% empty %}<tr><td colspan="9">The module is on for none of your customers.</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

@@ -460,6 +460,16 @@ SAVED_VIEW_LISTS = {
             ('Customer replied', 'queue=customer_replied'),
         ),
     },
+    'crypto_findings': {
+        'view': 'crypto_security:finding_search', 'label': 'cryptographic findings',
+        'params': ('customer', 'level', 'state', 'due', 'purpose', 'policy', 'source', 'category', 'owner', 'q'),
+        'presets': (('Critical', 'level=critical'), ('Policy date passed', 'due=late'), ('Unassigned', 'owner=none')),
+    },
+    'crypto_dashboard': {
+        'view': 'crypto_security:dashboard', 'label': 'cryptographic dashboards',
+        'params': ('customer', 'level', 'state', 'due', 'purpose', 'policy', 'source', 'category', 'owner', 'q'),
+        'presets': (),
+    },
     'rmm_devices': {
         'view': 'integrations:rmm_devices', 'label': 'devices',
         'params': ('q', 'status', 'type', 'link'),
