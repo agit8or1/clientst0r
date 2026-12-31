@@ -1,20 +1,17 @@
-"""Background work of Cryptographic Security (158): queued file imports.
+"""Background work of Cryptographic Security (158): queued imports, daily
+assessments and exceptions that reached their end date.
 
     python manage.py crypto_security_run
 
-Does nothing while the module is off or the emergency stop is on. The
-scheduler lets one copy run at a time, and every step claims its row first.
+Does nothing while the module is off. The scheduler runs one copy at a time.
 """
 from django.core.management.base import BaseCommand
 
-from crypto_security import importing, switches
+from crypto_security import jobs
 
 
 class Command(BaseCommand):
-    help = 'Apply queued cryptographic inventory imports.'
+    help = 'Run the queued and scheduled work of Cryptographic Security.'
 
     def handle(self, *args, **options):
-        if not switches.module_enabled() or switches.suspended():
-            self.stdout.write('Cryptographic Security is off or stopped.')
-            return
-        self.stdout.write(f'Imports finished: {importing.run_queue()}')
+        self.stdout.write(f'Cryptographic Security: {jobs.run()}')

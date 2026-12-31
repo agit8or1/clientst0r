@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Post-quantum readiness: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Post-quantum readiness" title_suffix=org.name icon="fas fa-lock" subtitle="Separate figures, each with its own total. They are not combined into one score." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+<div class="table-responsive"><table class="table"><caption class="visually-hidden">Readiness figures</caption>
+  <thead><tr><th scope="col">Question</th><th scope="col">Count</th><th scope="col">Of</th><th scope="col">What it means</th></tr></thead><tbody>
+  <tr><th scope="row">Assets with current evidence</th><td>{{ r.coverage.covered }}</td><td>{{ r.coverage.assets }} assets</td><td>Nothing is known about the other {{ r.coverage.without }}.</td></tr>
+  <tr><th scope="row">Records that meet the policy today</th><td>{{ r.compliance.compliant }}</td><td>{{ r.compliance.records }} records</td><td>{{ r.compliance.unknown }} can't be judged.</td></tr>
+  <tr><th scope="row">Places that can do post-quantum or hybrid</th><td>{{ r.metrics.capable }}</td><td>{{ r.metrics.places }} places</td><td>Capability only. It does not say that it is used.</td></tr>
+  <tr><th scope="row">Places where it is switched on</th><td>{{ r.metrics.deployed }}</td><td>{{ r.metrics.places }} places</td><td>According to configuration or observation.</td></tr>
+  <tr><th scope="row">Places where its use was seen and meets the policy</th><td>{{ r.metrics.verified }}</td><td>{{ r.metrics.places }} places</td><td>The only figure that shows finished work.</td></tr>
+  <tr><th scope="row">Places left to migrate</th><td>{{ r.metrics.remaining }}</td><td>{{ r.metrics.places }} places</td><td>A quantum-vulnerable algorithm is still in use.</td></tr>
+</tbody></table></div>
+<p class="small text-muted">A place is one service on one asset, for key establishment, signatures or certificates. Expired or conflicting evidence counts as unknown. Nobody can say when today's algorithms will be broken, and none of these figures predicts it.</p>
+<h2 class="h5 mt-4">By status</h2>
+<ul>{% for label, count in r.statuses %}{% if count %}<li>{{ label }}: {{ count }}</li>{% endif %}{% empty %}<li>None</li>{% endfor %}</ul>
+<h2 class="h5 mt-4">Places</h2>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Places that use public-key cryptography</caption>
+  <thead><tr><th scope="col">Where</th><th scope="col">Used for</th><th scope="col">Status</th><th scope="col">Still to migrate</th></tr></thead>
+  <tbody>{% for row in page %}<tr><th scope="row">{{ row.asset|default:row.component }}{% if row.asset and row.component %}<div class="small text-muted fw-normal">{{ row.component }}</div>{% endif %}</th><td>{{ row.purpose }}</td><td>{{ row.label }}</td><td>{% if row.remaining %}Yes{% else %}Not shown{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No records of key establishment, signatures or certificates yet, so readiness is unknown.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "crypto_security/_pages.html" %}
+{% endblock %}

@@ -33486,18 +33486,22 @@
    "title": "Findings and explainable risk classes"
   },
   "158.8": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "crypto_security/models/findings.py"
+    "crypto_security/engine/readiness.py",
+    "crypto_security/models/findings.py",
+    "crypto_security/readiness.py"
    ],
    "implementation_note": "Separate figures for coverage, compliance, capability, deployment and verified deployment.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "No readiness tracking.",
+   "readiness_gap": "Not released; vendor, operating system and application readiness are not tracked.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
-    "crypto_security/tests/test_findings.py::RiskTests"
+    "crypto_security/tests/test_findings.py::RiskTests",
+    "crypto_security/tests/test_readiness.py::ReadinessTests",
+    "crypto_security/tests/test_readiness.py::StatusTests"
    ],
    "testing": "automated",
    "title": "Post-quantum readiness and long-term confidentiality"
@@ -33597,16 +33601,18 @@
    "implementation": "substantial",
    "implementation_evidence": [
     "crypto_security/exceptions.py",
+    "crypto_security/jobs.py",
     "crypto_security/views_findings.py"
    ],
    "implementation_note": "Request, approval, reminder and automatic return to review.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; nothing ends or reminds on a schedule yet, and customers cannot approve in the portal.",
+   "readiness_gap": "Not released; no reminders, and customers cannot approve in the portal.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
-    "crypto_security/tests/test_findings.py::FindingTests"
+    "crypto_security/tests/test_findings.py::FindingTests",
+    "crypto_security/tests/test_readiness.py::ReadinessTests"
    ],
    "testing": "automated",
    "title": "Exceptions with an end date"

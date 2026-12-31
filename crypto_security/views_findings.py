@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from assets.models import Asset
 from tech_access.protected import confirm_identity
 
-from . import access, assessment, audit, exceptions, findings
+from . import access, assessment, audit, exceptions, findings, readiness
 from .engine import risk
 from .forms import ContextForm, ExceptionForm, WeightsForm
 from .models import BusinessContext, CryptoException, Finding, ScoringConfig
@@ -113,6 +113,13 @@ def finding_status(request, org_id, number):
     else:
         messages.success(request, 'Saved.')
     return redirect('crypto_security:finding_detail', org_id=org_id, number=number)
+
+
+@access.require_org_perm(VIEW)
+def readiness_page(request, org_id):
+    found = readiness.report(request.crypto_org)
+    return render(request, 'crypto_security/readiness.html', {
+        'org': request.crypto_org, 'r': found, 'page': Paginator(found['places'], 50).get_page(request.GET.get('page'))})
 
 
 # --- exceptions --------------------------------------------------------------------

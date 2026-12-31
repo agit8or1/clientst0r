@@ -107,3 +107,15 @@ left out and why, before anything is stored.
 - The uploaded file is stored encrypted and deleted once you import or discard it.
 
 **Export** on the inventory page gives a CSV file or a CycloneDX 1.6 file. Every export is recorded in the audit log.
+
+## Post-quantum readiness
+
+**Readiness** on a customer's page answers six separate questions, each with its own total: how many assets have current
+evidence, how many records meet the policy, and at how many places post-quantum or hybrid cryptography is possible,
+switched on, or seen in use, and how many are left to migrate. A place is one service on one asset.
+
+The figures are not combined into one score. Being able to do something is not the same as using it, and expired or
+conflicting evidence counts as unknown. A place where the old algorithm is still offered next to the new one stays on the
+list of places to migrate.
+
+With *Scheduled assessments* switched on, every customer is assessed once a day.

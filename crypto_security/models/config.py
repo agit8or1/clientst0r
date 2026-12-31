@@ -72,6 +72,9 @@ class ScopeSwitch(models.Model):
     # MariaDB store two customer rows.
     site_key = models.PositiveBigIntegerField(default=0, editable=False)
     enabled = models.BooleanField(default=False)
+    assessed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # A failed run moves only this, so it neither blocks the others nor reads as done.
+    attempted_at = models.DateTimeField(null=True, blank=True, editable=False)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+', editable=False)
     updated_at = models.DateTimeField(auto_now=True)

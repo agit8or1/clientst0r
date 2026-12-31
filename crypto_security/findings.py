@@ -228,11 +228,12 @@ def refresh(organization, now=None) -> Outcome:
         raise NotAllowed('Cryptographic Security is off for this customer, or stopped.')
     now = now or timezone.now()
     with transaction.atomic():
-        ScopeSwitch.objects.select_for_update().get(organization=organization, site_key=0)
+        switch = ScopeSwitch.objects.select_for_update().get(organization=organization, site_key=0)
         groups, seen = _collect(organization, now)
         run = _Run(organization, now)
         written = {group: run.write(group, members) for group, members in sorted(groups.items())}
         run.clear(seen, written)
+        ScopeSwitch.objects.filter(pk=switch.pk).update(assessed_at=now)
         run.outcome.open = Finding.objects.filter(organization=organization).exclude(status__in=Finding.CLOSED).count()
     return run.outcome
 

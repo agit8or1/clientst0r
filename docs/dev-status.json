@@ -299,9 +299,9 @@
         "features": 512,
         "implementation": {
           "complete": 448,
-          "early": 2,
+          "early": 1,
           "not_started": 36,
-          "partial": 5,
+          "partial": 6,
           "substantial": 21
         },
         "implemented_untested": 3,
@@ -384,9 +384,9 @@
       "features": 1541,
       "implementation": {
         "complete": 1372,
-        "early": 2,
+        "early": 1,
         "not_started": 110,
-        "partial": 23,
+        "partial": 24,
         "substantial": 34
       },
       "implemented_untested": 7,

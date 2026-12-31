@@ -17,7 +17,7 @@
 <text class="tx" x="816" y="134" font-size="16" font-weight="700" text-anchor="end">68.6%</text>
 <rect class="track" x="224" y="123" width="512" height="14" rx="3"/>
 <rect class="c-operational" x="224" y="123" width="351" height="14" rx="3"><title>Production readiness: 68.6%</title></rect>
-<text class="mu" x="24" y="160" font-size="12">1541 current features: 1372 complete, 34 substantial, 23 partial, 2 early, 110 not started (credit 100/75/50/25/0)</text>
+<text class="mu" x="24" y="160" font-size="12">1541 current features: 1372 complete, 34 substantial, 24 partial, 1 early, 110 not started (credit 100/75/50/25/0)</text>
 <text class="mu" x="24" y="178" font-size="12">7 implemented features awaiting tests · 125 future and 5 withdrawn features not counted</text>
 <text class="tx" x="24" y="214" font-size="14" font-weight="600">Phase status</text>
 <text class="mu" x="816" y="214" font-size="12" text-anchor="end">56 of 124 phases complete per their records (45.2%)</text>

@@ -120,10 +120,11 @@ def emergency_stop(request):
 def customer(request, org_id):
     org = request.crypto_org
     records = CryptoRecord.objects.filter(organization=org, retired_at=None)
+    switch = ScopeSwitch.objects.filter(organization=org, site_key=0).first()
     may = {perm: access.has_perm(request.user, org, f'crypto_{perm}')
            for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import')}
     return render(request, 'crypto_security/customer.html', {
-        'org': org, 'may': may, 'on': ScopeSwitch.objects.filter(organization=org, site_key=0, enabled=True).exists(),
+        'org': org, 'may': may, 'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
         'scopes': authorization.current(org.pk).count(), 'records': records.count(),
         'conflicts': records.filter(conflicting=True).count(),
         'summary': assessment.summary(org) if may['view_findings'] else None,

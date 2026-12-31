@@ -1128,7 +1128,8 @@ class ScheduledTask(models.Model):
         {
             # 158: idle unless Cryptographic Security is on and not stopped.
             'task_type': 'crypto_security_run',
-            'description': 'Apply queued cryptographic inventory imports (does nothing while the module is off)',
+            'description': 'Cryptographic Security: queued imports, daily assessments and exceptions that end '
+                           '(does nothing while the module is off)',
             'interval_minutes': 5,
             'enabled': True,
         },
