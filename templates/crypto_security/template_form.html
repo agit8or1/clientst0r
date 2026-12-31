@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Build a report{% endblock %}
+{% block content %}
+{% page_header title="Build a report" title_suffix=org.name|default:"For every customer" icon="fas fa-lock" subtitle="Choose the tables, their columns and your own text. The method and limits are always added." %}{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% include "crypto_security/_field.html" with f=form.name %}{% include "crypto_security/_field.html" with f=form.intro %}{% include "crypto_security/_field.html" with f=form.disclaimer %}
+  {% for use, columns, limit in form.bound_parts %}<details class="card mb-2"{% if use.value or columns.errors or limit.errors %} open{% endif %}><summary class="card-header">{{ use.label }}</summary><div class="card-body">{% include "crypto_security/_field.html" with f=use %}{% include "crypto_security/_field.html" with f=columns %}{% include "crypto_security/_field.html" with f=limit %}</div></details>{% endfor %}
+  <button class="btn btn-primary" type="submit">Save</button> <a class="btn btn-link" href="{% url 'crypto_security:report_center' org_key %}">Cancel</a>
+</form>
+{% endblock %}

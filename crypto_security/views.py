@@ -14,7 +14,16 @@ from django.views.decorators.http import require_POST
 from core.models import Organization
 from tech_access.protected import confirm_identity
 
-from . import access, assessment, audit, authorization, findings, policies, vocab
+from . import (
+    access,
+    assessment,
+    audit,
+    authorization,
+    findings,
+    policies,
+    switches,
+    vocab,
+)
 from .forms import AuthorizationForm, SettingsForm
 from .models import (
     AuthorizationEvent,
@@ -62,6 +71,8 @@ def overview(request):
             for org in page]
     return render(request, 'crypto_security/overview.html', {
         'page': page, 'rows': rows, 'query': query, 'conf': CryptoSecuritySettings.get(),
+        'portfolio_reports': switches.feature_enabled('reports_enabled')
+        and access.org_ids(request.user, 'crypto_view_portfolio') != set(),
         'can_settings': access.can_manage_install(request.user, access.SETTINGS_PERM)})
 
 
@@ -125,7 +136,7 @@ def customer(request, org_id):
     may = {perm: access.has_perm(request.user, org, f'crypto_{perm}')
            for perm in ('view_inventory', 'view_findings', 'manage_authorization', 'import', 'manage_policies')}
     return render(request, 'crypto_security/customer.html', {
-        'org': org, 'may': may, 'profile': profile, 'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
+        'org': org, 'may': may, 'profile': profile, 'reports_on': switches.feature_enabled('reports_enabled'), 'on': bool(switch and switch.enabled), 'assessed_at': switch and switch.assessed_at,
         'scopes': authorization.current(org.pk).count(), 'records': records.count(),
         'conflicts': records.filter(conflicting=True).count(),
         'summary': assessment.summary(org, profile) if may['view_findings'] else None,

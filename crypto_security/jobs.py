@@ -13,6 +13,7 @@ from . import (
     importing,
     policies,
     remediation,
+    reports,
     snapshots,
     switches,
 )
@@ -51,4 +52,5 @@ def run():
     policies.sync()
     if switches.suspended():
         return f'stopped; exceptions ended: {ended}'
-    return f'exceptions ended: {ended}, imports: {importing.run_queue()}, customers assessed: {assess_due()}'
+    return (f'exceptions ended: {ended}, imports: {importing.run_queue()}, customers assessed: {assess_due()}, '
+            f'reports made: {reports.run_schedules()}')

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ plan.title }}{% endblock %}
+{% block content %}
+{% page_header title=plan.title title_suffix=org.name|default:"Across customers" icon="fas fa-lock" subtitle=plan.about %}{% endpage_header %}
+{% if unavailable %}<p>{{ unavailable }}</p>{% else %}<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for f in form %}{% include "crypto_security/_field.html" %}{% endfor %}
+  <button class="btn btn-primary" type="submit">Make report</button> <a class="btn btn-link" href="{% url 'crypto_security:report_center' org_key %}">Cancel</a>
+</form>{% endif %}
+{% endblock %}

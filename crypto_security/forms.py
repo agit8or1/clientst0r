@@ -1,24 +1,30 @@
 from datetime import timedelta
 
 from django import forms
+from django.db.models import Q
 from django.utils import timezone
 
 from assets.models import Asset
 from customer360.sites import customer_locations
 from threat_exposure.connectors.files import MAX_BYTES
 
-from . import vocab
+from . import access, vocab
 from .engine import risk
 from .models import (
     FEATURE_SWITCHES,
     BusinessContext,
     CollectionAuthorization,
+    CryptoReport,
     CryptoSecuritySettings,
     Estimate,
     Finding,
     MigrationPlan,
+    ReportSchedule,
+    ReportTemplate,
     VendorProduct,
 )
+from .reporting.base import DATASETS, MAX_ROWS
+from .reporting.catalog import REPORTS
 
 CATEGORY_HELP = 'Only these kinds of records may be read under this authorization.'
 
@@ -242,3 +248,119 @@ class PlanForm(_Styled, forms.ModelForm):
         if not money:
             _drop(self, self.MONEY)
         self.style()
+
+
+class ReportForm(_Styled, forms.Form):
+    location = forms.ModelChoiceField(None, required=False, label='Only this site', empty_label='The whole customer')
+    start = forms.DateField(required=False, label='Period from', widget=forms.DateInput(attrs={'type': 'date'}))
+    end = forms.DateField(required=False, label='Until', widget=forms.DateInput(attrs={'type': 'date'}))
+    audience = forms.ChoiceField(choices=CryptoReport.AUDIENCES, initial='internal', label='For', help_text=(
+        'A report for the customer leaves out internal notes and names. The customer sees it only after you publish it.'))
+    branding = forms.ChoiceField(choices=CryptoReport.BRANDS, initial='msp', label='Branding')
+
+    def __init__(self, *args, organization, for_customer, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['start'].help_text = 'The period applies to events, such as resolved findings. The inventory is always as of today.'
+        if organization is None:
+            _drop(self, ('location',))
+        else:
+            self.fields['location'].queryset = customer_locations(organization)
+        if not for_customer:
+            self.fields['audience'].choices = CryptoReport.AUDIENCES[:1]
+        self.style()
+
+    def clean(self):
+        data = super().clean()
+        if data.get('start') and data.get('end') and data['end'] < data['start']:
+            self.add_error('end', 'The end is before the start.')
+        return data
+
+
+class TemplateForm(_Styled, forms.ModelForm):
+    """The report builder: datasets, their columns and the number of rows."""
+    class Meta:
+        model = ReportTemplate
+        fields = ('name', 'intro', 'disclaimer')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        chosen = {block['dataset']: block for block in self.instance.blocks}
+        self.parts = []
+        for key, found in DATASETS.items():
+            block = chosen.get(key, {})
+            names = (f'use_{key}', f'columns_{key}', f'limit_{key}')
+            self.fields[names[0]] = forms.BooleanField(required=False, label=found.title, initial=bool(block))
+            self.fields[names[1]] = forms.MultipleChoiceField(
+                required=False, label='Columns', choices=[(c, c) for c in found.columns],
+                initial=block.get('columns') or list(found.columns), widget=forms.CheckboxSelectMultiple)
+            self.fields[names[2]] = forms.IntegerField(required=False, label='At most this many rows', min_value=1,
+                                                       max_value=MAX_ROWS, initial=block.get('limit') or None)
+            self.parts.append(names)
+        for name in ('intro', 'disclaimer'):
+            self.fields[name].widget.attrs['rows'] = 3
+        self.style()
+
+    @property
+    def bound_parts(self):
+        return [[self[name] for name in names] for names in self.parts]
+
+    def _blocks(self):
+        for key in DATASETS:
+            if self.cleaned_data.get(f'use_{key}'):
+                yield {'dataset': key, 'columns': self.cleaned_data.get(f'columns_{key}') or [],
+                       'limit': self.cleaned_data.get(f'limit_{key}') or 0}
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not list(self._blocks()):
+            raise forms.ValidationError('Choose at least one table.')
+        return data
+
+    def store(self, user):
+        row = self.instance
+        row.blocks, row.updated_by = list(self._blocks()), user
+        row.version += 1 if row.pk else 0
+        return self.save()
+
+
+class ScheduleForm(_Styled, forms.ModelForm):
+    source_key = forms.ChoiceField(label='Report')
+
+    class Meta:
+        model = ReportSchedule
+        fields = ('source_key', 'every', 'next_on', 'audience', 'publish')
+        widgets = {'next_on': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
+
+    def __init__(self, *args, organization, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.organization, self.instance.owner = organization, user
+        self.user = user
+        own = ReportTemplate.objects.filter(Q(organization=None) | Q(organization=organization))
+        self.fields['source_key'].choices = [
+            *((f't{row.pk}', row.name) for row in own),
+            *((r.key, f'{r.number}. {r.title}') for r in REPORTS.values()
+              if not r.unavailable and (organization is None or not r.portfolio))]
+        self.fields['next_on'].initial = timezone.localdate() + timedelta(days=1)
+        self.style()
+
+    def clean_next_on(self):
+        if self.cleaned_data['next_on'] < timezone.localdate():
+            raise forms.ValidationError('Choose today or later.')
+        return self.cleaned_data['next_on']
+
+    def _customer_error(self, data):
+        org, key = self.instance.organization, data.get('source_key', '')
+        if org is None or (key in REPORTS and not REPORTS[key].customer):
+            return 'This report is for your own team only.'
+        if data.get('publish') and not access.has_perm(self.user, org, 'crypto_publish_reports'):
+            return 'Publishing needs its own permission.'
+        return ''
+
+    def clean(self):
+        data = super().clean()
+        error = self._customer_error(data) if data.get('audience') == 'customer' else ''
+        if error:
+            self.add_error('audience', error)
+        if data.get('publish') and data.get('audience') != 'customer':
+            self.add_error('publish', 'Only a report for the customer can be published.')
+        return data

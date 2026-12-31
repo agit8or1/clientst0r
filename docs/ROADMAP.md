@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **91.7%** | 1372 complete, 39 substantial, 25 partial, 0 early, 105 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **92.6%** | 1427 of 1541 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **91.8%** | 1372 complete, 41 substantial, 24 partial, 0 early, 104 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **92.7%** | 1428 of 1541 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
 
 1541 current features counted; 125 future and 5 withdrawn features are excluded (1671 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 512 | 92.0% | 93.0% | 61.7% |
+| Security | 512 | 92.2% | 93.2% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -155,7 +155,7 @@ Work being implemented now or approved as the next P0 task.
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 | 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
-| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.17 report center | 118, 157 |
+| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.18 customer portal pages | 118, 157 |
 
 <!-- /generated:now -->
 
@@ -348,7 +348,7 @@ unchanged. Click a feature for its details.
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 | 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
-| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.17 report center |
+| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.18 customer portal pages |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5832,9 +5832,9 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 <a id="phase-158"></a>
 
 ## Phase 158 — Cryptographic security and post-quantum readiness **(XL · P1 · security)** [in progress]
-<!-- phase: ws=F area=security view=now deps="118, 157" next="158.17 report center" -->
+<!-- phase: ws=F area=security view=now deps="118, 157" next="158.18 customer portal pages" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 118, 157  
-**Next:** 158.17 report center
+**Next:** 158.18 customer portal pages
 
 
 <details markdown="1">
@@ -5872,11 +5872,11 @@ no key or password is collected. Policy dates come from official publications an
   actions by period, dependencies, unmet deadlines and budget shortfalls side by side.
 - **158.14 Tickets, projects and quotes from findings** *(partial — tickets for one or several findings, one automatic ticket per assessment, projects and draft quotes work on a development branch, not released yet)* —
   no duplicates, preview for large actions; a closed ticket never verifies a finding.
-- **158.15 Cost forecast** *(partial — estimates, unknown prices and actual costs per finding work on a development branch; forecast by quarter and across customers planned)* —
+- **158.15 Cost forecast** *(partial — estimates, budgets, planned against actual and forecasts by quarter or year, also across customers, work on a development branch, not released yet)* —
   estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.
 - **158.16 Exceptions with an end date** *(partial — works on a development branch, with scheduled expiry; reminders and customer approval planned)* —
   request, approval, reminder and automatic return to review.
-- **158.17 Report center with catalog, builder and schedules** *(planned)* —
+- **158.17 Report center with catalog, builder and schedules** *(partial — a catalog of 130 reports (129 available, one without a verified source), own templates, publishing, schedules and five formats work on a development branch; delivery by e-mail planned)* —
   the requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.
 - **158.18 Customer portal pages** *(planned)* —
   off by default; only what was published to the customer.

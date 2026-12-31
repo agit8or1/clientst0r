@@ -11,6 +11,7 @@ from .findings import (
 from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
 from .planning import CATEGORIES, Estimate, FindingTicket, MigrationPlan
+from .reports import CryptoReport, ReportSchedule, ReportTemplate
 from .snapshots import Snapshot, SnapshotContent
 from .standards import ProfileChoice, StandardVersion
 from .vendors import VendorProduct
@@ -24,6 +25,7 @@ __all__ = [
            'CollectionAuthorization',
            'CryptoException',
            'CryptoRecord',
+           'CryptoReport',
            'CryptoSecuritySettings',
            'Estimate',
            'Finding',
@@ -34,6 +36,8 @@ __all__ = [
            'MigrationPlan',
            'Observation',
            'ProfileChoice',
+           'ReportSchedule',
+           'ReportTemplate',
            'ScopeSwitch',
            'ScoringConfig',
            'Snapshot',

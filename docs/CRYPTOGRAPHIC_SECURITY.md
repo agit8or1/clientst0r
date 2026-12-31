@@ -167,3 +167,19 @@ draft quote. Work without a price is named in the quote and not priced. Nothing 
 You can also create one ticket for one or several findings, or let the module open one ticket per assessment for new
 findings (*Settings*). Closing a ticket does not resolve a finding. It moves to *Pending verification*, and the next
 current evidence decides.
+
+## Reports
+
+Switch on *Reports* in the settings, then open **Reports** on a customer's page, or on the start page for reports across
+customers. The catalog has 130 reports in eight groups. One of them, CNSA guidance, isn't available, because its dates
+could not be checked against the publication.
+
+A report is stored as it was made, with a checksum. You can download it as PDF, Excel, CSV or JSON, and the bill of
+materials also as CycloneDX. Opening a report needs the permissions its data needs, for example costs. The period applies
+to events; the inventory is always as of the day the report is made.
+
+- **Build your own** puts a report together from the same tables, with your own text.
+- A report made *for the customer* leaves out internal notes and names. The customer sees it only after someone with the
+  publish permission has published it.
+- **Schedules** make a report every day, week, month, quarter or year, with the permissions of the schedule's owner,
+  checked again each time.

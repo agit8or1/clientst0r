@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+<div class="d-print-none">{% page_header title="Report" title_suffix=org.name|default:"Across customers" icon="fas fa-lock" %}{% if can_export %}<a class="btn btn-primary" href="{% url 'crypto_security:report_file' org_key report.pk 'pdf' %}">PDF</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_file' org_key report.pk 'xlsx' %}">Excel</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_file' org_key report.pk 'csv' %}">CSV</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_file' org_key report.pk 'json' %}">JSON</a>{% if cbom %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_file' org_key report.pk 'cbom' %}">CycloneDX</a>{% endif %}{% endif %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_center' org_key %}">All reports</a>{% endpage_header %}
+{% if not intact %}<div class="alert alert-danger" role="alert">The stored report no longer matches its checksum. Don't use it; make it again.</div>{% endif %}
+<p>{{ report.get_status_display }}{% if report.published_at %} on {{ report.published_at|date:"Y-m-d" }} by {% include "crypto_security/_person.html" with who=report.reviewed_by %}, available until {{ report.available_until|date:"Y-m-d" }}{% endif %}. <span class="small text-muted">SHA-256 {{ report.sha256 }}</span></p>
+{% if can_publish and report.audience == 'customer' and report.status != 'withdrawn' %}<form method="post" action="{% url 'crypto_security:report_publish' org_key report.pk %}" class="mb-3">{% csrf_token %}{% if report.status == 'draft' %}<button class="btn btn-primary" type="submit" name="action" value="publish">Publish to the customer</button> <span class="form-text">Read it first. The customer sees it in the portal while portal visibility is on.</span>{% else %}<button class="btn btn-outline-danger" type="submit" name="action" value="withdraw">Withdraw</button>{% endif %}</form>{% endif %}</div>
+{% include "threat_exposure/reports/_content.html" %}
+{% endblock %}
