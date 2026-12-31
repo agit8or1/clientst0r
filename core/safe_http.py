@@ -43,6 +43,7 @@ session refuses to use a proxy, because the proxy would do the DNS lookup.
 """
 import functools
 import ipaddress
+import os
 import socket
 import threading
 import time
@@ -412,9 +413,16 @@ class _SocketDeadline:
         return self.expired
 
     def register(self, sock):
+        # A TLS socket refuses dup(), so the descriptor itself is duplicated.
+        # Shutting that down ends the connection below the TLS layer.
         try:
-            dup = sock.dup()
+            fd = os.dup(sock.fileno())
         except (OSError, AttributeError):
+            return
+        try:
+            dup = socket.socket(fileno=fd)
+        except OSError:
+            os.close(fd)
             return
         with self._lock:
             if self._done:
