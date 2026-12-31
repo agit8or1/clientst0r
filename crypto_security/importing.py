@@ -185,12 +185,21 @@ def is_cbom(filename, data):
     return filename.lower().endswith('.json') and b'"bomFormat"' in data[:4096]
 
 
+def _without_keys(parsed):
+    """Looks again at what was read: inside a spreadsheet a key is compressed, so the raw file doesn't show it."""
+    for _number, fact in parsed.facts:
+        text = '\n'.join(value for value in vars(fact).values() if isinstance(value, str))
+        if SECRET_VALUE.search(text.encode()):
+            raise FileRefused('The file holds key material. Remove it and try again; nothing was stored.')
+    return parsed
+
+
 def parse(filename, data, organization, options=None):
     if SECRET_VALUE.search(data):
         raise FileRefused('The file holds key material. Remove it and try again; nothing was stored.')
     if is_cbom(filename, data):
-        return _read_cbom(data, organization, options or {})
-    return _read_table(filename, data, organization)
+        return _without_keys(_read_cbom(data, organization, options or {}))
+    return _without_keys(_read_table(filename, data, organization))
 
 
 def _allowed(organization, parsed, source):
@@ -233,6 +242,15 @@ def reopen(run):
     if data is None or hashlib.sha256(data).hexdigest() != run.sha256:
         return None
     return parse(run.filename, data, run.organization, run.options)
+
+
+def drop(run, status, note=''):
+    """End a file that still waits; False when someone is importing it, or it is done."""
+    if not ImportRun.objects.filter(pk=run.pk, status=ImportRun.PREVIEW).update(status=status):
+        run.refresh_from_db()
+        return False
+    finish(run, status, note=note)
+    return True
 
 
 def finish(run, status, counts=None, note=''):
@@ -285,7 +303,8 @@ def confirm(run):
     first confirmation of a run counts."""
     parsed = reopen(run)
     if parsed is None:
-        return finish(run, ImportRun.FAILED, note='The uploaded file has expired. Upload it again.')
+        drop(run, ImportRun.FAILED, 'The uploaded file has expired. Upload it again.')
+        return run
     small = len(parsed.facts) <= INLINE_LIMIT
     if _claim(run, ImportRun.PREVIEW, ImportRun.RUNNING if small else ImportRun.QUEUED) and small:
         return apply(run)

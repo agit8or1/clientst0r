@@ -91,8 +91,12 @@ def settings_view(request):
     form = SettingsForm(request.POST or None, instance=conf,
                         may_ai=access.can_manage_install(request.user, 'crypto_manage_ai'))
     if request.method == 'POST' and form.is_valid():
+        error = confirm_identity(request) if form.loosens else ''
+        if error:
+            messages.error(request, f'Longer periods, or approving without a second person, need your password. {error}')
+            return redirect('crypto_security:settings')
         with transaction.atomic():
-            conf = form.save()
+            conf = form.save(commit=False).save_only(names)
             changes = audit.diff(before, {name: getattr(conf, name) for name in names})
             if changes:
                 audit.record(request, 'update', conf, 'Cryptographic Security settings changed',
@@ -111,7 +115,7 @@ def _set_stop(request, stop):
         conf = CryptoSecuritySettings.objects.select_for_update().get(pk=CryptoSecuritySettings.get().pk)
         for name, value in values.items():
             setattr(conf, name, value)
-        conf.save()
+        conf.save_only(values)
         audit.record(request, 'update', conf, 'Emergency stop used' if stop else 'Emergency stop lifted',
                      event='crypto_suspended' if stop else 'crypto_resumed')
 

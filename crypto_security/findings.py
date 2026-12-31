@@ -94,6 +94,8 @@ def _collect(organization, profile, now):
     groups, seen = defaultdict(list), {}
     rows = CryptoRecord.objects.filter(organization=organization, retired_at=None).select_related('current')
     for record, result in assessment.results(rows, profile, now):
+        if result.reason == 'not_in_use_then':
+            continue        # opens nothing, and settles nothing either
         group = seen[record.pk] = _group(record, result)
         if group:
             groups[group].append((record, result))
@@ -133,7 +135,7 @@ class _Run:
         self.profile = profile
         self.version, self.weights = ScoringConfig.current()
         self.contexts = _contexts(organization)
-        self.existing = {f.group_key: f for f in Finding.objects.filter(organization=organization)}
+        self.existing = {f.group_key: f for f in Finding.objects.select_for_update().filter(organization=organization)}
         self.next_number = (Finding.objects.filter(organization=organization).aggregate(n=Max('number'))['n'] or 0) + 1
 
     def rate(self, members):
@@ -204,8 +206,7 @@ class _Run:
 
     def set_aside(self):
         """Findings of a policy that no longer applies here. They come back if it is chosen again."""
-        for finding in Finding.objects.filter(organization=self.org).exclude(status__in=Finding.CLOSED).exclude(
-                profile_key=self.profile.key):
+        for finding in [f for f in self.existing.values() if f.status not in Finding.CLOSED and f.profile_key != self.profile.key]:
             finding.impacts.filter(cleared_at=None).update(cleared_at=self.now)
             self.move(finding, 'not_applicable', f'Another policy applies now: {self.profile.title}')
 
@@ -218,7 +219,7 @@ class _Run:
                    if record_id in seen and self.settled(seen[record_id], finding_id, by_group)]
         for start in range(0, len(settled), 500):
             FindingImpact.objects.filter(pk__in=settled[start:start + 500]).update(cleared_at=self.now)
-        for finding in Finding.objects.filter(organization=self.org).exclude(status__in=Finding.CLOSED).exclude(
+        for finding in Finding.objects.select_for_update().filter(organization=self.org).exclude(status__in=Finding.CLOSED).exclude(
                 impacts__cleared_at=None):
             self.move(finding, 'resolved', 'Current evidence shows that nothing is left to do here.')
             self.outcome.resolved += 1
@@ -275,11 +276,13 @@ def assign(finding, person, actor):
     if person is not None and not (person.is_active and is_msp_staff(person) and (
             person.is_superuser or has_perm_for_org(person, finding.organization, 'crypto_view_findings'))):
         raise ValidationError('This person has no access to the findings of this customer.')
-    if finding.assignee_id != (person.pk if person else None):
-        log(finding, 'assigned', str(finding.assignee or ''), str(person or ''), actor=actor)
-        finding.assignee = person
-        finding.save()
-    return finding
+    with transaction.atomic():
+        row = Finding.objects.select_for_update().get(pk=finding.pk)
+        if row.assignee_id != (person.pk if person else None):
+            log(row, 'assigned', str(row.assignee or ''), str(person or ''), actor=actor)
+            row.assignee = person
+            row.save(update_fields=['assignee', 'updated_at'])
+    return row
 
 
 def exposure(organization):

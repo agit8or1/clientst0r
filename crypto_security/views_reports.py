@@ -50,8 +50,8 @@ def _back(org, name='report_center', **kwargs):
 def _held(user, org):
     if org is not None:
         return reports.sees(user, org)
-    found = [reports.sees(user, one) for one in reports.portfolio(user)[:200]]
-    return frozenset.intersection(*found) if found else frozenset()
+    found = reports.portfolio(user)
+    return reports.sees_at_all(user, found) if found else frozenset()
 
 
 def _catalog(held, org, query):
@@ -83,7 +83,8 @@ def report_center(request, org_id):
 
 @access.require_staff_perm(reports.MAKE)
 def report_new(request, org_id, key):
-    org, plan = _target(request, org_id), builder.plan_for(key)
+    org = _target(request, org_id)
+    plan = builder.plan_for(key, org)
     if plan is None:
         raise Http404('No such report.')
     for_customer = org is not None and (key[0] == 't' or REPORTS[key].customer)
@@ -255,7 +256,7 @@ def schedule_list(request, org_id):
         return _back(org, 'schedule_list')
     rows = ReportSchedule.objects.filter(organization=org).select_related('owner')
     for row in rows:
-        plan = builder.plan_for(row.source_key)
+        plan = builder.plan_for(row.source_key, row.organization)
         row.title = plan.title if plan else 'A template that no longer exists'
     return render(request, 'crypto_security/schedule_list.html', {'org': org, 'org_key': org_id, 'rows': rows, 'form': form})
 

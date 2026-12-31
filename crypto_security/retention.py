@@ -15,8 +15,11 @@ from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, ProtectedError
+from django.db.models.signals import pre_delete
 from django.utils import timezone
+
+from core.models import Organization
 
 from .models import (
     AIText,
@@ -99,10 +102,17 @@ def _by_age(now, conf):
     waiting = (ImportRun.PREVIEW, ImportRun.QUEUED, ImportRun.RUNNING)
     yield 'findings', Finding.objects.filter(status__in=Finding.CLOSED, updated_at__lt=day['findings'])
     yield 'reports', CryptoReport.objects.filter(created_at__lt=day['reports']).exclude(
+        pk__in=_shared_with(held().values_list('organization_id', flat=True))).exclude(
         status=CryptoReport.PUBLISHED, available_until__gte=timezone.localdate(now))
     yield 'texts', AIText.objects.filter(created_at__lt=day['reports'])
     yield 'imports', ImportRun.objects.filter(created_at__lt=day['imports']).exclude(status__in=waiting)
     yield 'alerts', Alert.objects.filter(status=Alert.ENDED, ended_at__lt=day['imports'])
+
+
+def _shared_with(ids):
+    """Reports across customers that hold figures of one of these customers."""
+    ids = set(ids)
+    return [pk for pk, inside in CryptoReport.objects.filter(organization=None).values_list('pk', 'organizations') if ids & set(inside)]
 
 
 def _expired(now):
@@ -186,10 +196,20 @@ def remove_customer(organization):
             raise ValidationError('This customer is on hold. Nothing may be deleted.')
         if row is not None and row.enabled:
             raise ValidationError('Switch the module off for this customer first.')
+        shared = _shared_with([organization.pk])
+        if set(shared) & set(_shared_with(held().values_list('organization_id', flat=True))):
+            raise ValidationError('A report across customers also holds figures of a customer on hold. It may not be deleted, so neither may this.')
         gone = {model._meta.label: model.objects.filter(organization=organization).delete()[0] for model in OWNED}
         ScopeSwitch.objects.filter(organization=organization).delete()
         # A report across customers holds this customer's figures too.
-        shared = [report.pk for report in CryptoReport.objects.filter(organization=None).only('pk', 'organizations')
-                  if organization.pk in report.organizations]
         gone['across customers'] = CryptoReport.objects.filter(pk__in=shared).delete()[0]
     return {label: count for label, count in gone.items() if count}
+
+
+def _refuse_delete(sender, instance, **kwargs):
+    if held().filter(organization=instance).exists():
+        raise ProtectedError(f"Customer '{instance.name}' is on hold in Cryptographic Security and cannot be deleted.", set())
+
+
+def protect_held():
+    pre_delete.connect(_refuse_delete, sender=Organization, dispatch_uid='crypto_security.keep_held')

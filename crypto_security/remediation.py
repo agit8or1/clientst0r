@@ -45,7 +45,7 @@ def _target_allows(user, org, flag):
 
 def can_create(user, org, kind):
     ours, theirs = RULES[kind]
-    if not switches.feature_enabled('remediation_enabled') or not access.has_perm(user, org, ours):
+    if not (switches.feature_enabled('remediation_enabled') and switches.scope_enabled(org.pk) and access.has_perm(user, org, ours)):
         return False
     if kind == 'project':
         from core.feature_gates import feature_on
@@ -149,10 +149,12 @@ def make_project(plan, user):
         if row.project_id:
             return row.project, False
         phases = row.approved_plan['phases']
+        # The project page shows its budget to everyone who can open it.
+        shown = switches.feature_enabled('costs_enabled') and access.has_perm(user, row.organization, 'crypto_view_costs')
         project = Project.objects.create(
             organization=row.organization, client_org=row.organization, name=row.name, status='planning', owner=user,
             description=f'From the migration plan "{row.name}": {row.approved_plan["scenario"]}.',
-            due_date=max(date.fromisoformat(i['on']) for p in phases for i in p['work']), budget_amount=row.budget)
+            due_date=max(date.fromisoformat(i['on']) for p in phases for i in p['work']), budget_amount=row.budget if shown else None)
         for phase in phases:
             last = max(i['on'] for i in phase['work'])
             parent = ProjectTask.objects.create(project=project, title=phase['label'], is_milestone=True, due_date=last)

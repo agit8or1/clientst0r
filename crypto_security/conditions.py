@@ -21,6 +21,7 @@ from .models import (
     Finding,
     ImportRun,
     MigrationPlan,
+    PeerState,
     Snapshot,
 )
 
@@ -35,7 +36,7 @@ LABELS = {
     'import_failed': 'Import failed', 'vendor_unsupported': 'Vendor does not support it', 'vendor_ends': 'Vendor support ends',
     'vendor_upgrade': 'Vendor offers an upgrade', 'plan_late': 'Plan is late', 'plan_budget': 'Budget exceeded',
     'customer_answer': 'Customer answered', 'changed': 'Configuration changed', 'standard_new': 'Standard was updated',
-    'exports': 'Many downloads',
+    'exports': 'Many downloads', 'application': 'Connected application has a problem',
 }
 
 
@@ -149,7 +150,14 @@ def _changes(org, now):
                         _url('history', org))
 
 
-CHECKS = (_findings, _deadlines, _endings, _evidence, _readiness, _plans, _answers, _changes)
+def _applications(org, now):
+    for row in PeerState.objects.filter(organization=org).filter(
+            Q(health__in=('degraded', 'failed')) | Q(collection__in=('partial', 'failed'))).select_related('connection'):
+        yield Found('application', f'application:{row.pk}:{row.health}:{row.collection}', 'notice',
+                    f'{row.connection.remote_display_name} reports a problem with collecting.', _url('peer_list', org))
+
+
+CHECKS = (_findings, _deadlines, _endings, _evidence, _readiness, _plans, _answers, _changes, _applications)
 
 
 def of_customer(org, now):

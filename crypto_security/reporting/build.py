@@ -17,7 +17,7 @@ from ..models import ReportTemplate
 from .base import DATASETS, MAX_ROWS, make_table
 from .catalog import REPORTS, Block
 
-INTERNAL_COLUMNS = frozenset({'Assigned to', 'Note', 'Person', 'Before', 'After', 'Vendor support'})
+INTERNAL_COLUMNS = frozenset({'Assigned to', 'Note', 'Person', 'Before', 'After', 'Vendor support', 'Approved by'})
 MONEY = frozenset({'Price', 'Per month', 'Other one-time costs', 'One-time', 'New monthly costs', 'Known price', 'Short by',
                    'Budget', 'Planned costs', 'Actual costs', 'Difference in costs', 'Total', 'Known price in a year'})
 METHOD = ('Every record is compared with the policy named above by fixed rules. The class of a finding says how urgent the '
@@ -39,12 +39,17 @@ class Plan:
     needs: frozenset = field(default_factory=frozenset)
 
 
-def plan_for(key):
-    """The Plan of a catalog key ('r12') or a template ('t3'), or None."""
+def _templates(organization):
+    shared = ReportTemplate.objects.filter(organization=None)
+    return shared if organization is None else shared | ReportTemplate.objects.filter(organization=organization)
+
+
+def plan_for(key, organization=None):
+    """The Plan of a catalog key ('r12') or a template ('t3'), or None. A template is shared, or this customer's own."""
     if key in REPORTS:
         report = REPORTS[key]
         return Plan(key, report.title, report.blocks, report.about, needs=report.needs)
-    row = ReportTemplate.objects.filter(pk=int(key[1:])).first() if key[:1] == 't' and key[1:].isdecimal() else None
+    row = _templates(organization).filter(pk=int(key[1:])).first() if key[:1] == 't' and key[1:].isdecimal() else None
     if row is None:
         return None
     blocks = tuple(Block(b['dataset'], b.get('title', ''), tuple(b.get('columns', ())), (), b.get('limit') or 0)
@@ -54,13 +59,13 @@ def plan_for(key):
 
 
 def _for_customer(block):
+    """The block without columns for the own team; None when nothing is left of it."""
     names = block.columns or DATASETS[block.dataset].columns
-    return replace(block, columns=tuple(name for name in names if name not in INTERNAL_COLUMNS))
+    kept = tuple(name for name in names if name not in INTERNAL_COLUMNS and name != 'Customer')
+    return replace(block, columns=kept) if kept else None
 
 
-def _section(block, scope, audience):
-    if audience == 'customer':
-        block = _for_customer(block)
+def _section(block, scope):
     table = make_table(block.dataset, scope, columns=block.columns, limit=block.limit or MAX_ROWS, **block.options())
     return {'title': block.title or DATASETS[block.dataset].title, 'intro': table.text,
             'tables': [{'header': table.header, 'rows': table.rows, 'empty': table.empty}]}
@@ -108,7 +113,8 @@ def build(plan, scope, *, audience='internal', site='', prepared_by=''):
             'period': _period(scope),
             'generated_at': f'{now:%Y-%m-%d %H:%M} {now.tzname()}', 'prepared_by': prepared_by, 'audience': audience,
             'notice': NOTICES[audience], 'direction_note': NOTICES[audience]}
-    sections = [_head(plan, scope, meta), *(_section(block, scope, audience) for block in plan.blocks)]
+    blocks = [_for_customer(block) for block in plan.blocks] if audience == 'customer' else plan.blocks
+    sections = [_head(plan, scope, meta), *(_section(block, scope) for block in blocks if block)]
     sections.append({'title': 'Method and limits', 'paragraphs': [METHOD, UNKNOWN, *([plan.disclaimer] if plan.disclaimer else [])]})
     return {'meta': meta, 'sections': sections}
 

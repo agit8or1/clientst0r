@@ -60,7 +60,7 @@ class CryptoRecord(models.Model):
 
 class Observation(models.Model):
     record = models.ForeignKey(CryptoRecord, on_delete=models.CASCADE, related_name='observations')
-    authorization = models.ForeignKey(CollectionAuthorization, on_delete=models.PROTECT, related_name='+')
+    authorization = models.ForeignKey(CollectionAuthorization, on_delete=models.RESTRICT, related_name='+')
     source = models.CharField(max_length=20, choices=vocab.SOURCES)
     source_ref = models.CharField(max_length=120, blank=True)
     source_record = models.CharField(max_length=200, blank=True)

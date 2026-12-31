@@ -36,7 +36,7 @@ def figures(scope):
     for org in scope.orgs:
         levels.update({row['label']: row['all'] for row in findings.exposure(org)})
     places = add('metrics', 'places')
-    return [
+    rows = [
         *((f'Open findings: {label.lower()}', levels[label], sum(levels.values()), '') for label in levels),
         ('Assets with current evidence', add('coverage', 'covered'), add('coverage', 'assets'),
          'Nothing is known about the others.'),
@@ -46,6 +46,7 @@ def figures(scope):
         ('Places where it is switched on', add('metrics', 'deployed'), places, ''),
         ('Places where its use was seen', add('metrics', 'verified'), places, 'The only figure for finished work.'),
         ('Places left to migrate', add('metrics', 'remaining'), places, 'A vulnerable algorithm is still in use.')]
+    return rows, 'These figures cover the whole customer, not only the site.' if scope.asset_ids is not None else ''
 
 
 @dataset('customers', 'Customers', ('Customer', 'Critical', 'High', 'Medium', 'Low', 'Unknown', 'Assets with evidence',

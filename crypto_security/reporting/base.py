@@ -25,6 +25,7 @@ class Scope:
     start: date | None = None
     end: date | None = None
     now: datetime = field(default_factory=timezone.now)
+    whole: bool = False         # may hold entries of the installation itself
 
     @property
     def today(self):

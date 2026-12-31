@@ -34,7 +34,7 @@ def retention_view(request):
             messages.error(request, error)
             return redirect('crypto_security:retention')
         with transaction.atomic():
-            conf = form.save()
+            conf = form.save(commit=False).save_only(before)
             audit.record(request, 'update', conf, 'Periods for keeping data changed', event='crypto_retention_changed',
                          changes=audit.diff(before, {name: getattr(conf, name) for name in before}))
         messages.success(request, 'Saved.')

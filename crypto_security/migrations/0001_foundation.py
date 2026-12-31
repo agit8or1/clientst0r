@@ -46,7 +46,7 @@ class Migration(migrations.Migration):
                 ('approved_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('assets', models.ManyToManyField(blank=True, db_table='crypto_security_authorization_assets', related_name='+', to='assets.asset')),
                 ('excluded_assets', models.ManyToManyField(blank=True, db_table='crypto_security_authorization_excluded', related_name='+', to='assets.asset')),
-                ('location', models.ForeignKey(blank=True, help_text='Limit to one site; empty covers the customer.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to='locations.location')),
+                ('location', models.ForeignKey(blank=True, help_text='Limit to one site; empty covers the customer.', null=True, on_delete=django.db.models.deletion.RESTRICT, related_name='+', to='locations.location')),
                 ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to='core.organization')),
                 ('requested_by', models.ForeignKey(editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('revoked_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),

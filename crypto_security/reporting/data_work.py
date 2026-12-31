@@ -323,7 +323,8 @@ def contracts(scope):
 
 # --- operation and audit -----------------------------------------------------------
 
-@dataset('scopes', 'Collection authorizations', ('Customer', 'Source', 'State', 'What', 'From', 'Until', 'Why', 'Approved by'))
+@dataset('scopes', 'Collection authorizations', ('Customer', 'Source', 'State', 'What', 'From', 'Until', 'Why', 'Approved by'),
+         needs=('authorizations',))
 def scopes(scope, within=None, current=False):
     rows = CollectionAuthorization.objects.filter(organization__in=scope.orgs).select_related('approved_by')
     if current:
@@ -347,7 +348,7 @@ def imports(scope, failed=False):
 def audit_entries(scope, events=()):
     from audit.models import AuditLog
     rows = AuditLog.objects.filter(extra_data__event__startswith='crypto_')
-    rows = rows.filter(Q(organization__in=scope.orgs) | Q(organization=None)) if 'install' in scope.sees else rows.filter(
+    rows = rows.filter(Q(organization__in=scope.orgs) | Q(organization=None)) if scope.whole else rows.filter(
         organization__in=scope.orgs)
     if events:
         rows = rows.filter(extra_data__event__in=events)

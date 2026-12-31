@@ -172,7 +172,7 @@ def _step(rule, on):
 
 def evaluate(profile, algorithm, purpose, state, on, fresh=True) -> Result:
     if state in vocab.INACTIVE_STATES:
-        return Result('not_in_use', 'inactive')
+        return Result('not_in_use', 'inactive' if fresh else 'not_in_use_then')
     if not algorithm.recognized:
         return Result('unknown', 'not_recognized')
     rule, why = _find(profile, algorithm, purpose)

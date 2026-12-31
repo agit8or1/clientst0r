@@ -160,6 +160,7 @@ class PlanTests(TestCase):
         self.assertEqual(Ticket.objects.count(), 1)
 
     def test_other_customers_and_missing_rights(self):
+        ScopeSwitch.objects.update_or_create(organization=self.other, site_key=0, defaults={'enabled': True})
         with self.assertRaises(ValidationError):
             remediation.make_ticket(self.other, [self.first], self.root)
         with self.assertRaises(PermissionDenied):

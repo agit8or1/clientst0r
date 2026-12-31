@@ -23,7 +23,7 @@ from .reporting.catalog import REPORTS
 log = logging.getLogger('crypto_security.reports')
 READ, MAKE, PUBLISH, EXPORT, PORTFOLIO = ('crypto_view_findings', 'crypto_generate_reports', 'crypto_publish_reports',
                                           'crypto_export', 'crypto_view_portfolio')
-GROUPS = {'inventory': 'crypto_view_inventory', 'costs': 'crypto_view_costs', 'audit': 'crypto_view_audit'}
+GROUPS = {'inventory': 'crypto_view_inventory', 'authorizations': 'crypto_manage_authorization', 'costs': 'crypto_view_costs', 'audit': 'crypto_view_audit'}
 AVAILABLE_DAYS = 365
 
 
@@ -73,8 +73,11 @@ def readable(user):
 def _allow(user, plan, organization):
     if not switches.feature_enabled('reports_enabled'):
         raise PermissionDenied('Reports are switched off.')
-    if organization is not None and not (access.has_perm(user, organization, MAKE) and access.has_perm(user, organization, READ)):
-        raise PermissionDenied('You can\'t make reports for this customer.')
+    if organization is not None:
+        if not switches.scope_enabled(organization.pk):
+            raise PermissionDenied('The module is off for this customer.')
+        if not (access.has_perm(user, organization, MAKE) and access.has_perm(user, organization, READ)):
+            raise PermissionDenied('You can\'t make reports for this customer.')
     report = REPORTS.get(plan.key)
     if report and report.unavailable:
         raise ValidationError(report.unavailable)
@@ -94,11 +97,16 @@ def _scope(user, plan, organization, location, start, end):
     if location is not None:
         from customer360.sites import site_asset_ids
         ids = set(site_asset_ids(organization, location))
-    return Scope(orgs=orgs, sees=held, asset_ids=ids, start=start, end=end)
+    return Scope(orgs=orgs, sees=held, asset_ids=ids, start=start, end=end, whole=organization is None and 'install' in held)
+
+
+def _needs(plan, scope):
+    """Entries of the installation are for whoever may manage it, also when the report is read later."""
+    return plan.needs | {'install'} if scope.whole and any(b.dataset == 'audit' for b in plan.blocks) else plan.needs
 
 
 def make(user, key, organization=None, *, location=None, start=None, end=None, audience='internal', branding='msp'):
-    plan = builder.plan_for(key)
+    plan = builder.plan_for(key, organization)
     if plan is None:
         raise ValidationError('There is no such report.')
     _allow(user, plan, organization)
@@ -109,7 +117,7 @@ def make(user, key, organization=None, *, location=None, start=None, end=None, a
                             prepared_by='' if branding == 'white_label' else (user.get_full_name() or user.username))
     return CryptoReport.objects.create(
         organization=organization, organizations=[org.pk for org in scope.orgs], source_key=key, title=plan.title,
-        audience=audience, branding=branding, needs=sorted(plan.needs), content=content, sha256=builder.digest(content),
+        audience=audience, branding=branding, needs=sorted(_needs(plan, scope)), content=content, sha256=builder.digest(content),
         created_by=user)
 
 

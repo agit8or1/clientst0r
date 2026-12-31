@@ -20,7 +20,7 @@ class CollectionAuthorization(models.Model):
 
     uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='+')
-    location = models.ForeignKey('locations.Location', on_delete=models.PROTECT, null=True, blank=True,
+    location = models.ForeignKey('locations.Location', on_delete=models.RESTRICT, null=True, blank=True,
                                  related_name='+', help_text='Limit to one site; empty covers the customer.')
     all_assets = models.BooleanField(
         default=False, help_text='Covers every managed asset in the scope, including ones added later.')

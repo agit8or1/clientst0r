@@ -5874,7 +5874,7 @@ no key or password is collected. Policy dates come from official publications an
   no duplicates, preview for large actions; a closed ticket never verifies a finding.
 - **158.15 Cost forecast** *(partial — estimates, budgets, planned against actual and forecasts by quarter or year, also across customers, work on a development branch, not released yet)* —
   estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.
-- **158.16 Exceptions with an end date** *(partial — works on a development branch, with scheduled expiry; reminders and customer approval planned)* —
+- **158.16 Exceptions with an end date** *(partial — requests, approval by a second person, customer consent, reminders as an alert and scheduled expiry work on a development branch, not released yet)* —
   request, approval, reminder and automatic return to review.
 - **158.17 Report center with catalog, builder and schedules** *(partial — a catalog of 130 reports (129 available, one without a verified source), own templates, schedules, portal publishing and messages with a sign-in link to chosen people work on a development branch, not released yet; time zones, maintenance windows and reports started by an event planned)* —
   the requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.

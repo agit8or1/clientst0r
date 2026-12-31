@@ -146,11 +146,12 @@ def _replaced(org, source, facts, now):
     said, spoke = set(), set()
     for fact in facts:
         said.add(fingerprint(fact, normalize(fact.algorithm)))
-        spoke.add(fact.source_record)
+        # Per device and part of it: silence about the storage is no news about the storage.
+        spoke.add((fact.source_record, fact.component))
     rows = CryptoRecord.objects.filter(organization=org, retired_at=None, current__source=source).exclude(
         current__state='removed').select_related('asset', 'current')
     for row in rows.iterator():
-        if row.fingerprint not in said and row.current.source_record in spoke:
+        if row.fingerprint not in said and (row.current.source_record, row.component) in spoke:
             yield Fact(category=row.category, algorithm=row.algorithm_name, purpose=row.purpose, state='removed',
                        confidence=row.current.confidence, asset=row.asset, component=row.component, protocol=row.protocol,
                        protocol_version=row.protocol_version, source_record=row.current.source_record, observed_at=now)

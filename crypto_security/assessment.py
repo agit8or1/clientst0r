@@ -15,7 +15,7 @@ REASONS = {
     'rule': 'A rule of the profile names it.', 'inactive': 'The latest evidence says it is not in use.',
     'not_recognized': 'The name is not recognized.', 'no_rule': 'The profile has no rule for it.',
     'key_size_missing': 'The key size is not known.', 'not_shown_in_use': 'Nothing shows that it is in use.',
-    'stale_evidence': 'The evidence is too old.', 'no_evidence': 'There is no evidence.',
+    'stale_evidence': 'The evidence is too old.', 'not_in_use_then': 'It was not in use when it was last seen, and that is long ago.', 'no_evidence': 'There is no evidence.',
     'conflict': 'The sources disagree.',
 }
 

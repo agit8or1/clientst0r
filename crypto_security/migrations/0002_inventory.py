@@ -55,7 +55,7 @@ class Migration(migrations.Migration):
                 ('observed_at', models.DateTimeField()),
                 ('last_seen_at', models.DateTimeField()),
                 ('fresh_until', models.DateTimeField()),
-                ('authorization', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to='crypto_security.collectionauthorization')),
+                ('authorization', models.ForeignKey(on_delete=django.db.models.deletion.RESTRICT, related_name='+', to='crypto_security.collectionauthorization')),
                 ('record', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='observations', to='crypto_security.cryptorecord')),
             ],
             options={

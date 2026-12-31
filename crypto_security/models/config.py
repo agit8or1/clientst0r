@@ -74,6 +74,12 @@ class CryptoSecuritySettings(models.Model):
         self.pk = 1
         super().save(*args, **kwargs)
 
+    def save_only(self, names):
+        """Write these fields. An emergency stop pressed a moment ago stays in force."""
+        self.save(update_fields=[*names, 'updated_at'])
+        self.refresh_from_db()
+        return self
+
     @classmethod
     def get(cls):
         return cls.objects.get_or_create(pk=1)[0]

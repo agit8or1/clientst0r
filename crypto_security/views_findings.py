@@ -194,8 +194,9 @@ def finding_status(request, org_id, number):
 @access.require_org_perm(VIEW)
 def readiness_page(request, org_id):
     found = readiness.report(request.crypto_org)
+    named = access.has_perm(request.user, request.crypto_org, 'crypto_view_inventory')
     return render(request, 'crypto_security/readiness.html', {
-        'org': request.crypto_org, 'r': found, 'page': Paginator(found['places'], 50).get_page(request.GET.get('page')),
+        'org': request.crypto_org, 'r': found, 'page': _shown(request, found['places'], named),
         'capable': capability.ALL, 'read_on': capability.READ_ON})
 
 

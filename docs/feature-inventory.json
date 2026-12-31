@@ -33667,6 +33667,7 @@
   "158.16": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "crypto_security/conditions.py",
     "crypto_security/exceptions.py",
     "crypto_security/jobs.py",
     "crypto_security/views_findings.py"
@@ -33674,12 +33675,14 @@
    "implementation_note": "Request, approval, reminder and automatic return to review.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; no reminders, and customers cannot approve in the portal.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
+    "crypto_security/tests/test_alerts.py::AlertTests",
     "crypto_security/tests/test_findings.py::FindingTests",
-    "crypto_security/tests/test_readiness.py::ReadinessTests"
+    "crypto_security/tests/test_readiness.py::ReadinessTests",
+    "crypto_security/tests/test_review.py::ReviewTests"
    ],
    "testing": "automated",
    "title": "Exceptions with an end date"

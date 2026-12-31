@@ -9,3 +9,5 @@ class CryptoSecurityConfig(AppConfig):
     def ready(self):
         from .panels import register
         register()
+        from .retention import protect_held
+        protect_held()

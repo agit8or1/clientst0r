@@ -15,12 +15,12 @@
 <p class="small text-muted">A place is one service on one asset, for key establishment, signatures or certificates. Expired or conflicting evidence counts as unknown. Nobody can say when today's algorithms will be broken, and none of these figures predicts it.</p>
 <h2 class="h5 mt-4">By status</h2>
 <ul>{% for label, count in r.statuses %}{% if count %}<li>{{ label }}: {{ count }}</li>{% endif %}{% empty %}<li>None</li>{% endfor %}</ul>
-<h2 class="h5 mt-4">Places</h2>
+{% if page is not None %}<h2 class="h5 mt-4">Places</h2>
 <div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Places that use public-key cryptography</caption>
   <thead><tr><th scope="col">Where</th><th scope="col">Used for</th><th scope="col">Status</th><th scope="col">What the vendor says</th><th scope="col">Still to migrate</th></tr></thead>
   <tbody>{% for row in page %}<tr><th scope="row">{{ row.asset|default:row.component }}{% if row.asset and row.component %}<div class="small text-muted fw-normal">{{ row.component }}</div>{% endif %}</th><td>{{ row.purpose }}</td><td>{{ row.label }}</td><td>{% if row.vendor %}<a href="{% url 'crypto_security:vendor_detail' row.vendor.pk %}">{{ row.vendor.get_status_display }}</a>{% else %}Not recorded{% endif %}</td><td>{% if row.remaining %}Yes{% else %}Not shown{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No records of key establishment, signatures or certificates yet, so readiness is unknown.</td></tr>{% endfor %}</tbody>
 </table></div>
-{% include "crypto_security/_pages.html" %}
+{% include "crypto_security/_pages.html" %}{% endif %}
 <h2 class="h5 mt-4">Systems known to be capable</h2>
 <div class="table-responsive"><table class="table"><caption class="visually-hidden">Systems with post-quantum support according to their vendor</caption><thead><tr><th scope="col">Since</th><th scope="col">Algorithms</th><th scope="col">Good to know</th><th scope="col">Source</th></tr></thead><tbody>{% for c in capable %}<tr><th scope="row">{{ c.product }}: {{ c.since }}</th><td>{% for name, purpose in c.uses %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{{ c.note }}</td><td><a href="{{ c.url }}" rel="noopener noreferrer" target="_blank">{{ c.source }}</a></td></tr>{% endfor %}</tbody></table></div>
 <p class="small text-muted">Read on {{ read_on }}. A system that isn't listed isn't known to be unable: its vendor's page has not been checked here.</p>

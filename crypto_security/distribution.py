@@ -29,9 +29,14 @@ def _open_to_customer(report):
                 and reports.published(report.organization).filter(pk=report.pk).exists())
 
 
+def _in_use(report):
+    on = switches.scope_enabled(report.organization_id) if report.organization_id else True
+    return on and switches.feature_enabled('reports_enabled') and report.status != CryptoReport.WITHDRAWN
+
+
 def path_for(user, report):
     """Where this person can open the report; '' when they can't."""
-    if not user.is_active or not switches.feature_enabled('reports_enabled') or report.status == CryptoReport.WITHDRAWN:
+    if not user.is_active or not _in_use(report):
         return ''
     if access.is_staff(user):
         return reverse('crypto_security:report_detail', args=[report.organization_id or 0, report.pk]) if reports.can_read(

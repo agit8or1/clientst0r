@@ -47,8 +47,7 @@ def _decide(request, run):
     elif request.POST.get('action') == 'import':
         importing.confirm(run)
         audit.record(request, 'update', run, 'Inventory file import confirmed', event='crypto_import_confirmed')
-    else:
-        importing.finish(run, ImportRun.DISCARDED)
+    elif importing.drop(run, ImportRun.DISCARDED):
         audit.record(request, 'update', run, 'Inventory file discarded', event='crypto_import_discarded')
     return redirect('crypto_security:import_run', org_id=run.organization_id, pk=run.pk)
 
@@ -62,7 +61,7 @@ def run_detail(request, org_id, pk):
     if run.status == ImportRun.PREVIEW:
         parsed = importing.reopen(run)
         if parsed is None:
-            importing.finish(run, ImportRun.FAILED, note='The uploaded file has expired. Upload it again.')
+            importing.drop(run, ImportRun.FAILED, 'The uploaded file has expired. Upload it again.')
         else:
             shown = importing.preview(request.crypto_org, parsed, run.source)
     refused = [(importing.PROBLEMS.get(k, k.replace('_', ' ').capitalize()), n)

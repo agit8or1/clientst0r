@@ -95,6 +95,13 @@ class SettingsForm(_Styled, forms.ModelForm):
         return data
 
     @property
+    def loosens(self):
+        """True when a safeguard gets weaker: that needs the password."""
+        old, new = self.initial, self.cleaned_data
+        return bool(old['two_person_approval'] and not new['two_person_approval']) or any(
+            new[name] > old[name] for name in ('max_authorization_days', 'max_exception_days'))
+
+    @property
     def alert_fields(self):
         return [self[name] for name in ('digest_hour', 'quiet_from', 'quiet_until', 'escalate_days', 'escalate_to')]
 

@@ -110,7 +110,7 @@ CUSTOMER = {
         'Tickets made for findings.'),
     'questions': Resource(FINDINGS, _own(CustomerRequest), (
         'id', 'kind', 'title', 'status', 'due_on', 'created_at', 'answered_at'), 'Questions to the customer.'),
-    'schedules': Resource(FINDINGS, _own(ReportSchedule), (
+    'schedules': Resource('crypto_schedule_reports', _own(ReportSchedule), (
         'id', 'report:source_key', 'every', 'next_on', 'audience', 'publish', 'active', 'last_result'), 'Report schedules.'),
 }
 INSTALL = {

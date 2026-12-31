@@ -336,6 +336,24 @@ module on, one of them with 5,000 records, 8,012 findings.
 Nothing larger was measured, and other machines and databases give other times. The dashboard lists the 100 customers with
 the most serious open findings; a report table holds 5,000 rows at most and says so when it was cut.
 
+## Words used here
+
+| Word | Meaning |
+|---|---|
+| Encryption | Makes data unreadable without a key. *Symmetric* encryption (AES) uses one shared key and is fast |
+| Public-key cryptography | A pair of keys: one to give away, one to keep secret (RSA, elliptic curves). Quantum computers threaten this kind |
+| Key establishment | How two sides agree on a shared key without sending it, at the start of a VPN or a TLS connection |
+| Digital signature | Shows who made something and that nobody changed it |
+| Certificate | Names the owner of a public key and is signed by an authority. It expires |
+| Authentication | Checking who someone is. It can use signatures, passwords or a second factor |
+| Hashing | A fingerprint of data. It can't be turned back, and it is not encryption |
+| Password hashing | A slow hash made for storing passwords, such as Argon2 |
+| Post-quantum cryptography | Public-key methods meant to withstand quantum computers: ML-KEM for keys, ML-DSA and SLH-DSA for signatures |
+| Hybrid | A classic and a post-quantum method together. The connection stays safe as long as one of them holds |
+| Supported, configured, observed | It *can* do it, it is *set up* to do it, it was *seen* doing it. Only the last shows use |
+| Being phased out | Still allowed by the policy, with an end date. It does not mean that it was broken |
+| Compromised | Someone got in or got the key. This module can't tell you that |
+
 ## Connected applications
 
 *Integration pending: no application supports this yet, and Clientst0r does not offer it to any.*

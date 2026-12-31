@@ -14,7 +14,7 @@ from agit8or_connect.errors import ConnectError
 from assets.models import Asset
 from connect.models import OutboundEvent, ProfileState
 from connect.tests.test_hub_profiles import ProfileTestCase
-from crypto_security import findings, peers
+from crypto_security import conditions, findings, peers
 from crypto_security.models import (
     CollectionAuthorization,
     CryptoRecord,
@@ -159,6 +159,7 @@ class PeerTests(ProfileTestCase):
         self.ok(message('crypto.integration.health', state='degraded'))
         row = PeerState.objects.get()
         self.assertEqual((row.categories, row.can_remediate, row.collection, row.health), (['vpn'], True, 'partial', 'degraded'))
+        self.assertIn('application', {found.code for found in conditions.of_customer(self.org_a, timezone.now())})
 
     def asked(self):
         self.ok(message('crypto.capabilities', categories=['vpn'], can_remediate=True))
