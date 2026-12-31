@@ -34,6 +34,8 @@ database; the customers and people in it are invented.
 - Documentation readiness: standards for what each client must have documented, a score
   per client and a repair queue for the gaps
 - Asset tracking, rack elevations and warranty / lifecycle dates
+- An overview of the encryption each customer uses, what has to be replaced and how ready it is for post-quantum
+  cryptography ([Cryptographic Security](CRYPTOGRAPHIC_SECURITY.md), optional)
 - Credential storage (AES-256-GCM encrypted vault with audited reveals)
 - Network infrastructure (IPAM, VLANs, subnets)
 - Service desk (opt-in, switched on by an administrator): tickets, SLAs, contracts, quotes and invoices, with a My Work

@@ -110,6 +110,13 @@ left out and why, before anything is stored.
 
 ## Post-quantum readiness
 
+<!-- guide-figure: guide-crypto-readiness -->
+![A customer's post-quantum readiness with numbered callouts on the figures and the list of places](images/guides/guide-crypto-readiness.png "Security → Cryptographic Security → a customer → Post-quantum readiness.")
+
+1. Places that can do post-quantum, where it is switched on, and where its use was seen.
+2. Every place with its state. Support by a vendor never counts as use.
+<!-- /guide-figure -->
+
 **Readiness** on a customer's page answers six separate questions, each with its own total: how many assets have current
 evidence, how many records meet the policy, and at how many places post-quantum or hybrid cryptography is possible,
 switched on, or seen in use, and how many are left to migrate. A place is one service on one asset.
@@ -178,6 +185,13 @@ Clientst0r never contacts a vendor.
 
 ## Plans, tickets, projects and quotes
 
+<!-- guide-figure: guide-crypto-plan -->
+![A migration plan with numbered callouts on the approaches side by side and the first period of work](images/guides/guide-crypto-plan.png "Security → Cryptographic Security → a customer → Plans → a plan.")
+
+1. The approaches side by side: hours, costs, missed dates and budget.
+2. The work by period for the chosen approach. Work without an estimate stays marked as unknown.
+<!-- /guide-figure -->
+
 Open a finding and select **Estimate** to record hours, costs, downtime and what has to be done first. Leave what you
 don't know empty: plans show it as unknown, never as zero.
 
@@ -192,6 +206,13 @@ findings (*Settings*). Closing a ticket does not resolve a finding. It moves to 
 current evidence decides.
 
 ## Reports
+
+<!-- guide-figure: guide-crypto-reports -->
+![A customer's report center with numbered callouts on the reports made before and on making a new one](images/guides/guide-crypto-reports.png "Security → Cryptographic Security → a customer → Reports.")
+
+1. Reports that were made, for your team or for the customer.
+2. The available reports by subject. A customer sees a report only after someone publishes it.
+<!-- /guide-figure -->
 
 Switch on *Reports* in the settings, then open **Reports** on a customer's page, or on the start page for reports across
 customers. The catalog has 130 reports in eight groups. One of them, CNSA guidance, isn't available, because its dates
@@ -337,6 +358,15 @@ customer's page lists the applications of that customer, what they last reported
 The messages are described in `crypto_security/contracts/crypto_inventory_1.json`.
 
 ## Dashboard
+
+<!-- guide-figure: guide-crypto-dashboard -->
+![The Cryptographic Security dashboard for all customers with numbered callouts on the filters, the totals, the trend and the customers side by side](images/guides/guide-crypto-dashboard.png "Security → Cryptographic Security → Dashboard.")
+
+1. Narrow everything on the page to a customer, a class, a date or a kind of system.
+2. Totals of the stored assessments. Capability, switched on and seen in use are counted apart.
+3. Changes by month. The same figures are in a table below it.
+4. Customers side by side, the most serious first. A customer without a result shows Unknown, not 0.
+<!-- /guide-figure -->
 
 **Dashboard** on the module's page shows every customer you may see; **Dashboard** on a customer's page shows that one. It
 counts findings by class, policy date, state, purpose and kind of system, the most used algorithms, the age of the evidence and

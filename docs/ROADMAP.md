@@ -20,7 +20,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.1%** | 1372 complete, 48 substantial, 24 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
+| **Development completion** | **92.2%** | 1372 complete, 49 substantial, 23 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **93.2%** | 1436 of 1541 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 512 | 93.2% | 94.7% | 61.7% |
+| Security | 512 | 93.3% | 94.7% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -5888,7 +5888,7 @@ no key or password is collected. Policy dates come from official publications an
   off by default; never decides a classification, approval or authorization.
 - **158.22 Retention, health page and audit trail** *(partial — periods, preview, daily cleaning, hold, removing a customer and the health page work on a development branch, not released yet; figures of integrations planned)* —
   retention preview and clean-up, job state and a diagnostic export without secrets.
-- **158.23 Demo data, screenshots and measured limits** *(partial — invented demo data, two guide figures, measured limits with 1,000 invented customers on a development branch, not released yet; more figures planned)* —
+- **158.23 Demo data, screenshots and measured limits** *(partial — invented demo data, six guide figures, measured limits with 1,000 invented customers on a development branch, not released yet)* —
   fictional customers only, kept apart from real records.
 
 </details>

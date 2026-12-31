@@ -57,6 +57,16 @@ class DashboardTests(TestCase):
         self.assertIsNone(rows[self.other]['assessed'])
         self.assertContains(self.client.get(self.url('dashboard')), 'Unknown')
 
+    def test_every_finding_is_in_exactly_one_period(self):
+        today = timezone.localdate()
+        first = Finding.objects.first()
+        for days in (-1, 0, 90, 91, 365, 366, 2000, None):
+            Finding.objects.create(organization=self.org, number=100 + Finding.objects.count(), group_key=f'k{days}',
+                                   profile_key=first.profile_key, level='low', status='new', title='x', first_seen_at=self.now, last_seen_at=self.now,
+                                   deadline=None if days is None else today + timedelta(days=days))
+        found = self.build()
+        self.assertEqual(sum(row['value'] for row in found['dates']), found['open'])
+
     def test_a_long_customer_list_is_cut_and_says_so(self):
         with mock.patch.object(dashboard, 'SHOWN_CUSTOMERS', 1):
             found = self.build()

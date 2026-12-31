@@ -25,6 +25,8 @@ ALIAS_GROUPS = (
     ('dns', 'name server'),
     ('dhcp', 'address pool'),
     ('vpn', 'virtual private network', 'remote access'),
+    ('pqc', 'post quantum', 'post-quantum', 'quantum safe'),
+    ('crypto', 'cryptography', 'cryptographic'),
     ('ap', 'wap', 'access point', 'wireless access point'),
     ('wifi', 'wi-fi', 'wireless', 'wlan', 'ssid'),
     ('sw', 'switch', 'switches'),

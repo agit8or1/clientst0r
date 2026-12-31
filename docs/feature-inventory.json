@@ -33804,17 +33804,18 @@
    "title": "Retention, health page and audit trail"
   },
   "158.23": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "crypto_security/ingest.py",
     "docs/CRYPTOGRAPHIC_SECURITY.md",
     "docs/images/guides/guide-crypto-findings.png",
-    "scripts/demo/seed_crypto.py"
+    "scripts/demo/seed_crypto.py",
+    "scripts/guide_screenshots.json"
    ],
    "implementation_note": "Fictional customers only, kept apart from real records.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "More guide figures; not measured on a customer-sized MariaDB server.",
+   "readiness_gap": "Not measured on a customer-sized MariaDB server.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [

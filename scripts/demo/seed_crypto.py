@@ -18,6 +18,7 @@ import django; django.setup()
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.utils import timezone
 
 if 'demo' not in str(settings.DATABASES['default'].get('NAME', '')).lower():
@@ -79,3 +80,56 @@ if CryptoRecord.objects.exists():
 else:
     for customer, facts in PLAN:
         seed_customer(customer, facts)
+
+
+@transaction.atomic
+def seed_work(name='Northwind Logistics'):
+    """Earlier assessments, vendor statements, estimates, an exception and a plan, all invented."""
+    from decimal import Decimal
+
+    from crypto_security import exceptions, plans, reports, snapshots
+    from crypto_security.models import Estimate, Finding, MigrationPlan, Snapshot, VendorProduct
+    org = Organization.objects.get(name=name)
+    conf.reports_enabled = conf.costs_enabled = True
+    conf.save()
+    if VendorProduct.objects.filter(vendor='Example Networks').exists() and MigrationPlan.objects.filter(organization=org).exists():
+        print('crypto demo work exists; skipped')
+        return
+    snapshots.assess(org, user=lead)
+    newest = Snapshot.objects.filter(organization=org).first()
+    for months, extra in ((4, 3), (3, 3), (2, 2), (1, 1)):
+        figures = {part: dict(values) for part, values in newest.figures.items()}
+        figures['findings']['high'] = figures['findings'].get('high', 0) + extra
+        figures['metrics']['remaining'] = min(figures['metrics']['places'], figures['metrics']['remaining'] + extra)
+        Snapshot.objects.create(organization=org, content=newest.content, taken_at=now - timedelta(days=30 * months), taken_by=lead,
+                                profile_key=newest.profile_key, profile_title=newest.profile_title,
+                                profile_version=newest.profile_version, figures=figures)
+    VendorProduct.objects.create(vendor='Example Networks', product='Edge gateway', status='planned', source='Invented statement for this demo',
+                                 verified_on=timezone.localdate(), roadmap='Hybrid key exchange announced for a later release')
+    rows = list(Finding.objects.filter(organization=org).exclude(status__in=Finding.CLOSED).order_by('number'))
+    for number, row in enumerate(rows):
+        if number != 1:        # one stays without an estimate, to show an unknown cost
+            Estimate.objects.create(finding=row, category='configuration', hours=Decimal(3 + number * 2), cost=Decimal(120 * number),
+                                    downtime_minutes=30, updated_by=lead)
+    boss = get_user_model().objects.filter(is_superuser=True).first()
+    colleague = get_user_model().objects.filter(is_active=True, is_staff=True).exclude(pk=boss.pk).first() or \
+        get_user_model().objects.filter(is_active=True).exclude(pk=boss.pk).first()
+    today = timezone.localdate()
+    asked = exceptions.ask(rows[-1], colleague, justification='The label printer is replaced in the spring.',
+                           risk_description='Labels are sent without known encryption inside the warehouse.',
+                           compensating_controls='The printer is on its own network.', responsible_owner='Operations manager',
+                           expires_on=today + timedelta(days=45))
+    exceptions.decide(asked, boss, True, 'Agreed until the replacement.')
+    plan = MigrationPlan.objects.create(organization=org, name='Move to post-quantum cryptography', hourly_rate=Decimal(110),
+                                        budget=Decimal(6000), created_by=lead)
+    plans.approve(plan, boss)
+    MigrationPlan.objects.create(organization=org, name='Second half of the year', hourly_rate=Decimal(110), budget=Decimal(2500),
+                                 created_by=lead)
+    for key in ('r1', 'r14'):
+        reports.make(boss, key, org)
+    # The history above was added after today's assessment: assess once more, so the newest is today's.
+    snapshots.assess(org, now=timezone.now() + timedelta(seconds=1), user=lead)
+    print('crypto demo work: plan', plan.pk, 'findings', len(rows))
+
+
+seed_work()

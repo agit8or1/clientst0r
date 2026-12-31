@@ -19,6 +19,7 @@ from django.utils import timezone
 from . import policies, vocab
 from .engine import risk
 from .engine.taxonomy import get
+from .filters import DUE, due_q
 from .models import CryptoException, Estimate, Finding, FindingImpact, Snapshot
 
 SHOWN_LEVELS = ('critical', 'high', 'medium', 'low', 'unknown')
@@ -128,16 +129,12 @@ def _trend(points):
 
 # --- counted now -------------------------------------------------------------------
 
+COLOURS = {'late': 'critical', '90': 'high', '365': 'medium', 'later': 'low', 'none': 'unknown'}
+
+
 def _dates(rows, filters):
-    today = filters.today
-    counted = rows.aggregate(
-        late=Count('pk', filter=Q(deadline__lt=today)),
-        soon=Count('pk', filter=Q(deadline__gte=today, deadline__lte=today + timedelta(days=90))),
-        year=Count('pk', filter=Q(deadline__gte=today, deadline__lte=today + timedelta(days=365))), none=Count('pk', filter=Q(deadline=None)))
-    return _bars([('Policy date passed', counted['late'], _link(filters, due='late'), 'critical'),
-                  ('Within 90 days', counted['soon'], _link(filters, due='90'), 'high'),
-                  ('Within a year', counted['year'], _link(filters, due='365'), 'medium'),
-                  ('No date', counted['none'], _link(filters, due='none'), 'unknown')])
+    counted = rows.aggregate(**{f'due_{key}': Count('pk', filter=due_q(key, filters.today)) for key, _label in DUE})
+    return _bars([(label, counted[f'due_{key}'], _link(filters, due=key), COLOURS[key]) for key, label in DUE])
 
 
 def _grouped(rows, field, labels, filters, name):

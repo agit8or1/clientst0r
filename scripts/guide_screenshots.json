@@ -8087,6 +8087,90 @@
       "caption": "Security → Cryptographic Security → a customer → Findings."
     },
     {
+      "name": "guide-crypto-dashboard",
+      "guide": "docs/CRYPTOGRAPHIC_SECURITY.md",
+      "route": "/crypto-security/dashboard/",
+      "theme": "light",
+      "max_h": 2400,
+      "alt": "The Cryptographic Security dashboard for all customers with numbered callouts on the filters, the totals, the trend and the customers side by side",
+      "annotate": [
+        {
+          "selector": "main form[role='search']",
+          "note": "Narrow everything on the page to a customer, a class, a date or a kind of system."
+        },
+        {
+          "selector": "main .cs-crypto__totals",
+          "note": "Totals of the stored assessments. Capability, switched on and seen in use are counted apart."
+        },
+        {
+          "selector": "main svg.cs-crypto__trend",
+          "note": "Changes by month. The same figures are in a table below it."
+        },
+        {
+          "selector": "main table:has(th:has-text('Last assessed'))",
+          "note": "Customers side by side, the most serious first. A customer without a result shows Unknown, not 0."
+        }
+      ],
+      "caption": "Security → Cryptographic Security → Dashboard."
+    },
+    {
+      "name": "guide-crypto-readiness",
+      "guide": "docs/CRYPTOGRAPHIC_SECURITY.md",
+      "route": "/crypto-security/2/readiness/",
+      "theme": "light",
+      "max_h": 1500,
+      "alt": "A customer's post-quantum readiness with numbered callouts on the figures and the list of places",
+      "annotate": [
+        {
+          "selector": "main table >> nth=0",
+          "note": "Places that can do post-quantum, where it is switched on, and where its use was seen."
+        },
+        {
+          "selector": "main h2:has-text('Places')",
+          "note": "Every place with its state. Support by a vendor never counts as use."
+        }
+      ],
+      "caption": "Security → Cryptographic Security → a customer → Post-quantum readiness."
+    },
+    {
+      "name": "guide-crypto-plan",
+      "guide": "docs/CRYPTOGRAPHIC_SECURITY.md",
+      "route": "/crypto-security/2/plans/2/",
+      "theme": "light",
+      "max_h": 1700,
+      "alt": "A migration plan with numbered callouts on the approaches side by side and the first period of work",
+      "annotate": [
+        {
+          "selector": "main table >> nth=0",
+          "note": "The approaches side by side: hours, costs, missed dates and budget."
+        },
+        {
+          "selector": "main h3 >> nth=0",
+          "note": "The work by period for the chosen approach. Work without an estimate stays marked as unknown."
+        }
+      ],
+      "caption": "Security → Cryptographic Security → a customer → Plans → a plan."
+    },
+    {
+      "name": "guide-crypto-reports",
+      "guide": "docs/CRYPTOGRAPHIC_SECURITY.md",
+      "route": "/crypto-security/2/reports/",
+      "theme": "light",
+      "max_h": 1500,
+      "alt": "A customer's report center with numbered callouts on the reports made before and on making a new one",
+      "annotate": [
+        {
+          "selector": "main table >> nth=0",
+          "note": "Reports that were made, for your team or for the customer."
+        },
+        {
+          "selector": "main h2:has-text('Make a report')",
+          "note": "The available reports by subject. A customer sees a report only after someone publishes it."
+        }
+      ],
+      "caption": "Security → Cryptographic Security → a customer → Reports."
+    },
+    {
       "name": "guide-tea-dashboard",
       "guide": "docs/THREAT_EXPOSURE.md",
       "route": "/threat-exposure/dashboard/",

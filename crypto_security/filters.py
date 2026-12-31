@@ -11,9 +11,16 @@ from . import policies, vocab
 from .engine import risk
 from .models import CryptoRecord, Finding, FindingImpact
 
-DUE = (('late', 'Policy date passed'), ('90', 'Within 90 days'), ('365', 'Within a year'), ('none', 'No date'))
+DUE = (('late', 'Policy date passed'), ('90', 'Within 90 days'), ('365', 'In 91 to 365 days'), ('later', 'Later'), ('none', 'No date'))
 STATES = (('open', 'Open'), ('accepted', 'Exception approved'), ('closed', 'Closed'), ('all', 'All'))
 PARAMS = ('customer', 'level', 'state', 'due', 'purpose', 'policy', 'source', 'category', 'owner', 'q')
+
+
+def due_q(due, today):
+    """One period. The periods don't overlap, so together they hold every finding once."""
+    near, year = today + timedelta(days=90), today + timedelta(days=365)
+    return {'late': Q(deadline__lt=today), '90': Q(deadline__gte=today, deadline__lte=near), '365': Q(deadline__gt=near, deadline__lte=year),
+            'later': Q(deadline__gt=year), 'none': Q(deadline=None)}[due]
 
 
 class Filters:
@@ -70,11 +77,7 @@ class Filters:
 
     def _due(self, rows):
         due = self.values['due']
-        if due == 'none':
-            return rows.filter(deadline=None)
-        if due == 'late':
-            return rows.filter(deadline__lt=self.today)
-        return rows.filter(deadline__gte=self.today, deadline__lte=self.today + timedelta(days=int(due))) if due else rows
+        return rows.filter(due_q(due, self.today)) if due else rows
 
     def _owner(self, rows):
         owner = self.values['owner']

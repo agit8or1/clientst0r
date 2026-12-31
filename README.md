@@ -365,6 +365,37 @@ Guide: **[docs/THREAT_EXPOSURE.md](docs/THREAT_EXPOSURE.md)**; threat intelligen
 [ingestion API](docs/threat_intel/INGESTION_API.md). The module is off by default; turn it on in Settings when
 you are ready.
 
+## Cryptographic Security: know what your customers encrypt with, and what has to change
+
+Old encryption is being phased out, and the move to post-quantum cryptography has published dates. Cryptographic Security
+shows **where cryptography is used at each customer, whether it meets the policy you chose, and what to replace first**.
+It works from records you authorize. It scans nothing, attacks nothing and stores no keys or passwords. Unknown is always
+shown as unknown, and "the vendor supports it" is never counted as "it is in use".
+
+[![The Cryptographic Security dashboard: totals, findings by class, policy dates, algorithms, a trend and the customers side by side. All data is synthetic.](docs/images/guides/guide-crypto-dashboard.png)](docs/CRYPTOGRAPHIC_SECURITY.md)
+
+<details>
+<summary><b>Everything in Cryptographic Security</b></summary>
+
+- An inventory of algorithms, protocols and certificates per customer, from files, a cryptographic bill of materials
+  (CycloneDX), manual entries and records Clientst0r already has. Nothing is taken in without an approved, time-limited
+  authorization that names the customer, the source and the assets.
+- Policies from NIST, the BSI, the NCSC and a joint US statement, each with its source and version, or your own. A
+  government date is never shown as a law that applies to everyone.
+- Findings with one cause each, the reason behind every result, exceptions with an end date and a second approver, and
+  tickets, projects and quotes. Closing a ticket never closes a finding: only new evidence does.
+- Post-quantum readiness with separate figures for *can do it*, *switched on* and *seen in use*, and what vendors say.
+- A migration planner that puts seven approaches side by side with hours, costs, missed dates and what is still unknown.
+- 129 ready-made reports and a report builder, as PDF, Excel, CSV, JSON and CBOM, on a schedule if you like. Customers see
+  only what you publish for them.
+- Dashboards across customers, history, alerts, a read-only API and an emergency stop.
+- Optional explanations and drafts written with AI (**OPTIONAL AI**, off by default). AI decides nothing.
+
+</details>
+
+Guide: **[docs/CRYPTOGRAPHIC_SECURITY.md](docs/CRYPTOGRAPHIC_SECURITY.md)**. The module is off by default and is switched
+on for each customer separately.
+
 ## Physical infrastructure: from the rack to the workstation
 
 Clientst0r draws each customer's physical network from a **hardware catalog with real device artwork**: front and
@@ -770,7 +801,7 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.1%** | 1372 complete, 48 substantial, 24 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
+| **Development completion** | **92.2%** | 1372 complete, 49 substantial, 23 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **93.2%** | 1436 of 1541 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
 
@@ -783,7 +814,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 512 | 93.2% | 94.7% | 61.7% |
+| Security | 512 | 93.3% | 94.7% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
