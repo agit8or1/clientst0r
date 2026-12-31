@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.4%** | 1372 complete, 27 substantial, 22 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1413 of 1518 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.6%** | 1057 of 1518 features implemented, tested and without a known gap |
+| **Development completion** | **91.1%** | 1372 complete, 27 substantial, 22 partial, 0 early, 120 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **91.7%** | 1413 of 1541 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
 
-1518 current features counted; 125 future and 5 withdrawn features are excluded (1648 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1541 current features counted; 125 future and 5 withdrawn features are excluded (1671 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 489 | 94.2% | 94.5% | 64.6% |
+| Security | 512 | 89.9% | 90.2% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **123** in total |
-| Phases complete (records) | **45.5%** — 56 of 123 phases ([how this is counted](#maintaining)) |
+| Phases | **124** in total |
+| Phases complete (records) | **45.2%** — 56 of 124 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 43 |
+| 🔵 In progress | 44 |
 | 🟡 Partial | 8 |
 | ⬜ Planned | 13 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -155,6 +155,7 @@ Work being implemented now or approved as the next P0 task.
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 | 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
+| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.1 module switches and authorizations | 118, 157 |
 
 <!-- /generated:now -->
 
@@ -347,6 +348,7 @@ unchanged. Click a feature for its details.
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 | 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
+| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.1 module switches and authorizations |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5824,6 +5826,70 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
   the Snyk page has a field for the image to scan. Without one the scan fails and says why. Findings of an image never offer a fix on this server.
 - **157.14 TLS for the database connection** *(shipped v3.17.935)* —
   an encrypted connection to a MariaDB or MySQL server on another host, with its certificate and name checked, for the application, backups and restores. System Status shows what the connection uses.
+
+</details>
+
+<a id="phase-158"></a>
+
+## Phase 158 — Cryptographic security and post-quantum readiness **(XL · P1 · security)** [in progress]
+<!-- phase: ws=F area=security view=now deps="118, 157" next="158.1 module switches and authorizations" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 118, 157  
+**Next:** 158.1 module switches and authorizations
+
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+In development since 2026-12-31 and not in any release yet. It will be optional and off by default. It shows where cryptography is used, which policy it
+meets, what has to change by when and what that costs, from authorized records only: nothing is scanned or attacked, and
+no key or password is collected. Policy dates come from official publications and say who they bind.
+
+- **158.1 Module switch, feature switches and emergency stop** *(planned — in development, not in a release yet)* —
+  off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity.
+- **158.2 Collection authorizations** *(planned — in development, not in a release yet)* —
+  evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and no scan target can be entered anywhere.
+- **158.3 Algorithm classification** *(planned — in development, not in a release yet)* —
+  vendor names mapped to one algorithm with the original kept; an unrecognized name stays unknown.
+- **158.4 Cryptographic inventory with evidence history** *(planned — in development, not in a release yet)* —
+  one record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.
+- **158.5 Imports and cryptographic bill of materials** *(planned — in development, not in a release yet)* —
+  CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.
+- **158.6 Standards as versioned data** *(planned — in development, not in a release yet)* —
+  policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.
+- **158.7 Findings and explainable risk classes** *(planned — in development, not in a release yet)* —
+  unknown is shown as unknown and never as compliant.
+- **158.8 Post-quantum readiness and long-term confidentiality** *(planned — in development, not in a release yet)* —
+  separate figures for coverage, compliance, capability, deployment and verified deployment.
+- **158.9 Dashboards, Customer 360 and asset pages** *(planned — in development, not in a release yet)* —
+  overview for all customers and for one, with a tab at the customer and the asset.
+- **158.10 Setup and task wizards with built-in guide** *(planned — in development, not in a release yet)* —
+  guided steps from authorization to the first assessment, with plain-language explanations.
+- **158.11 Vendor readiness** *(planned — in development, not in a release yet)* —
+  support, required upgrade and announced plans per product, with source and date checked.
+- **158.12 Agit8or Connect inventory contracts** *(planned)* —
+  receiving side in Clientst0r. The connected applications are integration pending.
+- **158.13 Migration planner with scenarios** *(planned — in development, not in a release yet)* —
+  actions by period, dependencies, unmet deadlines and budget shortfalls side by side.
+- **158.14 Tickets, projects and quotes from findings** *(planned — in development, not in a release yet)* —
+  no duplicates, preview for large actions; a closed ticket never verifies a finding.
+- **158.15 Cost forecast** *(planned — in development, not in a release yet)* —
+  estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.
+- **158.16 Exceptions with an end date** *(planned — in development, not in a release yet)* —
+  request, approval, reminder and automatic return to review.
+- **158.17 Report center with catalog, builder and schedules** *(planned — in development, not in a release yet)* —
+  the requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.
+- **158.18 Customer portal pages** *(planned — in development, not in a release yet)* —
+  off by default; only what was published to the customer.
+- **158.19 Alerts and digests** *(planned — in development, not in a release yet)* —
+  grouped, without repeats or secrets.
+- **158.20 API for the module** *(planned — in development, not in a release yet)* —
+  scoped keys, pagination and limits; no endpoint takes a network target.
+- **158.21 Assistance with explanations and summaries (OPTIONAL AI)** *(planned)* —
+  off by default; never decides a classification, approval or authorization.
+- **158.22 Retention, health page and audit trail** *(planned — in development, not in a release yet)* —
+  retention preview and clean-up, job state and a diagnostic export without secrets.
+- **158.23 Demo data, screenshots and measured limits** *(planned — in development, not in a release yet)* —
+  fictional customers only, kept apart from real records.
 
 </details>
 
