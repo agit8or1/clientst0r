@@ -155,7 +155,7 @@ Work being implemented now or approved as the next P0 task.
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 | 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
-| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.4 evidence from records Clientst0r already has | 118, 157 |
+| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.9 dashboard across customers with trends | 118, 157 |
 
 <!-- /generated:now -->
 
@@ -348,7 +348,7 @@ unchanged. Click a feature for its details.
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 | 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
-| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.4 evidence from records Clientst0r already has |
+| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.9 dashboard across customers with trends |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5832,9 +5832,9 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 <a id="phase-158"></a>
 
 ## Phase 158 — Cryptographic security and post-quantum readiness **(XL · P1 · security)** [in progress]
-<!-- phase: ws=F area=security view=now deps="118, 157" next="158.4 evidence from records Clientst0r already has" -->
+<!-- phase: ws=F area=security view=now deps="118, 157" next="158.9 dashboard across customers with trends" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 118, 157  
-**Next:** 158.4 evidence from records Clientst0r already has
+**Next:** 158.9 dashboard across customers with trends
 
 
 <details markdown="1">
@@ -5850,7 +5850,7 @@ no key or password is collected. Policy dates come from official publications an
   evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and no scan target can be entered anywhere.
 - **158.3 Algorithm classification** *(partial — on a development branch, no pages yet)* —
   vendor names mapped to one algorithm with the original kept; an unrecognized name stays unknown.
-- **158.4 Cryptographic inventory with evidence history** *(partial — works on a development branch, not released yet)* —
+- **158.4 Cryptographic inventory with evidence history** *(partial — works on a development branch, not released yet; evidence also comes from website checks, documented VPNs and backup plans, device management and RMM records)* —
   one record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.
 - **158.5 Imports and cryptographic bill of materials** *(partial — import with preview, both exports, snapshots, history and comparison work on a development branch, not released yet)* —
   CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.
@@ -5858,7 +5858,7 @@ no key or password is collected. Policy dates come from official publications an
   policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.
 - **158.7 Findings and explainable risk classes** *(partial — works on a development branch; bulk changes planned)* —
   unknown is shown as unknown and never as compliant.
-- **158.8 Post-quantum readiness and long-term confidentiality** *(partial — readiness figures, vendor answers, business facts and confidentiality periods work on a development branch; operating system readiness planned)* —
+- **158.8 Post-quantum readiness and long-term confidentiality** *(partial — readiness figures, vendor answers, business facts, confidentiality periods and what operating systems and libraries can do, each with its source, work on a development branch, not released yet)* —
   separate figures for coverage, compliance, capability, deployment and verified deployment.
 - **158.9 Dashboards, Customer 360 and asset pages** *(partial — customer pages, Customer 360 tab, asset panel and record history work on a development branch; cross-customer dashboard with trends planned)* —
   overview for all customers and for one, with a tab at the customer and the asset.

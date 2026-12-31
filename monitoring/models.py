@@ -53,6 +53,10 @@ class WebsiteMonitor(BaseModel):
     ssl_subject = models.CharField(max_length=255, blank=True)
     ssl_serial_number = models.CharField(max_length=100, blank=True)
     ssl_version = models.CharField(max_length=20, blank=True)
+    # Read from the certificate the check receives anyway; no extra connection.
+    ssl_key = models.CharField('certificate key', max_length=60, blank=True)
+    ssl_signature = models.CharField('certificate signature', max_length=60, blank=True)
+    ssl_cipher = models.CharField('cipher used', max_length=80, blank=True)
     ssl_warning_days = models.PositiveIntegerField(default=30, help_text="Warn X days before expiration")
 
     # Domain WHOIS info
@@ -222,6 +226,9 @@ class WebsiteMonitor(BaseModel):
 
                             # Get SSL version
                             self.ssl_version = ssock.version() or 'Unknown'
+                            from .certificates import algorithms
+                            self.ssl_key, self.ssl_signature = algorithms(ssock.getpeercert(binary_form=True))
+                            self.ssl_cipher = (ssock.cipher() or ('',))[0][:80]
 
                 except Exception as ssl_error:
                     from .check_errors import describe

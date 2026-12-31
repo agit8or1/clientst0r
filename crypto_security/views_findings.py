@@ -18,6 +18,7 @@ from . import (
     access,
     assist,
     audit,
+    capability,
     exceptions,
     findings,
     policies,
@@ -142,7 +143,8 @@ def finding_status(request, org_id, number):
 def readiness_page(request, org_id):
     found = readiness.report(request.crypto_org)
     return render(request, 'crypto_security/readiness.html', {
-        'org': request.crypto_org, 'r': found, 'page': Paginator(found['places'], 50).get_page(request.GET.get('page'))})
+        'org': request.crypto_org, 'r': found, 'page': Paginator(found['places'], 50).get_page(request.GET.get('page')),
+        'capable': capability.ALL, 'read_on': capability.READ_ON})
 
 
 # --- exceptions --------------------------------------------------------------------

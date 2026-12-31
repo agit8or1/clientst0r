@@ -145,6 +145,8 @@ STORES = {
 # request, user or customer.
 LRU = {
     'core/authz_inventory/background.py::_parse': 'AST of a source file',
+    'crypto_security/policies.py::_bundled': 'policy file shipped with the application (no request, user or customer)',
+    'crypto_security/policies.py::_loaded': 'parsed policy document, keyed by its own text (policies are install-wide)',
     'core/authz_inventory/detector.py::_customer_owned': 'whether a model is customer-owned (schema)',
     'core/authz_inventory/detector.py::_module_ast': 'AST of a source file',
     'core/authz_inventory/detector.py::_project_packages': 'package list',

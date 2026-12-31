@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from . import (
     alerts,
+    collect,
     exceptions,
     findings,
     importing,
@@ -54,6 +55,7 @@ def run():
     policies.sync()
     if switches.suspended():
         return f'stopped; exceptions ended: {ended}'
-    return (f'exceptions ended: {ended}, imports: {importing.run_queue()}, customers assessed: {assess_due()}, '
+    return (f'exceptions ended: {ended}, imports: {importing.run_queue()}, '
+            f'collected: {collect.run_due()}, customers assessed: {assess_due()}, '
             f'reports made: {reports.run_schedules()}, alerts checked: {alerts.check_due()}, sent: {alerts.send_due()}, '
             f'expired records deleted: {retention.run()}')

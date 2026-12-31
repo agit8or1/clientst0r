@@ -35,6 +35,8 @@ class Migration(migrations.Migration):
                 ('expires_at', models.DateTimeField()),
                 ('min_interval_minutes', models.PositiveIntegerField(default=1440, help_text='Shortest time between collections.')),
                 ('retention_days', models.PositiveIntegerField(default=730)),
+                ('collected_at', models.DateTimeField(blank=True, editable=False, null=True)),
+                ('collected_note', models.CharField(blank=True, editable=False, max_length=300)),
                 ('status', models.CharField(choices=[('draft', 'Waiting for approval'), ('approved', 'Approved'), ('revoked', 'Revoked')], default='draft', editable=False, max_length=10)),
                 ('approved_at', models.DateTimeField(blank=True, editable=False, null=True)),
                 ('revoked_at', models.DateTimeField(blank=True, editable=False, null=True)),

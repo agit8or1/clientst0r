@@ -38,6 +38,8 @@ class CollectionAuthorization(models.Model):
     expires_at = models.DateTimeField()
     min_interval_minutes = models.PositiveIntegerField(default=1440, help_text='Shortest time between collections.')
     retention_days = models.PositiveIntegerField(default=730)
+    collected_at = models.DateTimeField(null=True, blank=True, editable=False)
+    collected_note = models.CharField(max_length=300, blank=True, editable=False)
     status = models.CharField(max_length=10, choices=STATUSES, default=DRAFT, editable=False)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
                                      related_name='+', editable=False)

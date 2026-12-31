@@ -19,6 +19,7 @@ from . import (
     assessment,
     audit,
     authorization,
+    collect,
     findings,
     guide,
     policies,
@@ -241,7 +242,27 @@ def scope_detail(request, org_id, pk):
         'events': AuthorizationEvent.objects.filter(authorization=row).select_related('actor'), 'now': timezone.now(),
         'categories': [label for key, label in vocab.COLLECTION_CATEGORIES if key in row.categories],
         'classes': [label for key, label in vocab.DATA_CLASSES if key in row.data_classes],
-        'needs_other': conf.two_person_approval and row.requested_by_id == request.user.pk})
+        'needs_other': conf.two_person_approval and row.requested_by_id == request.user.pk,
+        'collects': row.source in collect.READERS, 'next_time': collect.next_time(row),
+        'can_collect': row.status == row.APPROVED and access.has_perm(request.user, request.crypto_org, 'crypto_run_assessments')})
+
+
+@access.require_org_perm(AUTHORIZE)
+@require_POST
+def scope_collect(request, org_id, pk):
+    """Collect now, within the interval of the authorization."""
+    row = get_object_or_404(CollectionAuthorization, organization=request.crypto_org, pk=pk)
+    if not access.has_perm(request.user, request.crypto_org, 'crypto_run_assessments'):
+        raise PermissionDenied('This needs the permission to run assessments.')
+    note = ''
+    if switches.feature_enabled('collection_enabled') and row in collect.due(timezone.now()):
+        note = collect.run_one(row)
+    if note:
+        audit.record(request, 'update', row, 'Evidence collected from existing records', event='crypto_collected', changes={'result': note})
+        messages.success(request, note)
+    else:
+        messages.error(request, 'Nothing was collected: it is switched off, not approved, or was collected a short time ago.')
+    return redirect('crypto_security:scope_detail', org_id=org_id, pk=pk)
 
 
 @access.require_org_perm(AUTHORIZE)

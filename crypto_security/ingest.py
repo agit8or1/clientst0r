@@ -124,7 +124,9 @@ def _write(organization, fact, source, source_ref, authorization_id, now):
     seen = fact.observed_at or now
     record, created = _record(organization, fact, normalize(fact.algorithm), seen)
     state, confidence = _attested(source, fact.state), _cap(source, fact.confidence)
-    fresh_until = seen + timedelta(days=FRESH_DAYS.get(source, DEFAULT_FRESH_DAYS))
+    # What people wrote down ages like a manual entry, wherever it is kept.
+    fresh_days = FRESH_DAYS.get('manual' if state == 'manual_attested' else source, DEFAULT_FRESH_DAYS)
+    fresh_until = seen + timedelta(days=fresh_days)
     last = record.observations.filter(source=source, source_ref=source_ref).first()
     if last and seen < last.last_seen_at:
         return 'unchanged'     # an older export never replaces newer evidence

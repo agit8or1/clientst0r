@@ -148,6 +148,10 @@
                     <dt>Protocol</dt>
                     <dd><span class="badge bg-info">{{ monitor.ssl_version }}</span></dd>
                     {% endif %}
+                {% if monitor.ssl_key %}
+                    <dt>Key and signature</dt>
+                    <dd>{{ monitor.ssl_key }}{% if monitor.ssl_signature %}, {{ monitor.ssl_signature }}{% endif %}</dd>
+                {% endif %}
 
                     {% if monitor.ssl_serial_number %}
                     <dt>Serial Number</dt>

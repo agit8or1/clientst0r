@@ -89,5 +89,6 @@ urlpatterns = gate_patterns([
     path('<int:org_id>/authorizations/', views.scope_list, name='scope_list'),
     path('<int:org_id>/authorizations/new/', views.scope_new, name='scope_new'),
     path('<int:org_id>/authorizations/<int:pk>/', views.scope_detail, name='scope_detail'),
+    path('<int:org_id>/authorizations/<int:pk>/collect/', views.scope_collect, name='scope_collect'),
     path('<int:org_id>/authorizations/<int:pk>/decide/', views.scope_decide, name='scope_decide'),
 ], 'crypto_security_enabled')

@@ -33408,9 +33408,11 @@
    "implementation": "substantial",
    "implementation_evidence": [
     "crypto_security/assessment.py",
+    "crypto_security/collect.py",
     "crypto_security/ingest.py",
     "crypto_security/models/inventory.py",
-    "crypto_security/views.py"
+    "crypto_security/views.py",
+    "monitoring/certificates.py"
    ],
    "implementation_note": "One record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.",
    "phase": "158",
@@ -33419,9 +33421,11 @@
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
+    "crypto_security/tests/test_collect.py::CollectTests",
     "crypto_security/tests/test_inventory.py::IngestTests",
     "crypto_security/tests/test_panels.py::PanelTests",
-    "crypto_security/tests/test_views.py::PageTests"
+    "crypto_security/tests/test_views.py::PageTests",
+    "monitoring/tests_certificates.py::CertificateAlgorithmTests"
    ],
    "testing": "automated",
    "title": "Cryptographic inventory with evidence history"
@@ -33496,6 +33500,7 @@
   "158.8": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "crypto_security/capability.py",
     "crypto_security/engine/readiness.py",
     "crypto_security/models/findings.py",
     "crypto_security/readiness.py",
@@ -33504,10 +33509,12 @@
    "implementation_note": "Separate figures for coverage, compliance, capability, deployment and verified deployment.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; operating system readiness is not tracked on its own.",
+   "readiness_gap": "Not released; Linux distributions are not in the list of systems.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
+    "crypto_security/tests/test_collect.py::CapabilityTests",
+    "crypto_security/tests/test_collect.py::CollectTests",
     "crypto_security/tests/test_findings.py::RiskTests",
     "crypto_security/tests/test_readiness.py::ReadinessTests",
     "crypto_security/tests/test_readiness.py::StatusTests",

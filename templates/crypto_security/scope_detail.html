@@ -18,6 +18,8 @@
 <ul>{% for asset in page %}<li>{{ asset.name }} ({{ asset.get_asset_type_display }})</li>{% empty %}<li>None</li>{% endfor %}</ul>
 {% include "crypto_security/_pages.html" %}
 {% if excluded %}<h2 class="h5">Never included</h2><ul>{% for asset in excluded %}<li>{{ asset.name }}</li>{% endfor %}</ul>{% endif %}
+{% if collects %}<h2 class="h5">Collecting</h2><p>{% if row.collected_at %}Last: {{ row.collected_at|date:"Y-m-d H:i" }}. {{ row.collected_note }}{% else %}Not collected yet.{% endif %} Runs by itself every {{ row.min_interval_minutes }} minutes. It reads records Clientst0r already holds and contacts nothing.{% if next_time %} Next: {{ next_time|date:"Y-m-d H:i" }}.{% endif %}</p>
+{% if can_collect %}<form method="post" class="mb-3" action="{% url 'crypto_security:scope_collect' org.pk row.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit">Collect now</button></form>{% endif %}{% endif %}
 {% if row.status != 'revoked' %}<div class="card mb-3"><div class="card-body"><form method="post" action="{% url 'crypto_security:scope_decide' org.pk row.pk %}">{% csrf_token %}
   {% if row.status == 'draft' %}{% if needs_other %}<p>You asked for this, so someone else has to approve it.</p>{% else %}<p>Approving lets evidence be accepted within exactly this scope.</p>{% include "crypto_security/_confirm.html" with prefix="approve" %}
   <button class="btn btn-primary" type="submit" name="action" value="approve">Approve</button>{% endif %}{% endif %}

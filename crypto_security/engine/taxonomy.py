@@ -53,7 +53,8 @@ def _add(key, label, family, kind, uses, quantum, *aliases, parameter='', compon
 
 
 # --- public key ---
-_add('rsa', 'RSA', 'RSA', 'public_key', (SIG, KEX), 'vulnerable', 'rsaEncryption', 'ssh-rsa')
+_add('rsa', 'RSA', 'RSA', 'public_key', (SIG, KEX), 'vulnerable', 'rsaEncryption', 'ssh-rsa',
+     'rsa-sha2-256', 'rsa-sha2-512')
 _add('dsa', 'DSA', 'DSA', 'public_key', (SIG,), 'vulnerable', 'ssh-dss', 'dss')
 _add('dh', 'Diffie-Hellman', 'DH', 'public_key', (KEX,), 'vulnerable', 'DHE', 'FFDHE', 'finite field dh')
 _add('ecdh', 'ECDH', 'ECDH', 'public_key', (KEX,), 'vulnerable')

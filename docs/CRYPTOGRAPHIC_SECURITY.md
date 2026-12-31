@@ -249,3 +249,22 @@ text yourself. Prices are only included for people who may see costs.
 An answer with figures that aren't in those facts is refused. That check can't judge whether the words are right, so read the
 draft against the facts before you approve it. An approved text is something to copy: it changes no finding, plan or setting,
 and it is never sent to anyone.
+
+## Evidence from records Clientst0r already has
+
+An approved authorization for the source **Records in Clientst0r**, **Device management** or **RMM integration** collects by
+itself at the interval it names, or with **Collect now** on its page. Nothing is contacted for it. It reads:
+
+| Source | What it becomes |
+| --- | --- |
+| Website monitor | Key type, issuer's signature and cipher of the last successful check, as observed evidence |
+| Documented VPNs | A statement. WireGuard has fixed algorithms; for other protocols the algorithm is "Not recorded" |
+| Backup plans | A statement whether backups are encrypted |
+| Device management | Whether device storage is encrypted, and what the system can do |
+| RMM | What the operating system, OpenSSL and OpenSSH can do |
+
+"Not recorded" counts as unknown, never as compliant. "Can do" never counts as "is in use". When a record says something else
+than before, the old use ends; when a record disappears, nothing is concluded and the evidence gets old.
+
+The readiness page lists which systems are known to be capable, with the vendor's page for each. Systems that aren't listed
+weren't checked.
