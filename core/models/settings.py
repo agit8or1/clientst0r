@@ -374,6 +374,9 @@ class SystemSetting(models.Model):
     # switches it; threat_exposure.access reads it.
     threat_exposure_enabled = models.BooleanField(
         default=False, help_text='Threat & Exposure Assessment (off by default; turning it off keeps the data)')
+    crypto_security_enabled = models.BooleanField(
+        default=False, help_text='Cryptographic Security & Post-Quantum Readiness (off by default; turning it off '
+                                 'stops its jobs and keeps the data)')
     # Agit8or Connect (app-to-app connections, connect/): off by default and
     # switched in Settings -> Integrations -> Agit8or Connect, never in .env
     # (migration 0165 carried an AGIT8OR_CONNECT_* value from .env over once).

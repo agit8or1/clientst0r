@@ -169,6 +169,7 @@ INSTALLED_APPS = [
     'events.apps.EventsConfig',  # Shared operational event layer (Phase 82)
     'health_score.apps.HealthScoreConfig',
     'threat_exposure.apps.ThreatExposureConfig',  # Phase 118 Threat & Exposure Assessment
+    'crypto_security.apps.CryptoSecurityConfig',  # Phase 158 Cryptographic Security (off by default)
     'onboarding.apps.OnboardingConfig',
     'telephony.apps.TelephonyConfig',  # Phase 99 phone system integration (off by default)
 ]

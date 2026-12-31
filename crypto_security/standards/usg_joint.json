@@ -1,0 +1,65 @@
+{
+ "schema": 1,
+ "key": "usg-joint",
+ "version": "2026-12-30",
+ "title": "US joint statement on post-quantum cryptography",
+ "kind": "recommendation",
+ "applicability": "A recommendation for the private sector. It gives an order of urgency and no dates.",
+ "reviewed": "2026-12-31",
+ "sources": {
+  "usg-2026-12-30": {
+   "title": "USG Follow-Up Joint Statement on Post Quantum Cryptography",
+   "publisher": "ODNI, ONCD, NSA, CISA, NIST",
+   "url": "https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography",
+   "published": "2026-12-30",
+   "read": "2026-12-31"
+  }
+ },
+ "rules": [
+  {
+   "id": "usg-dsa",
+   "title": "DSA",
+   "match": {
+    "keys": [
+     "dsa"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "disallowed"
+    }
+   ],
+   "action": "The statement asks for DSA to be mitigated immediately.",
+   "source": "usg-2026-12-30"
+  },
+  {
+   "id": "usg-ecc-small",
+   "title": "Prime-field curves other than P-384 and P-521",
+   "match": {
+    "keys": [
+     "p256",
+     "ed25519"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "key_establishment",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "deprecated"
+    }
+   ],
+   "action": "The statement asks for a quick transition.",
+   "source": "usg-2026-12-30",
+   "note": "The statement gives no date. It does not name X25519, so X25519 is not judged by this profile."
+  }
+ ]
+}

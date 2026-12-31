@@ -1,0 +1,439 @@
+{
+ "schema": 1,
+ "key": "nist",
+ "version": "2026-12-30",
+ "title": "NIST algorithm transitions",
+ "kind": "government",
+ "applicability": "Mandatory for US federal use and FIPS 140 validation. A recommendation for everyone else.",
+ "reviewed": "2026-12-31",
+ "sources": {
+  "nist-transitions": {
+   "title": "Cryptographic Algorithm Transitions",
+   "publisher": "NIST",
+   "url": "https://csrc.nist.gov/projects/crypto-transitions/timelines",
+   "published": "2026-12-30",
+   "read": "2026-12-31"
+  }
+ },
+ "rules": [
+  {
+   "id": "nist-ecc-small",
+   "title": "Elliptic curves below 384 bits",
+   "match": {
+    "keys": [
+     "p256",
+     "ed25519"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "key_establishment",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "deprecated"
+    },
+    {
+     "from": "2028-01-01",
+     "status": "disallowed"
+    }
+   ],
+   "action": "Plan the move to ML-KEM (key establishment) or ML-DSA / SLH-DSA (signatures), or an approved hybrid. P-384 or P-521 is an interim step only.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-ecc-large",
+   "title": "P-384, P-521 and Ed448",
+   "match": {
+    "keys": [
+     "p384",
+     "p521",
+     "ed448"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "key_establishment",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    },
+    {
+     "from": "2029-01-01",
+     "status": "deprecated"
+    },
+    {
+     "from": "2033-01-01",
+     "status": "disallowed",
+     "planned": true
+    }
+   ],
+   "action": "Plan the move to ML-KEM (key establishment) or ML-DSA / SLH-DSA (signatures), or an approved hybrid.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-rsa",
+   "title": "RSA of 2048 bits or more",
+   "match": {
+    "keys": [
+     "rsa"
+    ],
+    "min_bits": 2048
+   },
+   "purposes": [
+    "signature",
+    "key_establishment",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    },
+    {
+     "from": "2029-01-01",
+     "status": "deprecated"
+    },
+    {
+     "from": "2033-01-01",
+     "status": "disallowed",
+     "planned": true
+    }
+   ],
+   "action": "Plan the move to ML-KEM (key establishment) or ML-DSA / SLH-DSA (signatures), or an approved hybrid.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-rsa-small",
+   "title": "RSA below 2048 bits",
+   "match": {
+    "keys": [
+     "rsa"
+    ],
+    "max_bits": 2047
+   },
+   "purposes": [
+    "signature",
+    "key_establishment",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "disallowed"
+    }
+   ],
+   "action": "Replace the key now; choose the replacement with the transition dates in mind.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-dh-safe",
+   "title": "Diffie-Hellman groups of 2048 bits or more (safe primes)",
+   "match": {
+    "keys": [
+     "modp2048",
+     "modp3072",
+     "modp4096",
+     "modp6144",
+     "modp8192"
+    ]
+   },
+   "purposes": [
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    },
+    {
+     "from": "2029-01-01",
+     "status": "deprecated"
+    },
+    {
+     "from": "2033-01-01",
+     "status": "disallowed",
+     "planned": true
+    }
+   ],
+   "action": "Plan the move to ML-KEM (key establishment) or ML-DSA / SLH-DSA (signatures), or an approved hybrid.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-dh-small",
+   "title": "Diffie-Hellman groups below 2048 bits",
+   "match": {
+    "keys": [
+     "modp768",
+     "modp1024",
+     "modp1536"
+    ]
+   },
+   "purposes": [
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "disallowed"
+    }
+   ],
+   "action": "Remove the group from the configuration.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-dsa",
+   "title": "DSA signatures",
+   "match": {
+    "keys": [
+     "dsa"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "disallowed"
+    }
+   ],
+   "action": "Replace DSA keys and certificates now.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-3des",
+   "title": "Triple DES",
+   "match": {
+    "keys": [
+     "3des"
+    ]
+   },
+   "purposes": [
+    "bulk_encryption",
+    "storage_encryption"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "disallowed"
+    }
+   ],
+   "action": "Switch to AES. Old data may still be decrypted.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-sha1-signature",
+   "title": "SHA-1 in signatures",
+   "match": {
+    "keys": [
+     "sha1"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "disallowed"
+    }
+   ],
+   "action": "Re-issue with a SHA-2 or SHA-3 hash.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-sha1-other",
+   "title": "SHA-1 outside signatures",
+   "match": {
+    "keys": [
+     "sha1",
+     "hmac-sha1"
+    ]
+   },
+   "purposes": [
+    "hash",
+    "mac",
+    "kdf"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "deprecated"
+    },
+    {
+     "from": "2031-01-01",
+     "status": "disallowed"
+    }
+   ],
+   "action": "Move to SHA-2 or SHA-3.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-sha224",
+   "title": "224-bit hashes",
+   "match": {
+    "keys": [
+     "sha224",
+     "sha3-224"
+    ]
+   },
+   "purposes": [
+    "hash",
+    "signature",
+    "mac",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "deprecated"
+    },
+    {
+     "from": "2031-01-01",
+     "status": "disallowed"
+    }
+   ],
+   "action": "Move to a hash of 256 bits or more.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-mlkem",
+   "title": "ML-KEM",
+   "match": {
+    "keys": [
+     "mlkem512",
+     "mlkem768",
+     "mlkem1024"
+    ]
+   },
+   "purposes": [
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this profile.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-mldsa",
+   "title": "ML-DSA",
+   "match": {
+    "keys": [
+     "mldsa44",
+     "mldsa65",
+     "mldsa87"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this profile.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-slhdsa",
+   "title": "SLH-DSA",
+   "match": {
+    "keys": [
+     "slhdsa-sha2-128s",
+     "slhdsa-sha2-128f",
+     "slhdsa-sha2-192s",
+     "slhdsa-sha2-192f",
+     "slhdsa-sha2-256s",
+     "slhdsa-sha2-256f",
+     "slhdsa-shake-128s",
+     "slhdsa-shake-128f",
+     "slhdsa-shake-192s",
+     "slhdsa-shake-192f",
+     "slhdsa-shake-256s",
+     "slhdsa-shake-256f"
+    ]
+   },
+   "purposes": [
+    "signature",
+    "certificate"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this profile.",
+   "source": "nist-transitions"
+  },
+  {
+   "id": "nist-hybrid-nist-curves",
+   "title": "ML-KEM combined with P-256 or P-384",
+   "match": {
+    "keys": [
+     "p256mlkem768",
+     "p384mlkem1024"
+    ]
+   },
+   "purposes": [
+    "key_establishment"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this profile.",
+   "source": "nist-transitions",
+   "note": "A classical scheme may stay one input of a composite technique as long as another input comes from an approved key-establishment scheme."
+  },
+  {
+   "id": "nist-aes",
+   "title": "AES",
+   "match": {
+    "keys": [
+     "aes128gcm",
+     "aes128cbc",
+     "aes128ctr",
+     "aes192gcm",
+     "aes192cbc",
+     "aes192ctr",
+     "aes256gcm",
+     "aes256cbc",
+     "aes256ctr",
+     "aes128xts",
+     "aes256xts"
+    ]
+   },
+   "purposes": [
+    "bulk_encryption",
+    "storage_encryption"
+   ],
+   "steps": [
+    {
+     "from": null,
+     "status": "acceptable"
+    }
+   ],
+   "action": "No change needed under this profile.",
+   "source": "nist-transitions",
+   "note": "Says nothing about how keys are managed or whether the mode is used correctly."
+  }
+ ]
+}
