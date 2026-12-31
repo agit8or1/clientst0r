@@ -211,3 +211,7 @@ customer's page you can pause messages, for example during maintenance.
 
 Website monitoring already reports certificates that end soon, so they are not repeated here. Alerts about integrations will
 come with the integrations.
+
+## API
+
+Other tools can read the results and hand in inventory records: see [the API page](CRYPTO_SECURITY_API.md).

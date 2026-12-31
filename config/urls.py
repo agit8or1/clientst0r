@@ -169,6 +169,7 @@ urlpatterns = [
     path('api/topology/v1/', include('network_discovery.urls_api')),
     # Threat intelligence ingestion API (119.22, versioned; API keys limited to the threat_intel resource)
     path('api/threat-intel/v1/', include('threat_exposure.urls_api_ingest')),
+    path('api/crypto-security/v1/', include('crypto_security.urls_api')),
     # API
     path('api/', include('api.urls')),
 

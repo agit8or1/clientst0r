@@ -33715,16 +33715,22 @@
    "title": "Alerts and digests"
   },
   "158.20": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/api.py",
+    "crypto_security/urls_api.py",
+    "docs/CRYPTO_SECURITY_API.md"
+   ],
    "implementation_note": "Scoped keys, pagination and limits; no endpoint takes a network target.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not released.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_api.py::ApiTests"
+   ],
+   "testing": "automated",
    "title": "API for the module"
   },
   "158.21": {

@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **91.9%** | 1372 complete, 43 substantial, 24 partial, 0 early, 102 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **92.8%** | 1430 of 1541 features with test evidence; 7 implemented features awaiting tests |
+| **Development completion** | **92.0%** | 1372 complete, 44 substantial, 24 partial, 0 early, 101 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **92.9%** | 1431 of 1541 features with test evidence; 7 implemented features awaiting tests |
 | **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
 
 1541 current features counted; 125 future and 5 withdrawn features are excluded (1671 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 512 | 92.5% | 93.6% | 61.7% |
+| Security | 512 | 92.6% | 93.8% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -155,7 +155,7 @@ Work being implemented now or approved as the next P0 task.
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 | 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
-| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.20 API | 118, 157 |
+| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.22 retention, health page and audit trail | 118, 157 |
 
 <!-- /generated:now -->
 
@@ -348,7 +348,7 @@ unchanged. Click a feature for its details.
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 | 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
-| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.20 API |
+| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.22 retention, health page and audit trail |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -5832,9 +5832,9 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 <a id="phase-158"></a>
 
 ## Phase 158 — Cryptographic security and post-quantum readiness **(XL · P1 · security)** [in progress]
-<!-- phase: ws=F area=security view=now deps="118, 157" next="158.20 API" -->
+<!-- phase: ws=F area=security view=now deps="118, 157" next="158.22 retention, health page and audit trail" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 118, 157  
-**Next:** 158.20 API
+**Next:** 158.22 retention, health page and audit trail
 
 
 <details markdown="1">
@@ -5882,7 +5882,7 @@ no key or password is collected. Policy dates come from official publications an
   off by default; only what was published to the customer.
 - **158.19 Alerts and digests** *(partial — alerts, own subscriptions, daily and weekly messages, quiet hours, pausing and passing on work on a development branch, not released yet; alerts about integrations planned)* —
   grouped, without repeats or secrets.
-- **158.20 API for the module** *(planned)* —
+- **158.20 API for the module** *(partial — version 1 with reading, handing in records and assessing works on a development branch, not released yet)* —
   scoped keys, pagination and limits; no endpoint takes a network target.
 - **158.21 Assistance with explanations and summaries (OPTIONAL AI)** *(planned)* —
   off by default; never decides a classification, approval or authorization.

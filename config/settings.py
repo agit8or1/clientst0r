@@ -879,6 +879,9 @@ REST_FRAMEWORK = {
         'vault_reveal': '30/hour',
         # Threat intelligence ingestion API (119.22), per API key.
         'ti_ingest': '600/hour',
+        # Cryptographic Security API (158), per API key.
+        'crypto_security': '600/hour',
+        'crypto_security_assess': '12/hour',
     },
     # Production: Disable browsable API, use JSON-only
     'DEFAULT_RENDERER_CLASSES': [

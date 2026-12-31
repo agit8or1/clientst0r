@@ -46,6 +46,8 @@ RESOURCES = (
      'Push neighbour and switch-port tables for review (supplied data only; nothing is collected)'),
     ('threat_intel', 'Threat intelligence ingestion',
      'Push inventory observations, advisories, news and threat records (119.22)'),
+    ('crypto_security', 'Cryptographic Security',
+     'Read the cryptographic inventory, findings, readiness and reports; hand in inventory records'),
 )
 RESOURCE_VALUES = tuple(r[0] for r in RESOURCES)
 RESOURCE_LABELS = {r[0]: r[1] for r in RESOURCES}

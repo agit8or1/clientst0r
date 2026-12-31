@@ -257,6 +257,29 @@ def apply(run):
                                         'refused': dict(refused)})
 
 
+def take_rows(organization, rows, *, dry_run=False, source='import'):
+    """Rows handed in through the API: the same columns, checks and authorization as a file.
+    {'created', 'updated', 'unchanged', 'refused', 'problems'}; a dry run stores nothing."""
+    if SECRET_VALUE.search(json.dumps(rows).encode()):
+        raise FileRefused('The records hold key material. Nothing was stored.')
+    parsed, assets = Parsed(), _Assets(organization)
+    for number, row in enumerate(rows, 1):
+        fact = _row_fact(row, assets, number)
+        if isinstance(fact, str):
+            parsed.problems[fact] += 1
+        else:
+            parsed.facts.append((number, fact))
+    if dry_run:
+        good, refused = _allowed(organization, parsed, source)
+        counts, refused = {'ready': len(good)}, parsed.problems + refused
+    else:
+        out = store(organization, [fact for _n, fact in parsed.facts], source=source)
+        counts = {'created': out.created, 'updated': out.updated, 'unchanged': out.unchanged}
+        refused = parsed.problems + out.refused
+    return {'dry_run': dry_run, **counts, 'refused': sum(refused.values()),
+            'problems': [{'code': key, 'count': n, 'message': PROBLEMS.get(key, key)} for key, n in sorted(refused.items())]}
+
+
 def confirm(run):
     """Apply a small file now; queue a large one for the scheduler. Only the
     first confirmation of a run counts."""
