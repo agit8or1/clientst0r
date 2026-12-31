@@ -66,6 +66,9 @@ def _totals(latest, organizations):
         ('Places where its use was seen', add('metrics', 'verified'), places, 'Finished work.')]
 
 
+SHOWN_CUSTOMERS = 100
+
+
 def _customers(organizations, latest, open_rows, filters):
     counts = defaultdict(Counter)
     for org_id, level, number in open_rows.order_by().values_list('organization_id', 'level').annotate(Count('pk')):
@@ -77,7 +80,7 @@ def _customers(organizations, latest, open_rows, filters):
             'org': org, 'assessed': last.taken_at if last else None, 'levels': [counts[org.pk][key] for key in SHOWN_LEVELS],
             'covered': last.figures['coverage'] if last else None, 'metrics': last.figures['metrics'] if last else None,
             'url': _link(filters, customer=str(org.pk))})
-    return sorted(rows, key=lambda row: ([-n for n in row['levels'][:3]], row['org'].name))
+    return sorted(rows, key=lambda row: ([-n for n in row['levels'][:3]], row['org'].name))[:SHOWN_CUSTOMERS]
 
 
 # --- trend -------------------------------------------------------------------------
@@ -205,6 +208,7 @@ def build(filters, now=None, costs=False):
         'policies': _grouped(rows, 'profile_key', dict(policies.usable()), filters, 'policy'),
         'categories': _categories(rows, filters), 'algorithms': _algorithms(records), 'evidence': _evidence(records, now),
         'certificates': _certificates(organizations, now), 'exceptions': _exceptions(organizations, filters.today),
-        'costs': _costs(rows) if costs else None, 'customers': _customers(organizations, latest, rows, filters)}
+        'costs': _costs(rows) if costs else None, 'customers': _customers(organizations, latest, rows, filters),
+        'more_customers': max(0, len(organizations) - SHOWN_CUSTOMERS)}
 
 

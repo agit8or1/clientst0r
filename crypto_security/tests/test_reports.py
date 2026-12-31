@@ -2,6 +2,7 @@ import io
 import json
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -95,6 +96,18 @@ class ReportTests(TestCase):
                 for row in made:
                     json.dumps(row.content)
                     self.assertEqual(builder.digest(row.content), row.sha256)
+
+    def test_a_report_across_customers_asks_about_permissions_once_not_per_customer(self):
+        from crypto_security import access
+        with mock.patch.object(access, 'has_perm', side_effect=AssertionError('asked per customer')):
+            reports.make(self.root, 'r1')
+
+    def test_permissions_for_all_customers_are_those_held_at_each(self):
+        tech = self.technician('crypto_view_findings', 'crypto_view_portfolio', 'crypto_view_inventory')
+        both = [self.org, self.other]
+        each = reports.sees(tech, self.org) & reports.sees(tech, self.other)
+        self.assertEqual(reports.sees_at_all(tech, both), each)
+        self.assertEqual(reports.sees_at_all(tech, [self.org]), reports.sees(tech, self.org))
 
     def test_every_format(self):
         row = self.make('r23')

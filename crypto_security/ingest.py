@@ -2,8 +2,8 @@
 
     store(organization, facts, source=..., source_ref='', now=None) -> Outcome
 
-Each fact is checked against the authorization registry immediately before it
-is written, so a revocation between two facts stops the rest.
+Facts are written in blocks. The authorizations are read again for every
+block, so a revocation or the emergency stop holds from the next block on.
 """
 from __future__ import annotations
 
@@ -12,12 +12,13 @@ import json
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import timedelta
+from itertools import islice
 
 from django.db import transaction
 from django.utils import timezone
 
 from . import vocab
-from .authorization import decide
+from .authorization import Gate
 from .engine.taxonomy import normalize
 from .models import CryptoRecord, Observation
 
@@ -25,6 +26,7 @@ FRESH_DAYS = {'import': 90, 'cbom': 90, 'manual': 180, 'vendor': 180}
 DEFAULT_FRESH_DAYS = 7
 MAX_FUTURE = timedelta(minutes=10)
 MAX_CONFIDENCE = {'manual': 'medium', 'vendor': 'medium', 'import': 'high', 'cbom': 'high'}
+BLOCK = 100
 _STATES = frozenset(k for k, _l in vocab.EVIDENCE_STATES)
 _PURPOSES = frozenset(k for k, _l in vocab.PURPOSES)
 
@@ -90,61 +92,86 @@ def problem_with(fact, now):
 
 
 def store(organization, facts, *, source, source_ref='', now=None) -> Outcome:
-    now = now or timezone.now()
-    outcome = Outcome()
-    for fact in facts:
-        problem = problem_with(fact, now)
-        if problem:
-            outcome.refused[problem] += 1
-            continue
+    outcome, now, facts = Outcome(), now or timezone.now(), iter(facts)
+    while block := list(islice(facts, BLOCK)):
         with transaction.atomic():
-            decision = decide(organization.pk, source, fact.category, asset=fact.asset, source_ref=source_ref,
-                              data_class=fact.data_class)
-            if not decision:
-                outcome.refused[decision.reason] += 1
-                continue
-            result = _write(organization, fact, source, source_ref, decision.authorization_id, now)
-        setattr(outcome, result, getattr(outcome, result) + 1)
+            _Block(organization, source, source_ref, now, outcome).run(block)
     return outcome
 
 
-def _record(organization, fact, algorithm, seen):
-    defaults = {
-        'asset': fact.asset, 'asset_name': (fact.asset.name if fact.asset else '')[:255], 'category': fact.category,
-        'component': fact.component[:255], 'component_version': fact.component_version[:100],
-        'vendor': fact.vendor[:200], 'protocol': fact.protocol[:60], 'protocol_version': fact.protocol_version[:40],
-        'purpose': fact.purpose, 'algorithm_key': algorithm.key, 'algorithm_name': algorithm.original[:200],
-        'parameter': algorithm.parameter[:60], 'first_seen_at': seen, 'last_seen_at': seen}
-    record, created = CryptoRecord.objects.get_or_create(
-        organization=organization, fingerprint=fingerprint(fact, algorithm), defaults=defaults)
-    return CryptoRecord.objects.select_for_update().get(pk=record.pk), created
+class _Block:
+    """Up to BLOCK facts in one transaction, with the authorizations as they are at its start."""
 
+    def __init__(self, organization, source, source_ref, now, outcome):
+        self.org, self.source, self.ref, self.now, self.outcome = organization, source, source_ref, now, outcome
+        self.gate = Gate(organization.pk)
 
-def _write(organization, fact, source, source_ref, authorization_id, now):
-    seen = fact.observed_at or now
-    record, created = _record(organization, fact, normalize(fact.algorithm), seen)
-    state, confidence = _attested(source, fact.state), _cap(source, fact.confidence)
-    # What people wrote down ages like a manual entry, wherever it is kept.
-    fresh_days = FRESH_DAYS.get('manual' if state == 'manual_attested' else source, DEFAULT_FRESH_DAYS)
-    fresh_until = seen + timedelta(days=fresh_days)
-    last = record.observations.filter(source=source, source_ref=source_ref).first()
-    if last and seen < last.last_seen_at:
-        return 'unchanged'     # an older export never replaces newer evidence
-    if last and (last.state, last.confidence) == (state, confidence):
-        Observation.objects.filter(pk=last.pk).update(last_seen_at=seen, fresh_until=fresh_until,
-                                                      authorization_id=authorization_id)
-        result = 'unchanged'
-    else:
-        Observation.objects.create(
-            record=record, authorization_id=authorization_id, source=source, source_ref=source_ref,
+    def _reason(self, fact):
+        problem = problem_with(fact, self.now)
+        if problem:
+            return problem, None
+        found = self.gate.decide(self.source, fact.category, fact.asset, self.ref, fact.data_class)
+        return ('' if found else found.reason), found.authorization_id
+
+    def run(self, facts):
+        allowed = []
+        for fact in facts:
+            reason, authorization_id = self._reason(fact)
+            if reason:
+                self.outcome.refused[reason] += 1
+            else:
+                algorithm = normalize(fact.algorithm)
+                allowed.append((fact, algorithm, fingerprint(fact, algorithm), authorization_id))
+        self.known = {row.fingerprint: row for row in CryptoRecord.objects.select_for_update().filter(
+            organization=self.org, fingerprint__in={mark for _f, _a, mark, _id in allowed}).prefetch_related('observations')}
+        for row in allowed:
+            result = self.write(*row)
+            setattr(self.outcome, result, getattr(self.outcome, result) + 1)
+
+    def record(self, fact, algorithm, mark, seen):
+        if mark in self.known:
+            return self.known[mark], False
+        record, created = CryptoRecord.objects.get_or_create(organization=self.org, fingerprint=mark, defaults={
+            'asset': fact.asset, 'asset_name': (fact.asset.name if fact.asset else '')[:255], 'category': fact.category,
+            'component': fact.component[:255], 'component_version': fact.component_version[:100],
+            'vendor': fact.vendor[:200], 'protocol': fact.protocol[:60], 'protocol_version': fact.protocol_version[:40],
+            'purpose': fact.purpose, 'algorithm_key': algorithm.key, 'algorithm_name': algorithm.original[:200],
+            'parameter': algorithm.parameter[:60], 'first_seen_at': seen, 'last_seen_at': seen})
+        if not created:         # someone else stored it a moment ago
+            record = CryptoRecord.objects.select_for_update().get(pk=record.pk)
+        self.known[mark] = record
+        return record, created
+
+    def _observe(self, fact, record, authorization_id, seen, last):
+        state, confidence = _attested(self.source, fact.state), _cap(self.source, fact.confidence)
+        # What people wrote down ages like a manual entry, wherever it is kept.
+        fresh_days = FRESH_DAYS.get('manual' if state == 'manual_attested' else self.source, DEFAULT_FRESH_DAYS)
+        fresh_until = seen + timedelta(days=fresh_days)
+        if last and (last.state, last.confidence) == (state, confidence):
+            last.last_seen_at, last.fresh_until, last.authorization_id = seen, fresh_until, authorization_id
+            last.save(update_fields=['last_seen_at', 'fresh_until', 'authorization'])
+            return 'unchanged', last
+        return 'updated', Observation.objects.create(
+            record=record, authorization_id=authorization_id, source=self.source, source_ref=self.ref,
             source_record=fact.source_record[:200], state=state, confidence=confidence, observed_at=seen,
             last_seen_at=seen, fresh_until=fresh_until)
-        result = 'updated'
-    if fact.component_version:
-        record.component_version = fact.component_version[:100]
-    record.last_seen_at, record.retired_at = max(record.last_seen_at, seen), None
-    reconcile(record, now)
-    return 'created' if created else result
+
+    def write(self, fact, algorithm, mark, authorization_id):
+        seen = fact.observed_at or self.now
+        record, created = self.record(fact, algorithm, mark, seen)
+        rows = [] if created else list(record.observations.all())
+        last = next((r for r in rows if (r.source, r.source_ref) == (self.source, self.ref)), None)
+        if last and seen < last.last_seen_at:
+            return 'unchanged'     # an older export never replaces newer evidence
+        result, row = self._observe(fact, record, authorization_id, seen, last)
+        rows = sorted({row, *rows}, key=lambda r: (r.last_seen_at, r.pk), reverse=True)
+        # The same use can come up again in this block.
+        record._prefetched_objects_cache = {'observations': rows}
+        if fact.component_version:
+            record.component_version = fact.component_version[:100]
+        record.last_seen_at, record.retired_at = max(record.last_seen_at, seen), None
+        reconcile(record, self.now)
+        return 'created' if created else result
 
 
 def latest_per_source(record):

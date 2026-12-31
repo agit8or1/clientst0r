@@ -309,9 +309,9 @@
         "label": "Security",
         "readiness_pct": 61.7,
         "ready": 316,
-        "tested": 484,
+        "tested": 485,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.5
+        "testing_pct": 94.7
       },
       {
         "development_pct": 76.3,
@@ -397,9 +397,9 @@
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1435,
+      "tested": 1436,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 93.1,
+      "testing_pct": 93.2,
       "total": 1671
     },
     "source": "docs/feature-inventory.json"

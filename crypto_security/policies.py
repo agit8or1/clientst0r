@@ -79,6 +79,14 @@ def profile_for(organization=None):
     return active(key_for(organization))
 
 
+def profiles_for(organizations):
+    """{customer id: Profile} for many customers."""
+    chosen = dict(ProfileChoice.objects.values_list('organization_key', 'profile_key'))
+    keys = {org.pk: chosen.get(org.pk) or chosen.get(0, DEFAULT) for org in organizations}
+    loaded = {key: active(key) for key in set(keys.values())}
+    return {pk: loaded[key] for pk, key in keys.items()}
+
+
 def usable():
     """[(key, title)] of the profiles that can be chosen."""
     rows = {key: _bundled(key)['title'] for key in BUNDLED}

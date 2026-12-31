@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from core.models import Organization
 
-from .. import assessment, policies
+from .. import assessment, policies, readiness, vendors
 from ..models import CryptoRecord
 
 MAX_ROWS = 5000
@@ -40,7 +40,16 @@ class Scope:
 
     @cached_property
     def profiles(self):
-        return {org.pk: policies.profile_for(org) for org in self.orgs}
+        return policies.profiles_for(self.orgs)
+
+    @cached_property
+    def directory(self):
+        return vendors.Directory()
+
+    @cached_property
+    def readiness(self):
+        """{customer id: its readiness report}, worked out once for the whole report."""
+        return {org.pk: readiness.build(org, self.now, self.profiles[org.pk], self.directory) for org in self.orgs}
 
     def records(self):
         rows = CryptoRecord.objects.filter(organization__in=self.orgs, retired_at=None)

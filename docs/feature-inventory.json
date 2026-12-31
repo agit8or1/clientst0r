@@ -33806,17 +33806,22 @@
   "158.23": {
    "implementation": "partial",
    "implementation_evidence": [
+    "crypto_security/ingest.py",
+    "docs/CRYPTOGRAPHIC_SECURITY.md",
     "docs/images/guides/guide-crypto-findings.png",
     "scripts/demo/seed_crypto.py"
    ],
    "implementation_note": "Fictional customers only, kept apart from real records.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "No measurements; most pages have no figure yet.",
+   "readiness_gap": "More guide figures; not measured on a customer-sized MariaDB server.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_inventory.py::IngestTests",
+    "crypto_security/tests/test_reports.py::ReportTests"
+   ],
+   "testing": "automated",
    "title": "Demo data, screenshots and measured limits"
   }
  },

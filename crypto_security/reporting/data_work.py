@@ -156,7 +156,7 @@ def _built(scope):
     """[(customer, MigrationPlan, planning.Plan, [Item])] worked out for today."""
     for org in scope.orgs:
         plan = _plan_of(org)
-        rows = plans.items(plan)
+        rows = plans.items(plan, scope.directory)
         if scope.asset_ids is not None:
             kept = set(_findings(scope).filter(organization=org).values_list('pk', flat=True))
             rows = [item for item in rows if item.id in kept]

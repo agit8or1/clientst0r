@@ -37,6 +37,20 @@ def sees(user, organization):
     return frozenset(groups)
 
 
+def sees_at_all(user, organizations):
+    """Permission groups `user` holds at every one of these customers."""
+    groups, wanted = set(), {org.pk for org in organizations}
+    for name, perm in GROUPS.items():
+        held = access.org_ids(user, perm)
+        if held is None or wanted <= held:
+            groups.add(name)
+    if not switches.feature_enabled('costs_enabled'):
+        groups.discard('costs')
+    if access.can_manage_install(user, 'crypto_manage_standards'):
+        groups.add('install')
+    return frozenset(groups)
+
+
 def _switched_on():
     return set(ScopeSwitch.objects.filter(site_key=0, enabled=True).values_list('organization_id', flat=True))
 
@@ -69,7 +83,7 @@ def _allow(user, plan, organization):
 def _scope(user, plan, organization, location, start, end):
     if organization is None:
         orgs = portfolio(user, plan.needs)
-        held = frozenset.intersection(*(sees(user, org) for org in orgs)) if orgs else frozenset()
+        held = sees_at_all(user, orgs) if orgs else frozenset()
     else:
         orgs, held = [organization], sees(user, organization)
     if not orgs:

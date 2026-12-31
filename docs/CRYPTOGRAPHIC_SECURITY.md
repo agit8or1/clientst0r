@@ -292,6 +292,29 @@ than before, the old use ends; when a record disappears, nothing is concluded an
 The readiness page lists which systems are known to be capable, with the vendor's page for each. Systems that aren't listed
 weren't checked.
 
+## Tell people about a report
+
+On a report's page you can send a short message to colleagues who may read it. The message holds a link and no figures;
+the report opens after signing in, with the permissions the reader has at that moment. A schedule can do the same for
+every new report. Nothing goes to an address outside Clientst0r's own staff users.
+
+## What was measured
+
+Measured on 2026-12-31 with invented data on SQLite, on a machine with 40 cores, one process: 1,003 customers with the
+module on, one of them with 5,000 records, 8,012 findings.
+
+| What | Result |
+|---|---|
+| Storing new records | about 300 a second |
+| Assessing 5,000 records | about 4 seconds |
+| Assessing a customer with 20 records | about 0.06 seconds |
+| Pages of the module | 0.3 to 1.1 seconds |
+| A report about one customer with 5,000 records | about 3 seconds |
+| A report about 1,000 customers | about 12 seconds |
+
+Nothing larger was measured, and other machines and databases give other times. The dashboard lists the 100 customers with
+the most serious open findings; a report table holds 5,000 rows at most and says so when it was cut.
+
 ## Connected applications
 
 *Integration pending: no application supports this yet, and Clientst0r does not offer it to any.*

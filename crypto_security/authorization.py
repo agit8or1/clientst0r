@@ -18,6 +18,7 @@ from datetime import timedelta
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 from customer360.sites import site_asset_ids
 
@@ -56,17 +57,6 @@ def _install_refusal(source, category):
     return ''
 
 
-def _switch_refusal(organization_id, asset, source, category):
-    refusal = _install_refusal(source, category)
-    if refusal:
-        return refusal
-    if not switches.scope_enabled(organization_id):
-        return 'customer_off'
-    if asset is not None and asset.pk in switches.switched_off_asset_ids(organization_id):
-        return 'site_off'
-    return ''
-
-
 def current(organization_id, now=None):
     now = now or timezone.now()
     return CollectionAuthorization.objects.filter(
@@ -74,42 +64,81 @@ def current(organization_id, now=None):
         effective_from__lte=now, expires_at__gt=now)
 
 
+class Gate:
+    """The switches and authorizations of one customer as they are right now.
+    Whoever handles many records makes a new one for every block, so a stop
+    or a revocation holds from the next block on."""
+
+    def __init__(self, organization_id, now=None):
+        self.organization_id = organization_id
+        self.rows = list(current(organization_id, now).select_related('organization', 'location'))
+        self._refusals, self._covered = {}, {}
+
+    @cached_property
+    def _customer_on(self):
+        return switches.scope_enabled(self.organization_id)
+
+    @cached_property
+    def _off(self):
+        return switches.switched_off_asset_ids(self.organization_id)
+
+    @cached_property
+    def _never(self):
+        """An exclusion in any current scope wins over every inclusion."""
+        return set(CollectionAuthorization.excluded_assets.through.objects.filter(
+            collectionauthorization_id__in=[r.pk for r in self.rows]).values_list('asset_id', flat=True))
+
+    def _switches(self, source, category):
+        key = (source, category)
+        if key not in self._refusals:
+            self._refusals[key] = _install_refusal(source, category) or ('' if self._customer_on else 'customer_off')
+        return self._refusals[key]
+
+    def _assets_of(self, row):
+        """Asset ids of a scope; None = every asset of the customer."""
+        if row.pk not in self._covered:
+            chosen = None if row.all_assets else set(row.assets.values_list('pk', flat=True))
+            if row.location_id:
+                here = set(site_asset_ids(row.organization, row.location))
+                chosen = here if chosen is None else chosen & here
+            self._covered[row.pk] = chosen
+        return self._covered[row.pk]
+
+    def _covers(self, row, asset):
+        if asset is None:
+            # A record without an asset is covered only by a customer-wide scope.
+            return row.all_assets and row.location_id is None
+        chosen = self._assets_of(row)
+        return chosen is None or asset.pk in chosen
+
+    def _refusal(self, source, category, asset):
+        if source not in vocab.SOURCE_KEYS or category not in vocab.CATEGORY_KEYS:
+            return 'unknown_source_or_category'
+        if asset is not None and asset.organization_id != self.organization_id:
+            return 'other_customer'
+        refusal = self._switches(source, category)
+        if refusal or asset is None:
+            return refusal
+        return 'site_off' if asset.pk in self._off else 'excluded' if asset.pk in self._never else ''
+
+    def decide(self, source, category, asset=None, source_ref='', data_class='') -> Decision:
+        refusal = self._refusal(source, category, asset)
+        if refusal:
+            return _refuse(refusal)
+        for row in self.rows:
+            if _names(row, source, source_ref, category, data_class) and self._covers(row, asset):
+                return Decision(True, 'authorized', row.pk)
+        return _refuse('not_authorized')
+
+
 def decide(organization_id, source, category, asset=None, source_ref='', data_class='', now=None) -> Decision:
-    if source not in vocab.SOURCE_KEYS or category not in vocab.CATEGORY_KEYS:
-        return _refuse('unknown_source_or_category')
-    if asset is not None and asset.organization_id != organization_id:
-        return _refuse('other_customer')
-    refusal = _switch_refusal(organization_id, asset, source, category)
-    if refusal:
-        return _refuse(refusal)
-    rows = list(current(organization_id, now))
-    if _excluded(rows, asset):
-        return _refuse('excluded')
-    for row in rows:
-        if _names(row, source, source_ref, category, data_class) and _covers(row, asset):
-            return Decision(True, 'authorized', row.pk)
-    return _refuse('not_authorized')
-
-
-def _excluded(rows, asset):
-    """An exclusion in any current scope wins over every inclusion."""
-    return asset is not None and CollectionAuthorization.excluded_assets.through.objects.filter(
-        collectionauthorization_id__in=[r.pk for r in rows], asset_id=asset.pk).exists()
+    return Gate(organization_id, now).decide(source, category, asset, source_ref, data_class)
 
 
 def _names(row, source, source_ref, category, data_class):
     """Whether a scope names this source, kind of record and data class."""
     return (row.source == source and category in row.categories and row.source_ref in ('', source_ref)
             and (not data_class or data_class in row.data_classes))
-
-
-def _covers(row, asset):
-    if asset is None:
-        # A record without an asset is covered only by a customer-wide scope.
-        return row.all_assets and row.location_id is None
-    if row.location_id and asset.pk not in site_asset_ids(row.organization, row.location):
-        return False
-    return row.all_assets or row.assets.filter(pk=asset.pk).exists()
 
 
 def preview(row):

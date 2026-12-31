@@ -2,7 +2,9 @@ import json
 from datetime import timedelta
 from unittest import mock
 
+from django.db import connection
 from django.test import SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from crypto_security import authorization as auth
@@ -59,8 +61,23 @@ class IngestTests(AuthorizationTests):
             yield self.fact()
             auth.revoke(self.scope, self.boss)
             yield self.fact(component='Tunnel B')
-        outcome = store(self.org, facts(), source='import')
+        with mock.patch('crypto_security.ingest.BLOCK', 1):
+            outcome = store(self.org, facts(), source='import')
         self.assertEqual((outcome.created, dict(outcome.refused)), (1, {'not_authorized': 1}))
+
+    def test_the_same_use_twice_in_one_block_is_one_record(self):
+        now = timezone.now()
+        self.put(self.fact(observed_at=now - timedelta(days=2)), self.fact(state='disabled', observed_at=now),
+                 self.fact(observed_at=now - timedelta(days=1)), now=now)
+        row = CryptoRecord.objects.get()
+        self.assertEqual((row.current.state, row.observations.count()), ('disabled', 2))
+
+    def test_checking_authorizations_does_not_grow_with_the_records(self):
+        def reads(number):
+            with CaptureQueriesContext(connection) as seen:
+                self.put(*[self.fact(component=f'{number}-{i}') for i in range(number)])
+            return sum('authorization' in q['sql'] and q['sql'].startswith('SELECT') for q in seen.captured_queries)
+        self.assertEqual(reads(3), reads(40))
 
     def test_disagreement_is_flagged_and_both_sides_are_kept(self):
         self.approved(all_assets=True, source='manual')

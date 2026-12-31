@@ -25,9 +25,9 @@ def open_findings(plan):
     return rows
 
 
-def _impacts(findings):
+def _impacts(findings, directory):
     """({finding id: not allowed today}, {finding id: VendorProduct or None})"""
-    urgent, products, directory = set(), {}, vendors.Directory()
+    urgent, products = set(), {}
     for impact in FindingImpact.objects.filter(finding__in=findings, cleared_at=None).select_related('record'):
         if impact.outcome == NOT_ALLOWED:
             urgent.add(impact.finding_id)
@@ -50,10 +50,10 @@ def _item(finding, estimate, needs, urgent, product):
         refresh_on=estimate.refresh_on, wanted_on=estimate.wanted_on, vendor=state, vendor_on=day, needs=needs)
 
 
-def items(plan):
+def items(plan, directory=None):
     findings = list(open_findings(plan)[:MAX_FINDINGS])
     estimates = {e.finding_id: e for e in Estimate.objects.filter(finding__in=findings).prefetch_related('needs')}
-    urgent, products = _impacts(findings)
+    urgent, products = _impacts(findings, directory or vendors.Directory())
     made = []
     for finding in findings:
         estimate = estimates.get(finding.pk)

@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from assets.models import Asset
 
-from .. import assessment, findings, policies, readiness, vocab
+from .. import assessment, findings, policies, vocab
 from ..engine import risk
 from ..engine.taxonomy import get
 from ..models import (
@@ -28,7 +28,7 @@ INVENTORY = ('Customer', 'Asset', 'Component', 'Version', 'Vendor', 'Category', 
 
 @dataset('figures', 'Key figures', ('Figure', 'Value', 'Of', 'Meaning'))
 def figures(scope):
-    reports = [readiness.report(org, scope.now) for org in scope.orgs]
+    reports = list(scope.readiness.values())
 
     def add(part, name):
         return sum(report[part][name] for report in reports)
@@ -54,7 +54,7 @@ def customers(scope):
     seen = dict(ScopeSwitch.objects.filter(site_key=0, organization__in=scope.orgs).values_list(
         'organization_id', 'assessed_at'))
     for org in scope.orgs:
-        report = readiness.report(org, scope.now)
+        report = scope.readiness[org.pk]
         levels = {row['key']: row['all'] for row in findings.exposure(org)}
         yield (org.name, *(levels.get(key, 0) for key in ('critical', 'high', 'medium', 'low', 'unknown')),
                report['coverage']['covered'], report['coverage']['assets'], report['metrics']['remaining'],
@@ -189,7 +189,7 @@ def places(scope, statuses=(), remaining=False):
                 and (scope.asset_ids is None or row['asset_id'] in scope.asset_ids))
     return [(org.name, row['asset'], row['component'], row['purpose'], row['label'],
              row['vendor'].get_status_display() if row['vendor'] else 'Not recorded', 'Yes' if row['remaining'] else 'No')
-            for org in scope.orgs for row in readiness.report(org, scope.now)['places'] if fits(row)]
+            for org in scope.orgs for row in scope.readiness[org.pk]['places'] if fits(row)]
 
 
 @dataset('vendors', 'Vendor answers', ('Product', 'Status', 'Post-quantum', 'Hybrid', 'Versions', 'Hardware needed',

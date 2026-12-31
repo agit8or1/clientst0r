@@ -1,5 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.db import connection
 from django.http import QueryDict
@@ -55,6 +56,12 @@ class DashboardTests(TestCase):
         rows = {row['org']: row for row in found['customers']}
         self.assertIsNone(rows[self.other]['assessed'])
         self.assertContains(self.client.get(self.url('dashboard')), 'Unknown')
+
+    def test_a_long_customer_list_is_cut_and_says_so(self):
+        with mock.patch.object(dashboard, 'SHOWN_CUSTOMERS', 1):
+            found = self.build()
+            self.assertEqual([row['org'] for row in found['customers']], [self.org])
+            self.assertContains(self.client.get(self.url('dashboard')), '1 more: choose a customer')
 
     def test_every_link_opens_exactly_the_findings_it_counts(self):
         found = self.build()

@@ -35,9 +35,8 @@ def _use(record, result, plans, now):
                       result.outcome, plans.get(record.pk, ''))
 
 
-def _places(results, plans, now):
+def _places(results, plans, now, directory):
     places, vendor = defaultdict(list), {}
-    directory = vendors.Directory()
     for record, result in results:
         if record.purpose in engine.PURPOSES:
             key = (record.asset_id, record.asset_name, record.component, record.purpose)
@@ -58,10 +57,14 @@ def _coverage(organization, results, now):
 
 
 def report(organization, now=None):
-    now = now or timezone.now()
+    return build(organization, now or timezone.now(), policies.profile_for(organization), vendors.Directory())
+
+
+def build(organization, now, profile, directory):
+    """`report` with the policy and the vendor list given, for whoever goes through many customers."""
     rows = CryptoRecord.objects.filter(organization=organization, retired_at=None).select_related('current')
-    results = assessment.results(rows, policies.profile_for(organization), now)
-    places, vendor = _places(results, _plans(organization), now)
+    results = assessment.results(rows, profile, now)
+    places, vendor = _places(results, _plans(organization), now, directory)
     listed = [{'asset_id': key[0], 'asset': key[1], 'component': key[2], 'purpose': PURPOSE_LABELS[key[3]],
                'status': status, 'label': LABELS[status], 'remaining': _vulnerable(uses),
                'vendor': vendor[key]}
