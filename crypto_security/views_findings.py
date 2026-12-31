@@ -21,6 +21,7 @@ from . import (
     capability,
     exceptions,
     findings,
+    peers,
     policies,
     readiness,
     remediation,
@@ -73,7 +74,7 @@ def finding_list(request, org_id):
         'level': level, 'state': state, 'levels': risk.CLASSES,
         'can_run': access.has_perm(request.user, request.crypto_org, 'crypto_run_assessments'),
         'can_ticket': remediation.can_create(request.user, request.crypto_org, 'ticket'), 'can_work': can_work,
-        'people': _people(request.crypto_org) if can_work else [], 'statuses': findings.BY_HAND})
+        'people': _people(request.crypto_org, can_work), 'statuses': findings.BY_HAND})
 
 
 @access.require_org_perm('crypto_run_assessments')
@@ -91,27 +92,35 @@ def assess_now(request, org_id):
     return redirect('crypto_security:finding_list', org_id=org_id)
 
 
-def _people(organization):
+def _people(organization, needed=True):
     """Staff who can see findings of this customer."""
+    if not needed:
+        return []
     from accounts.permission_utils import has_perm_for_org
     from psa.visibility import is_msp_staff
     rows = User.objects.filter(is_active=True).order_by('first_name', 'username')
     return [u for u in rows if is_msp_staff(u) and (u.is_superuser or has_perm_for_org(u, organization, VIEW))]
 
 
+def _shown(request, rows, allowed):
+    return Paginator(rows, 50).get_page(request.GET.get('page')) if allowed else None
+
+
 @access.require_org_perm(VIEW)
 def finding_detail(request, org_id, number):
     row, org = _finding(request, number), request.crypto_org
     may = {name: access.has_perm(request.user, org, perm) for name, perm in
-           (('work', WORK), ('ask', ASK), ('decide', DECIDE), ('inventory', 'crypto_view_inventory'))}
+           (('work', WORK), ('ask', ASK), ('decide', DECIDE), ('inventory', 'crypto_view_inventory'),
+            ('approve', 'crypto_approve_remediation'))}
     impacts = row.impacts.select_related('record', 'record__current', 'record__asset')
     return render(request, 'crypto_security/finding_detail.html', {
         'org': org, 'finding': row, 'why': row.explanation, 'may': may, 'profile': _named(row.profile_key),
-        'page': Paginator(impacts, 50).get_page(request.GET.get('page')) if may['inventory'] else None,
+        'page': _shown(request, impacts, may['inventory']),
         'affected': impacts.filter(cleared_at=None).count(),
         'exceptions': row.exceptions.select_related('requested_by', 'decided_by'),
+        'helpers': peers.helpers(row) if may['approve'] else [], 'asked': row.peer_requests.select_related('peer__connection'),
         'events': row.events.select_related('actor')[:100], 'statuses': findings.BY_HAND,
-        'people': _people(org) if may['work'] else [],
+        'people': _people(org, may['work']),
         'tickets': row.tickets.select_related('ticket__status'),
         'can_ticket': row.is_open and remediation.can_create(request.user, org, 'ticket')
         and remediation.open_ticket(row) is None,

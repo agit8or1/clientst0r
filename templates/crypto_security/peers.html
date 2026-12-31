@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Connected applications: {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Connected applications" title_suffix=org.name icon="fas fa-lock" subtitle="Applications that are connected for this customer, and whether they report cryptographic data." %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:customer' org.pk %}">Overview</a>{% endpage_header %}
+<p>An application can only report about devices that an administrator linked to an asset, and only what a current authorization with the source "Agit8or Connect" covers. Clientst0r works without any of them.</p>
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Connected applications</caption><thead><tr><th scope="col">Application</th><th scope="col">State</th><th scope="col">Last message</th><th scope="col">Last collection</th><th scope="col">Result</th><th scope="col">Change</th></tr></thead><tbody>{% for row in rows %}<tr>
+  <th scope="row">{{ row.connection.remote_display_name|default:row.connection.remote_app_type }}</th>
+  <td>{% if not row.offered %}Integration pending: not supported on both sides yet{% elif row.peer.paused %}Paused here{% elif row.peer.revoked_at %}Stopped by the application{% elif row.peer %}Takes part{% else %}Ready, nothing received yet{% endif %}{% if row.peer.health %}<div class="small text-muted">{{ row.peer.health }}{% if row.peer.message %}: {{ row.peer.message }}{% endif %}</div>{% endif %}</td>
+  <td>{{ row.peer.received_at|date:"Y-m-d H:i"|default:"Never" }}</td><td>{{ row.peer.collected_at|date:"Y-m-d H:i"|default:"Never" }}{% if row.peer.collection %} ({{ row.peer.collection }}){% endif %}</td><td>{{ row.peer.last_result|default:"Nothing yet" }}</td>
+  <td>{% if row.peer %}{% if row.peer.paused or row.peer.revoked_at %}<form method="post">{% csrf_token %}<input type="hidden" name="peer" value="{{ row.peer.pk }}"><button class="btn btn-sm btn-outline-primary" type="submit" name="paused" value="0" aria-label="Allow {{ row.connection.remote_display_name }} again">Allow again</button></form>{% else %}<form method="post">{% csrf_token %}<input type="hidden" name="peer" value="{{ row.peer.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit" name="paused" value="1" aria-label="Pause {{ row.connection.remote_display_name }}">Pause</button></form>{% endif %}{% else %}Nothing to change{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6">No application is connected for this customer.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

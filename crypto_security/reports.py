@@ -154,7 +154,8 @@ def _run_one(row, today):
         if not access.has_perm(row.owner, row.organization, PUBLISH):
             raise PermissionDenied('The owner may no longer publish reports; it waits as a draft.')
         publish(made, row.owner)
-    return f'Made report {made.pk}'
+    from . import distribution
+    return f'Made report {made.pk}{distribution.after_schedule(row, made)}'
 
 
 def run_schedules(today: date | None = None, limit=20):

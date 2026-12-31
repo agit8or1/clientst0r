@@ -272,6 +272,10 @@ def receive(request) -> tuple:
     if not webhooks.is_connection_event(env) and msp_contracts.handles(conn, env['type']):
         # Prepared, not advertised (79.75): False on every connection until the contract is offered and negotiated.
         return msp_contracts.receive(conn, env, eid)
+    from crypto_security import peers
+    if not webhooks.is_connection_event(env) and peers.handles(conn, env['type']):
+        # Prepared, not offered (158.12): False on every connection until both sides support crypto-inventory/1.
+        return peers.receive(conn, env, eid)
     if webhooks.is_connection_event(env):
         grant = None
     else:

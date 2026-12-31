@@ -347,12 +347,24 @@ class TemplateForm(_Styled, forms.ModelForm):
         return self.save()
 
 
+def _receivers(organization):
+    """Staff who may read these reports, and the people of this customer who may see it in the portal."""
+    from .portal import VIEW
+    users = get_user_model().objects.filter(is_active=True).exclude(email='').filter(
+        Q(is_superuser=True) | msp_staff_q() | Q(memberships__organization=organization)).distinct()
+    if organization is None:
+        return users.filter(pk__in=[u.pk for u in users if access.is_staff(u)])
+    return users.filter(pk__in=[u.pk for u in users if access.has_perm(
+        u, organization, 'crypto_view_findings' if access.is_staff(u) else VIEW)])
+
+
 class ScheduleForm(_Styled, forms.ModelForm):
     source_key = forms.ChoiceField(label='Report')
 
     class Meta:
         model = ReportSchedule
-        fields = ('source_key', 'every', 'next_on', 'audience', 'publish')
+        fields = ('source_key', 'every', 'next_on', 'audience', 'publish', 'recipients')
+        help_texts = {'recipients': 'They get an e-mail with a link that needs a sign-in, if they can open the report then.'}
         widgets = {'next_on': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
 
     def __init__(self, *args, organization, user, **kwargs):
@@ -365,6 +377,8 @@ class ScheduleForm(_Styled, forms.ModelForm):
             *((r.key, f'{r.number}. {r.title}') for r in REPORTS.values()
               if not r.unavailable and (organization is None or not r.portfolio))]
         self.fields['next_on'].initial = timezone.localdate() + timedelta(days=1)
+        self.fields['recipients'].queryset = _receivers(organization)
+        self.fields['recipients'].label_from_instance = lambda user: user.get_full_name() or user.username
         self.style()
 
     def clean_next_on(self):

@@ -12,9 +12,10 @@ from .findings import (
 )
 from .imports import ImportRun
 from .inventory import CryptoRecord, Observation
+from .peers import PeerRequest, PeerState
 from .planning import CATEGORIES, Estimate, FindingTicket, MigrationPlan
 from .portal import CustomerRequest
-from .reports import CryptoReport, ReportSchedule, ReportTemplate
+from .reports import CryptoReport, ReportDelivery, ReportSchedule, ReportTemplate
 from .snapshots import Snapshot, SnapshotContent
 from .standards import ProfileChoice, SourceCheck, StandardVersion
 from .vendors import VendorProduct
@@ -42,7 +43,10 @@ __all__ = [
            'ImportRun',
            'MigrationPlan',
            'Observation',
+           'PeerRequest',
+           'PeerState',
            'ProfileChoice',
+           'ReportDelivery',
            'ReportSchedule',
            'ReportTemplate',
            'ScopeSwitch',

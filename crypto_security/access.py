@@ -24,7 +24,7 @@ def _active(user):
     return bool(user is not None and user.is_authenticated and user.is_active)
 
 
-def _is_staff(user):
+def is_staff(user):
     from psa.visibility import is_msp_staff
     return is_msp_staff(user)
 
@@ -39,11 +39,11 @@ def org_ids(user, perm):
         return set()
     if user.is_superuser:
         return None
-    if not _is_staff(user) and not _customer_may(perm):
+    if not is_staff(user) and not _customer_may(perm):
         return set()
     from accounts.permission_utils import orgs_with_perm
     allowed = orgs_with_perm(user, perm)
-    return set() if allowed is None and not _is_staff(user) else allowed
+    return set() if allowed is None and not is_staff(user) else allowed
 
 
 def has_perm(user, organization, perm) -> bool:
@@ -52,7 +52,7 @@ def has_perm(user, organization, perm) -> bool:
     if user.is_superuser:
         return True
     from accounts.permission_utils import has_perm_for_org, user_has_org_perm
-    if _is_staff(user):
+    if is_staff(user):
         return has_perm_for_org(user, organization, perm)
     return _customer_may(perm) and user_has_org_perm(user, organization, perm)
 
@@ -63,7 +63,7 @@ def can_manage_install(user, perm) -> bool:
     if user.is_superuser:
         return True
     from accounts.permission_utils import staff_holds_everywhere
-    return _is_staff(user) and staff_holds_everywhere(user, perm)
+    return is_staff(user) and staff_holds_everywhere(user, perm)
 
 
 def require_org_perm(perm):
@@ -95,7 +95,7 @@ def require_staff_perm(perm):
             if not switches.module_enabled():
                 raise Http404('Cryptographic Security is turned off.')
             allowed = org_ids(request.user, perm)
-            if not _is_staff(request.user) or not (allowed is None or allowed):
+            if not is_staff(request.user) or not (allowed is None or allowed):
                 raise PermissionDenied('This needs a Cryptographic Security permission.')
             request.crypto_org_ids = allowed
             return view(request, *args, **kwargs)

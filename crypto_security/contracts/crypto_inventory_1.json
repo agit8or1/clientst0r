@@ -1,0 +1,1086 @@
+{
+ "contract": "crypto-inventory",
+ "version": 1,
+ "status": "Proposed. Not offered to any application yet.",
+ "types": {
+  "crypto.capabilities": {
+   "direction": "in",
+   "schema": {
+    "title": "crypto.capabilities",
+    "description": "What this application can report. Nothing is asked for that is not listed here.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "categories"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.capabilities/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "categories": {
+      "type": "array",
+      "maxItems": 11,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "web_hosting",
+        "endpoints",
+        "virtualization",
+        "remote_access",
+        "vpn",
+        "email",
+        "database",
+        "backup",
+        "identity",
+        "software",
+        "network"
+       ]
+      }
+     },
+     "collector": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 80
+     },
+     "can_remediate": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "crypto.inventory.snapshot": {
+   "direction": "in",
+   "schema": {
+    "title": "crypto.inventory.snapshot",
+    "description": "Everything known now, in parts of at most 500 records. A missing record proves nothing: its evidence simply grows old.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "records"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.inventory.snapshot/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "records": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "record_id",
+        "category",
+        "algorithm",
+        "state",
+        "observed_at"
+       ],
+       "properties": {
+        "record_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "device_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "web_hosting",
+          "endpoints",
+          "virtualization",
+          "remote_access",
+          "vpn",
+          "email",
+          "database",
+          "backup",
+          "identity",
+          "software",
+          "network"
+         ]
+        },
+        "algorithm": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "purpose": {
+         "type": "string",
+         "enum": [
+          "key_establishment",
+          "signature",
+          "bulk_encryption",
+          "storage_encryption",
+          "hash",
+          "mac",
+          "kdf",
+          "password_storage",
+          "certificate",
+          "unknown"
+         ]
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "supported",
+          "installed",
+          "configured",
+          "enabled",
+          "preferred",
+          "observed",
+          "required",
+          "disabled",
+          "deprecated",
+          "removed",
+          "unknown",
+          "unverified"
+         ]
+        },
+        "confidence": {
+         "type": "string",
+         "enum": [
+          "high",
+          "medium",
+          "low",
+          "unknown"
+         ]
+        },
+        "component": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 200
+        },
+        "component_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 80
+        },
+        "vendor": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "protocol": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 60
+        },
+        "protocol_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 40
+        },
+        "observed_at": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 9007199254740991
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "crypto.inventory.delta": {
+   "direction": "in",
+   "schema": {
+    "title": "crypto.inventory.delta",
+    "description": "New or changed records, and the ids of records that no longer exist.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "records"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.inventory.delta/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "records": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "record_id",
+        "category",
+        "algorithm",
+        "state",
+        "observed_at"
+       ],
+       "properties": {
+        "record_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "device_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "web_hosting",
+          "endpoints",
+          "virtualization",
+          "remote_access",
+          "vpn",
+          "email",
+          "database",
+          "backup",
+          "identity",
+          "software",
+          "network"
+         ]
+        },
+        "algorithm": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "purpose": {
+         "type": "string",
+         "enum": [
+          "key_establishment",
+          "signature",
+          "bulk_encryption",
+          "storage_encryption",
+          "hash",
+          "mac",
+          "kdf",
+          "password_storage",
+          "certificate",
+          "unknown"
+         ]
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "supported",
+          "installed",
+          "configured",
+          "enabled",
+          "preferred",
+          "observed",
+          "required",
+          "disabled",
+          "deprecated",
+          "removed",
+          "unknown",
+          "unverified"
+         ]
+        },
+        "confidence": {
+         "type": "string",
+         "enum": [
+          "high",
+          "medium",
+          "low",
+          "unknown"
+         ]
+        },
+        "component": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 200
+        },
+        "component_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 80
+        },
+        "vendor": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "protocol": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 60
+        },
+        "protocol_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 40
+        },
+        "observed_at": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 9007199254740991
+        }
+       }
+      }
+     },
+     "removed": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+      }
+     }
+    }
+   }
+  },
+  "crypto.evidence.update": {
+   "direction": "in",
+   "schema": {
+    "title": "crypto.evidence.update",
+    "description": "Newer evidence for records already sent.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "records"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.evidence.update/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "records": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "record_id",
+        "category",
+        "algorithm",
+        "state",
+        "observed_at"
+       ],
+       "properties": {
+        "record_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "device_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "web_hosting",
+          "endpoints",
+          "virtualization",
+          "remote_access",
+          "vpn",
+          "email",
+          "database",
+          "backup",
+          "identity",
+          "software",
+          "network"
+         ]
+        },
+        "algorithm": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "purpose": {
+         "type": "string",
+         "enum": [
+          "key_establishment",
+          "signature",
+          "bulk_encryption",
+          "storage_encryption",
+          "hash",
+          "mac",
+          "kdf",
+          "password_storage",
+          "certificate",
+          "unknown"
+         ]
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "supported",
+          "installed",
+          "configured",
+          "enabled",
+          "preferred",
+          "observed",
+          "required",
+          "disabled",
+          "deprecated",
+          "removed",
+          "unknown",
+          "unverified"
+         ]
+        },
+        "confidence": {
+         "type": "string",
+         "enum": [
+          "high",
+          "medium",
+          "low",
+          "unknown"
+         ]
+        },
+        "component": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 200
+        },
+        "component_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 80
+        },
+        "vendor": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "protocol": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 60
+        },
+        "protocol_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 40
+        },
+        "observed_at": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 9007199254740991
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "crypto.verification.evidence": {
+   "direction": "in",
+   "schema": {
+    "title": "crypto.verification.evidence",
+    "description": "Evidence gathered after a change that was asked for.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "request_id",
+     "records"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.verification.evidence/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "records": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "record_id",
+        "category",
+        "algorithm",
+        "state",
+        "observed_at"
+       ],
+       "properties": {
+        "record_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "device_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "category": {
+         "type": "string",
+         "enum": [
+          "web_hosting",
+          "endpoints",
+          "virtualization",
+          "remote_access",
+          "vpn",
+          "email",
+          "database",
+          "backup",
+          "identity",
+          "software",
+          "network"
+         ]
+        },
+        "algorithm": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "purpose": {
+         "type": "string",
+         "enum": [
+          "key_establishment",
+          "signature",
+          "bulk_encryption",
+          "storage_encryption",
+          "hash",
+          "mac",
+          "kdf",
+          "password_storage",
+          "certificate",
+          "unknown"
+         ]
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "supported",
+          "installed",
+          "configured",
+          "enabled",
+          "preferred",
+          "observed",
+          "required",
+          "disabled",
+          "deprecated",
+          "removed",
+          "unknown",
+          "unverified"
+         ]
+        },
+        "confidence": {
+         "type": "string",
+         "enum": [
+          "high",
+          "medium",
+          "low",
+          "unknown"
+         ]
+        },
+        "component": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 200
+        },
+        "component_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 80
+        },
+        "vendor": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 120
+        },
+        "protocol": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 60
+        },
+        "protocol_version": {
+         "type": "string",
+         "minLength": 0,
+         "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+         "maxLength": 40
+        },
+        "observed_at": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 9007199254740991
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "crypto.collection.status": {
+   "direction": "in",
+   "schema": {
+    "title": "crypto.collection.status",
+    "description": "How the last collection went.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "state"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.collection.status/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "partial",
+       "failed",
+       "refused"
+      ]
+     },
+     "devices": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000000
+     },
+     "message": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 300
+     }
+    }
+   }
+  },
+  "crypto.remediation.status": {
+   "direction": "in",
+   "schema": {
+    "title": "crypto.remediation.status",
+    "description": "What became of a requested change. It never closes a finding.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "request_id",
+     "state"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.remediation.status/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "received",
+       "declined",
+       "planned",
+       "in_progress",
+       "done",
+       "failed"
+      ]
+     },
+     "message": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 300
+     }
+    }
+   }
+  },
+  "crypto.integration.health": {
+   "direction": "both",
+   "schema": {
+    "title": "crypto.integration.health",
+    "description": "Whether the collector works.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "state"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.integration.health/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "degraded",
+       "down"
+      ]
+     },
+     "message": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 300
+     }
+    }
+   }
+  },
+  "crypto.authorization.revoked": {
+   "direction": "both",
+   "schema": {
+    "title": "crypto.authorization.revoked",
+    "description": "Stop at once. What is on its way is refused.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.authorization.revoked/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 300
+     }
+    }
+   }
+  },
+  "crypto.policy.reference": {
+   "direction": "out",
+   "schema": {
+    "title": "crypto.policy.reference",
+    "description": "The policy in use, by name and version. No rules are sent.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "policy",
+     "version"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.policy.reference/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "policy": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 300
+     }
+    }
+   }
+  },
+  "crypto.finding.reference": {
+   "direction": "out",
+   "schema": {
+    "title": "crypto.finding.reference",
+    "description": "That a finding exists for devices the application knows.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "finding_id",
+     "title",
+     "state"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.finding.reference/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "finding_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 300
+     },
+     "level": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 20
+     },
+     "state": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 20
+     },
+     "device_ids": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+      }
+     }
+    }
+   }
+  },
+  "crypto.remediation.request": {
+   "direction": "out",
+   "schema": {
+    "title": "crypto.remediation.request",
+    "description": "A request for people on the other side. It holds no command, and the application decides and authorizes itself.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "request_id",
+     "finding_id",
+     "title"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.remediation.request/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "finding_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 300
+     },
+     "advice": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 1000
+     },
+     "device_ids": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+      }
+     }
+    }
+   }
+  },
+  "crypto.exception.reference": {
+   "direction": "out",
+   "schema": {
+    "title": "crypto.exception.reference",
+    "description": "That a finding is accepted until a date.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "schema",
+     "revision",
+     "observed_at",
+     "finding_id",
+     "state"
+    ],
+    "properties": {
+     "schema": {
+      "const": "crypto.exception.reference/1"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "observed_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "finding_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+     },
+     "state": {
+      "type": "string",
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "maxLength": 20
+     },
+     "until": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     }
+    }
+   }
+  }
+ }
+}

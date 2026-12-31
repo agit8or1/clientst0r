@@ -75,6 +75,7 @@ class ReportSchedule(models.Model):
     publish = models.BooleanField('publish without review', default=False, help_text=(
         'Only for the customer\'s reports. Otherwise each report waits until someone publishes it.'))
     active = models.BooleanField(default=True)
+    recipients = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='+', verbose_name='tell these people')
     # The report is made with this person's permissions, checked again every time.
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+', editable=False)
     last_result = models.CharField(max_length=300, blank=True, editable=False)
@@ -84,3 +85,23 @@ class ReportSchedule(models.Model):
         db_table = 'crypto_security_report_schedule'
         ordering = ['next_on', 'pk']
         indexes = [models.Index(fields=['active', 'next_on'], name='crypto_schedule_due')]
+
+
+class ReportDelivery(models.Model):
+    """Who was told about a report, and whether the message went out."""
+    WAITING, SENT, REFUSED = 'waiting', 'sent', 'refused'
+    STATUSES = ((WAITING, 'Waiting'), (SENT, 'Sent'), (REFUSED, 'Not sent'))
+
+    report = models.ForeignKey(CryptoReport, on_delete=models.CASCADE, related_name='deliveries')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    status = models.CharField(max_length=8, choices=STATUSES, default=WAITING)
+    note = models.CharField(max_length=200, blank=True)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'crypto_security_report_delivery'
+        ordering = ['-created_at', '-pk']
+        verbose_name = 'message about a report'
+        verbose_name_plural = 'messages about reports'

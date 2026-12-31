@@ -33589,16 +33589,23 @@
    "title": "Vendor readiness"
   },
   "158.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crypto_security/contracts/crypto_inventory_1.json",
+    "crypto_security/peers.py",
+    "crypto_security/views_peers.py"
+   ],
    "implementation_note": "Receiving side in Clientst0r. The connected applications are integration pending.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "Not offered and never tried with a real application; the other applications are integration pending.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "crypto_security/tests/test_peers.py::ContractTests",
+    "crypto_security/tests/test_peers.py::PeerTests"
+   ],
+   "testing": "automated",
    "title": "Agit8or Connect inventory contracts"
   },
   "158.13": {
@@ -33680,6 +33687,7 @@
   "158.17": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "crypto_security/distribution.py",
     "crypto_security/reporting/build.py",
     "crypto_security/reporting/catalog.py",
     "crypto_security/reports.py",
@@ -33688,10 +33696,11 @@
    "implementation_note": "The requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; no delivery by e-mail, and one report has no verified source.",
+   "readiness_gap": "Not released; one report has no verified source; no custom time zones, maintenance windows or event-triggered reports.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
+    "crypto_security/tests/test_distribution.py::DistributionTests",
     "crypto_security/tests/test_reports.py::CatalogTests",
     "crypto_security/tests/test_reports.py::ReportTests"
    ],

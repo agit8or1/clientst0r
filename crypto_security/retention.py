@@ -34,6 +34,7 @@ from .models import (
     ImportRun,
     MigrationPlan,
     Observation,
+    PeerState,
     ProfileChoice,
     ReportSchedule,
     ReportTemplate,
@@ -166,7 +167,7 @@ def run(now=None):
 # --- one customer ------------------------------------------------------------------
 
 # In this order: evidence protects the authorization it was collected with.
-OWNED = (AIText, CustomerRequest, CryptoException, MigrationPlan, Finding, CryptoRecord, Snapshot, SnapshotContent, CryptoReport,
+OWNED = (AIText, PeerState, CustomerRequest, CryptoException, MigrationPlan, Finding, CryptoRecord, Snapshot, SnapshotContent, CryptoReport,
          ReportSchedule, ReportTemplate, ImportRun, Alert, AlertSubscription, BusinessContext, ProfileChoice,
          CollectionAuthorization)
 

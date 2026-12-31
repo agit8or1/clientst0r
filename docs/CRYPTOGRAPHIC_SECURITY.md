@@ -292,6 +292,27 @@ than before, the old use ends; when a record disappears, nothing is concluded an
 The readiness page lists which systems are known to be capable, with the vendor's page for each. Systems that aren't listed
 weren't checked.
 
+## Connected applications
+
+*Integration pending: no application supports this yet, and Clientst0r does not offer it to any.*
+
+The Clientst0r side of the contract `crypto-inventory`, version 1, is ready. An application that is connected through
+Agit8or Connect and manages a customer's devices could then report how they encrypt. **Connected applications** on a
+customer's page lists the applications of that customer, what they last reported, and lets you pause each one.
+
+| Who | Decides about |
+|---|---|
+| The connected application | The evidence of the devices it manages, and whether and how it changes them |
+| Clientst0r | Customers, policies, findings and their state, exceptions and reports |
+
+- The customer follows from the connection, never from the message. A device counts only after an administrator linked it.
+- A current authorization with the source *Agit8or Connect* has to cover each record at the moment it arrives.
+- Old, repeated and contradicting messages change nothing. A record that disappeared becomes unknown, not solved.
+- A request to plan a change holds no command. "Done" is noted; the finding closes only when evidence shows it.
+- Pausing here, revoking the authorization or a stop from the other side takes effect at once.
+
+The messages are described in `crypto_security/contracts/crypto_inventory_1.json`.
+
 ## Dashboard
 
 **Dashboard** on the module's page shows every customer you may see; **Dashboard** on a customer's page shows that one. It

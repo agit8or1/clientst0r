@@ -73,6 +73,7 @@ class Migration(migrations.Migration):
                 ('last_run_at', models.DateTimeField(blank=True, editable=False, null=True)),
                 ('organization', models.ForeignKey(null=True, on_delete=django.db.models.deletion.CASCADE, related_name='+', to='core.organization')),
                 ('owner', models.ForeignKey(editable=False, on_delete=django.db.models.deletion.CASCADE, related_name='+', to=settings.AUTH_USER_MODEL)),
+                ('recipients', models.ManyToManyField(blank=True, related_name='+', to=settings.AUTH_USER_MODEL, verbose_name='tell these people')),
             ],
             options={
                 'db_table': 'crypto_security_report_schedule',

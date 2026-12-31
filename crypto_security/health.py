@@ -33,7 +33,7 @@ def _jobs(now):
     task = ScheduledTask.objects.filter(task_type='crypto_security_run').first()
     failed = ScopeSwitch.objects.filter(site_key=0, enabled=True, attempted_at__isnull=False).filter(
         Q(assessed_at=None) | Q(assessed_at__lt=timezone.now() - 2 * DAY)).count()
-    waiting = DeliveryOutbox.objects.filter(kind='crypto_alerts')
+    waiting = DeliveryOutbox.objects.filter(kind__in=('crypto_alerts', 'crypto_report'))
     return {
         'Background work ran last': task.last_run_at if task else None,
         'Background work is late': 'Yes' if task is None or task.last_run_at is None or task.last_run_at < now - LATE else 'No',

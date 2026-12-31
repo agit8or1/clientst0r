@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 
 from django.contrib import messages
+from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -14,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from core.models import Organization
 
-from . import access, audit, exporting, reports, switches
+from . import access, audit, distribution, exporting, reports, switches
 from .forms import ReportForm, ScheduleForm, TemplateForm
 from .models import CryptoReport, ReportSchedule, ReportTemplate
 from .reporting import build as builder
@@ -123,6 +124,7 @@ def report_detail(request, org_id, pk):
         'org': org, 'org_key': org_id, 'report': row, 'c': row.content, 'msp_name': name, 'logos': logos,
         'intact': builder.digest(row.content) == row.sha256, 'can_export': _may_export(request.user, row),
         'can_publish': org is not None and access.has_perm(request.user, org, reports.PUBLISH),
+        'people': distribution.candidates(row) if _may_tell(request, org) else [], 'told': row.deliveries.select_related('user')[:50],
         'cbom': org is not None and row.source_key == 'r23'})
     response['Cache-Control'] = 'no-store, private'
     return response
@@ -168,6 +170,33 @@ def report_file(request, org_id, pk, kind):
     if not _may_export(request.user, row):
         raise PermissionDenied('Downloading needs the export permission.')
     return attachment(request, row, kind)
+
+
+def _may_tell(request, org):
+    if not switches.feature_enabled('notifications_enabled'):
+        return False
+    return access.has_perm(request.user, org, SCHEDULE) if org else access.can_manage_install(request.user, SCHEDULE)
+
+
+@access.require_staff_perm(SCHEDULE)
+@require_POST
+def report_tell(request, org_id, pk):
+    """E-mail chosen people a link to this report."""
+    org = _target(request, org_id)
+    row = _report(request, org, pk)
+    if not _may_tell(request, org):
+        raise PermissionDenied('You may not send this report.')
+    users = User.objects.filter(pk__in=[n for n in request.POST.getlist('person') if n.isdigit()])
+    try:
+        with transaction.atomic():
+            sent = distribution.send(row, users, request.user)
+            audit.record(request, 'update', row, f'Report sent to {len(sent)} people: {row.title}', event='crypto_report_distributed',
+                         changes={'people': [user.pk for user in users]})
+    except ValidationError as exc:
+        _say(request, exc)
+    else:
+        messages.success(request, f'Messages on their way: {len(sent)}.')
+    return _back(org, 'report_detail', pk=pk)
 
 
 @access.require_org_perm(reports.PUBLISH)
