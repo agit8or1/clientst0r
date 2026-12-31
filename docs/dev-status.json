@@ -91,22 +91,22 @@
       "total": 19
     },
     {
-      "active": 8,
+      "active": 9,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 10,
         "deferred": 0,
-        "in_progress": 8,
+        "in_progress": 9,
         "operational": 0,
         "partial": 3,
         "planned": 4
       },
       "key": "security",
       "label": "Security",
-      "percent_complete": 40.0,
-      "total": 25
+      "percent_complete": 38.5,
+      "total": 26
     },
     {
       "active": 10,
@@ -295,23 +295,23 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 94.2,
-        "features": 489,
+        "development_pct": 90.5,
+        "features": 512,
         "implementation": {
           "complete": 448,
-          "early": 0,
-          "not_started": 23,
-          "partial": 4,
-          "substantial": 14
+          "early": 2,
+          "not_started": 40,
+          "partial": 7,
+          "substantial": 15
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 64.6,
+        "readiness_pct": 61.7,
         "ready": 316,
-        "tested": 462,
+        "tested": 468,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.5
+        "testing_pct": 91.4
       },
       {
         "development_pct": 76.3,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 92.4,
-      "features": 1518,
+      "development_pct": 91.2,
+      "features": 1541,
       "implementation": {
         "complete": 1372,
-        "early": 0,
-        "not_started": 97,
-        "partial": 22,
-        "substantial": 27
+        "early": 2,
+        "not_started": 114,
+        "partial": 25,
+        "substantial": 28
       },
       "implemented_untested": 7,
-      "readiness_pct": 69.6,
+      "readiness_pct": 68.6,
       "ready": 1057,
       "scope": {
-        "current": 1518,
+        "current": 1541,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1413,
+      "tested": 1419,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 93.1,
-      "total": 1648
+      "testing_pct": 92.1,
+      "total": 1671
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,7 +421,7 @@
   },
   "overall": {
     "activity": {
-      "active": 37,
+      "active": 38,
       "inactive": 22,
       "not_started": 6
     },
@@ -431,13 +431,13 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 43,
+      "in_progress": 44,
       "operational": 0,
       "partial": 8,
       "planned": 13
     },
-    "percent_complete": 45.5,
-    "total": 123
+    "percent_complete": 45.2,
+    "total": 124
   },
   "phases": [
     {
@@ -1795,6 +1795,17 @@
       "last_activity_version": "3.17.935",
       "number": "157",
       "title": "Security transparency and installation health",
+      "workstream": "F"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": null,
+      "number": "158",
+      "title": "Cryptographic security and post-quantum readiness",
       "workstream": "F"
     }
   ],

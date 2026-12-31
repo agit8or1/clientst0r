@@ -33345,6 +33345,334 @@
    ],
    "testing": "automated",
    "title": "Snyk container scan names its image"
+  },
+  "158.1": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crypto_security/switches.py",
+    "crypto_security/models/config.py"
+   ],
+   "implementation_note": "Off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Rules and tests exist; no settings page or role permissions yet.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [
+    "crypto_security/tests/test_authorization.py::AuthorizationTests"
+   ],
+   "testing": "automated",
+   "title": "Module switch, feature switches and emergency stop"
+  },
+  "158.2": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crypto_security/authorization.py",
+    "crypto_security/models/authorization.py"
+   ],
+   "implementation_note": "Evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and no scan target can be entered anywhere.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "No pages, audit log entries or review reminders yet.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [
+    "crypto_security/tests/test_authorization.py::AuthorizationTests"
+   ],
+   "testing": "automated",
+   "title": "Collection authorizations"
+  },
+  "158.3": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "crypto_security/engine/taxonomy.py"
+   ],
+   "implementation_note": "Vendor names mapped to one algorithm with the original kept; an unrecognized name stays unknown.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "More vendor names to add as sources are connected.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [
+    "crypto_security/tests/test_taxonomy.py::TaxonomyTests"
+   ],
+   "testing": "automated",
+   "title": "Algorithm classification"
+  },
+  "158.4": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "crypto_security/models/inventory.py",
+    "crypto_security/ingest.py"
+   ],
+   "implementation_note": "One record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "No pages and no collection from existing records yet.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [
+    "crypto_security/tests/test_inventory.py::IngestTests"
+   ],
+   "testing": "automated",
+   "title": "Cryptographic inventory with evidence history"
+  },
+  "158.5": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "crypto_security/engine/cbom.py"
+   ],
+   "implementation_note": "CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Only the CycloneDX reader exists; no upload, preview or export.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [
+    "crypto_security/tests/test_inventory.py::CbomTests"
+   ],
+   "testing": "automated",
+   "title": "Imports and cryptographic bill of materials"
+  },
+  "158.6": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "crypto_security/engine/policy.py",
+    "crypto_security/standards/nist.json",
+    "crypto_security/standards/usg_joint.json"
+   ],
+   "implementation_note": "Policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Two profiles and the evaluation exist; no selection per customer, updates or history.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [
+    "crypto_security/tests/test_policy.py::PolicyTests"
+   ],
+   "testing": "automated",
+   "title": "Standards as versioned data"
+  },
+  "158.7": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Unknown is shown as unknown and never as compliant.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Findings and explainable risk classes"
+  },
+  "158.8": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Separate figures for coverage, compliance, capability, deployment and verified deployment.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Post-quantum readiness and long-term confidentiality"
+  },
+  "158.9": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Overview for all customers and for one, with a tab at the customer and the asset.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dashboards, Customer 360 and asset pages"
+  },
+  "158.10": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Guided steps from authorization to the first assessment, with plain-language explanations.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Setup and task wizards with built-in guide"
+  },
+  "158.11": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Support, required upgrade and announced plans per product, with source and date checked.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Vendor readiness"
+  },
+  "158.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Receiving side in Clientst0r. The connected applications are integration pending.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Agit8or Connect inventory contracts"
+  },
+  "158.13": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Actions by period, dependencies, unmet deadlines and budget shortfalls side by side.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Migration planner with scenarios"
+  },
+  "158.14": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No duplicates, preview for large actions; a closed ticket never verifies a finding.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Tickets, projects and quotes from findings"
+  },
+  "158.15": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Cost forecast"
+  },
+  "158.16": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Request, approval, reminder and automatic return to review.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Exceptions with an end date"
+  },
+  "158.17": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "The requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Report center with catalog, builder and schedules"
+  },
+  "158.18": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Off by default; only what was published to the customer.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer portal pages"
+  },
+  "158.19": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Grouped, without repeats or secrets.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Alerts and digests"
+  },
+  "158.20": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Scoped keys, pagination and limits; no endpoint takes a network target.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "API for the module"
+  },
+  "158.21": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Off by default; never decides a classification, approval or authorization.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Assistance with explanations and summaries (OPTIONAL AI)"
+  },
+  "158.22": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Retention preview and clean-up, job state and a diagnostic export without secrets.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Retention, health page and audit trail"
+  },
+  "158.23": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Fictional customers only, kept apart from real records.",
+   "phase": "158",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-31 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Demo data, screenshots and measured limits"
   }
  },
  "schema": 1
