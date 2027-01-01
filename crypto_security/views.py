@@ -83,11 +83,21 @@ def overview(request):
 
 # --- settings and emergency stop ---------------------------------------------------
 
+def _save_settings(request, form, before):
+    """Save the settings and record what changed against `before`; returns the changes."""
+    with transaction.atomic():
+        conf = form.save(commit=False).save_only(before)
+        changes = audit.diff(before, {name: getattr(conf, name) for name in before})
+        if changes:
+            audit.record(request, 'update', conf, 'Cryptographic Security settings changed',
+                         event='crypto_settings_changed', changes=changes)
+    return changes
+
+
 @access.require_install_perm(access.SETTINGS_PERM)
 def settings_view(request):
     conf = CryptoSecuritySettings.get()
-    names = SettingsForm.Meta.fields
-    before = {name: getattr(conf, name) for name in names}
+    before = {name: getattr(conf, name) for name in SettingsForm.Meta.fields}
     locked = [name for name, perm in access.SWITCH_PERMS.items() if not access.can_manage_install(request.user, perm)]
     form = SettingsForm(request.POST or None, instance=conf, locked=locked)
     if request.method == 'POST' and form.is_valid():
@@ -95,12 +105,7 @@ def settings_view(request):
         if error:
             messages.error(request, f'Longer periods, or approving without a second person, need your password. {error}')
             return redirect('crypto_security:settings')
-        with transaction.atomic():
-            conf = form.save(commit=False).save_only(names)
-            changes = audit.diff(before, {name: getattr(conf, name) for name in names})
-            if changes:
-                audit.record(request, 'update', conf, 'Cryptographic Security settings changed',
-                             event='crypto_settings_changed', changes=changes)
+        changes = _save_settings(request, form, before)
         messages.success(request, 'Settings saved.' if changes else 'Nothing changed.')
         return redirect('crypto_security:settings')
     return render(request, 'crypto_security/settings.html', {'form': form, 'conf': CryptoSecuritySettings.get()})

@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection
@@ -42,6 +42,10 @@ class RiskTests(SimpleTestCase):
         self.assertEqual(self.rate('disallowed', WORST).level, 'critical')
         self.assertEqual(self.rate('deprecated', WORST).level, 'high')
         self.assertEqual(self.rate('compliant', WORST, next_date=date(2033, 1, 1)).level, 'medium')
+
+    def test_a_policy_date_within_a_year_raises_the_class(self):
+        self.assertEqual(self.rate('deprecated', next_date=TODAY + timedelta(days=366)).level, 'medium')
+        self.assertEqual(self.rate('deprecated', next_date=TODAY + timedelta(days=365)).level, 'high')
 
     def test_unknown_stays_unknown_and_never_scores_as_fine(self):
         one = self.rate('unknown', WORST)
@@ -179,7 +183,8 @@ class FindingTests(TestCase):
     def test_the_list_starts_with_the_most_urgent(self):
         for name in ('RSA-2048', 'Mystery', 'ECDSA P-256', 'RSA-1024'):      # low, unknown, medium, high
             self.put(name, component=name)
-        findings.refresh(self.org)
+        # A fixed day: a policy date less than a year away raises the class, so P-256 is high from 2027-01-01.
+        findings.refresh(self.org, now=datetime(2026, 12, 15, 12, tzinfo=UTC))
         page = self.client.get(self.url('finding_list', self.org.pk)).context['page']
         self.assertEqual([row.level for row in page], ['high', 'medium', 'low', 'unknown'])
 

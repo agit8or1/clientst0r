@@ -250,11 +250,12 @@ class PageBudgetBase(TestCase):
         """An active block agreement with approved time on `ticket` this month."""
         from psa.models import Contract, TicketTimeEntry, TimesheetSubmission
         today = timezone.localdate()
+        start = timezone.now() - timedelta(hours=3)
         Contract.objects.create(
             organization=self.orgs[0], client_org=org, name=f'Block {org.slug}', status='active',
-            start_date=today.replace(day=1), total_hours=Decimal('10'), hourly_rate=Decimal('100'),
+            # The month of the work, not of today: just after midnight on the 1st they differ.
+            start_date=timezone.localdate(start).replace(day=1), total_hours=Decimal('10'), hourly_rate=Decimal('100'),
             overage_rate=Decimal('150'), billing_frequency='monthly')
-        start = timezone.now() - timedelta(hours=3)
         te = TicketTimeEntry.objects.create(ticket=ticket, user=self.superuser, started_at=start,
                                             ended_at=start + timedelta(minutes=90), is_billable=True)
         sub = TimesheetSubmission.objects.create(user=self.superuser, period_start=today, period_end=today,
