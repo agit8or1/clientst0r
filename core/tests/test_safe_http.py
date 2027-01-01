@@ -675,3 +675,159 @@ class TotalDeadlineTests(_FakeNetworkTestCase):
         adapter = guard_session(requests.Session(), lan_controller_policy()).get_adapter('http://x.example/')
         self.assertIsNone(adapter.total_timeout)
 
+
+class ConnectDeadlineTests(_FakeNetworkTestCase):
+    """51.166: opening a connection (every address, every retry) counts towards the total deadline."""
+
+    SILENT = tuple(f'93.184.215.{n}' for n in range(20, 26))
+
+    def setUp(self):
+        super().setUp()
+        self.dns['silent.example'] = [list(self.SILENT)]
+        self.attempts = []       # (address, timeout) of every connection attempt
+        self.silent = set(self.SILENT)
+        answer = safe_http.urllib3_connection.create_connection
+
+        def connect(address, timeout=None, **kwargs):
+            self.attempts.append((address[0], timeout))
+            if address[0] not in self.silent:
+                return answer(address, timeout, **kwargs)
+            # An address that never answers. Capped, so a missing limit fails the test, not hangs it.
+            time.sleep(1.0 if not isinstance(timeout, (int, float)) else min(timeout, 1.0))
+            raise TimeoutError('timed out')
+
+        patch = mock.patch.object(safe_http.urllib3_connection, 'create_connection', side_effect=connect)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def assertStopsInTime(self, error, call, limit=1.5):
+        started = time.monotonic()
+        with self.assertRaises(error) as ctx:
+            call()
+        self.assertLess(time.monotonic() - started, limit)
+        self.assertIn('deadline', str(ctx.exception))
+        return ctx.exception
+
+    def connection(self, timeout):
+        conn = safe_http._GuardedHTTPConnection('public.example', 80)
+        conn.timeout = timeout
+        self.addCleanup(conn.close)
+        return conn
+
+    def open(self, timeout):
+        """Connect once; returns (timeout of the attempt, timeout left on the socket)."""
+        conn = self.connection(timeout)
+        sock = conn._new_conn()
+        self.addCleanup(sock.close)
+        self.assertIs(conn.timeout, timeout)
+        return self.attempts[-1][1], sock.gettimeout()
+
+    def test_silent_addresses_share_the_total_deadline_of_a_session(self):
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=0.5)
+        error = self.assertStopsInTime(safe_http.TotalDeadlineExceeded,
+                                       lambda: session.get('http://silent.example/ok', timeout=0.3))
+        self.assertIsInstance(error, requests.Timeout)
+        self.assertEqual(tuple(ip for ip, _ in self.attempts), self.SILENT[:2])
+        self.assertEqual(self.attempts[0][1], 0.3)       # its own timeout is the smaller one
+        self.assertLess(self.attempts[1][1], 0.21)       # then only what is left
+
+    def test_silent_addresses_share_the_total_deadline_of_a_fetch(self):
+        self.assertStopsInTime(FetchError, lambda: fetch_public_url('http://silent.example/ok', total_timeout=0.5))
+        self.assertEqual(len(self.attempts), 1)
+
+    def test_silent_addresses_share_the_total_deadline_of_a_download(self):
+        error = self.assertStopsInTime(safe_http.DownloadError, lambda: safe_http.download_to_file(
+            'http://silent.example/ok', timeout=0.5, connect_timeout=0.2, retries=3, backoff=0))
+        self.assertEqual(error.health_reason, 'timeout')
+        self.assertLessEqual(len(self.attempts), 3)
+
+    def test_retries_stop_at_the_deadline(self):
+        self.dns['silent.example'] = [self.SILENT[:1]]
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=0.5,
+                                max_retries=Retry(total=50, backoff_factor=0))
+        self.assertStopsInTime(safe_http.TotalDeadlineExceeded,
+                               lambda: session.get('http://silent.example/ok', timeout=0.2))
+        self.assertLessEqual(len(self.attempts), 3)
+        self.assertEqual(len(self.lookups), len(self.attempts))     # no lookup after the deadline
+
+    def test_the_pause_before_a_retry_ends_with_the_deadline(self):
+        self.connect_error = ConnectionRefusedError(111, 'refused')
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=0.5,
+                                max_retries=Retry(total=5, backoff_factor=1))
+        self.assertStopsInTime(safe_http.TotalDeadlineExceeded,
+                               lambda: session.get('http://public.example/ok', timeout=0.2))
+        self.assertEqual(len(self.attempts), 2)          # the first retry has no pause, the second would wait 2 s
+
+    def test_a_requested_retry_pause_ends_with_the_deadline(self):
+        busy = {'/busy': (503, {'Retry-After': '3'}, b'busy')}
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=0.5,
+                                max_retries=Retry(total=2, status_forcelist=[503]))
+        with mock.patch.dict(ROUTES, busy):
+            self.assertStopsInTime(safe_http.TotalDeadlineExceeded,
+                                   lambda: session.get('http://public.example/busy', timeout=0.4))
+        self.assertEqual(self.server.seen_paths, ['/busy'])
+
+    def test_retries_within_the_deadline_still_succeed(self):
+        self.dns['silent.example'] = [self.SILENT[:1], [PUBLIC_IP]]
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=5,
+                                max_retries=Retry(total=2, backoff_factor=0.01))
+        self.assertEqual(session.get('http://silent.example/ok', timeout=0.1).status_code, 200)
+
+    def test_an_address_that_answers_is_used_after_a_silent_one(self):
+        self.dns['silent.example'] = [[self.SILENT[0], PUBLIC_IP]]
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=5)
+        self.assertEqual(session.get('http://silent.example/ok', timeout=0.2).status_code, 200)
+        self.assertEqual([ip for ip, _ in self.attempts], [self.SILENT[0], PUBLIC_IP])
+
+    def test_only_the_connect_is_shortened(self):
+        default = safe_http.Timeout.DEFAULT_TIMEOUT
+        for own, after in ((30, 30), (None, None), (default, socket.getdefaulttimeout())):
+            with self.subTest(timeout=own), safe_http._SocketDeadline(5):
+                used, left_on_socket = self.open(own)
+                self.assertTrue(4 < used <= 5, used)
+                self.assertEqual(left_on_socket, after)
+
+    def test_the_global_default_timeout_counts_as_the_own_timeout(self):
+        previous = socket.getdefaulttimeout()
+        self.addCleanup(socket.setdefaulttimeout, previous)
+        socket.setdefaulttimeout(2)
+        default = safe_http.Timeout.DEFAULT_TIMEOUT
+        with safe_http._SocketDeadline(5):
+            self.assertIs(self.open(default)[0], default)      # 2 s is the smaller one: passed on untouched
+
+    def test_the_tightest_of_several_deadlines_counts(self):
+        for outer, inner in ((3, 60), (60, 3)):
+            with self.subTest(outer=outer), safe_http._SocketDeadline(outer), safe_http._SocketDeadline(inner):
+                self.assertTrue(2 < self.open(30)[0] <= 3)
+
+    def test_an_outer_deadline_ends_a_session_without_its_own(self):
+        session = guard_session(requests.Session(), configured_service_policy())
+        with safe_http._SocketDeadline(0.4):
+            self.assertStopsInTime(safe_http.TotalDeadlineExceeded,
+                                   lambda: session.get('http://silent.example/ok', timeout=5))
+
+    def test_without_a_deadline_every_address_gets_the_full_timeout(self):
+        session = guard_session(requests.Session(), configured_service_policy())
+        with self.assertRaises(requests.ConnectTimeout):
+            session.get('http://silent.example/ok', timeout=0.05)
+        self.assertEqual(self.attempts, [(ip, 0.05) for ip in self.SILENT])
+        for own in (None, safe_http.Timeout.DEFAULT_TIMEOUT, 7):
+            with self.subTest(timeout=own):
+                self.assertIs(self.open(own)[0], own)
+
+    def test_without_a_deadline_the_retry_pause_is_unchanged(self):
+        self.connect_error = ConnectionRefusedError(111, 'refused')
+        session = guard_session(requests.Session(), configured_service_policy(),
+                                max_retries=Retry(total=3, backoff_factor=1))
+        with mock.patch('urllib3.util.retry.time.sleep') as pause, self.assertRaises(requests.ConnectionError):
+            session.get('http://public.example/ok', timeout=1)
+        self.assertEqual([c.args[0] for c in pause.call_args_list], [2, 4])
+
+    def test_address_checks_come_first_under_a_deadline(self):
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=5)
+        with override_settings(ALLOW_PRIVATE_IP_INTEGRATIONS=False), self.assertRaises(BlockedDestinationError):
+            session.get('http://mixed.example/ok', timeout=1)
+        self.assertEqual(self.attempts, [])
+        self.peer_override = '10.0.0.7'
+        with self.assertRaises(BlockedDestinationError):
+            session.get('http://public.example/ok', timeout=10)
