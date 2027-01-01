@@ -24,7 +24,7 @@ do answer a request see what every web server sees: the address of the server or
 | [mobile-build-tools](#mobile-build-tools) | https://deb.nodesource.com, https://registry.npmjs.org, https://expo.dev, TCP 443 | No | Partial |
 | [server-package-check](#server-package-check) | Your configured Linux package mirrors, HTTP 80 or HTTPS 443 | No | Partial |
 | [geoip-database](#geoip-database) | https://download.db-ip.com, TCP 443 | Yes | Verified |
-| [geoip-online-lookup](#geoip-online-lookup) | http://ip-api.com, TCP 80 (not encrypted) | No | Partial |
+| [geoip-online-lookup](#geoip-online-lookup) | https://api.db-ip.com, TCP 443 | No | Partial |
 | [breached-password-server](#breached-password-server) | https://api.pwnedpasswords.com, TCP 443 | Yes | Verified |
 | [breached-password-browser](#breached-password-browser) | https://api.pwnedpasswords.com from the browser of the user, TCP 443 | Yes | Partial |
 | [python-package-audit](#python-package-audit) | https://pypi.org, TCP 443 | Yes | Verified |
@@ -193,12 +193,12 @@ do answer a request see what every web server sees: the address of the server or
 
 | | |
 |---|---|
-| Destination | http://ip-api.com, TCP 80 (not encrypted) |
+| Destination | https://api.db-ip.com, TCP 443 |
 | Purpose | Finds the country of a visitor when the local country database is missing. Optional. |
 | Started by | core/geoip_db.py, core/firewall_middleware.py |
-| When | A request arrives, the country firewall is on and no database file exists. Answers are kept for a day. |
-| What is sent | The IP address of the visitor, without encryption. |
-| How to turn it off | Keep the country firewall off, or keep the local database in place: with it, no lookup is made. |
+| When | A request arrives, the country firewall is on, no database file exists and the online lookup is on. Answers are kept for a day. |
+| What is sent | The IP address of the visitor, encrypted in transit. |
+| How to turn it off | Turn off "Look up countries online when the local database is missing" on the firewall page, or keep the local database in place: with it, no lookup is made. |
 | Without it | The country is unknown for that visitor. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
@@ -290,7 +290,7 @@ do answer a request see what every web server sees: the address of the server or
 | Started by | locations/services/geocoding.py, accounts/views/organizations.py, locations/views.py |
 | When | Someone saves a customer organization with an address, or saves a location with "auto geocode" ticked (it is ticked at first), or presses the geocode button. Used when no Google Maps key is stored. |
 | What is sent | The full postal address of the site and a fixed client name. Not the customer name. |
-| How to turn it off | Untick "auto geocode" on the location form and leave the address out of the organization form. There is no global switch for the organization form. |
+| How to turn it off | Turn off the "Location maps" module: no address is looked up anywhere. For one location, untick "auto geocode". |
 | Without it | The site has no coordinates; saving still works. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | Yes |
@@ -320,7 +320,7 @@ do answer a request see what every web server sees: the address of the server or
 | Started by | locations/services/geocoding.py and satellite_imagery.py, templates/locations/location_detail.html |
 | When | After an administrator stores a Google Maps key: saving a location, fetching a picture, opening a location page. |
 | What is sent | Postal address or coordinates of the site and the key. The embedded map gives the browser the key and tells Google the address of the user. |
-| How to turn it off | Remove the key under Settings, AI & LLM. Restrict the key to your site at Google. |
+| How to turn it off | Remove the key under Settings, AI & LLM. Restrict the key to your site at Google. Or turn off the "Location maps" module. |
 | Without it | OpenStreetMap is used for geocoding; no pictures. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
@@ -335,7 +335,7 @@ do answer a request see what every web server sees: the address of the server or
 | Started by | locations/services/satellite_imagery.py |
 | When | A location picture is fetched and a key for one of them is set in .env. |
 | What is sent | Coordinates of the site and the key. |
-| How to turn it off | Remove the key. |
+| How to turn it off | Remove the key. Or turn off the "Location maps" module. |
 | Without it | No picture. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
@@ -350,7 +350,7 @@ do answer a request see what every web server sees: the address of the server or
 | Started by | locations/services/property_data.py and municipal_data.py |
 | When | Someone saves a location with "fetch property data" ticked or presses the button. Regrid and ATTOM need a key; the city portal is asked only for Jacksonville, Florida. |
 | What is sent | Postal address or coordinates of the site, and the key. |
-| How to turn it off | Untick the option and remove the keys. |
+| How to turn it off | Untick the option and remove the keys. Or turn off the "Location maps" module. |
 | Without it | No building data. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | Depends |

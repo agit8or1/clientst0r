@@ -133,6 +133,7 @@ def organization_create(request):
             if auto_create and org.street_address and org.city:
                 from locations.models import Location
                 from locations.services.geocoding import GeocodingService
+                from locations.lookups import lookups_on
 
                 location_name = form.cleaned_data.get('location_name') or 'Headquarters'
 
@@ -159,8 +160,10 @@ def organization_create(request):
                         location.longitude = result['longitude']
                         location.save()
                         messages.success(request, f"Organization '{org.name}' created with primary location '{location_name}' (geocoded). You are now the owner.")
+                    elif not lookups_on():
+                        messages.success(request, f"Organization '{org.name}' created with primary location '{location_name}'. You are now the owner.")
                     else:
-                        messages.success(request, f"Organization '{org.name}' created with primary location '{location_name}' (geocoding failed - edit location to retry). You are now the owner.")
+                        messages.success(request, f"Organization '{org.name}' created with primary location '{location_name}' (no map position found - edit location to retry). You are now the owner.")
                 except Exception as e:
                     messages.warning(request, f"Organization '{org.name}' created with primary location '{location_name}', but geocoding failed: {e}")
             else:

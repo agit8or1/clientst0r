@@ -69,7 +69,7 @@
                                 <i class="fas fa-sticky-note"></i> Notes
                             </button>
                         </li>
-                        {% if is_create %}
+                        {% if is_create and form.auto_geocode %}
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="auto-tab" data-bs-toggle="tab" data-bs-target="#auto" type="button" role="tab" aria-controls="auto" aria-selected="false">
                                 <i class="fas fa-magic"></i> Auto-Fetch
@@ -256,7 +256,7 @@
                         </div>
 
                         <!-- Auto-Fetch Tab (only shown when creating) -->
-                        {% if is_create %}
+                        {% if is_create and form.auto_geocode %}
                         <div class="tab-pane fade" id="auto" role="tabpanel" aria-labelledby="auto-tab">
                             <div class="alert alert-info">
                                 <i class="fas fa-info-circle"></i>

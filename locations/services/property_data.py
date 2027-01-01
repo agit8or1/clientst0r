@@ -12,6 +12,7 @@ import requests
 from django.core.cache import cache
 import logging
 from .geocoding import get_geocoding_service
+from ..lookups import lookups_on
 from core import ai_config
 
 logger = logging.getLogger('locations')
@@ -44,6 +45,9 @@ class PropertyDataService:
         - last_sale_date: Date of last sale
         - last_sale_price: Last sale price
         """
+        return self._collect(address) if lookups_on() else None
+
+    def _collect(self, address: str) -> dict | None:
         # Check cache
         cache_key = f'property_data_{address}'
         cached = cache.get(cache_key)

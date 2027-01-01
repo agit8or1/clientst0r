@@ -280,6 +280,12 @@ class FirewallSettings(models.Model):
         help_text='GeoIP operation mode'
     )
 
+    # Only used while the local country database is missing (157.10).
+    geoip_online_lookup = models.BooleanField(
+        default=True,
+        help_text='Ask DB-IP online (encrypted) for the country of a visitor while the local country database is missing'
+    )
+
     # Country policy for the customer portal surface (portal pages, the
     # portal sign-in and customer-facing links; core/portal_surface.py).
     # 'inherit' applies the settings above, so an upgrade changes nothing

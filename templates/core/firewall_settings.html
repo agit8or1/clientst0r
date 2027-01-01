@@ -137,10 +137,32 @@
                         </div>
                     </div>
 
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="geoip_online_lookup"
+                               name="geoip_online_lookup" aria-describedby="geoip-online-help" {% if settings.geoip_online_lookup %}checked{% endif %}>
+                        <label class="form-check-label" for="geoip_online_lookup">
+                            <strong>Look up countries online when the local database is missing</strong>
+                        </label>
+                        <div class="form-text" id="geoip-online-help">
+                            Sends the visitor's IP address to DB-IP over an encrypted connection and keeps the answer for a day.
+                            DB-IP limits the number of free lookups per day. When this is off, or the limit is reached, the country
+                            is unknown: an allow list then blocks the visitor.
+                        </div>
+                    </div>
+
+                    {% if country_database_ready %}
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle"></i>
-                        <strong>GeoIP Provider:</strong> A local copy of the DB-IP "IP to Country Lite" database, refreshed by <code>manage.py update_geoip_db</code> on each update. Without it, lookups fall back to ip-api.com, cached for a day.
+                        <strong>Local country database in use.</strong> Countries come from a copy of the DB-IP "IP to Country Lite" database on this server, so no address is sent out. It is refreshed about once a month.
                     </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>The local country database is missing.</strong>
+                        {% if settings.geoip_online_lookup %}Countries are looked up online.{% else %}Countries are unknown, so an allow list blocks every visitor outside the local network.{% endif %}
+                        Get it with <code>manage.py update_geoip_db</code>, or wait for the daily scheduled task.
+                    </div>
+                    {% endif %}
 
                     <div class="form-text mb-2">These rules govern the staff backend. The customer portal follows them too unless it has its own policy below.</div>
                     <a href="{% url 'core:firewall_country_rules' %}" class="btn btn-info">

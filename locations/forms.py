@@ -3,6 +3,7 @@ Forms for locations app
 """
 from django import forms
 from .models import Location, LocationFloorPlan, WAN
+from .lookups import lookups_on
 from core.models import Organization
 
 
@@ -78,10 +79,12 @@ class LocationForm(forms.ModelForm):
             self.fields['associated_organizations'].queryset = Organization.objects.filter(
                 is_active=True).order_by('name')
 
-        # Add Bootstrap classes to extra fields
-        self.fields['auto_geocode'].widget.attrs.update({'class': 'form-check-input'})
-        self.fields['fetch_property_data'].widget.attrs.update({'class': 'form-check-input'})
-        self.fields['fetch_satellite_image'].widget.attrs.update({'class': 'form-check-input'})
+        # The lookup options, without them when lookups are off (157.10)
+        for name in ('auto_geocode', 'fetch_property_data', 'fetch_satellite_image'):
+            if lookups_on():
+                self.fields[name].widget.attrs.update({'class': 'form-check-input'})
+            else:
+                del self.fields[name]
 
 
 class LocationFloorPlanForm(forms.ModelForm):

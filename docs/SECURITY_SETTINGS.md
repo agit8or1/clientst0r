@@ -279,8 +279,10 @@ operating-system firewall, and saving here never changes it.
   whose address changed can still sign in; with *Bypass for Staff Users* on and the staff flag on their
   account they can then fix the list. The country check covers the sign-in page too.
 - **Country lookups** read a local copy of the DB-IP "IP to Country Lite" database, refreshed by
-  `manage.py update_geoip_db` during each update. Without the file the lookup asks ip-api.com and caches each
-  answer for a day. In allow-list mode an address whose country can't be found is refused.
+  `manage.py update_geoip_db` during each update and by a scheduled task. While the file is missing, the visitor's IP
+  address is sent to DB-IP over HTTPS and each answer is kept for a day; *Look up countries online when the local
+  database is missing* switches that off. DB-IP limits the number of free lookups per day. In allow-list mode an
+  address whose country can't be found is refused, so get the local database before you switch this off.
 - The client address comes from the reverse proxy's forwarding headers only when the proxy is listed as
   trusted; see [API access control → Client address and reverse proxies](API_ACCESS_CONTROL.md#client-address-and-reverse-proxies).
 - **Firewall logs** (*View Firewall Logs*, `/core/settings/firewall/logs/`) show the refusals, 50 per page,

@@ -8,12 +8,14 @@ get 403s, and anyone on the network path could forge the answer.
 
 Lookups now read a local copy of the free DB-IP "IP to Country Lite" database
 (CC BY 4.0, https://db-ip.com), refreshed monthly by `manage.py update_geoip_db`
-(which each app update runs). If the file is missing, the old service is still
-used, but each answer is cached for a day.
+(which each app update runs). If the file is missing, DB-IP is asked online over
+HTTPS, each answer cached for a day, unless an administrator switched that off
+(Firewall settings, "Look up countries online"; 157.10).
 """
 from __future__ import annotations
 
 import gzip
+import ipaddress
 import logging
 import os
 import shutil
@@ -30,6 +32,7 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 DOWNLOAD_URL = 'https://download.db-ip.com/free/dbip-country-lite-{month}.mmdb.gz'
+ONLINE_URL = 'https://api.db-ip.com/v2/free/{ip}'
 ATTRIBUTION_HTML = '<a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>'
 
 _lock = threading.Lock()
@@ -77,7 +80,16 @@ def lookup(ip: str) -> tuple[str, str]:
             return _from_record(reader.get(ip))
         except ValueError:
             return '', ''
-    return _remote_lookup(ip)
+    return _remote_lookup(ip) if online_lookup_on() else ('', '')
+
+
+def online_lookup_on() -> bool:
+    from core.models import FirewallSettings
+    return FirewallSettings.get_settings().geoip_online_lookup
+
+
+def database_ready() -> bool:
+    return _get_reader() is not None
 
 
 def _remote_lookup(ip: str) -> tuple[str, str]:
@@ -87,12 +99,12 @@ def _remote_lookup(ip: str) -> tuple[str, str]:
         return tuple(hit)
     result = ('', '')
     try:
-        response = requests.get(f'http://ip-api.com/json/{ip}',
-                                params={'fields': 'status,countryCode,country'}, timeout=3)
+        response = requests.get(ONLINE_URL.format(ip=ipaddress.ip_address(ip)), timeout=3, allow_redirects=False)
         if response.status_code == 200:
-            data = response.json()
-            if data.get('status') == 'success':
-                result = (data.get('countryCode', '').upper(), data.get('country', ''))
+            data = response.json()      # {'errorCode': ...} when the free daily limit is used up
+            code = str(data.get('countryCode') or '').upper()
+            if len(code) == 2 and code.isalpha() and code != 'ZZ':      # ZZ: country not known
+                result = (code, data.get('countryName') or code)
     except Exception as exc:
         logger.warning('GeoIP lookup failed for %s: %s', ip, exc)
     # Remember failures briefly too, so a struggling service isn't hammered.

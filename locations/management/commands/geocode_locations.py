@@ -4,6 +4,7 @@ Management command to geocode locations that don't have coordinates.
 from django.core.management.base import BaseCommand
 from locations.models import Location
 from locations.services import get_geocoding_service
+from locations.lookups import require_lookups
 import logging
 
 logger = logging.getLogger('locations')
@@ -31,6 +32,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        require_lookups()
         organization_id = options.get('organization')
         force = options.get('force')
         limit = options.get('limit')

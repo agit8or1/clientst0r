@@ -15,6 +15,7 @@ from django.utils import timezone
 from . import dashboard_map
 from .models import Location, LocationFloorPlan
 from .forms import LocationForm, SendNavigationLinkForm
+from .lookups import google_maps_key, lookup_error
 from .services import (
     get_geocoding_service,
     get_property_service,
@@ -225,8 +226,7 @@ def location_detail(request, location_id):
     # Get property appraiser info for this location
     property_appraiser = location.get_property_appraiser_info()
 
-    from core import ai_config
-    maps_key = ai_config.get('GOOGLE_MAPS_API_KEY')
+    maps_key = google_maps_key()
     context = {
         'location': location,
         'floor_plans': floor_plans,
@@ -777,7 +777,7 @@ def refresh_geocoding(request, location_id):
         else:
             return JsonResponse({
                 'success': False,
-                'error': 'Could not geocode address'
+                'error': lookup_error('Could not geocode address')
             }, status=400)
 
     except Exception as e:
@@ -824,7 +824,7 @@ def refresh_property_data(request, location_id):
         else:
             return JsonResponse({
                 'success': False,
-                'error': 'Could not fetch property data'
+                'error': lookup_error('Could not fetch property data')
             }, status=400)
 
     except Exception as e:
@@ -1032,7 +1032,8 @@ def refresh_satellite_image(request, location_id):
         else:
             return JsonResponse({
                 'success': False,
-                'error': 'Could not fetch satellite image. Please check your Google Maps API key in Settings → AI.'
+                'error': lookup_error('Could not fetch satellite image. '
+                                      'Please check your Google Maps API key in Settings → AI.')
             }, status=400)
 
     except Exception as e:

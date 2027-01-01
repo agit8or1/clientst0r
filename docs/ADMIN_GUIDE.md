@@ -167,7 +167,7 @@ and can switch them one at a time.
 | Documentation and vault | Diagrams | `diagrams_enabled` | Drawings and diagram templates in the documentation |
 | Documentation and vault | Documentation readiness | `readiness_enabled` | Readiness checks per customer |
 | Documentation and vault | Secure Notes | `secure_notes_enabled` | Secure notes inbox, sent and secret links; links already sent still open |
-| Documentation and vault | Location maps | `locations_map_enabled` | Maps and address lookup on location pages |
+| Documentation and vault | Location maps | `locations_map_enabled` | Maps and address lookup on location pages. Off: no address is sent to a map, property or picture service |
 
 Not modules, and not on this page: clients, users and access, tickets inside PSA, the password
 vault, settings, the audit log and help are always available. These keep their own setting and

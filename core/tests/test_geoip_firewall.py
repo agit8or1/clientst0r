@@ -9,7 +9,9 @@ from unittest import mock
 
 from django.conf import settings as django_settings
 from django.core.cache import cache
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.contrib.auth.models import User
+from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from core import geoip_db
 from core.models import FirewallCountryRule, FirewallIPRule, FirewallSettings
@@ -28,7 +30,7 @@ class FakeReader:
         return {'country': {'iso_code': code, 'names': {'en': code}}} if code else None
 
 
-class LookupTests(SimpleTestCase):
+class LookupTests(TestCase):
 
     def setUp(self):
         cache.clear()
@@ -42,12 +44,75 @@ class LookupTests(SimpleTestCase):
 
     def test_remote_fallback_is_cached(self):
         response = mock.Mock(status_code=200)
-        response.json.return_value = {'status': 'success', 'countryCode': 'de', 'country': 'Germany'}
+        response.json.return_value = {'ipAddress': '9.9.9.9', 'countryCode': 'de', 'countryName': 'Germany'}
         with mock.patch.object(geoip_db, '_get_reader', return_value=None), \
              mock.patch('requests.get', return_value=response) as remote:
             self.assertEqual(geoip_db.lookup('9.9.9.9'), ('DE', 'Germany'))
             self.assertEqual(geoip_db.lookup('9.9.9.9'), ('DE', 'Germany'))
         self.assertEqual(remote.call_count, 1)
+        url = remote.call_args.args[0]
+        self.assertEqual(url, 'https://api.db-ip.com/v2/free/9.9.9.9')       # 157.10: encrypted
+        self.assertIs(remote.call_args.kwargs['allow_redirects'], False)
+
+    def remote(self, payload, ip='9.9.9.9', status=200):
+        response = mock.Mock(status_code=status)
+        response.json.return_value = payload
+        with mock.patch.object(geoip_db, '_get_reader', return_value=None), \
+             mock.patch('requests.get', return_value=response) as call:
+            return geoip_db.lookup(ip), call
+
+    def test_an_answer_without_a_country_is_unknown(self):
+        for payload in ({'errorCode': 'OVER_QUERY_LIMIT', 'error': 'x'}, {'countryCode': 'ZZ'},
+                        {'countryCode': '<b>'}, {'countryCode': None}, {}):
+            cache.clear()
+            with self.subTest(payload=payload):
+                self.assertEqual(self.remote(payload)[0], ('', ''))
+        cache.clear()
+        self.assertEqual(self.remote({'countryCode': 'DE'}, status=429)[0], ('', ''))
+
+    def test_only_an_address_is_ever_put_in_the_url(self):
+        found, call = self.remote({'countryCode': 'DE'}, ip='9.9.9.9/../self')
+        self.assertEqual(found, ('', ''))
+        call.assert_not_called()
+
+    def test_switched_off_nothing_is_asked_not_even_a_kept_answer(self):
+        self.remote({'countryCode': 'DE', 'countryName': 'Germany'})
+        s = FirewallSettings.get_settings()
+        s.geoip_online_lookup = False
+        s.save()
+        found, call = self.remote({'countryCode': 'DE'})
+        self.assertEqual(found, ('', ''))
+        call.assert_not_called()
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class OnlineLookupSettingTests(TestCase):
+    """157.10: the switch on the firewall page."""
+
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser('geo_su', 'g@x.test', 'pw'))
+        self.url = reverse('core:firewall_settings')
+
+    def page(self, reader):
+        with mock.patch.object(geoip_db, '_get_reader', return_value=reader):
+            return self.client.get(self.url)
+
+    def test_the_switch_is_saved_and_audited(self):
+        from audit.models import AuditLog
+        self.assertTrue(FirewallSettings.get_settings().geoip_online_lookup)       # an upgrade changes nothing
+        self.client.post(self.url, {'ip_firewall_mode': 'blocklist', 'geoip_firewall_mode': 'blocklist'})
+        self.assertFalse(FirewallSettings.objects.get().geoip_online_lookup)
+        self.assertTrue(AuditLog.objects.filter(description__contains='geoip_online_lookup True -> False').exists())
+        self.client.post(self.url, {'geoip_online_lookup': 'on'})
+        self.assertTrue(FirewallSettings.objects.get().geoip_online_lookup)
+
+    def test_the_page_says_where_countries_come_from(self):
+        self.assertContains(self.page(FakeReader()), 'Local country database in use')
+        self.assertContains(self.page(None), 'Countries are looked up online')
+        s = FirewallSettings.get_settings()
+        s.geoip_online_lookup = False
+        s.save()
+        self.assertContains(self.page(None), 'an allow list blocks every visitor')
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False,

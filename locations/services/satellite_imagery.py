@@ -13,6 +13,7 @@ from django.core.files.base import ContentFile
 import logging
 import os
 from core import ai_config
+from ..lookups import lookups_on
 
 logger = logging.getLogger('locations')
 
@@ -63,6 +64,8 @@ class SatelliteImageryService:
         Returns:
             (image_bytes, content_type) or None if failed
         """
+        if not lookups_on():
+            return None
         if not self.provider:
             logger.error("No satellite imagery provider configured")
             return None
@@ -205,6 +208,8 @@ class SatelliteImageryService:
         Returns:
             (image_bytes, content_type) or None
         """
+        if not lookups_on():
+            return None
         if not self.google_api_key:
             logger.warning("Google API key required for Street View")
             return None
@@ -242,7 +247,7 @@ class SatelliteImageryService:
         Returns:
             True if Street View imagery exists
         """
-        if not self.google_api_key:
+        if not self.google_api_key or not lookups_on():
             return False
 
         try:

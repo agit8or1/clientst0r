@@ -11,6 +11,7 @@ from django.core.cache import cache
 import logging
 import time
 from core import ai_config
+from ..lookups import lookups_on
 
 logger = logging.getLogger('locations')
 
@@ -40,6 +41,8 @@ class GeocodingService:
         - place_id: str (if Google)
         - provider: str (google or osm)
         """
+        if not lookups_on():
+            return None
         # Check cache first
         cache_key = f'geocode_{address}'
         cached = cache.get(cache_key)
@@ -187,6 +190,8 @@ class GeocodingService:
 
         Returns similar dict structure as geocode_address.
         """
+        if not lookups_on():
+            return None
         cache_key = f'reverse_geocode_{latitude}_{longitude}'
         cached = cache.get(cache_key)
         if cached:

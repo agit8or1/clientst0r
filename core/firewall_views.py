@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
+from core import geoip_db
 from core.models import FirewallSettings, FirewallIPRule, FirewallCountryRule, FirewallLog
 import logging
 
@@ -35,7 +36,7 @@ def _audit(request, action, obj_type, description, *, obj=None, object_repr='', 
 
 _SETTINGS_FIELDS = (
     'ip_firewall_enabled', 'ip_firewall_mode', 'geoip_firewall_enabled',
-    'geoip_firewall_mode', 'portal_geoip_mode', 'bypass_for_staff',
+    'geoip_firewall_mode', 'geoip_online_lookup', 'portal_geoip_mode', 'bypass_for_staff',
     'bypass_for_api', 'log_blocked_requests',
 )
 
@@ -53,6 +54,7 @@ def firewall_settings(request):
         settings.ip_firewall_mode = request.POST.get('ip_firewall_mode', 'blocklist')
         settings.geoip_firewall_enabled = request.POST.get('geoip_firewall_enabled') == 'on'
         settings.geoip_firewall_mode = request.POST.get('geoip_firewall_mode', 'blocklist')
+        settings.geoip_online_lookup = request.POST.get('geoip_online_lookup') == 'on'
         portal_mode = request.POST.get('portal_geoip_mode', settings.portal_geoip_mode)
         if portal_mode in dict(FirewallSettings.PORTAL_GEOIP_MODES):
             settings.portal_geoip_mode = portal_mode
@@ -90,6 +92,7 @@ def firewall_settings(request):
 
     context = {
         'settings': settings,
+        'country_database_ready': geoip_db.database_ready(),
         'ip_rules': ip_rules,
         'country_rules': country_rules,
         'recent_blocks': recent_blocks,
