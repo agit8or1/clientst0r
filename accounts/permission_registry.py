@@ -492,7 +492,7 @@ PERMISSIONS: List[Permission] = [
     _p('crypto_manage_ai', 'crypto', 'settings', X, False,
        'Switch OPTIONAL AI assistance of the module on or off', staff_only=True),
     _p('crypto_disable_module', 'crypto', 'settings', X, False,
-       'Use the emergency stop and switch the module on or off', staff_only=True),
+       'Change the settings of the module and use its emergency stop', staff_only=True),
 
     # --- Threat & Exposure Assessment (Phase 118, accounts 0080) ------------------
     # Every page also needs the module (threat_exposure_enabled) and is
