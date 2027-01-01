@@ -53,9 +53,9 @@
     "method": "source review; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
     "limitations": "An observation covers only the scenarios listed with it. Connections that need customer data or an account do not appear on an empty installation.",
     "status": "partial",
-    "version": "3.17.938",
-    "reviewedCommit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-    "reviewedAt": "2027-01-01T06:16:00Z",
+    "version": "3.17.939",
+    "reviewedCommit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
+    "reviewedAt": "2027-01-01T17:53:00Z",
     "ownerRole": "maintainer",
     "retest": "Any change to scheduled task defaults or to the outbound allow-list",
     "evidence": [
@@ -93,11 +93,11 @@
       },
       {
         "path": "core/geoip_db.py",
-        "lines": "32"
+        "lines": "34"
       },
       {
         "path": "core/geoip_db.py",
-        "lines": "103-130"
+        "lines": "115-142"
       },
       {
         "path": "core/models/scheduling.py",
@@ -105,19 +105,19 @@
       },
       {
         "path": "locations/services/geocoding.py",
-        "lines": "22-23"
+        "lines": "23-24"
       },
       {
         "path": "locations/services/geocoding.py",
-        "lines": "123-181"
+        "lines": "126-184"
       },
       {
         "path": "accounts/views/organizations.py",
-        "lines": "153-164"
+        "lines": "154-167"
       },
       {
         "path": "locations/forms.py",
-        "lines": "12-16"
+        "lines": "13-17"
       },
       {
         "path": "docs/services/link_check.py",
@@ -144,29 +144,29 @@
     "defaultState": "on",
     "setup": "Choose where the server and its backups run.",
     "method": "source review of the storage settings and of every connection in the outbound list",
-    "limitations": "Stored locally does not mean never sent. Site addresses go to an address lookup service, notifications to push and mail services, and integrations, off-host backups and AI send what their entry in the list describes.",
+    "limitations": "Stored locally does not mean never sent. Site addresses go to an address lookup service unless the Location maps module is off, notifications to push and mail services, and integrations, off-host backups and AI send what their entry in the list describes.",
     "status": "partial",
-    "version": "3.17.938",
-    "reviewedCommit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-    "reviewedAt": "2027-01-01T06:16:00Z",
+    "version": "3.17.939",
+    "reviewedCommit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
+    "reviewedAt": "2027-01-01T17:53:00Z",
     "ownerRole": "maintainer",
     "retest": "Any new connection that carries customer data",
     "evidence": [
       {
         "path": "locations/services/geocoding.py",
-        "lines": "22-23"
+        "lines": "23-24"
       },
       {
         "path": "locations/services/geocoding.py",
-        "lines": "123-181"
+        "lines": "126-184"
       },
       {
         "path": "accounts/views/organizations.py",
-        "lines": "153-164"
+        "lines": "154-167"
       },
       {
         "path": "locations/forms.py",
-        "lines": "12-16"
+        "lines": "13-17"
       },
       {
         "path": "api_mobile/push.py",
