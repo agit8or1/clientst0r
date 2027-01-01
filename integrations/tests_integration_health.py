@@ -15,7 +15,7 @@ from django.utils import timezone
 from accounts.models import RoleTemplate
 from audit.models import AuditLog
 from core.models import Organization
-from integrations import health, health_overview
+from integrations import health, health_overview, retry_queue
 from integrations.models import IntegrationSyncHealth, RMMConnection, RMMDevice
 from psa.tests._base import TEST_MIDDLEWARE, _make_msp_tech
 
@@ -114,8 +114,9 @@ class IntegrationHealthTests(TestCase):
         self.assertIn('Retry requested', entries[0].description)
         self.assertIn('finished: synced 3 devices', entries[1].description)
         self.assertEqual(entries[0].user, self.syncer)
-        # The lock is released after the run; a second request while one runs is refused.
-        cache.add(health_overview._lock_key('rmm', self.conn.pk), 1, 60)
+        # The connection is free after the run; a second request while one runs is refused.
+        job = retry_queue.enqueue('rmm', self.conn.pk, 'Tactical Acme', self.syncer, None)
+        self.assertTrue(retry_queue.claim(job.pk, 'other-host:1:x'))
         req = RequestFactory().post('/')
         req.user, req.current_organization = self.syncer, None
         with patched, self.assertRaises(health_overview.RetryRefused):

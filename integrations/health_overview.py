@@ -16,8 +16,9 @@ tax and payment lookups, e-mail intake, Connect peers) the page shows
 
 Nothing here calls a provider while the page renders: rows are read from the
 stored status fields and health rows (a bounded number of queries per type,
-not per connection). Retry runs the existing per-connection sync after the
-response, in a background thread guarded by a per-connection lock, and is
+not per connection). Retry queues the existing per-connection sync as a row
+(integrations.retry_queue, 59.24), started after the response and finished by
+the scheduler if this process stops, one per connection at a time, and is
 audited when requested and when it finishes.
 
 Staleness: a last success older than the source's threshold is shown as
@@ -29,6 +30,7 @@ import logging
 import threading
 from dataclasses import dataclass, field
 from datetime import timedelta
+from functools import partial
 from typing import Callable, Optional
 
 from django.conf import settings
@@ -37,12 +39,11 @@ from django.db.models import Count, Q
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
-from . import health
+from . import health, retry_queue
 
 logger = logging.getLogger('integrations.health_overview')
 
 DEFAULT_STALE = timedelta(hours=48)
-RETRY_LOCK_SECONDS = 15 * 60
 
 STATUS_LABELS = {
     'ok': ('Working', 'done'),
@@ -853,10 +854,6 @@ class RetryRefused(Exception):
     pass
 
 
-def _lock_key(source_key, pk):
-    return f'integration-retry:{source_key}:{pk}'
-
-
 def _audit(user, source, conn, description, success=True, request=None):
     from audit.models import AuditLog
     AuditLog.log(user=user, action='sync', organization=getattr(conn, 'organization', None),
@@ -888,35 +885,29 @@ def request_retry(request, source_key, pk):
         raise RetryRefused('This connection is turned off.')
     if not source.can_retry(request, conn):
         raise RetryRefused('You may not sync this connection.')
-    key = _lock_key(source.key, conn.pk)
-    from core import shared_counter          # one retry per connection across workers (153.84)
-    if not shared_counter.acquire(key, request.user.pk, RETRY_LOCK_SECONDS):
-        raise RetryRefused('A retry of this connection is already running.')
     name = _name(source, conn)
-    _audit(request.user, source, conn, f'Retry requested for {source.group} connection "{name}".', request=request)
-    user = request.user
-
-    def run():
-        try:
-            ok, message = source.retry(conn)
-        except Exception as exc:  # recorded, never raised into the request
-            logger.exception('integration retry failed for %s %s', source.key, conn.pk)
-            ok, message = False, f'Retry failed ({exc.__class__.__name__}). See the server log.'
-        try:
-            message = health.redact_for(conn, message or '')
-            _audit(user, source, conn, f'Retry of {source.group} connection "{name}" '
-                                       f'{"finished" if ok else "failed"}: {message}', success=ok)
-        finally:
-            shared_counter.release(key)
-
-    _dispatch(run)
+    with transaction.atomic():
+        job = retry_queue.enqueue(source.key, conn.pk, name, request.user,
+                                  getattr(getattr(request, 'current_organization', None), 'pk', None))
+        if job is not None:
+            _audit(request.user, source, conn, f'Retry requested for {source.group} connection "{name}".',
+                   request=request)
+            _dispatch(partial(retry_queue.run_guarded, job.pk))
+    if job is None:
+        # Unfinished, but no worker has it (its process stopped): start it now
+        # instead of waiting for the scheduler.
+        waiting = retry_queue.due_id(source.key, conn.pk)
+        if waiting is not None:
+            _dispatch(partial(retry_queue.run_guarded, waiting))
+        raise RetryRefused('A retry of this connection is already running.')
     return source, conn
 
 
 def _dispatch(fn):
     """Run `fn` after the current transaction commits: inline when
     INTEGRATION_RETRY_INLINE is set (tests), else in a background thread so
-    the request never waits on a provider."""
+    the request never waits on a provider. A start that never happens is
+    covered by the scheduler (integrations.retry_queue.tick)."""
     if getattr(settings, 'INTEGRATION_RETRY_INLINE', False):
         transaction.on_commit(fn)
         return

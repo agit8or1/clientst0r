@@ -138,6 +138,8 @@ COMMAND_TASKS = {
     # 59.19: stored push and vault incident notifications; queued Snyk scans.
     'delivery_outbox': ('delivery_outbox', []),
     'snyk_scan_queue': ('snyk_scan_queue', []),
+    # 59.24: integration retries a web process did not start or finish.
+    'integration_retry_queue': ('integration_retry_queue', []),
 }
 
 
@@ -149,7 +151,8 @@ COMMAND_TASKS = {
 # LONG_LANE_ALIVE_SECONDS); an install without the long unit keeps running them
 # in the one scheduler, as before. ScheduledTask.claim() keeps the two lanes from
 # running one task twice.
-LONG_TASKS = frozenset({'password_breach_scan', 'security_scan', 'python_dep_scan', 'snyk_scan_queue'})
+LONG_TASKS = frozenset({'password_breach_scan', 'security_scan', 'python_dep_scan', 'snyk_scan_queue',
+                        'integration_retry_queue'})
 LONG_LANE_HEARTBEAT_KEY = 'scheduler:long-lane:alive'
 LONG_LANE_ALIVE_SECONDS = 15 * 60
 

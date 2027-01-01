@@ -78,13 +78,11 @@ SHARED_SITES = {
     'executive/metrics.py::_collect': (C, 'metric result per permission, customer scope of every permission '
                                           'collect() reads, and filters'),
     'hardware/matching.py::_index': (G, 'install-wide hardware catalogue index'),
-    'integrations/health_overview.py::request_retry': (G, 'retry lock per connection; holds a user id'),
-    'integrations/health_overview.py::request_retry.run': (G, 'releases the retry lock'),
     'integrations/providers/autotask.py::AutotaskProvider._status_labels': (G, 'picklist labels per '
                                                                               'connection (vendor metadata)'),
     'integrations/dashboard_more.py::items': (UC, 'install-wide service tiles one user may see in one view '
                                                   '(152.80; key as status_strip._cache_key)'),
-    'integrations/status_strip.py::all_items': (UC, 'connections one user may see in one customer view'),
+    'integrations/status_strip.py::stored_items': (UC, 'connections one user may see in one customer view'),
     'integrations/status_strip.py::invalidate': (UC, 'invalidation of one user and view'),
     'locations/services/geocoding.py::GeocodingService.geocode_address': (G, 'public geocoder answer per address'),
     'locations/services/geocoding.py::GeocodingService.reverse_geocode': (G, 'public geocoder answer per point'),

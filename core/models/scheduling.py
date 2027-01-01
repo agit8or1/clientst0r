@@ -185,6 +185,8 @@ class ScheduledTask(models.Model):
         # 59.19: stored push and vault incident notifications; queued Snyk scans.
         ('delivery_outbox', 'Push and Vault Notification Outbox Delivery'),
         ('snyk_scan_queue', 'Queued Snyk Scans (started from the browser)'),
+        # 59.24: integration retries a web process did not start or finish.
+        ('integration_retry_queue', 'Queued Integration Retries'),
         # 103.5: quote expiry, expiry reminders, acceptance after multi-party signing.
         ('psa_quote_lifecycle', 'Quote Expiry, Reminders and Signed-Document Acceptance'),
     ]
@@ -1283,6 +1285,14 @@ class ScheduledTask(models.Model):
             'task_type': 'snyk_scan_queue',
             'description': 'Run Snyk scans started from the browser that are still queued, or whose worker '
                            'stopped; run the automatic Snyk scans when they are due',
+            'interval_minutes': 1,
+            'enabled': True,
+        },
+        {
+            # Roadmap 59.24: "Retry now" on the integration health page.
+            'task_type': 'integration_retry_queue',
+            'description': 'Run integration retries that are still queued, or whose worker stopped '
+                           '(does nothing when none is waiting)',
             'interval_minutes': 1,
             'enabled': True,
         },

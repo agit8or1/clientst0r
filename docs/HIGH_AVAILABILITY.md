@@ -117,9 +117,7 @@ store they live in a private file cache on each host
 - the mobile app's two-factor step token, issued by the host that checked the
   password, is unknown to the host that receives the code, so mobile sign-in
   fails about half the time;
-- the browser extension's unlock nonce fails the same way;
-- "one retry per connection" in the integration health overview becomes one per
-  host.
+- the browser extension's unlock nonce fails the same way.
 
 `SHARED_CACHE_BACKEND=database` keeps all of these in the shared database
 (table `core_shared_cache`, created by a normal migration; no extra service).
@@ -183,9 +181,10 @@ Known limits with more than one host, each tracked as a planned roadmap item:
 | Apply update / repair | Upgrades only the host that runs it; the other hosts follow the [procedure](#upgrading) (59.18 coordinates, it does not install on other hosts) | — |
 | Upgrade progress page (Settings → Updates) | Shows the progress only on the upgrading host; `manage.py upgrade_status` on any host shows the shared lock, stage and maintenance flag | — |
 | Outbound webhooks (every event), browser and mobile push, vault incident push/e-mail/webhook/ticket notifications | **Durable since 59.19.** Stored in the database with the change (`webhook_outbox`, `delivery_outbox`), tried right after commit by the host that made the change and delivered by the scheduler runner on whichever host holds the lease if that host dies; claimed with a lease so no two hosts send one; retried with backoff, then `dead` (system warning, Django admin). A vault incident e-mail sent just before a crash can be sent twice | 59.19 (shipped) |
-| Operator alert e-mails sent from threads (API access repeat source, audit write failures, event source health and coverage, connected application status, break-glass use, vault lockdown, integration retry) and the OS package scan of "Run full scan" | Run in a thread of the web process; lost if that host dies before they finish | 59.23 |
+| Operator alert e-mails sent from threads (API access repeat source, audit write failures, event source health and coverage, connected application status, break-glass use, vault lockdown) and the OS package scan of "Run full scan" | Run in a thread of the web process; lost if that host dies before they finish | 59.23 |
 | Settings pages that write `.env`; restart buttons; fail2ban, apt, pip and Snyk actions | Act on the serving host only | 59.20 |
 | Snyk scans started from the browser | **Durable since 59.19.** Queued `SnykScan` rows started at once by the serving host and claimed with a 15-minute lease; the scheduler task `snyk_scan_queue` (long lane) runs a queued scan no host started and runs a scan again once if its host died mid-scan. The CLI still runs on whichever host claims it (its install of the Snyk CLI and code tree) | 59.19 (shipped) |
+| "Retry now" on the integration health page | **Durable since 59.24.** A queued `IntegrationRetry` row, started at once by the serving host; the lease is renewed while the sync runs. The scheduler task `integration_retry_queue` (long lane) runs a retry no host started, and runs one again about five minutes after its host stopped, three runs at most. A PSA or RMM retry may wait up to 30 minutes more for the sync lock the stopped process left on the connection | 59.24 (shipped) |
 | Mobile app builds (`mobile-app/builds`) | Download only from the host that built them | 59.20 |
 | Per-process cooldowns and audit deduplication (`api_access` repeat-source, vault policy denials, Customer 360 "check now", JWKS refetch) | More audit rows, per-process cooldowns; no security effect | — |
 | Security policy values cached 30 s per process | A changed lockout or password policy reaches other processes within 30 s | — |

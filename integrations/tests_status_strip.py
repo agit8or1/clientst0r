@@ -26,7 +26,7 @@ from django.utils import timezone
 from accounts.tests_access_groups import bare_role, customer, login, staff
 from audit.models import AuditLog
 from core.models import Organization
-from integrations import health, health_overview, portal_links, status_strip
+from integrations import health, health_overview, portal_links, retry_queue, status_strip
 from integrations.models import (AccountingConnection, IntegrationStripPreference, M365Connection,
                                  PSAConnection, RMMConnection, UnifiConnection)
 from psa.tests._base import TEST_MIDDLEWARE
@@ -123,10 +123,17 @@ class StripStateTests(Base):
     def test_running_retry_is_blue(self):
         conn = make_rmm(self.a, 'RMM RUNNING')
         health.record_sync(conn, 'rmm', status='success')
-        cache.set(health_overview._lock_key('rmm', conn.pk), 1, 60)
+        job = retry_queue.enqueue('rmm', conn.pk, conn.name, self.superuser, None)
+        self.assertTrue(retry_queue.claim(job.pk, 'web-1:1:x'))
         item = self.items(self.superuser)['RMM RUNNING']
         self.assertEqual((item['state'], item['tone']), ('syncing', 'syncing'))
         self.assertEqual(item['status'], 'Retry running now')
+
+    def test_waiting_retry_says_queued(self):
+        conn = make_rmm(self.a, 'RMM QUEUED')
+        retry_queue.enqueue('rmm', conn.pk, conn.name, self.superuser, None)
+        item = self.items(self.superuser)['RMM QUEUED']
+        self.assertEqual((item['state'], item['status']), ('syncing', 'Retry queued'))
 
     def test_problems_first_and_overflow(self):
         for n in range(7):
@@ -190,7 +197,8 @@ class StripSummaryWordingTests(Base):
         running = make_rmm(self.a, 'MIX RUNNING')
         health.record_sync(ok, 'rmm', status='success')
         health.record_sync(running, 'rmm', status='success')
-        cache.set(health_overview._lock_key('rmm', running.pk), 1, 60)
+        job = retry_queue.enqueue('rmm', running.pk, running.name, self.superuser, None)
+        self.assertTrue(retry_queue.claim(job.pk, 'web-1:1:x'))
         _counts, text = self.summary(self.superuser)
         self.assertIn('1 not synced yet', text)
         self.assertIn('1 retrying', text)
