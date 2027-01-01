@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token }}">
     {% offline_meta %}
     <title>{% block title %}{{ system_settings.custom_company_name|default:system_settings.site_name|default:"ClientSt0r" }} — MSP Operations Platform{% endblock %}</title>
-    <meta name="description" content="MSP Operations Platform Platform for MSPs and IT Departments">
+    <meta name="description" content="ClientSt0r — MSP Operations Platform for service desks, billing, assets and IT documentation.">
     <meta name="generator" content="ClientSt0r v{{ app_version }}">
     <meta name="theme-color" content="{% if user_theme_is_dark %}#0a0e14{% else %}#58a6ff{% endif %}" data-light="#58a6ff" data-dark="#0a0e14">
     <meta name="mobile-web-app-capable" content="yes">
@@ -296,7 +296,7 @@
 
     <footer>
         <div class="container text-center">
-            <small class="text-muted">ClientSt0r v{{ app_version }} | Secure, Self-Hosted IT Documentation{% if user.is_authenticated %} | <a href="{% url 'core:guides' %}" class="text-muted">ClientSt0r Docs</a>{% endif %}</small>
+            <small class="text-muted">ClientSt0r v{{ app_version }} | MSP Operations Platform{% if user.is_authenticated %} | <a href="{% url 'core:guides' %}" class="text-muted">ClientSt0r Docs</a>{% endif %}</small>
             <small class="text-muted">
                 {# Like ClientSt0r? <a href="https://mspreboot.com/donations.php" target="_blank" class="text-decoration-none">Support the project ❤️</a> #}
             </small>
