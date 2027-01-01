@@ -7,6 +7,8 @@ import hashlib
 
 from django.db import migrations, models
 
+from core.migration_ops import AddFields
+
 _TECH = (
     'crypto_view', 'crypto_view_executive', 'crypto_view_findings',
     'crypto_view_inventory', 'crypto_create_tickets',
@@ -77,7 +79,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        *[migrations.AddField(model_name='roletemplate', name=name, field=models.BooleanField(default=False))
-          for name in NEW_KEYS],
+        AddFields('roletemplate', [(name, models.BooleanField(default=False)) for name in NEW_KEYS]),
         migrations.RunPython(grant_to_untouched_builtins, migrations.RunPython.noop),
     ]

@@ -22,7 +22,7 @@ from django.db.migrations.state import ProjectState
 from django.db.migrations.writer import MigrationWriter
 from django.test import SimpleTestCase, TransactionTestCase
 
-from core.migration_ops import CreateModels, FlushDeferredSQL
+from core.migration_ops import AddFields, CreateModels, FlushDeferredSQL
 
 BASE = Path(settings.BASE_DIR).resolve()
 
@@ -376,3 +376,78 @@ class FirstPendingMigrationTests(SimpleTestCase):
 
     def test_new_database_starts_with_the_squash(self):
         self.assertEqual(self._first(set())['accounts'], self.KEY[1])
+
+
+def _new_columns():
+    return [('ready', models.BooleanField(default=False)),
+            ('note', models.CharField(blank=True, max_length=20)),
+            ('limit', models.IntegerField(null=True))]
+
+
+class AddFieldsOperationTests(SimpleTestCase):
+    def test_same_state_as_one_add_field_after_another(self):
+        base = _auth_state()
+        CreateModels(_toy_ops()).state_forwards('core', base)
+        model = _toy_ops()[0].name
+        bulk, single = base.clone(), base.clone()
+        bulk.apps, single.apps  # noqa: B018 - rendered, as while migrating
+        AddFields(model, _new_columns()).state_forwards('core', bulk)
+        for name, field in _new_columns():
+            migrations.AddField(model, name, field).state_forwards('core', single)
+        self.assertEqual(_models(bulk), _models(single))
+        names = {f.name for f in bulk.apps.get_model('core', model)._meta.get_fields()}
+        self.assertLessEqual({'ready', 'note', 'limit'}, names)
+
+    def test_refuses_columns_that_need_more_than_a_fixed_default(self):
+        for field in (models.ForeignKey('auth.User', models.CASCADE), models.CharField(max_length=5, unique=True),
+                      models.JSONField(default=dict)):
+            with self.subTest(field=type(field).__name__), self.assertRaises(TypeError):
+                AddFields('x', [('value', field)])
+
+
+class AddFieldsDatabaseTests(TransactionTestCase):
+    """The table ends up exactly as after the same AddField operations, rows kept."""
+
+    serialized_rollback = True
+
+    def _table(self, table):
+        with connection.cursor() as cursor:
+            columns = {c.name: (c.type_code, c.null_ok, c.default)
+                       for c in connection.introspection.get_table_description(cursor, table)}
+            return columns, connection.introspection.get_constraints(cursor, table)
+
+    def _run(self, operations):
+        start = ProjectState()
+        create = migrations.CreateModel('AddFieldsToy', [
+            ('id', models.BigAutoField(primary_key=True)), ('name', models.CharField(max_length=9, unique=True))])
+        create.state_forwards('core', start)
+        states = [start]
+        for op in operations:
+            states.append(states[-1].clone())
+            op.state_forwards('core', states[-1])
+        with connection.schema_editor() as editor:
+            create.database_forwards('core', editor, ProjectState(), start)
+        try:
+            start.apps.get_model('core', 'AddFieldsToy').objects.create(name='kept')
+            before = self._table('core_addfieldstoy')
+            with connection.schema_editor() as editor:
+                for i, op in enumerate(operations):
+                    op.database_forwards('core', editor, states[i], states[i + 1])
+            row = states[-1].apps.get_model('core', 'AddFieldsToy').objects.values('name', 'ready', 'note', 'limit').get()
+            after = self._table('core_addfieldstoy')
+            with connection.schema_editor() as editor:
+                for i, op in reversed(list(enumerate(operations))):
+                    op.database_backwards('core', editor, states[i + 1], states[i])
+            self.assertEqual(self._table('core_addfieldstoy'), before)
+            self.assertEqual(start.apps.get_model('core', 'AddFieldsToy').objects.get().name, 'kept')
+        finally:
+            with connection.schema_editor() as editor:
+                create.database_backwards('core', editor, start, ProjectState())
+        return row, after
+
+    def test_same_table_as_single_steps_and_back(self):
+        row, bulk = self._run([AddFields('AddFieldsToy', _new_columns())])
+        self.assertEqual(row, {'name': 'kept', 'ready': False, 'note': '', 'limit': None})
+        single_row, single = self._run([migrations.AddField('AddFieldsToy', n, f) for n, f in _new_columns()])
+        self.assertEqual((row, bulk[0], sorted(c['columns'] for c in bulk[1].values())),
+                         (single_row, single[0], sorted(c['columns'] for c in single[1].values())))

@@ -1,4 +1,4 @@
-"""Migration operations used by the squashed migrations (roadmap 51.158).
+"""Migration operations that apply several steps as one (roadmap 51.158).
 
 Django runs the statements a schema editor defers (indexes of a new table,
 foreign-key constraints on MariaDB/MySQL, ...) when a migration ends. A
@@ -152,6 +152,86 @@ class CreateModels(Operation):
 
     def references_model(self, name, app_label):
         return any(op.references_model(name, app_label) for op in self.operations)
+
+    def reduce(self, operation, app_label):
+        return False
+
+
+class AddFields(Operation):
+    """Several plain `AddField` operations on one model applied as one step.
+
+    The model state and the table are those of the same AddField operations
+    one after another. The migration state is rendered once instead of once
+    per field, which for a widely related model (a role, a customer) takes
+    over a second each while SQLite holds the write lock, and SQLite rebuilds
+    the table once. Takes fields without a relation, not unique and with a
+    fixed default.
+    """
+
+    reduces_to_sql = True
+    reversible = True
+
+    def __init__(self, model_name, fields):
+        self.model_name = model_name
+        self.fields = list(fields)
+        for name, field in self.fields:
+            if field.is_relation or field.unique or field.primary_key \
+                    or (field.has_default() and callable(field.default)):
+                raise TypeError(f'AddFields takes plain columns with a fixed default, not {name}')
+
+    def deconstruct(self):
+        return (self.__class__.__qualname__, [self.model_name, self.fields], {})
+
+    @property
+    def model_name_lower(self):
+        return self.model_name.lower()
+
+    def state_forwards(self, app_label, state):
+        # ProjectState.add_field() without its per-field reload.
+        key = (app_label, self.model_name_lower)
+        state.models[key].fields.update(self.fields)
+        state.reload_model(*key, delay=True)
+
+    def _columns(self, model):
+        return [model._meta.get_field(name) for name, _ in self.fields]
+
+    def database_forwards(self, app_label, schema_editor, from_state, to_state):
+        model = to_state.apps.get_model(app_label, self.model_name)
+        if not self.allow_migrate_model(schema_editor.connection.alias, model):
+            return
+        if schema_editor.connection.vendor != 'sqlite':
+            old = from_state.apps.get_model(app_label, self.model_name)
+            for field in self._columns(model):
+                schema_editor.add_field(old, field)
+            return
+        for field in self._columns(model):
+            sql, params = schema_editor.column_sql(model, field)
+            if not field.null:
+                default = schema_editor.prepare_default(schema_editor.effective_default(field))
+                sql = f'{sql} DEFAULT {default}'
+            schema_editor.execute(
+                f'ALTER TABLE {schema_editor.quote_name(model._meta.db_table)} '
+                f'ADD COLUMN {schema_editor.quote_name(field.column)} {sql}', params or None)
+        # Django keeps no default in the table: rebuild it once, as AddField does.
+        schema_editor._remake_table(model)
+
+    def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        model = from_state.apps.get_model(app_label, self.model_name)
+        if not self.allow_migrate_model(schema_editor.connection.alias, model):
+            return
+        for field in self._columns(model):
+            # SQLite drops a plain column directly; Django's own remove_field does the same.
+            schema_editor.remove_field(model, field)
+
+    def describe(self):
+        return f'Add {len(self.fields)} fields to {self.model_name}'
+
+    @property
+    def migration_name_fragment(self):
+        return f'{self.model_name_lower}_fields'
+
+    def references_model(self, name, app_label):
+        return name.lower() == self.model_name_lower
 
     def reduce(self, operation, app_label):
         return False
