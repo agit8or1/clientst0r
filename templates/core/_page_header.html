@@ -12,7 +12,7 @@ Styles: static/css/page_header.css.
     </ol></nav>
     {% endif %}
     {% if eyebrow %}<p class="page-header__eyebrow">{{ eyebrow }}</p>{% endif %}
-    <h1 class="page-header__title">{% if icon %}<i class="{{ icon }}" aria-hidden="true"></i>{% endif %}<span class="page-header__title-text">{{ title }}</span>{% if title_suffix %} <span class="page-header__title-suffix">· {{ title_suffix }}</span>{% endif %}{% if badges_html %}{{ badges_html }}{% endif %}</h1>
+    <h1 class="page-header__title">{% if icon %}<i class="{{ icon }}" aria-hidden="true"></i>{% endif %}<span class="page-header__title-text">{{ title }}</span>{% if title_suffix %} <span class="page-header__title-suffix">· {{ title_suffix }}</span>{% endif %}{% if beta %} <span class="ui-badge ui-badge--info">Beta</span>{% endif %}{% if badges_html %}{{ badges_html }}{% endif %}</h1>
     {% if subtitle_html %}<div class="page-header__sub">{{ subtitle_html }}</div>{% elif subtitle %}<p class="page-header__sub">{{ subtitle }}</p>{% endif %}
   </div>
   {% if actions %}<div class="page-header__actions">{{ actions }}</div>{% endif %}

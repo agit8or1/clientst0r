@@ -365,7 +365,9 @@ Guide: **[docs/THREAT_EXPOSURE.md](docs/THREAT_EXPOSURE.md)**; threat intelligen
 [ingestion API](docs/threat_intel/INGESTION_API.md). The module is off by default; turn it on in Settings when
 you are ready.
 
-## Cryptographic Security: know what your customers encrypt with, and what has to change
+## Cryptographic Security (beta): know what your customers encrypt with, and what has to change
+
+**This module is a beta.** Test it with one customer first, and check its results before you act on them.
 
 Old encryption is being phased out, and the move to post-quantum cryptography has published dates. Cryptographic Security
 shows **where cryptography is used at each customer, whether it meets the policy you chose, and what to replace first**.
@@ -393,8 +395,8 @@ shown as unknown, and "the vendor supports it" is never counted as "it is in use
 
 </details>
 
-Guide: **[docs/CRYPTOGRAPHIC_SECURITY.md](docs/CRYPTOGRAPHIC_SECURITY.md)**. The module is off by default and is switched
-on for each customer separately.
+Guide: **[docs/CRYPTOGRAPHIC_SECURITY.md](docs/CRYPTOGRAPHIC_SECURITY.md)**. The module is a beta. It is off by default and
+is switched on for each customer separately.
 
 ## Physical infrastructure: from the rack to the workstation
 

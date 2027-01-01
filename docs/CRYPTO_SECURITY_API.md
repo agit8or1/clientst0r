@@ -1,7 +1,10 @@
 # Cryptographic Security API (version 1)
 
-Base address: `/api/crypto-security/v1/`. Fields are only ever added within version 1; none is renamed, removed or given
-another meaning. `GET` on the base address lists the resources and their fields.
+**Beta.** The module and this API are a beta. Until the beta ends, fields may still be renamed, removed or change their
+meaning, so check the [changelog](../CHANGELOG.md) before you update. After the beta, fields are only ever added within
+version 1.
+
+Base address: `/api/crypto-security/v1/`. `GET` on the base address lists the resources and their fields.
 
 ## Access
 

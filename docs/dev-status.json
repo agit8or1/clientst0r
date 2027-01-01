@@ -1803,7 +1803,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.938",
       "number": "158",
       "title": "Cryptographic security and post-quantum readiness",
       "workstream": "F"
