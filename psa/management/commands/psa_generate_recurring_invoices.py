@@ -180,8 +180,7 @@ class Command(BaseCommand):
                         f'[dry] would invoice {contract.name} for '
                         f'period {contract.next_billing_date}'
                     )
-                    nxt = Contract._advance_billing(contract.next_billing_date,
-                                                     contract.billing_frequency)
+                    nxt = contract.next_period_start(contract.next_billing_date)
                     contract.next_billing_date = nxt
                 else:
                     period = contract.next_billing_date
@@ -198,8 +197,7 @@ class Command(BaseCommand):
                                 # contract. Raise so the transaction unwinds
                                 # cleanly rather than committing a half-step.
                                 raise _NothingToBill()
-                            nxt = Contract._advance_billing(
-                                period, contract.billing_frequency)
+                            nxt = contract.next_period_start(period)
                             contract.last_billed_at = today
                             contract.next_billing_date = nxt
                             fields = ['last_billed_at', 'next_billing_date', 'updated_at']
@@ -220,8 +218,7 @@ class Command(BaseCommand):
                         self.stdout.write(self.style.WARNING(
                             f'{contract.name}: period {period} is already '
                             f'invoiced; advancing without re-billing.'))
-                        contract.next_billing_date = Contract._advance_billing(
-                            period, contract.billing_frequency)
+                        contract.next_billing_date = contract.next_period_start(period)
                         contract.save(update_fields=['next_billing_date',
                                                      'updated_at'])
                         cycles += 1

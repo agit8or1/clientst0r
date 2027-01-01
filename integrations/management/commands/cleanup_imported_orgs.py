@@ -4,11 +4,35 @@ Usage: python manage.py cleanup_imported_orgs [--dry-run] [--psa] [--rmm]
 """
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import ProtectedError, RestrictedError
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import DO_NOTHING, SET_NULL, ProtectedError, RestrictedError
 
 from core.models import Organization
 from core.customer_deletion import describe, finalized_financial_records
-from integrations.models import RMMConnection, ExternalObjectMap
+from integrations.models import ExternalObjectMap, PSAConnection, RMMConnection
+
+# Copies of what the PSA or RMM holds: removed with an imported customer.
+IMPORTED_COPIES = {
+    'integrations.ExternalObjectMap', 'integrations.PSACompany', 'integrations.PSAContact', 'integrations.PSATicket',
+    'integrations.RMMDevice', 'integrations.RMMAlert', 'integrations.RMMSoftware', 'integrations.RMMDeviceSnapshot',
+}
+
+
+def own_data(org):
+    """Names of the records that would be deleted with the customer and are
+    not copies from the PSA or RMM: tickets, contacts, contracts and anything
+    else Clientst0r holds. Empty when there are none."""
+    names = []
+    for rel in Organization._meta.get_fields(include_hidden=True):
+        if not (rel.auto_created and not rel.concrete and getattr(rel, 'on_delete', None)):
+            continue
+        model = rel.related_model
+        if rel.on_delete in (SET_NULL, DO_NOTHING) or model._meta.label in IMPORTED_COPIES:
+            continue
+        name = str(model._meta.verbose_name_plural)
+        if name not in names and model._base_manager.filter(**{rel.field.name: org}).exists():
+            names.append(name)
+    return sorted(names)
 
 
 class Command(BaseCommand):
@@ -84,10 +108,11 @@ class Command(BaseCommand):
         """Clean up PSA-imported organizations."""
         self.stdout.write(self.style.HTTP_INFO('Scanning PSA-imported organizations...'))
 
-        # Find all organizations tracked in ExternalObjectMap
+        # Customers linked to a PSA company (the RMM ones are handled below)
         psa_mappings = ExternalObjectMap.objects.filter(
-            local_type='organization'
-        ).select_related('organization', 'connection')
+            local_type='organization', connection_type=ContentType.objects.get_for_model(PSAConnection)
+        ).order_by('pk')
+        prefixes = dict(PSAConnection.objects.values_list('pk', 'org_name_prefix'))
 
         deleted_count = 0
 
@@ -101,14 +126,7 @@ class Command(BaseCommand):
                     mapping.delete()
                 continue
 
-            # Check if org has data besides PSA data
-            has_data = (
-                org.passwords.exists() or
-                org.assets.exists() or
-                org.documents.exists() or
-                org.processes.exists() or
-                org.website_monitors.exists()
-            )
+            has_data = own_data(org)
 
             psa_data_count = (
                 org.psa_companies.count() +
@@ -118,8 +136,7 @@ class Command(BaseCommand):
 
             if has_data and not force:
                 self.stdout.write(
-                    f'  ⏭  Skipping "{org.name}" - has user data '
-                    f'(passwords/assets/docs/etc)'
+                    f'  ⏭  Skipping "{org.name}" - has data of its own ({", ".join(has_data)})'
                 )
                 continue
 
@@ -129,6 +146,15 @@ class Command(BaseCommand):
             if records:
                 self.stdout.write(
                     f'  ⏭  Skipping "{org.name}" - has finalized billing records ({describe(records)})'
+                )
+                continue
+
+            # The import also links customers that were already there.
+            prefix = prefixes.get(mapping.connection_id)
+            if not force and not (prefix and org.name.startswith(prefix)):
+                self.stdout.write(
+                    f'  ⏭  Skipping "{org.name}" - no PSA prefix '
+                    f'(may be manually created)'
                 )
                 continue
 
@@ -161,22 +187,13 @@ class Command(BaseCommand):
         deleted_count = 0
 
         for org in orgs_with_rmm:
-            # Check if org has data besides RMM devices
-            has_data = (
-                org.passwords.exists() or
-                org.assets.exists() or
-                org.documents.exists() or
-                org.processes.exists() or
-                org.website_monitors.exists() or
-                org.contacts.exists()
-            )
+            has_data = own_data(org)
 
             rmm_device_count = org.rmm_devices.count()
 
             if has_data and not force:
                 self.stdout.write(
-                    f'  ⏭  Skipping "{org.name}" - has user data '
-                    f'(passwords/assets/docs/etc)'
+                    f'  ⏭  Skipping "{org.name}" - has data of its own ({", ".join(has_data)})'
                 )
                 continue
 

@@ -50,6 +50,7 @@ ticket is left off until it is marked used (`info['unused_stock']`).
 """
 from __future__ import annotations
 
+import contextlib
 import contextvars
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -70,6 +71,21 @@ def _hours2(minutes):
 # shared; every price, rule and rounding is computed per entry exactly as for
 # one ticket.
 _batch = contextvars.ContextVar('psa_invoicing_batch', default=None)
+
+
+@contextlib.contextmanager
+def read_once():
+    """A read-only pass over one ticket's entries: the pricing cutoff, billing
+    rules, agreements, rate cards and technician skills are read once instead
+    of once per entry. Inside another pass it shares that pass's reads."""
+    from pricing.services import labor_rates_read_once
+    token = _batch.set({'entries': {}, 'expenses': {}, 'postings': {}}) if _batch.get() is None else None
+    try:
+        with coverage.agreements_read_once(), labor_rates_read_once():
+            yield
+    finally:
+        if token is not None:
+            _batch.reset(token)
 
 
 def cutoff():
@@ -165,8 +181,7 @@ def ticket_billing_lines(ticket, *, include_before_cutoff=False, apply_decisions
     (the default, used by every invoice writer) lines held or excluded at the
     Ready for Billing queue (Phase 102.3) are taken off and listed in
     `info['held']` / `info['excluded']` as (line, decision)."""
-    # Read-only pass: each customer's agreements for a date are read once.
-    with coverage.agreements_read_once():
+    with read_once():
         lines, info = _ticket_billing_lines(ticket, include_before_cutoff=include_before_cutoff)
     info['held'], info['excluded'] = [], []
     if not apply_decisions or not lines:
@@ -224,7 +239,7 @@ def ticket_billing_lines_many(tickets):
         pass
     token = _batch.set(batch)
     try:
-        with coverage.agreements_read_once():
+        with read_once():
             coverage.preload_agreements(clients)
             for t in tickets:
                 raw[t.pk] = _ticket_billing_lines(t)

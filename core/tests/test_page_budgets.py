@@ -329,14 +329,29 @@ class QueriesDoNotGrowWithRowsTests(PageBudgetBase):
         self.assertEqual(few, many)
 
     def test_ticket_page_is_independent_of_time_entries_and_charges(self):
-        ticket = self.tickets(1)[0]
-        self.work(ticket, 1)
+        """Both for work before the pricing cutoff (billed the old way) and
+        after it, where each entry gets a rate and a billing rule. A new
+        database has its cutoff at "now", so yesterday's work alone never
+        reached the second case."""
+        from pricing.models import RateCard, RateCardLine
+        from psa.models import BillingEngineSettings
+        cutoffs = {'before the cutoff': timezone.now(), 'after the cutoff': timezone.now() - timedelta(days=60)}
         self.login(self.superuser)
-        path = reverse('psa:ticket_detail', args=[ticket.ticket_number])
-        _r, few = self.warm_count(path)
-        self.work(ticket, 5)
-        _r, many = self.warm_count(path)
-        self.assertEqual(few, many)
+        for priced in (False, True):      # without and with a rate card that applies
+            if priced:
+                card = RateCard.objects.create(name='Budget rates', scope=RateCard.SCOPE_DEFAULT)
+                RateCardLine.objects.create(rate_card=card, rate_type='standard', hourly_rate=Decimal('120'))
+            for name, cutoff in cutoffs.items():
+                with self.subTest(work=name, priced=priced):
+                    BillingEngineSettings.get()
+                    BillingEngineSettings.objects.update(ticket_pricing_from=cutoff)
+                    ticket = self.tickets(1)[0]
+                    self.work(ticket, 1)
+                    path = reverse('psa:ticket_detail', args=[ticket.ticket_number])
+                    _r, few = self.warm_count(path)
+                    self.work(ticket, 5)
+                    _r, many = self.warm_count(path)
+                    self.assertEqual(few, many)
 
     def test_technician_pages_are_independent_of_membership_count(self):
         """The permission checks behind every page used to walk the customer

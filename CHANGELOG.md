@@ -5,6 +5,21 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased — 3.17.939]
+
+### Fixed
+- **Contracts billed on the 29th, 30th or 31st keep their billing day.** After a shorter month they moved to an earlier
+  day and stayed there. They are now billed on the last day of the shorter month and on their own day again after that.
+  A contract that had already moved stays on its current day, so nobody's billing dates change by themselves: set the
+  next billing date once to move it back (102.17).
+- The ticket page no longer looks up labor rates again for every time entry, so tickets with a lot of time open faster
+  (51.169).
+- A document server with several addresses that don't answer costs one connection time limit instead of one per address
+  (51.167).
+- `cleanup_imported_orgs` works without `--rmm` again. It now keeps every customer that holds anything of its own, such
+  as tickets, contacts or contracts, and customers that were only linked to the PSA. `--dry-run` shows the reason for
+  each (51.168).
+
 ## [3.17.938] - 2027-01-01
 
 Cryptographic Security arrives as a beta: see which encryption each customer uses and what has to be replaced. It is off

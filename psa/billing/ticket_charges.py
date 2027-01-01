@@ -209,6 +209,12 @@ class TicketEstimate:
 
 
 def ticket_estimate(ticket, *, show_costs=False, include_before_cutoff=False):
+    """What the ticket would bill now (read-only)."""
+    with invoicing.read_once():
+        return _ticket_estimate(ticket, show_costs=show_costs, include_before_cutoff=include_before_cutoff)
+
+
+def _ticket_estimate(ticket, *, show_costs, include_before_cutoff):
     from psa.models import Contract
     lines, info = invoicing.ticket_billing_lines(ticket, include_before_cutoff=include_before_cutoff)
     est = TicketEstimate(lines=lines, info=info, show_costs=show_costs)

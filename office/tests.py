@@ -809,6 +809,37 @@ class NetGuardTests(TestCase):
             with self.assertRaises(net.OfficeFetchError):
                 net.fetch(f'http://editor.test:{self.port}/big', i, 100)
 
+    def test_all_addresses_share_one_connect_limit(self):
+        """51.167: a server with several silent addresses costs one connect limit, not one each."""
+        i = self.inst(connect_timeout_s=2)
+        clock, tried = [1000.0], []
+
+        def silent(address, timeout, **kw):
+            tried.append((address[0], timeout))
+            clock[0] += min(timeout, 1.5)
+            raise TimeoutError('timed out')
+
+        with mock.patch.object(net, '_getaddrinfo', _addrinfo('10.0.0.5', '10.0.0.6', '10.0.0.7', '10.0.0.8')), \
+                mock.patch.object(net, '_create_connection', silent), \
+                mock.patch.object(net.time, 'monotonic', lambda: clock[0]):
+            with self.assertRaisesMessage(net.OfficeFetchError, 'Timed out'):
+                net.fetch('https://docs.example.com/x', i, 1024)
+        self.assertEqual(tried, [('10.0.0.5', 2.0), ('10.0.0.6', 0.5)])
+
+    def test_the_next_address_is_used_when_one_refuses(self):
+        i = self.inst(browser_url=f'http://editor.test:{self.port}/', mode='same_server')
+        real = net._create_connection
+
+        def first_refuses(address, timeout, **kw):
+            if address[0] == '10.0.0.5':
+                raise ConnectionRefusedError('refused')
+            return real(address, timeout, **kw)
+
+        with mock.patch.object(net, '_getaddrinfo', _addrinfo('10.0.0.5', '127.0.0.1')), \
+                mock.patch.object(net, '_create_connection', first_refuses):
+            self.assertEqual(net.fetch(f'http://editor.test:{self.port}/ok', i, 1024).content,
+                             b'hello from the editor')
+
     def test_unapproved_host_is_never_resolved(self):
         i = self.inst()
         with mock.patch.object(net, '_getaddrinfo', side_effect=AssertionError('resolved')):

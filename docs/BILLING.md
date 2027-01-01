@@ -114,6 +114,8 @@ Voiding an invoice releases its ticket time and account charges to be billed aga
   failed push to accounting or an invoice held for approval. Each is one entry per agreement and period, also
   shown in the system warnings (and their digest e-mail). The run that bills the period resolves it; you can also
   mark one resolved with a note. One agreement failing no longer stops the others from being billed.
+- **End of the month**: a contract billed on the 29th, 30th or 31st is billed on the last day of a shorter month and
+  on its own day again after that. Changing the next billing date sets a new day.
 - **Bill in arrears** (contract option): each period is invoiced after it ends, dated the next period's start.
   An agreement billed in arrears that is set to cancel at the end of its period is billed for that last period
   and then cancelled.

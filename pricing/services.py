@@ -37,6 +37,8 @@ never resolves customer B's prices or rates.
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
@@ -293,9 +295,42 @@ def apply_price_to_line(line, item, client=None, contract=None, on_date=None, qt
 # Labor rates
 # ---------------------------------------------------------------------------
 
+_labor_memo = contextvars.ContextVar('pricing_labor_memo', default=None)
+
+
+@contextlib.contextmanager
+def labor_rates_read_once():
+    """Within the block, resolve_labor_rate reads a technician's skills and the
+    rate cards of a customer, agreement and date once: for a read-only pass
+    over many time entries (the ticket page), which changes no rates while it
+    runs. Nested inside another such block it shares the outer block's reads.
+    Each rate is still chosen per entry."""
+    if _labor_memo.get() is not None:
+        yield
+        return
+    token = _labor_memo.set({})
+    try:
+        yield
+    finally:
+        _labor_memo.reset(token)
+
+
+def _read_once(key, read):
+    memo = _labor_memo.get()
+    if memo is None:
+        return read()
+    if key not in memo:
+        memo[key] = read()
+    return memo[key]
+
+
 def _technician_skills(technician):
     if technician is None:
         return set()
+    return _read_once(('skills', technician.pk), lambda: _read_skills(technician))
+
+
+def _read_skills(technician):
     try:
         return {s.lower() for s in technician.resourcing_skills.values_list('name', flat=True)}
     except Exception:
@@ -327,6 +362,11 @@ LEVELS = (
 
 
 def _cards_for_level(scope, client_id, contract, d):
+    return _read_once(('cards', scope, client_id, _pk(contract), d),
+                      lambda: _read_cards(scope, client_id, contract, d))
+
+
+def _read_cards(scope, client_id, contract, d):
     qs = RateCard.objects.filter(is_active=True, scope=scope)
     if scope == RateCard.SCOPE_CUSTOMER_CONTRACT:
         if client_id is None or contract is None:

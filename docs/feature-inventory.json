@@ -790,16 +790,21 @@
    "title": "Review before posting"
   },
   "102.17": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Contract._advance_billing adds a month to the last billing date, so the original day is lost after a shorter month.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/migrations/0131_contract_billing_day.py"
+   ],
+   "implementation_note": "Contract.billing_day follows the next billing date; next_period_start() returns to it after a shorter month. Migration 0131 restores the day only for contracts that never left it.",
    "phase": "102",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-31 code review",
+   "readiness": "ready",
+   "reviewed": "2027-01-01",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_billing_day_102_17.py::BillingDayTests",
+    "psa/tests/test_billing_day_102_17.py::UpgradeTests"
+   ],
+   "testing": "automated",
    "title": "Billing day at the end of the month"
   },
   "102.2": {
@@ -29278,30 +29283,55 @@
    "title": "The total time limit of outgoing calls includes connecting"
   },
   "51.167": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned. Each address of the document server is tried with the full time limit.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "office/net.py"
+   ],
+   "implementation_note": "All resolved addresses of one request share min(connect timeout, time left); the read and total limits are unchanged.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness": "ready",
    "reviewed": "2027-01-01",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "office/tests.py::NetGuardTests"
+   ],
+   "testing": "automated",
    "title": "One time limit for connecting to the document server"
   },
   "51.168": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned. A wrong field name in select_related stops the command when it is called without --rmm.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/management/commands/cleanup_imported_orgs.py"
+   ],
+   "implementation_note": "PSA path reads only PSA connections; own_data() lists every cascading relation that is not a PSA/RMM copy; a missing name prefix keeps the customer; --force overrides both but not finalized billing records.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
+   "readiness": "ready",
    "reviewed": "2027-01-01",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_customer_deletion.py::CleanupWithoutOptionsTests",
+    "core/tests/test_customer_deletion.py::IntegrationCleanupTests"
+   ],
+   "testing": "automated",
    "title": "The command that removes imported customers runs without --rmm again"
+  },
+  "51.169": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/invoicing.py",
+    "pricing/services.py"
+   ],
+   "implementation_note": "invoicing.read_once shares the cutoff, billing rules, agreements, rate cards and skills within one read-only pass.",
+   "phase": "51",
+   "readiness": "ready",
+   "reviewed": "2027-01-01",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_page_budgets.py::QueriesDoNotGrowWithRowsTests",
+    "pricing/tests.py::LaborRatesReadOnceTests"
+   ],
+   "testing": "automated",
+   "title": "Ticket page reads labor rates once"
   },
   "117.110": {
    "implementation": "complete",
