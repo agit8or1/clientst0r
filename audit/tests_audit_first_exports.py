@@ -27,6 +27,7 @@ DOWNLOADS_NOT_EXPORTS = {
     'contracts.views.contract_preview_pdf': 'one contract, shown to staff who may open it',
     'contracts.views.version_evidence': 'one contract version\'s signing evidence',
     'contracts.views.attachment_download': 'one stored contract attachment',
+    'crypto_security.views_import.template': 'the empty import file, no customer data',
     'crm.views_assessment.evidence_download': 'one evidence file attached to one assessment answer',
     'crm.views_assessment.assessment_summary_pdf': 'one assessment\'s customer summary printed to PDF',
     'office.views.download': 'one stored office document (the file itself)',

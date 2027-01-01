@@ -14,6 +14,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from audit.guard import audited_export
+
 from . import access, audit, reports, switches
 from .models import CustomerRequest, Snapshot
 
@@ -155,6 +157,7 @@ def report(request, pk):
     return _page(request, 'report', {'report': row, 'c': row.content, 'msp_name': name, 'logos': logos})
 
 
+@audited_export('crypto_report_download', object_type='crypto_security.CryptoReport', own_entry=True)
 def report_pdf(request, pk):
     from .views_reports import attachment
     return attachment(request, get_object_or_404(_reports(_org(request)), pk=pk), 'pdf')

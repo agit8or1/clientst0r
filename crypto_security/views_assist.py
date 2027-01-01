@@ -9,6 +9,8 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
+from core.safe_redirect import safe_redirect
+
 from . import access, assist, audit, switches
 from .models import AIText, Finding, MigrationPlan
 
@@ -66,7 +68,7 @@ def ai_new(request, org_id):
             audit.record(request, 'create', finding or plan or org, 'A text with AI was refused', event='crypto_ai_refused', organization=org,
                          changes={'kind': kind, 'reason': str(exc)[:300]})
             messages.error(request, str(exc))
-            return redirect(request.get_full_path())
+            return safe_redirect(request, request.get_full_path(), 'crypto_security:overview')
         audit.record(request, 'create', row, 'A text was written with AI', event='crypto_ai_written',
                      changes={'kind': kind, 'model': row.model_label})
         return redirect('crypto_security:ai_text', org_id=org_id, pk=row.pk)

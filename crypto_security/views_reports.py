@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from audit.guard import audited_export
 from core.models import Organization
 
 from . import access, audit, distribution, exporting, reports, switches
@@ -166,6 +167,7 @@ def attachment(request, row, kind):
 
 
 @access.require_staff_perm(reports.READ)
+@audited_export('crypto_report_download', object_type='crypto_security.CryptoReport', own_entry=True)
 def report_file(request, org_id, pk, kind):
     row = _report(request, _target(request, org_id), pk)
     if not _may_export(request.user, row):

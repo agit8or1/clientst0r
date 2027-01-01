@@ -1915,6 +1915,37 @@
   ]
  },
  {
+  "id": "crypto-standards",
+  "group": "Cryptographic Security (module off by default)",
+  "component": "crypto_security/sources.py",
+  "destination": "https://csrc.nist.gov, https://www.nist.gov, https://www.bsi.bund.de, https://www.ncsc.gov.uk, TCP 443",
+  "purpose": "Notices when an official page behind a policy has changed. Optional.",
+  "trigger": "After the module and \"Standards updates\" are turned on: once a week per page, a few pages at a time.",
+  "data": "A request for a public page. No data about the installation, its customers or devices is added.",
+  "disable": "Turn off \"Standards updates\" in the settings of the module, or the module.",
+  "offlineImpact": "No notice of changed pages; the policies that came with the release still apply.",
+  "enabledByDefault": false,
+  "version": "3.17.936",
+  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
+  "reviewedAt": "2026-12-31T16:06:00Z",
+  "status": "partial",
+  "limitations": "Only addresses that came with the release are read; a change never alters a rule by itself. Third party: the sites see the server address. Read from the source; not observed on the network.",
+  "evidence": [
+   {
+    "path": "crypto_security/sources.py",
+    "lines": "24"
+   },
+   {
+    "path": "crypto_security/sources.py",
+    "lines": "66-69"
+   },
+   {
+    "path": "crypto_security/sources.py",
+    "lines": "93-102"
+   }
+  ]
+ },
+ {
   "id": "ai-ticket-gateway",
   "group": "AI (optional, off by default)",
   "component": "psa_ai/services/gateway.py",

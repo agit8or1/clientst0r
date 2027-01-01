@@ -12,6 +12,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from audit.guard import audited_export
 from tech_access.protected import confirm_identity
 
 from . import access, audit, health, retention
@@ -49,6 +50,7 @@ def health_view(request):
 
 
 @access.require_install_perm(access.SETTINGS_PERM)
+@audited_export('crypto_health_export', object_type='crypto_security.CryptoSecuritySettings', own_entry=True)
 def health_export(request):
     """The same figures as a file: no names of customers, people or devices."""
     audit.record(request, 'export', CryptoSecuritySettings.get(), 'Health figures downloaded', event='crypto_health_exported')

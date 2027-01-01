@@ -27,6 +27,7 @@ source =
     contracts
     core
     crm
+    crypto_security
     customer360
     docs
     events

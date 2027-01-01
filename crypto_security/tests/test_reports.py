@@ -6,6 +6,7 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import DatabaseError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from openpyxl import load_workbook
@@ -117,6 +118,16 @@ class ReportTests(TestCase):
             self.assertTrue(got.content)
         self.assertEqual(self.client.get(self.url('report_file', self.org.pk, row.pk, 'exe')).status_code, 404)
         self.assertEqual(AuditLog.objects.filter(extra_data__event='crypto_report_downloaded').count(), 5)
+
+    def test_no_file_leaves_without_its_audit_entry(self):
+        row = self.make()
+        pages = [self.url('report_file', self.org.pk, row.pk, 'csv'), self.url('export', self.org.pk),
+                 self.url('health_export')]
+        for page in pages:
+            self.assertEqual(self.client.get(page).status_code, 200, page)
+        with mock.patch('audit.guard._store', side_effect=DatabaseError('disk')):
+            for page in pages:
+                self.assertEqual(self.client.get(page).status_code, 503, page)
 
     def test_spreadsheets_never_hold_a_formula(self):
         row = self.make('r11')

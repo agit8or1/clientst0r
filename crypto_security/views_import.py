@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from audit.guard import audited_export
 from core import csv_safe
 
 from . import access, audit, exporting, importing
@@ -72,6 +73,7 @@ def run_detail(request, org_id, pk):
 
 @access.require_org_perm('crypto_export')
 @require_GET
+@audited_export('crypto_inventory_export', object_type='crypto_security.Organization', own_entry=True)
 def export(request, org_id):
     kind = request.GET.get('format', 'csv')
     if kind not in ('csv', 'cbom'):

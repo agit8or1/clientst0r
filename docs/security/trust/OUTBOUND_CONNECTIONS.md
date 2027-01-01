@@ -86,6 +86,7 @@ do answer a request see what every web server sees: the address of the server or
 | [threat-feeds](#threat-feeds) | Public sources over HTTPS 443, among them https://www.cisa.gov, https://services.nvd.nist.gov, https://epss.empiricalsecurity.com, https://api.github.com, https://storage.googleapis.com, https://api.msrc.microsoft.com, https://security.access.redhat.com, https://endoflife.date and security news sites | No | Partial |
 | [threat-connectors](#threat-connectors) | The REST, RSS or TAXII address you enter, HTTPS | No | Partial |
 | [threat-alerts](#threat-alerts) | The chat webhook you enter, HTTPS; also e-mail, SMS and push as listed there | No | Partial |
+| [crypto-standards](#crypto-standards) | https://csrc.nist.gov, https://www.nist.gov, https://www.bsi.bund.de, https://www.ncsc.gov.uk, TCP 443 | No | Partial |
 | [ai-ticket-gateway](#ai-ticket-gateway) | https://api.anthropic.com or https://api.openai.com, TCP 443; or an approved Ollama address | No | Partial |
 | [ai-installation-provider](#ai-installation-provider) | The provider you select: https://api.anthropic.com, https://api.openai.com, https://api.moonshot.cn, https://api.minimax.chat or https://api.minimax.io, TCP 443 | No | Partial |
 | [ai-local-model](#ai-local-model) | The Ollama address you enter, default http://localhost:11434 | No | Partial |
@@ -1135,6 +1136,23 @@ do answer a request see what every web server sees: the address of the server or
 | Limits | Third party: the chat service you choose. Read from the source; not observed on the network. |
 | On after installation | No |
 | Source | [threat_exposure/workflows/channels.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/threat_exposure/workflows/channels.py#L1-L165) |
+
+## Cryptographic Security (module off by default)
+
+### crypto-standards
+
+| | |
+|---|---|
+| Destination | https://csrc.nist.gov, https://www.nist.gov, https://www.bsi.bund.de, https://www.ncsc.gov.uk, TCP 443 |
+| Purpose | Notices when an official page behind a policy has changed. Optional. |
+| Started by | crypto_security/sources.py |
+| When | After the module and "Standards updates" are turned on: once a week per page, a few pages at a time. |
+| What is sent | A request for a public page. No data about the installation, its customers or devices is added. |
+| How to turn it off | Turn off "Standards updates" in the settings of the module, or the module. |
+| Without it | No notice of changed pages; the policies that came with the release still apply. |
+| Limits | Only addresses that came with the release are read; a change never alters a rule by itself. Third party: the sites see the server address. Read from the source; not observed on the network. |
+| On after installation | No |
+| Source | [crypto_security/sources.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/crypto_security/sources.py#L24), [crypto_security/sources.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/crypto_security/sources.py#L66-L69), [crypto_security/sources.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/crypto_security/sources.py#L93-L102) |
 
 ## AI (optional, off by default)
 

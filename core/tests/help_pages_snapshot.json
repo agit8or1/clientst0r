@@ -89,8 +89,8 @@
   ]
  },
  "features/": {
-  "sha256": "48623c4a55609625c66ca64132a1cfc4034893d661e934944024a3b3ad4f040b",
-  "tokens": 5769,
+  "sha256": "c8eadd1b469d9809449928d05954ade255fdf1396123b174b66c57d2ea000cc3",
+  "tokens": 5788,
   "headings": [
    "Clientst0r Features",
    "How to read this page",
@@ -249,6 +249,7 @@
    "docs/SECURITY_ALERTS_AND_INCIDENTS.md#module-switches-and-webhook-limits",
    "docs/INTEGRATION_SETUP_GUIDE.md#monitoring-health-is-the-integration-really-collecting",
    "docs/THREAT_EXPOSURE.md",
+   "docs/CRYPTOGRAPHIC_SECURITY.md",
    "docs/THREAT_EXPOSURE.md#threat-intelligence",
    "docs/SECURITY_SETTINGS.md",
    "docs/PACKAGE_SCANNER.md",
