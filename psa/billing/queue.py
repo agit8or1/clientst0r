@@ -375,12 +375,18 @@ def _due_contracts():
         client_org__isnull=False).exclude(billing_frequency='none')
 
 
+def _by_name(ids):
+    from core.models import Organization
+    names = [row for part in _batches(sorted(ids), ROW_BATCH)
+             for row in Organization.objects.filter(pk__in=part).values_list('pk', 'name')]
+    return [pk for pk, _name in sorted(names, key=lambda r: ((r[1] or '').lower(), r[0]))]
+
+
 def waiting_customers(user, customer=None):
     """Ids of the customers with anything to look at, in queue order (name,
     then id), for the customers `user` holds billing_view_invoices at.
     `customer` narrows it to one. Nothing is priced here, so a customer whose
     tickets turn out to hold no billable line is still listed."""
-    from core.models import Organization
     allowed = allowed_customers(user, VIEW)
     if allowed is not None and not allowed:
         return []
@@ -394,9 +400,7 @@ def waiting_customers(user, customer=None):
         ids &= set(allowed)
     if customer:
         ids &= {customer}
-    names = [row for part in _batches(sorted(ids), ROW_BATCH)
-             for row in Organization.objects.filter(pk__in=part).values_list('pk', 'name')]
-    return [pk for pk, _name in sorted(names, key=lambda r: ((r[1] or '').lower(), r[0]))]
+    return _by_name(ids)
 
 
 def _add_tickets(groups):
@@ -436,6 +440,10 @@ def _add_milestones(groups):
             groups[task.bill_to].milestones.append(_milestone_line(task, decided.get(('milestone', str(task.pk)))))
 
 
+def _empty_queue(user, client):
+    return CustomerQueue(client=client, can_manage=can(user, client, MANAGE), can_draft=can(user, client, DRAFT))
+
+
 def _customer_groups(user, ids):
     """The CustomerQueue of each customer in `ids` that has anything to show,
     in that order."""
@@ -443,9 +451,7 @@ def _customer_groups(user, ids):
 
     from .consolidated import fee_candidates_many
     clients = Organization.objects.in_bulk(ids)
-    groups = OrderedDict((pk, CustomerQueue(client=clients[pk], can_manage=can(user, clients[pk], MANAGE),
-                                            can_draft=can(user, clients[pk], DRAFT)))
-                         for pk in ids if pk in clients)
+    groups = OrderedDict((pk, _empty_queue(user, clients[pk])) for pk in ids if pk in clients)
     _add_tickets(groups)
     _add_charges(groups)
     _add_milestones(groups)
@@ -454,7 +460,7 @@ def _customer_groups(user, ids):
         g.recurring = [_recurring_line(f) for f in fees[pk] if f.ok]
         if g.can_draft:
             g.fees = fees[pk]
-    return [g for g in groups.values() if g.tickets or g.charges or g.milestones or g.recurring]
+    return [g for g in groups.values() if any((g.tickets, g.charges, g.milestones, g.recurring))]
 
 
 def iter_queue(user, customer=None):

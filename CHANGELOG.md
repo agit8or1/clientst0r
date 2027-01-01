@@ -5,7 +5,9 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased — 3.17.940]
+## [3.17.940] - 2027-01-01
+
+Ready for Billing shows all waiting work, and the last API keys move from `.env` to Settings.
 
 ### Changed
 - **Ready for Billing has pages:** 25 customers at a time, and 50 tickets in the ticket list. The totals of all customers
@@ -14,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stored encrypted in the database. Existing values are copied once during the update, and browsers that already get
   notifications keep getting them. The map keys are under Settings → AI & LLM, the breach check key under Settings →
   Security (59.26).
+
+- **"Retry now" on the integration health page and the dashboard is a queued job.** If the server process stops before or
+  during the sync, the scheduler finishes the retry. One retry runs per connection at a time, after checking again that
+  the connection is on and that the person who asked may still sync it (59.24).
 
 ### Fixed
 - **Ready for Billing shows everything that is waiting.** The list, its totals, the dashboard figure and the preview of a

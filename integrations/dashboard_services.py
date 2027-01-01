@@ -86,12 +86,19 @@ def _url(name, *args):
         return ''
 
 
+def _shown(conns):
+    return [i for i in conns if i['state'] != 'off' and i.get('configured', True)]
+
+
 def _items(request):
     """Configured connections that are switched on, then the configured
     install-wide services (dashboard_more)."""
-    conns = [i for i in status_strip.all_items(request)
-             if i['state'] != 'off' and i.get('configured', True)]
-    return conns + dashboard_more.items(request)
+    return _shown(status_strip.all_items(request)) + dashboard_more.items(request)
+
+
+def _any_configured(request):
+    """Whether _items has anything, without reading the retry rows."""
+    return bool(_shown(status_strip.stored_items(request)) or dashboard_more.items(request))
 
 
 def _can_configure(request):
@@ -107,7 +114,7 @@ def gate_services(request) -> bool:
     try:
         if not status_strip.gate_strip(request):
             return False
-        return bool(_items(request)) or _can_configure(request)
+        return _any_configured(request) or _can_configure(request)
     except Exception:
         return False
 
@@ -116,7 +123,7 @@ def default_services(request) -> bool:
     """Built-in and role layouts place the widget only when at least one
     connection is configured (standalone installs: no empty panel, no nag)."""
     try:
-        return status_strip.gate_strip(request) and bool(_items(request))
+        return status_strip.gate_strip(request) and _any_configured(request)
     except Exception:
         return False
 
@@ -138,6 +145,7 @@ def _short_age(when, now):
     return f'{mins} min ago'
 
 
+_RETRY_LINE = {True: 'Retry queued', False: 'Retry running'}
 _VERB_WORD = {'sync': 'Synced', 'check': 'Checked', 'use': 'Used', 'deliver': 'Delivered'}
 
 
@@ -153,7 +161,7 @@ def _tile_line(i, state, now):
     verb = i.get('verb') or status_strip._verb(i['source'])
     failed_at = i.get('last_failure_at') or i['last_attempt_at']
     if state == 'syncing':
-        return 'Retry running'
+        return _RETRY_LINE[bool(i.get('retry_queued'))]
     if state == 'failing' and failed_at:
         return 'Failed ' + _short_age(failed_at, now)
     if i['last_success_at']:

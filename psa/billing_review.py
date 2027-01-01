@@ -173,6 +173,10 @@ def build_rows(contracts, start, end):
     return rows
 
 
+def _union_all(parts):
+    return parts[0].union(*parts[1:], all=True) if len(parts) > 1 else parts[0]
+
+
 def _qualifying_time(contracts, start, end):
     """({pk: minutes before `start`}, {pk: [minutes of each entry in the cycle]})
     of each agreement's own `qualifying_time_entries()`. Earlier months only
@@ -184,21 +188,17 @@ def _qualifying_time(contracts, start, end):
     from .models import local_midnight
     earlier, entries = {c.pk: 0 for c in contracts}, {c.pk: [] for c in contracts}
     first, last = local_midnight(start), local_midnight(end)
-
-    def union(parts):
-        return parts[0].union(*parts[1:], all=True) if len(parts) > 1 else parts[0]
-
     for i in range(0, len(contracts), 200):
         own = [(c.qualifying_time_entries().order_by(), Value(c.pk, output_field=IntegerField()))
                for c in contracts[i:i + 200]]
-        for cid, minutes in union([qs.filter(started_at__lt=first).values('ticket__organization_id')
+        for cid, minutes in _union_all([qs.filter(started_at__lt=first).values('ticket__organization_id')
                                    .annotate(review_cid=cid, minutes=Sum('duration_minutes'))
                                    .values_list('review_cid', 'minutes') for qs, cid in own]):
             earlier[cid] += int(minutes or 0)
-        for cid, _at, _pk, minutes in sorted(union([
+        for cid, _at, _pk, minutes in sorted(_union_all([
                 qs.filter(started_at__gte=first, started_at__lt=last).annotate(review_cid=cid)
                 .values_list('review_cid', 'started_at', 'pk', 'duration_minutes') for qs, cid in own])):
-            entries[cid].append(int(minutes or 0))
+            entries[cid].append(minutes)
     return earlier, entries
 
 

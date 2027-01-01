@@ -310,6 +310,7 @@ Intervals are in minutes (1440 is daily). **Off** marks the tasks that start dis
 | | Snyk CLI Update Check | 1440 | Emails superusers about a newer Snyk CLI |
 | | Purge Office Quarantine; Managed ONLYOFFICE Operations; Microsoft 365 Edit Sessions | 60 / 1 / 60 | Office document upkeep |
 | | Connected Applications: Event Delivery, Health Monitor, Key Rotation | 1 / 1 / 60 | Do nothing unless Connected Applications is on |
+| | Queued Integration Retries | 1 | Runs integration retries no web process started or finished; does nothing when none is waiting |
 | | IT Glue / Hudu Migration Rehearsal Worker | 1 | Does nothing when nothing is queued |
 | Optional AI | PSA Workflow Suggestions; Asset Remediation Suggestions | 1440 | Rule based; only with the master switch on |
 | | Ticket AI Analysis Job Recovery | 1 | Recovers unfinished analysis jobs |

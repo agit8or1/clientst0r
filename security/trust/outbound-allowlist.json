@@ -541,7 +541,7 @@
   "psa/views/outsourcing.py": {"connections": ["partner-ticket-share"], "primitives": ["requests", "wrapper:core.safe_http"], "hosts": []},
   "psa/views/ticket_actions.py": {"connections": ["mail-smtp"], "primitives": ["django.core.mail"], "hosts": []},
   "psa/webpush.py": {"connections": ["web-push"], "primitives": ["requests", "wrapper:core.safe_http"], "hosts": ["fcm.googleapis.com", "notify.windows.com", "push.apple.com", "push.services.mozilla.com"]},
-  "psa/workflow_engine.py": {"connections": ["mail-smtp"], "primitives": ["django.core.mail"], "hosts": []},
+  "psa/workflow_mail.py": {"connections": ["mail-smtp"], "primitives": ["django.core.mail", "smtplib"], "hosts": []},
   "psa_ai/services/gateway.py": {"connections": ["ai-ticket-gateway", "ai-local-model"], "primitives": ["requests", "wrapper:core.safe_http"], "hosts": ["api.anthropic.com", "api.openai.com"]},
   "psa_ai/services/processor.py": {"connections": ["rem0te"], "primitives": ["requests", "wrapper:core.safe_http"], "hosts": []},
   "psa_ai/services/reply_generator.py": {"connections": ["ai-ticket-gateway", "ai-local-model"], "primitives": ["anthropic"], "hosts": []},

@@ -202,6 +202,46 @@ class Rem0teReplayGuard(models.Model):
         db_table = 'integrations_rem0te_replay_guard'
 
 
+class IntegrationRetry(models.Model):
+    """59.24: one "Retry now" of a connection's sync, as a queued row.
+
+    Written in the request's transaction and run by a web process thread or
+    the scheduler (integrations.retry_queue has the claim and lease rules).
+    `active_key` is '<source>:<connection pk>' until the retry finishes, then
+    NULL: unique, so a connection has one unfinished retry at a time."""
+    QUEUED, RUNNING, DONE, FAILED = 'queued', 'running', 'done', 'failed'
+    STATUS_CHOICES = [(QUEUED, 'Queued'), (RUNNING, 'Running'), (DONE, 'Finished'), (FAILED, 'Failed')]
+
+    source = models.CharField(max_length=40, help_text='Source key of integrations.health_overview')
+    connection_id = models.PositiveBigIntegerField()
+    connection_name = models.CharField(max_length=255, blank=True)
+    active_key = models.CharField(max_length=80, null=True, blank=True, unique=True)
+    requested_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # The customer view the retry was asked from: the permission is checked
+    # again in the same view before the run.
+    in_customer_view = models.BooleanField(default=False)
+    scope_organization = models.ForeignKey(Organization, on_delete=models.CASCADE, null=True, blank=True,
+                                           related_name='+')
+
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=QUEUED)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    claimed_by = models.CharField(max_length=255, blank=True, default='', help_text='host:pid:token of the worker')
+    claimed_until = models.DateTimeField(null=True, blank=True)
+    not_before = models.DateTimeField(null=True, blank=True)
+    message = models.TextField(blank=True, default='', help_text='Redacted result')
+
+    requested_at = models.DateTimeField(default=timezone.now)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'integrations_retry'
+        indexes = [models.Index(fields=['status', 'requested_at'], name='integ_retry_status_idx')]
+
+    def __str__(self):
+        return f'Retry of {self.source}:{self.connection_id} ({self.status})'
+
+
 class IntegrationStripPreference(models.Model):
     """152.13: one user's choices for the dashboard integration status strip.
 

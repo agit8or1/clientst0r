@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 96.8,
+        "development_pct": 97.3,
         "features": 200,
         "implementation": {
-          "complete": 190,
+          "complete": 191,
           "early": 0,
-          "not_started": 5,
+          "not_started": 4,
           "partial": 1,
           "substantial": 4
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 66.5,
-        "ready": 133,
-        "tested": 194,
+        "readiness_pct": 67.0,
+        "ready": 134,
+        "tested": 195,
         "tested_share_of_implemented_pct": 99.5,
-        "testing_pct": 97.0
+        "testing_pct": 97.5
       }
     ],
     "method": {
@@ -383,21 +383,21 @@
       "development_pct": 92.5,
       "features": 1549,
       "implementation": {
-        "complete": 1384,
+        "complete": 1385,
         "early": 0,
-        "not_started": 93,
+        "not_started": 92,
         "partial": 23,
         "substantial": 49
       },
       "implemented_untested": 7,
       "readiness_pct": 69.1,
-      "ready": 1070,
+      "ready": 1071,
       "scope": {
         "current": 1549,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1448,
+      "tested": 1449,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.5,
       "total": 1679
@@ -1809,7 +1809,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.939",
+  "reference_version": "3.17.940",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

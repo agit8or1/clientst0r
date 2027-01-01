@@ -4,7 +4,7 @@ A compact row of per-connection health indicators next to the dashboard's
 daily summary. Everything comes from integration health as it is stored
 (`health_overview.collect`: IntegrationSyncHealth rows, the connections' own
 last-sync fields, STATUS_LABELS and each source's stale threshold) plus the
-retry lock a running "Retry sync" holds. Nothing here calls a provider: not
+unfinished "Retry sync" rows (59.24). Nothing here calls a provider: not
 on the dashboard render and not on the 60-second refresh.
 
 Contract with the dashboard host (core.dashboard_*):
@@ -19,7 +19,7 @@ Contract with the dashboard host (core.dashboard_*):
 Colours (tone): healthy = the last sync succeeded and is within the source's
 stale threshold; warning = partial or stale; critical = the latest attempt
 failed; unknown = never synced / not used yet; syncing = a retry is running
-now (the retry lock is held). A connection that is turned off, and a type
+now, or queued (IntegrationRetry). A connection that is turned off, and a type
 with nothing configured, is not shown; with nothing to show the strip is not
 drawn at all. A past successful sync is worded as "Last sync succeeded …",
 never as "connected".
@@ -40,7 +40,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.timesince import timesince
 
-from . import health, health_overview as ho, portal_links
+from . import health, health_overview as ho, portal_links, retry_queue
 
 REFRESH_SECONDS = 60
 MAX_VISIBLE = 6
@@ -387,27 +387,36 @@ def _cache_key(request):
     return f'integration-strip:v3:{request.user.pk}:{getattr(org, "pk", "g")}:{gen}:{shared}'
 
 
-def all_items(request, now=None):
+def stored_items(request, now=None):
     """Every connection the user may see, turned-off ones included (with
     state 'off'; the strip and the Connected services widget leave them out),
-    from stored health. Kept for CACHE_SECONDS per user and view; the running-retry flag
-    is read fresh on every call."""
-    now = now or timezone.now()
+    from stored health. Kept for CACHE_SECONDS per user and view; without the
+    retry state, so enough for "is anything configured"."""
     key = _cache_key(request)
     items = cache.get(key)
     if items is None:
+        now = now or timezone.now()
         rows = ho.collect(request, now=now, counts=False, history=False)
         items = [_item(request, r, now) for r in rows]
         cache.set(key, items, CACHE_SECONDS)
-    running = cache.get_many([ho._lock_key(i['source'], i['pk']) for i in items
-                              if i['state'] != 'off']) if items else {}
+    return items
+
+
+def all_items(request, now=None):
+    """stored_items with the retry state, read fresh on every call, and what
+    is shown for it."""
+    items = stored_items(request, now)
+    retries = retry_queue.active_states() if items else {}
     out = []
     for i in items:
         i = dict(i)
-        if ho._lock_key(i['source'], i['pk']) in running:
+        retry = retries.get(i['key']) if i['state'] != 'off' else None
+        if retry:
             i['state'] = 'syncing'
+        i['retry_queued'] = retry == 'queued'
         i['tone'] = TONES.get(i['state'], 'unknown')
-        i['status'] = status_text(i['source'], i['state'], i['since_success'])
+        i['status'] = ('Retry queued' if i['retry_queued'] else
+                       status_text(i['source'], i['state'], i['since_success']))
         i['problem'] = i['state'] in PROBLEM_STATES
         out.append(i)
     return out

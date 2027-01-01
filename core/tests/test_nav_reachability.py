@@ -68,6 +68,7 @@ ALLOWED_UNLINKED = {
     'threat_exposure:finding_list_all': 'reached from each customer\'s Threat & Exposure findings page (All customers button); the MSP-wide dashboard (118.19) links it later (118.17)',
     'integrations:accounting_removed_history': 'reached from the Accounting Connections page (History of deleted connections link, shown when a removed connection left history) (117.78)',
     'mdm:policy_list': 'reached from the MDM section tabs (mdm/_nav.html "Policy assignments") on every MDM page (63.23)',
+    'psa:billing_queue_totals': 'JSON read by Billing Review for the totals of all customers, not a page (153.151)',
     'psa:billing_integrity': 'reached from psa:billing_review (Before posting button) and the invoice integrity card on each draft invoice (102.16)',
     'psa:sla_calendars': 'reached from PSA settings (psa:global_settings, SLA calendars link) and the calendar choice on the contract form (93.1)',
     'psa:sla_recompute': 'preview-then-confirm step; reached from psa:sla_calendars (Recompute button) after a calendar change (93.6)',
