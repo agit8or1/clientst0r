@@ -298,7 +298,7 @@ def draft_consolidated(client, *, actor=None, msp_org=None, ticket_ids=(), inclu
             c.mark_period_billed(fee.period)
             # As the recurring generator does in its transaction: the period is
             # billed, the cursor moves to the next one.
-            c.next_billing_date = Contract._advance_billing(fee.period, c.billing_frequency)
+            c.next_billing_date = c.next_period_start(fee.period)
             c.last_billed_at = today
             c.save(update_fields=['next_billing_date', 'last_billed_at', 'updated_at'])
         invoice.recompute_totals()

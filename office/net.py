@@ -34,6 +34,7 @@ probes — goes through ``fetch``. Rules:
 * TLS is verified: against the instance's private CA bundle (plus the
   default trust store) when one is set. ``verify_tls`` can only be turned off
   outside the UI and diagnostics flag it.
+* Connecting has one time limit, shared by every address of the host.
 * Bodies are read in chunks under ``max_bytes`` and an overall deadline.
 * Proxies and ~/.netrc are ignored.
 """
@@ -53,6 +54,7 @@ from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 from urllib3.util import connection as urllib3_connection
+from urllib3.util.timeout import Timeout
 
 from core import safe_http
 
@@ -223,12 +225,23 @@ def resolve(host, port, instance) -> list:
 class _PinnedMixin:
     _pinned = ()
     _instance = None
+    _connect_by = None      # time.monotonic() limit for all addresses together (51.167)
+
+    def _connect_limit(self):
+        """The time left for the next address; the other limits stay as they are."""
+        if self._connect_by is None:
+            return self.timeout
+        left = self._connect_by - time.monotonic()
+        if left <= 0:
+            raise socket.timeout('no time left to connect')
+        own = Timeout.resolve_default_timeout(self.timeout)
+        return left if own is None else min(own, left)
 
     def _new_conn(self):
         sock, last_error = None, None
         for ip in self._pinned:
             try:
-                sock = _create_connection((ip, self.port), self.timeout,
+                sock = _create_connection((ip, self.port), self._connect_limit(),
                                           source_address=self.source_address,
                                           socket_options=self.socket_options)
                 break
@@ -250,8 +263,8 @@ class _PinnedMixin:
         return sock
 
 
-def _adapter(pinned, instance):
-    attrs = {'_pinned': tuple(pinned), '_instance': instance}
+def _adapter(pinned, instance, connect_by=None):
+    attrs = {'_pinned': tuple(pinned), '_instance': instance, '_connect_by': connect_by}
     http_conn = type('_OfficeHTTPConnection', (_PinnedMixin, HTTPConnection), attrs)
     https_conn = type('_OfficeHTTPSConnection', (_PinnedMixin, HTTPSConnection), attrs)
     pools = {
@@ -335,7 +348,7 @@ def fetch(url, instance, max_bytes, *, method='GET', headers=None, data=None,
                 raise OfficeFetchError('Timed out')
             with requests.Session() as session:
                 session.trust_env = False
-                adapter = _adapter(pinned, instance)
+                adapter = _adapter(pinned, instance, time.monotonic() + min(connect_t, remaining))
                 session.mount('http://', adapter)
                 session.mount('https://', adapter)
                 try:

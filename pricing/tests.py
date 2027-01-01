@@ -66,6 +66,34 @@ class Base(TestCase):
 # Labor rate precedence
 # ---------------------------------------------------------------------------
 
+class LaborRatesReadOnceTests(Base):
+    """The read-once block shares reads, never answers: every entry still gets its own rate."""
+
+    def test_same_rates_as_one_lookup_each_with_fewer_queries(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        other = User.objects.create_user('pr-tech2', password='pw')
+        UserSkill.objects.create(user=other, name='Firewall', proficiency='basic')
+        _card, line = self.card('100')
+        RateCardLine.objects.create(rate_card=line.rate_card, role=self.role, skill='firewall', hourly_rate=D('160'))
+        self.card('130', client=self.client_b, effective_from=TODAY)
+        asks = [dict(technician=t, client=c, contract=k, role=self.role, on_date=d)
+                for t in (self.tech, other) for c, k in ((self.client_org, self.contract),
+                                                         (self.client_b, self.contract_b), (self.client_b, None))
+                for d in (TODAY, TODAY - timedelta(days=1))] * 2
+
+        def ask():
+            return [services.resolve_labor_rate(**a).rate for a in asks]
+        with CaptureQueriesContext(connection) as plain:
+            want = ask()
+        with CaptureQueriesContext(connection) as shared, services.labor_rates_read_once():
+            self.assertEqual(ask(), want)
+        self.assertEqual(set(want), {D('100'), D('130'), D('160')})
+        self.assertLess(len(shared), len(plain) / 2)
+        self.card('150', client=self.client_org)
+        self.assertEqual(ask()[0], D('150'))     # nothing is kept after the block
+
+
 class LaborRatePrecedenceTests(Base):
     def resolve(self, **kw):
         defaults = dict(technician=self.tech, client=self.client_org, contract=self.contract, role=self.role,

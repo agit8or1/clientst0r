@@ -244,6 +244,71 @@ class IntegrationCleanupTests(_ImportedCustomerBase):
         self.assertFalse(Organization.objects.filter(pk=self.imported.pk).exists())
 
 
+class CleanupWithoutOptionsTests(_ImportedCustomerBase):
+    """51.168: the command runs without --rmm again, and a customer that holds
+    anything of its own stays."""
+
+    def setUp(self):
+        super().setUp()
+        self.psa = self.psa_connection()
+        self.psa.org_name_prefix = self.conn.org_name_prefix = 'Imported'
+        self.psa.save()
+        self.conn.save()
+
+    def run_it(self, *args):
+        out = StringIO()
+        call_command('cleanup_imported_orgs', *args, stdout=out)
+        return Organization.objects.filter(pk=self.imported.pk).exists(), out.getvalue()
+
+    def test_dry_run_deletes_nothing(self):
+        kept, out = self.run_it('--dry-run')
+        self.assertTrue(kept)
+        self.assertIn('WOULD DELETE', out)
+
+    def test_an_imported_only_customer_is_removed(self):
+        for args in ((), ('--psa',)):
+            with self.subTest(args=args), transaction.atomic():
+                self.assertFalse(self.run_it(*args)[0])
+                transaction.set_rollback(True)
+
+    def test_a_customer_with_its_own_records_stays(self):
+        from assets.models import Contact
+        from psa.tests._base import _setup_seed
+        _setup_seed()
+        makers = {
+            'contacts': lambda: Contact.objects.create(organization=self.imported, first_name='A', last_name='B'),
+            'contracts': lambda: Contract.objects.create(
+                organization=self.msp, client_org=self.imported, name='Care', start_date=date(2026, 1, 1)),
+            'draft invoices': lambda: _invoice(self.imported, status='draft'),
+        }
+        for what, make in makers.items():
+            for args in ((), ('--psa',), ('--rmm',)):
+                with self.subTest(what=what, args=args), transaction.atomic():
+                    make()
+                    kept, out = self.run_it(*args)
+                    self.assertTrue(kept)
+                    self.assertIn('has data of its own', out)
+                    transaction.set_rollback(True)
+
+    def test_a_customer_that_was_only_linked_stays(self):
+        self.imported.name = 'Our Own Customer'
+        self.imported.save()
+        kept, out = self.run_it()
+        self.assertTrue(kept)
+        self.assertIn('may be manually created', out)
+
+    def test_finalized_records_and_other_links_stay(self):
+        _invoice(self.imported)
+        self.assertTrue(self.run_it('--force')[0])
+
+    def test_psa_option_ignores_customers_linked_to_an_rmm_only(self):
+        from django.contrib.contenttypes.models import ContentType
+        from integrations.models import ExternalObjectMap, RMMConnection
+        ExternalObjectMap.objects.update(connection_type=ContentType.objects.get_for_model(RMMConnection),
+                                         connection_id=self.conn.pk)
+        self.assertTrue(self.run_it('--psa', '--force')[0])
+
+
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class IntegrationRemovalKeepsCustomersTests(_ImportedCustomerBase):
     """Roadmap 117.77: removing an RMM or PSA connection never deletes a

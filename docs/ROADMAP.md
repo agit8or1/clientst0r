@@ -20,20 +20,20 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.1%** | 1374 complete, 49 substantial, 23 partial, 0 early, 99 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.1%** | 1438 of 1545 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **68.5%** | 1059 of 1545 features implemented, tested and without a known gap |
+| **Development completion** | **92.3%** | 1378 complete, 49 substantial, 23 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.3%** | 1442 of 1546 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **68.8%** | 1063 of 1546 features implemented, tested and without a known gap |
 
-1545 current features counted; 125 future and 5 withdrawn features are excluded (1675 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1546 current features counted; 125 future and 5 withdrawn features are excluded (1676 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 162 | 97.7% | 96.3% | 82.7% |
 | Ticketing | 130 | 92.3% | 94.6% | 81.5% |
-| Billing | 139 | 80.8% | 81.3% | 61.9% |
+| Billing | 139 | 81.5% | 82.0% | 62.6% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 516 | 92.9% | 94.4% | 61.6% |
+| Security | 517 | 93.3% | 94.8% | 62.1% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -1836,12 +1836,17 @@ reconciling every historical review against the code):**
   limit (51.86) started to count for a connection only once it was open, so a service with several addresses that do
   not answer could take longer than the limit. Every address and every retry now gets at most the time that is left,
   and nothing new starts after it; a name lookup that has already started still runs to its own end)*
-- **51.167 One time limit for connecting to the document server** *(planned)* — the connection to the office document
-  server (`office/net.py`) tries every address of the server with the full time limit each. Use one limit for all of
-  them, as the other outgoing calls do since 51.166.
-- **51.168 The command that removes imported customers runs without `--rmm` again** *(planned)* —
-  `cleanup_imported_orgs` stops with an error about a field name when it is called without that option. Nothing is
-  deleted when that happens.
+- **51.167 One time limit for connecting to the document server** *(shipped v3.17.939)* — all addresses of the office
+  document server (`office/net.py`) share one connection time limit, as the other outgoing calls do since 51.166.
+  Before, each address got the full limit.
+- **51.168 The command that removes imported customers runs without `--rmm` again** *(shipped v3.17.939)* —
+  `cleanup_imported_orgs` stopped with an error about a field name when it was called without that option. It now also
+  keeps every customer that holds anything of its own (tickets, contacts, contracts, draft invoices and so on, each
+  named in the output), and customers without the connection's name prefix, because the import also links customers
+  that were already there. `--force` still overrides both, never finalized billing records.
+- **51.169 Ticket page reads labor rates once** *(shipped v3.17.939)* — the charges of a ticket looked up technician
+  skills, rate cards and the billing rule again for every time entry. Each is now read once per page; every entry still
+  gets its own rate.
 
 </details>
 
@@ -4170,8 +4175,10 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
   counts, quantity or price changes, an unusual change in total (Settings → Billing threshold, 25% by default),
   failed syncs or an approval hold, and the draft invoice shows the same list; reminders only, every invoice is
   still approved and sent by a person)* — needs-review list before charges are posted.
-- **102.17 Billing day at the end of the month** *(planned)* — a contract billed on the 29th, 30th or 31st moves to an
-  earlier day after a shorter month and stays there; keep the original day. No period is skipped today.
+- **102.17 Billing day at the end of the month** *(shipped v3.17.939)* — a contract billed on the 29th, 30th or 31st is
+  billed on the last day of a shorter month and on its own day again after that, also across renewals, in arrears and
+  for partial periods. A contract that had already moved to an earlier day stays there until its next billing date is
+  changed.
 
 </details>
 

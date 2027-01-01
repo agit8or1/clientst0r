@@ -12,6 +12,9 @@ Foreign keys reference existing models discovered in INTEGRATION_MAP.md:
   - docs.Document            (linked doc / KB article)
   - scheduling.ScheduledTask (linked calendar event)
 """
+from calendar import monthrange
+from datetime import date
+
 from django.conf import settings as django_settings
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
@@ -2483,6 +2486,11 @@ class PSAApproval(models.Model):
 # Workstream 5 — Contracts (block hours, retainer, managed services)
 # ---------------------------------------------------------------------------
 
+def _day_in_month(on, day):
+    """`day` in the month of `on`, or that month's last day when it has fewer days."""
+    return on.replace(day=min(day, monthrange(on.year, on.month)[1]))
+
+
 class Contract(models.Model):
     """
     MSP contract with a client. Tracks an hours allowance + per-priority
@@ -2601,6 +2609,12 @@ class Contract(models.Model):
         null=True, blank=True,
         help_text='Next date the recurring-invoice cron should fire. '
                   'Auto-advanced after each generation.',
+    )
+    # Roadmap 102.17: the day of the month billing was agreed for. A month
+    # without that day is billed on its last day, and the next one on this day again.
+    billing_day = models.PositiveSmallIntegerField(
+        null=True, blank=True, editable=False,
+        help_text='Day of the month this contract is billed on. Follows the next billing date.',
     )
     recurring_amount = models.DecimalField(
         max_digits=12, decimal_places=2, default=0,
@@ -2873,7 +2887,24 @@ class Contract(models.Model):
             was_active = bool(self.pk) and type(self).objects.filter(pk=self.pk, status='active').exists()
             if not was_active:
                 self.require_esign('activated')
+        if self._follow_billing_day() and kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = {*kwargs['update_fields'], 'billing_day'}
         super().save(*args, **kwargs)
+
+    def _follow_billing_day(self):
+        """Keep `billing_day` in step with a next billing date someone set
+        (102.17). True when it changed. A date that is the billing day of its
+        month, or the last day of a month without it, changes nothing."""
+        nxt = self.next_billing_date
+        if not isinstance(nxt, date):
+            return False
+        day = self.billing_day
+        if day is None and self._state.adding and isinstance(self.start_date, date):
+            day = self.start_date.day      # starts on the 31st, first billed 28 February
+        if day is None or _day_in_month(nxt, day) != nxt:
+            day = nxt.day
+        changed, self.billing_day = day != self.billing_day, day
+        return changed
 
     @property
     def hours_used(self):
@@ -2932,7 +2963,7 @@ class Contract(models.Model):
         agreement billed in arrears."""
         if period_start is None or not self.bill_in_arrears:
             return period_start
-        return Contract._advance_billing(period_start, self.billing_frequency)
+        return self.next_period_start(period_start)
 
     def billing_periods_due(self, today, limit=1000):
         """Billing periods whose invoice date has come: 1 for an agreement in
@@ -2943,7 +2974,7 @@ class Contract(models.Model):
             if on is None or on > today:
                 break
             due += 1
-            nxt = Contract._advance_billing(nxt, self.billing_frequency)
+            nxt = self.next_period_start(nxt)
         return due
 
     # --- Roadmap 70.4: billing bundled services ------------------------------
@@ -3059,6 +3090,16 @@ class Contract(models.Model):
         return tuple(sorted((b.name, f'{b.quantity:.2f}', f'{b.unit_price:.2f}', b.recurring_period)
                             for b in self.bundle_items.exclude(recurring_period='one_time')))
 
+    def next_period_start(self, period_start, frequency=None):
+        """The start of the billing period after the one starting
+        `period_start`, on this contract's billing day: 31 January, 28
+        February, 31 March (102.17). None without recurring billing."""
+        nxt = Contract._advance_billing(period_start, frequency or self.billing_frequency)
+        day = self.billing_day
+        if nxt is None or not day or _day_in_month(period_start, day) != period_start:
+            return nxt
+        return _day_in_month(nxt, day)
+
     @staticmethod
     def _advance_billing(date_in, frequency: str):
         from dateutil.relativedelta import relativedelta as _rd
@@ -3088,17 +3129,11 @@ class Contract(models.Model):
         credited here.
         """
         from datetime import timedelta as _td
-        from dateutil.relativedelta import relativedelta as _rd
         if not self.proration_enabled:
             return 1.0
         # The period is [period_start, period_end)
-        if frequency == 'monthly':
-            period_end = period_start + _rd(months=1)
-        elif frequency == 'quarterly':
-            period_end = period_start + _rd(months=3)
-        elif frequency == 'yearly':
-            period_end = period_start + _rd(years=1)
-        else:
+        period_end = self.next_period_start(period_start, frequency)
+        if period_end is None:
             return 1.0
         active_start, active_end = period_start, period_end
         if not self.last_billed_at and self.start_date and self.start_date > period_start:

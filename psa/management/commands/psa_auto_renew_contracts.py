@@ -138,6 +138,7 @@ class Command(BaseCommand):
                     notice_period_days=c.notice_period_days,
                     billing_frequency=c.billing_frequency,
                     next_billing_date=next_billing,
+                    billing_day=c.billing_day,
                     recurring_amount=c.recurring_amount,
                     # Carried so the renewal's first invoice is not treated
                     # as a brand-new subscription by `_proration_factor`.
@@ -217,7 +218,7 @@ class Command(BaseCommand):
         one never billed and without a cursor starts on the renewal's start
         date. Billing disabled ('none') keeps whatever was there.
         """
-        from psa.models import Contract, Invoice
+        from psa.models import Invoice
         if old.billing_frequency == 'none':
             return old.next_billing_date
         last_billed = (Invoice.objects
@@ -234,6 +235,6 @@ class Command(BaseCommand):
         guard = 0
         while (last_billed is not None and nxt is not None
                and nxt <= last_billed and guard < 1000):
-            nxt = Contract._advance_billing(nxt, old.billing_frequency)
+            nxt = old.next_period_start(nxt)
             guard += 1
         return nxt
