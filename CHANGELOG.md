@@ -5,6 +5,48 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.938] - 2027-01-01
+
+Cryptographic Security arrives as a beta: see which encryption each customer uses and what has to be replaced. It is off
+until you switch it on.
+
+### Added
+- **Cryptographic Security (beta, off by default).** A superuser switches it on under Administration → Modules →
+  Optional Modules. Its features and each customer are then switched on one by one. Try it with one customer first, and
+  check its results before you act on them (158.1).
+  - An inventory of algorithms, protocols and certificates, from files and from records Clientst0r already has. Nothing
+    is scanned, and nothing is stored without an approved authorization (158.2–158.5).
+  - Results against policies based on NIST, BSI, NCSC and joint US publications, or your own. Unknown never counts as
+    meeting a policy (158.6, 158.7).
+  - Post-quantum readiness, exceptions with an end date, migration plans, and tickets, projects and draft quotes from
+    findings (158.8, 158.13–158.16).
+  - Dashboards, 129 ready-made reports, alerts, an API and optional portal pages (158.9, 158.17–158.20).
+  - Drafts written with AI (OPTIONAL AI), with a switch of their own (158.21).
+- The website monitor shows the key and signature type of a site's certificate. This works without the module and makes
+  no extra connection.
+
+### Changed
+- Built-in roles you haven't customized, and the Owners group, get permissions for the module. They do nothing while it
+  is off. Check them before you switch it on. Customized roles get none.
+
+### Fixed
+- The total time limit of outgoing calls now includes connecting and the pauses between retries. An address that didn't
+  answer could hold a worker much longer than intended (51.166).
+
+### Known limits of the beta
+- AI drafts, e-mails and the weekly check of official policy pages were tested with simulated services only.
+- No connected application can supply records yet.
+- There are no rules for CNSA 2.0, because its dates could not be confirmed. Its report is not available.
+- Own report templates have no charts, sorting, grouping, filters or preview, and dashboard panels can't be moved.
+- The list of vendor products starts empty.
+- The pages were not checked with a screen reader or on a phone.
+
+### Upgrade notes
+- No new packages and no new settings in `.env`. The update adds tables and columns.
+- Switching the module off stops its work and keeps its records. Switching it on again brings back the earlier settings,
+  authorizations and schedules.
+- With *Standards updates* on, the server reads public pages of NIST, the BSI and the NCSC once a week.
+
 ## [3.17.937] - 2027-01-01
 
 Outgoing HTTPS calls that use a total time limit work again.
