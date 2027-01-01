@@ -51,7 +51,7 @@ class ProcurementModelTests(TestCase):
 
     def test_pr_next_number(self):
         from django.utils import timezone
-        year = timezone.now().year
+        year = timezone.localdate().year
         pr1 = self.PR.objects.create(organization=self.org, title='First')
         pr2 = self.PR.objects.create(organization=self.org, title='Second')
         self.assertEqual(pr1.pr_number, f'PR-{year}-00001')
@@ -74,7 +74,7 @@ class ProcurementModelTests(TestCase):
 
     def test_po_next_number(self):
         from django.utils import timezone
-        year = timezone.now().year
+        year = timezone.localdate().year
         po1 = self.PO.objects.create(
             organization=self.org, vendor_name='V1', title='T1')
         po2 = self.PO.objects.create(

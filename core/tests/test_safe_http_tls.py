@@ -61,6 +61,7 @@ class TlsTests(net._FakeNetworkTestCase):
 
         def trusting():
             session = build()
+            session.trust_env = False    # no CA bundle or proxy of the machine
             session.verify = self.ca
             return session
 
@@ -70,6 +71,7 @@ class TlsTests(net._FakeNetworkTestCase):
 
     def session(self, **kwargs):
         session = safe_http.guard_session(requests.Session(), safe_http.configured_service_policy(), **kwargs)
+        session.trust_env = False
         session.verify = self.ca
         return session
 

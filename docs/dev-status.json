@@ -295,20 +295,20 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 89.9,
+        "development_pct": 90.0,
         "features": 513,
         "implementation": {
-          "complete": 448,
+          "complete": 449,
           "early": 0,
           "not_started": 46,
           "partial": 4,
-          "substantial": 15
+          "substantial": 14
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 61.6,
-        "ready": 316,
+        "readiness_pct": 61.8,
+        "ready": 317,
         "tested": 463,
         "tested_share_of_implemented_pct": 99.3,
         "testing_pct": 90.3
@@ -383,15 +383,15 @@
       "development_pct": 91.1,
       "features": 1542,
       "implementation": {
-        "complete": 1372,
+        "complete": 1373,
         "early": 0,
         "not_started": 120,
         "partial": 22,
-        "substantial": 28
+        "substantial": 27
       },
       "implemented_untested": 7,
-      "readiness_pct": 68.5,
-      "ready": 1057,
+      "readiness_pct": 68.6,
+      "ready": 1058,
       "scope": {
         "current": 1542,
         "future": 125,
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.928",
+      "last_activity_version": "3.17.937",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1809,7 +1809,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.936",
+  "reference_version": "3.17.937",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

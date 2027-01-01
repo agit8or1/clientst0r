@@ -29245,14 +29245,13 @@
    "title": "Diagram pictures no longer pile up in uploads and backups"
   },
   "51.165": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/safe_http.py"
    ],
    "implementation_note": "The descriptor of a TLS socket is duplicated with os.dup; the total deadline shuts that copy down.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not released.",
+   "readiness": "ready",
    "reviewed": "2026-12-31",
    "scope": "current",
    "test_evidence": [

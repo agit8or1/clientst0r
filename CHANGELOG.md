@@ -5,6 +5,16 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.937] - 2027-01-01
+
+Outgoing HTTPS calls that use a total time limit work again.
+
+### Fixed
+- Since 3.17.892, guarded HTTPS calls with a total time limit failed. This affected outgoing webhooks, threat
+  intelligence feeds and alert channels, Twilio click to call, customer domain discovery and property import from a web
+  address. After updating, test the ones you use again. RMM and PSA connections and AI providers were not affected
+  (51.165).
+
 ## [3.17.936] - 2026-12-31
 
 Closes two gaps in the fixes of 3.17.930. Update soon if you turn e-mails into tickets.
