@@ -2,13 +2,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/github/clientst0r-wordmark-dark.svg">
-  <img src="docs/images/github/clientst0r-wordmark.svg" alt="Clientst0r" width="420">
+  <img src="docs/images/github/clientst0r-wordmark.svg" alt="ClientSt0r" width="420">
 </picture>
 
-### The MSP operations platform you actually own.
+# ClientSt0r — MSP Operations Platform
 
-Self-hosted, open-source professional services automation, IT documentation, credential management,
-infrastructure documentation, Service Intelligence and business operations, in one application.
+Manage service tickets, contracts, billing, assets, IT documentation and credentials in one
+self-hosted, open-source platform. Customer 360 connects each client’s infrastructure and service history
+with your professional services automation (PSA) workflows.
 
 **Self-hosted · MIT licensed · Unlimited technicians and customers · No paid feature tiers**
 
