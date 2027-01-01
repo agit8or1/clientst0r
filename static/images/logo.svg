@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 64" width="230" height="64">
-  <!-- Clientst0r wordmark: icon, one-line name, tagline -->
-  <title>Clientst0r</title>
+  <!-- ClientSt0r wordmark: icon, one-line name, tagline -->
+  <title>ClientSt0r</title>
   <defs>
     <linearGradient id="iconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#3b82f6"/>
@@ -20,7 +20,7 @@
     <circle cx="35" cy="27" r="6" fill="white" opacity="0.3"/>
   </g>
   <text x="50" y="37" font-family="'Segoe UI', 'Roboto', 'Arial', sans-serif" font-size="30" font-weight="600"
-        fill="#1e293b" letter-spacing="-0.5">Clientst<tspan font-weight="700" fill="url(#zeroGradient)">0</tspan>r</text>
+        fill="#1e293b" letter-spacing="-0.5">ClientSt<tspan font-weight="700" fill="url(#zeroGradient)">0</tspan>r</text>
   <text x="51" y="54" font-family="'Segoe UI', 'Roboto', 'Arial', sans-serif" font-size="9.5" font-weight="400"
-        fill="#64748b" letter-spacing="0.6">IT DOCUMENTATION PLATFORM</text>
+        fill="#64748b" letter-spacing="0.6">MSP OPERATIONS PLATFORM</text>
 </svg>
