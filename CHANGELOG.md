@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased — 3.17.939]
 
+### Changed
+- **Country lookups are encrypted.** While the local country database is missing, the firewall looks up a visitor's
+  country at DB-IP over HTTPS, no longer over an unencrypted connection to another service. The new switch *Look up
+  countries online when the local database is missing* on the firewall page turns it off. It is on after an upgrade,
+  because an allow list blocks every visitor whose country is unknown (157.10).
+- **The Location maps module switches address lookups too.** With it off, no address or position is sent to a map,
+  property or picture service. Before, it only hid maps (157.10).
+
 ### Fixed
 - **Contracts billed on the 29th, 30th or 31st keep their billing day.** After a shorter month they moved to an earlier
   day and stayed there. They are now billed on the last day of the shorter month and on their own day again after that.

@@ -33320,16 +33320,23 @@
    "title": "One AI switch and one set of limits for every AI feature (OPTIONAL AI)"
   },
   "157.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "The online country lookup used without a database goes over HTTPS or is removed, and address lookups get an installation-wide switch.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/geoip_db.py",
+    "core/migrations/0176_firewall_online_lookup.py",
+    "locations/lookups.py"
+   ],
+   "implementation_note": "FirewallSettings.geoip_online_lookup (on by default, so an upgrade changes nothing) guards the HTTPS lookup at api.db-ip.com. locations_map_enabled now stops geocoding, property data, satellite and street pictures and the embedded Google map.",
    "phase": "157",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-29 code review",
+   "readiness": "ready",
+   "reviewed": "2027-01-01",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_geoip_firewall.py::LookupTests",
+    "core/tests/test_geoip_firewall.py::OnlineLookupSettingTests",
+    "locations/tests_lookups_off.py::LookupsOffTests"
+   ],
+   "testing": "automated",
    "title": "Encrypted country lookup and choice for address lookups"
   },
   "157.11": {

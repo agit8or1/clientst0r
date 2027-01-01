@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.3%** | 1378 complete, 49 substantial, 23 partial, 0 early, 96 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.3%** | 1442 of 1546 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **68.8%** | 1063 of 1546 features implemented, tested and without a known gap |
+| **Development completion** | **92.3%** | 1379 complete, 49 substantial, 23 partial, 0 early, 95 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.3%** | 1443 of 1546 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **68.8%** | 1064 of 1546 features implemented, tested and without a known gap |
 
 1546 current features counted; 125 future and 5 withdrawn features are excluded (1676 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 81.5% | 82.0% | 62.6% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 517 | 93.3% | 94.8% | 62.1% |
+| Security | 517 | 93.5% | 95.0% | 62.3% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -154,7 +154,7 @@ Work being implemented now or approved as the next P0 task.
 | 8 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
-| 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
+| 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.13 and 157.15 with a real Snyk account; 157.14 with a hosted database | 117, 151 |
 | 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | trial of the beta with a first customer, then real mail, AI and official sources (158.6, 158.19, 158.21) | 118, 157 |
 
 <!-- /generated:now -->
@@ -347,7 +347,7 @@ unchanged. Click a feature for its details.
 | 151 | [Vault security hardening and host-proof encryption](#phase-151) | P0 | 🔵 In progress | 111, 117 | 151.25 mobile app refusal guidance; 151.18 backup restore test and finalize; 151.23 MySQL and hardware-key tests |
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
-| 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
+| 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.13 and 157.15 with a real Snyk account; 157.14 with a hosted database |
 | 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | trial of the beta with a first customer, then real mail, AI and official sources (158.6, 158.19, 158.21) |
 
 <details markdown="1">
@@ -5806,9 +5806,9 @@ The engine only reads; changes go through the approval path of 155.5.
 <a id="phase-157"></a>
 
 ## Phase 157 — Security transparency and installation health **(L · P1 · security)** [in progress]
-<!-- phase: ws=F view=now deps="117, 151" next="157.10 encrypted country lookup and choice for address lookups" -->
+<!-- phase: ws=F view=now deps="117, 151" next="157.13 and 157.15 with a real Snyk account; 157.14 with a hosted database" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 117, 151  
-**Next:** 157.10 encrypted country lookup and choice for address lookups
+**Next:** 157.13 and 157.15 with a real Snyk account; 157.14 with a hosted database
 
 <details markdown="1">
 <summary>Details and acceptance criteria</summary>
@@ -5839,8 +5839,8 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
   My Vault items and vault attachments: 60 an hour per user. Data export asks for password and code. Opening a Secure Note writes an audit entry first. At most 20 API keys created or rotated an hour.
 - **157.12 Microsoft 365 requests stay on Microsoft Graph** *(shipped v3.17.932)* —
   a request with a Microsoft 365 token goes to graph.microsoft.com only, next-page links included, and a repeated page link ends the read.
-- **157.10 Encrypted country lookup and choice for address lookups** *(planned)* —
-  the online country lookup used without a database goes over HTTPS or is removed, and address lookups get an installation-wide switch.
+- **157.10 Encrypted country lookup and choice for address lookups** *(shipped v3.17.939)* —
+  while the local country database is missing, countries are looked up at DB-IP over HTTPS, and a switch on the firewall page turns that off. With the Location maps module off, no address or position is sent to a map, property or picture service.
 - **157.13 Snyk schedule and scan types follow the settings page** *(shipped v3.17.933)* —
   automatic scans use the frequency and scan types of the Snyk page once automated scans are switched on (off by default). A scan that failed or can't be read is shown as failed instead of clean, and code and infrastructure findings are counted.
 - **157.15 Snyk container scan names its image** *(shipped v3.17.934)* —

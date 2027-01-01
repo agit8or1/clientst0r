@@ -295,23 +295,23 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 93.3,
+        "development_pct": 93.5,
         "features": 517,
         "implementation": {
-          "complete": 453,
+          "complete": 454,
           "early": 0,
-          "not_started": 23,
+          "not_started": 22,
           "partial": 5,
           "substantial": 36
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 62.1,
-        "ready": 321,
-        "tested": 490,
+        "readiness_pct": 62.3,
+        "ready": 322,
+        "tested": 491,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.8
+        "testing_pct": 95.0
       },
       {
         "development_pct": 76.3,
@@ -383,21 +383,21 @@
       "development_pct": 92.3,
       "features": 1546,
       "implementation": {
-        "complete": 1378,
+        "complete": 1379,
         "early": 0,
-        "not_started": 96,
+        "not_started": 95,
         "partial": 23,
         "substantial": 49
       },
       "implemented_untested": 7,
       "readiness_pct": 68.8,
-      "ready": 1063,
+      "ready": 1064,
       "scope": {
         "current": 1546,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1442,
+      "tested": 1443,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.3,
       "total": 1676
@@ -1792,7 +1792,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.935",
+      "last_activity_version": "3.17.939",
       "number": "157",
       "title": "Security transparency and installation health",
       "workstream": "F"
