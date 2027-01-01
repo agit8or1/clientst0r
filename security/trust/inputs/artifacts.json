@@ -2,17 +2,17 @@
  {
   "id": "source-tag",
   "kind": "Signed source tag",
-  "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.936",
+  "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.937",
   "sha256": null,
-  "verification": "git tag -v v3.17.936 with the key in the repository; the in-app updater makes the same check.",
+  "verification": "git tag -v v3.17.937 with the key in the repository; the in-app updater makes the same check.",
   "limitations": "Signed by the maintainer. It proves who made the tag, not that someone else reviewed it.",
   "status": "partial",
-  "version": "3.17.936",
-  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
-  "reviewedAt": "2026-12-31T16:57:00Z",
+  "version": "3.17.937",
+  "reviewedCommit": "522b15091ae25ffe82446cf2c4b4a2ee9fcb728a",
+  "reviewedAt": "2027-01-01T01:48:51Z",
   "evidence": [
    {
-    "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.936"
+    "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.937"
    }
   ]
  },
@@ -20,13 +20,13 @@
   "id": "container",
   "kind": "Container image (linux/amd64)",
   "url": "https://ghcr.io/agit8or1/clientst0r",
-  "sha256": "sha256:dbcbfbeb7a412279f93fe6f3390b286df6139f7051141762c4a6b8618ba00698",
-  "verification": "scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.936",
-  "limitations": "Signed by the image workflow, which also checked the signature. The digest was compared with the registry on 2026-12-31; the signature check was not repeated outside the workflow. SBOM and provenance travel with the image digest. Only linux/amd64 is built.",
+  "sha256": "sha256:bc64f73ad57709ddc09206e3f04868c49d518593f22afa7ff03b9821edd6b19f",
+  "verification": "scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.937",
+  "limitations": "Signed by the image workflow, which also checked the signature. The digest was compared with the registry on 2027-01-01; the signature check was not repeated outside the workflow. SBOM and provenance travel with the image digest. Only linux/amd64 is built.",
   "status": "partial",
-  "version": "3.17.936",
-  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
-  "reviewedAt": "2026-12-31T16:57:00Z",
+  "version": "3.17.937",
+  "reviewedCommit": "522b15091ae25ffe82446cf2c4b4a2ee9fcb728a",
+  "reviewedAt": "2027-01-01T01:48:51Z",
   "evidence": [
    {
     "path": ".github/workflows/docker-image.yml"
@@ -35,41 +35,41 @@
     "path": "scripts/verify_image_signature.sh"
    },
    {
-    "url": "https://github.com/agit8or1/clientst0r/actions/runs/52996221880"
+    "url": "https://github.com/agit8or1/clientst0r/actions/runs/53066444346"
    }
   ]
  },
  {
   "id": "release-files",
   "kind": "Release files: source archive, component list, checksums",
-  "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.936",
+  "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.937",
   "sha256": null,
   "verification": "sha256sum -c SHA256SUMS, then gh attestation verify FILE -R agit8or1/clientst0r --signer-workflow agit8or1/clientst0r/.github/workflows/release-evidence.yml",
-  "limitations": "Checked on 2026-12-31: checksums and attestations of all files, and a rebuild of the source archive with the same bytes. v3.17.932 is the first release with the full set; most earlier releases have none of these files. The component lists were not compared with the code by hand. The image reports are attached twice, and the copies named after the commit are not in SHA256SUMS.",
+  "limitations": "Checked on 2027-01-01: checksums and attestations of all files, and a rebuild of the source archive with the same bytes. v3.17.932 is the first release with the full set; most earlier releases have none of these files. The component lists were not compared with the code by hand. The image reports are attached twice, and the copies named after the commit are not in SHA256SUMS.",
   "status": "verified",
-  "version": "3.17.936",
-  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
-  "reviewedAt": "2026-12-31T16:57:00Z",
+  "version": "3.17.937",
+  "reviewedCommit": "522b15091ae25ffe82446cf2c4b4a2ee9fcb728a",
+  "reviewedAt": "2027-01-01T01:48:51Z",
   "evidence": [
    {
-    "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.936"
+    "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.937"
    },
    {
-    "url": "https://github.com/agit8or1/clientst0r/actions/runs/52996229167"
+    "url": "https://github.com/agit8or1/clientst0r/actions/runs/53066450145"
    }
   ]
  },
  {
   "id": "browser-extension",
   "kind": "Browser extension",
-  "url": "https://github.com/agit8or1/clientst0r/releases/download/v3.17.936/clientst0r-3.17.936-browser-extension.zip",
+  "url": "https://github.com/agit8or1/clientst0r/releases/download/v3.17.937/clientst0r-3.17.937-browser-extension.zip",
   "sha256": "sha256:497971388396a7462a8e9d56edab0635b6858ab26a609264ee67f0a47b5f029c",
   "verification": "Check the ZIP on the release page like the other release files, or compare the files with the signed tag.",
   "limitations": "Not signed for browsers and not in a browser store. The checksum is for the ZIP on the release page. The app builds its own ZIP on request, and that one has a different checksum.",
   "status": "partial",
-  "version": "3.17.936",
-  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
-  "reviewedAt": "2026-12-31T16:57:00Z",
+  "version": "3.17.937",
+  "reviewedCommit": "522b15091ae25ffe82446cf2c4b4a2ee9fcb728a",
+  "reviewedAt": "2027-01-01T01:48:51Z",
   "evidence": [
    {
     "path": "core/views/mobile.py",
@@ -85,9 +85,9 @@
   "verification": "Google Play checks the signature of installs from the store.",
   "limitations": "Built outside this repository. No component list, checksum or build provenance is published.",
   "status": "unknown",
-  "version": "3.17.936",
-  "reviewedCommit": "3f10151d97a44cdee6aee78f310a75509f2b5073",
-  "reviewedAt": "2026-12-31T16:57:00Z",
+  "version": "3.17.937",
+  "reviewedCommit": "522b15091ae25ffe82446cf2c4b4a2ee9fcb728a",
+  "reviewedAt": "2027-01-01T01:48:51Z",
   "evidence": []
  }
 ]

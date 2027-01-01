@@ -3,7 +3,7 @@
 Every connection that Clientst0r can start, from the server or from the browser of a user. This page is generated from
 `security/trust/inputs/connections.json`; edit that file and run `python3 scripts/security/outbound_doc.py`.
 
-* Reviewed version: 3.17.936, commit [`3f10151d97a4`](https://github.com/agit8or1/clientst0r/tree/3f10151d97a44cdee6aee78f310a75509f2b5073).
+* Reviewed version: 3.17.937, commit [`522b15091ae2`](https://github.com/agit8or1/clientst0r/tree/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a).
 * **On after installation** means that nobody has to turn it on. It still waits for its trigger: the password
   check, for example, does nothing until a password is stored.
 * "Partial" means that the entry comes from reading the source. "Verified" means that the attempt was also seen on a
@@ -109,7 +109,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No update notices. Everything else works. |
 | Limits | Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
 | On after installation | Yes |
-| Source | [core/upgrade/discovery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/upgrade/discovery.py#L56-L58), [core/upgrade/discovery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/upgrade/discovery.py#L89-L94), [core/upgrade/channels.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/upgrade/channels.py#L86-L93), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/scheduling.py#L770) |
+| Source | [core/upgrade/discovery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/upgrade/discovery.py#L56-L58), [core/upgrade/discovery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/upgrade/discovery.py#L89-L94), [core/upgrade/channels.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/upgrade/channels.py#L86-L93), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/scheduling.py#L770) |
 
 ### update-apply
 
@@ -124,7 +124,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Updates cannot be downloaded. The running version keeps working. |
 | Limits | Package index addresses are pip defaults and can be changed on the server. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/upgrade/revision.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/upgrade/revision.py#L155-L164), [core/upgrade/preflight.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/upgrade/preflight.py#L252-L303), [deploy/update_instructions.sh](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/deploy/update_instructions.sh#L231-L239), [scripts/auto_update.sh](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/scripts/auto_update.sh#L58) |
+| Source | [core/upgrade/revision.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/upgrade/revision.py#L155-L164), [core/upgrade/preflight.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/upgrade/preflight.py#L252-L303), [deploy/update_instructions.sh](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/deploy/update_instructions.sh#L231-L239), [scripts/auto_update.sh](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/scripts/auto_update.sh#L58) |
 
 ### install-dependencies
 
@@ -139,7 +139,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | A new online installation cannot finish. |
 | Limits | What the npm and Snyk installers contact beyond the registry was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | Yes |
-| Source | [install.sh](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/install.sh#L66), [install.sh](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/install.sh#L630-L634), [install.sh](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/install.sh#L678-L704), [Dockerfile](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/Dockerfile#L46-L59) |
+| Source | [install.sh](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/install.sh#L66), [install.sh](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/install.sh#L630-L634), [install.sh](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/install.sh#L678-L704), [Dockerfile](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/Dockerfile#L46-L59) |
 
 ### mobile-build-tools
 
@@ -154,7 +154,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Mobile builds fail. |
 | Limits | What the Expo build tools send was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/management/commands/build_mobile_app.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/management/commands/build_mobile_app.py) |
+| Source | [core/management/commands/build_mobile_app.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/management/commands/build_mobile_app.py) |
 
 ### server-package-check
 
@@ -169,7 +169,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last package list is used and may be old. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/management/commands/scan_system_packages.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/management/commands/scan_system_packages.py#L86-L135) |
+| Source | [core/management/commands/scan_system_packages.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/management/commands/scan_system_packages.py#L86-L135) |
 
 ## Security checks
 
@@ -186,7 +186,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Countries are unknown or come from an old file. |
 | Limits | Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
 | On after installation | Yes |
-| Source | [core/geoip_db.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/geoip_db.py#L32), [core/geoip_db.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/geoip_db.py#L103-L130), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/scheduling.py#L763) |
+| Source | [core/geoip_db.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/geoip_db.py#L32), [core/geoip_db.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/geoip_db.py#L103-L130), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/scheduling.py#L763) |
 
 ### geoip-online-lookup
 
@@ -201,7 +201,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The country is unknown for that visitor. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/geoip_db.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/geoip_db.py#L72-L99), [core/firewall_middleware.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/firewall_middleware.py#L32-L35), [core/firewall_middleware.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/firewall_middleware.py#L79) |
+| Source | [core/geoip_db.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/geoip_db.py#L72-L99), [core/firewall_middleware.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/firewall_middleware.py#L32-L35), [core/firewall_middleware.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/firewall_middleware.py#L79) |
 
 ### breached-password-server
 
@@ -216,7 +216,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Items are not checked; saving still works. |
 | Limits | The switch does not cover the check in the browser, listed separately. Third party: Have I Been Pwned answers with every hash suffix for the prefix, so it is not told which one was meant. What it logs is not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
 | On after installation | Yes |
-| Source | [vault/breach_checker.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/vault/breach_checker.py#L17-L66), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/scheduling.py#L447) |
+| Source | [vault/breach_checker.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/vault/breach_checker.py#L17-L66), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/scheduling.py#L447) |
 
 ### breached-password-browser
 
@@ -231,7 +231,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No warning in the form. |
 | Limits | Third party: as for the server check. Read from the source; not observed on the network. |
 | On after installation | Yes |
-| Source | [templates/vault/password_form.html](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/templates/vault/password_form.html#L639), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/config/settings.py#L721) |
+| Source | [templates/vault/password_form.html](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/templates/vault/password_form.html#L639), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/config/settings.py#L721) |
 
 ### python-package-audit
 
@@ -246,7 +246,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last result stays and shows its date. |
 | Limits | The address is chosen by pip-audit, a separate program. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
 | On after installation | Yes |
-| Source | [core/management/commands/scan_python_packages.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/management/commands/scan_python_packages.py#L64-L110), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/scheduling.py#L490) |
+| Source | [core/management/commands/scan_python_packages.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/management/commands/scan_python_packages.py#L64-L110), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/scheduling.py#L490) |
 
 ### snyk
 
@@ -261,7 +261,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No Snyk results. |
 | Limits | The Snyk tool is separate software; what it sends was not captured, and the project does not switch off its usage reporting. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/management/commands/run_snyk_scan.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/management/commands/run_snyk_scan.py#L28-L43), [core/management/commands/run_snyk_scan.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/management/commands/run_snyk_scan.py#L152-L175), [core/snyk_cli.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/snyk_cli.py#L27), [core/settings_views/snyk.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/settings_views/snyk.py#L332), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L251), [core/snyk_schedule.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/snyk_schedule.py#L17-L54), [core/container_images.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/container_images.py) |
+| Source | [core/management/commands/run_snyk_scan.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/management/commands/run_snyk_scan.py#L28-L43), [core/management/commands/run_snyk_scan.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/management/commands/run_snyk_scan.py#L152-L175), [core/snyk_cli.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/snyk_cli.py#L27), [core/settings_views/snyk.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/settings_views/snyk.py#L332), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L251), [core/snyk_schedule.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/snyk_schedule.py#L17-L54), [core/container_images.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/container_images.py) |
 
 ### audit-external-copy
 
@@ -276,7 +276,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Records wait locally and are sent later. |
 | Limits | None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [audit/shipping.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/audit/shipping.py#L77-L215) |
+| Source | [audit/shipping.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/audit/shipping.py#L77-L215) |
 
 ## Maps, addresses and buildings
 
@@ -293,7 +293,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The site has no coordinates; saving still works. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | Yes |
-| Source | [locations/services/geocoding.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/geocoding.py#L22-L23), [locations/services/geocoding.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/geocoding.py#L123-L181), [accounts/views/organizations.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/accounts/views/organizations.py#L153-L164), [locations/forms.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/forms.py#L12-L16) |
+| Source | [locations/services/geocoding.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/geocoding.py#L22-L23), [locations/services/geocoding.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/geocoding.py#L123-L181), [accounts/views/organizations.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/accounts/views/organizations.py#L153-L164), [locations/forms.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/forms.py#L12-L16) |
 
 ### map-tiles
 
@@ -308,7 +308,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Markers show on an empty background. |
 | Limits | The content security policy also allows server.arcgisonline.com; no page of the reviewed version loads from it. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | Yes |
-| Source | [static/js/dashboard_map.js](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/static/js/dashboard_map.js#L411), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/config/settings.py#L677), [locations/dashboard_map.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/dashboard_map.py#L107) |
+| Source | [static/js/dashboard_map.js](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/static/js/dashboard_map.js#L411), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/config/settings.py#L677), [locations/dashboard_map.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/dashboard_map.py#L107) |
 
 ### google-maps
 
@@ -323,7 +323,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | OpenStreetMap is used for geocoding; no pictures. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [locations/services/geocoding.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/geocoding.py#L66-L120), [locations/services/satellite_imagery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/satellite_imagery.py#L88-L118), [templates/locations/location_detail.html](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/templates/locations/location_detail.html#L456), [locations/views.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/views.py#L244) |
+| Source | [locations/services/geocoding.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/geocoding.py#L66-L120), [locations/services/satellite_imagery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/satellite_imagery.py#L88-L118), [templates/locations/location_detail.html](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/templates/locations/location_detail.html#L456), [locations/views.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/views.py#L244) |
 
 ### satellite-images
 
@@ -338,7 +338,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No picture. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [locations/services/satellite_imagery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/satellite_imagery.py#L23-L41), [locations/services/satellite_imagery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/satellite_imagery.py#L120-L183) |
+| Source | [locations/services/satellite_imagery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/satellite_imagery.py#L23-L41), [locations/services/satellite_imagery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/satellite_imagery.py#L120-L183) |
 
 ### property-records
 
@@ -353,7 +353,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No building data. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | Depends |
-| Source | [locations/services/property_data.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/property_data.py#L97-L190), [locations/services/municipal_data.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/municipal_data.py), [locations/forms.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/forms.py#L17-L21) |
+| Source | [locations/services/property_data.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/property_data.py#L97-L190), [locations/services/municipal_data.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/municipal_data.py), [locations/forms.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/forms.py#L17-L21) |
 
 ### dispatch-routing
 
@@ -368,7 +368,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Straight-line estimates are used. |
 | Limits | A public server chosen here would receive technician positions. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [field_ops/geo_dispatch.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/field_ops/geo_dispatch.py#L210-L235) |
+| Source | [field_ops/geo_dispatch.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/field_ops/geo_dispatch.py#L210-L235) |
 
 ## Pages in the browser
 
@@ -385,7 +385,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Diagrams cannot be edited; stored pictures still show. |
 | Limits | The editor is code served by diagrams.net at the time of use, so what it does with the diagram cannot be fixed or verified here. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | Yes |
-| Source | [templates/docs/diagram_editor.html](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/templates/docs/diagram_editor.html#L45), [templates/docs/diagram_editor.html](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/templates/docs/diagram_editor.html#L63), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/config/settings.py#L725) |
+| Source | [templates/docs/diagram_editor.html](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/templates/docs/diagram_editor.html#L45), [templates/docs/diagram_editor.html](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/templates/docs/diagram_editor.html#L63), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/config/settings.py#L725) |
 
 ### diagram-pictures
 
@@ -400,7 +400,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No new preview pictures. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [docs/management/commands/generate_diagram_pngs.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/management/commands/generate_diagram_pngs.py) |
+| Source | [docs/management/commands/generate_diagram_pngs.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/management/commands/generate_diagram_pngs.py) |
 
 ### background-pictures
 
@@ -415,7 +415,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Plain background. |
 | Limits | The default content security policy does not list these hosts, so a browser is expected to block them unless CSP_IMG_SRC_EXTRA adds them; this was not tried in a browser. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/backgrounds.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/backgrounds.py#L19-L30), [core/backgrounds.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/backgrounds.py#L58-L71), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/config/settings.py#L720) |
+| Source | [core/backgrounds.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/backgrounds.py#L19-L30), [core/backgrounds.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/backgrounds.py#L58-L71), [config/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/config/settings.py#L720) |
 
 ### browser-extension
 
@@ -430,7 +430,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The extension does not work. |
 | Limits | The extension asks the browser for access to all sites so that it can fill forms. None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [clientst0r-extension/manifest.json](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/clientst0r-extension/manifest.json), [clientst0r-extension/src/background/service-worker.js](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/clientst0r-extension/src/background/service-worker.js#L39-L95) |
+| Source | [clientst0r-extension/manifest.json](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/clientst0r-extension/manifest.json), [clientst0r-extension/src/background/service-worker.js](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/clientst0r-extension/src/background/service-worker.js#L39-L95) |
 
 ### mobile-app
 
@@ -445,7 +445,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The app does not work without the server. |
 | Limits | The app source was read on a development computer on 2026-12-29; it is not public, so readers cannot check this entry. The source has a crash reporting option (Sentry) that acts only when a build is made with an address for it and with its library, which is not in the dependency list of that source. The builds in the app store were not examined. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [docs/PRIVACY_POLICY.md](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/PRIVACY_POLICY.md), [api_mobile/views_notifications.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/api_mobile/views_notifications.py#L42-L83) |
+| Source | [docs/PRIVACY_POLICY.md](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/PRIVACY_POLICY.md), [api_mobile/views_notifications.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/api_mobile/views_notifications.py#L42-L83) |
 
 ## Messages and notifications
 
@@ -462,7 +462,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Messages are not sent; ticket mail is retried. |
 | Limits | Third party: your mail provider, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/mailer.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/mailer.py#L20-L47), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L173) |
+| Source | [core/mailer.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/mailer.py#L20-L47), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L173) |
 
 ### mail-imap
 
@@ -477,7 +477,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No tickets from mail until it is back. |
 | Limits | Third party: your mail provider, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [psa/imap_guard.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa/imap_guard.py#L22-L52) |
+| Source | [psa/imap_guard.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa/imap_guard.py#L22-L52) |
 
 ### mail-microsoft-graph
 
@@ -492,7 +492,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Mail is retried later. |
 | Limits | Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [psa/graph_outbound.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa/graph_outbound.py#L82-L125), [integrations/providers/m365.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/m365.py#L584-L692) |
+| Source | [psa/graph_outbound.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa/graph_outbound.py#L82-L125), [integrations/providers/m365.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/m365.py#L584-L692) |
 
 ### mobile-push
 
@@ -507,7 +507,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No push; the notification still shows in the application. |
 | Limits | The text is readable by Expo and by the Google or Apple push service. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [api_mobile/push.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/api_mobile/push.py#L33-L64), [api_mobile/push.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/api_mobile/push.py#L77-L120), [api_mobile/signals.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/api_mobile/signals.py#L44) |
+| Source | [api_mobile/push.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/api_mobile/push.py#L33-L64), [api_mobile/push.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/api_mobile/push.py#L77-L120), [api_mobile/signals.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/api_mobile/signals.py#L44) |
 
 ### web-push
 
@@ -522,7 +522,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No push; the notification still shows in the application. |
 | Limits | Third party: the push service cannot read the text, which is encrypted for the browser; it sees time, size and subscription. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [psa/webpush.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa/webpush.py#L54-L60), [psa/webpush.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa/webpush.py#L182-L230) |
+| Source | [psa/webpush.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa/webpush.py#L54-L60), [psa/webpush.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa/webpush.py#L182-L230) |
 
 ### sms
 
@@ -537,7 +537,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No text messages. |
 | Limits | The provider libraries are not in the locked requirements, and they choose the exact address. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/sms.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/sms.py#L12-L190), [core/services/api_key_validator.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/services/api_key_validator.py#L116-L190), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L317) |
+| Source | [core/sms.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/sms.py#L12-L190), [core/services/api_key_validator.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/services/api_key_validator.py#L116-L190), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L317) |
 
 ### telephony
 
@@ -552,7 +552,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No click to call. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [telephony/adapters/twilio.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/telephony/adapters/twilio.py#L54), [telephony/adapters/twilio.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/telephony/adapters/twilio.py#L196-L240) |
+| Source | [telephony/adapters/twilio.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/telephony/adapters/twilio.py#L54), [telephony/adapters/twilio.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/telephony/adapters/twilio.py#L196-L240) |
 
 ### webhooks
 
@@ -567,7 +567,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Deliveries are retried, then marked as failed. |
 | Limits | Third party: the recipient you choose. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/webhook_sender.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/webhook_sender.py#L67-L175), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L329) |
+| Source | [core/webhook_sender.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/webhook_sender.py#L67-L175), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L329) |
 
 ### partner-ticket-share
 
@@ -582,7 +582,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Sharing fails with a message. |
 | Limits | Third party: the partner you choose. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [psa/views/outsourcing.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa/views/outsourcing.py#L40-L85) |
+| Source | [psa/views/outsourcing.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa/views/outsourcing.py#L40-L85) |
 
 ### bug-report
 
@@ -597,7 +597,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The report cannot be sent. |
 | Limits | Only patterns that look like secrets are removed; the text is otherwise sent as written. Third party: GitHub publishes issues to everyone. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/views/operations.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/views/operations.py#L202-L305), [core/github_api.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/github_api.py#L53-L110), [core/github_api.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/github_api.py#L192-L268) |
+| Source | [core/views/operations.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/views/operations.py#L202-L305), [core/github_api.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/github_api.py#L53-L110), [core/github_api.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/github_api.py#L192-L268) |
 
 ## Monitoring
 
@@ -614,7 +614,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Sites show as down. |
 | Limits | Third party: the monitored site. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
 | On after installation | No |
-| Source | [monitoring/models.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/monitoring/models.py#L117-L240) |
+| Source | [monitoring/models.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/monitoring/models.py#L117-L240) |
 
 ### wan-ping
 
@@ -629,7 +629,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Lines show as down. |
 | Limits | Third party: the owner of the address. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [locations/wan_checks.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/wan_checks.py#L60-L110) |
+| Source | [locations/wan_checks.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/wan_checks.py#L60-L110) |
 
 ### domain-discovery
 
@@ -644,7 +644,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last results stay with their date. |
 | Limits | Third party: DNS and registry operators see the query. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
 | On after installation | No |
-| Source | [customer360/domain_discovery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/customer360/domain_discovery.py#L51), [customer360/domain_discovery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/customer360/domain_discovery.py#L323-L350), [customer360/domain_discovery.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/customer360/domain_discovery.py#L385-L530), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/scheduling.py#L1061) |
+| Source | [customer360/domain_discovery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/customer360/domain_discovery.py#L51), [customer360/domain_discovery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/customer360/domain_discovery.py#L323-L350), [customer360/domain_discovery.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/customer360/domain_discovery.py#L385-L530), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/scheduling.py#L1061) |
 
 ### kb-link-check
 
@@ -659,7 +659,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Links are not checked. |
 | Limits | Third party: the linked sites. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
 | On after installation | Yes |
-| Source | [docs/services/link_check.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/services/link_check.py#L37), [docs/services/link_check.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/services/link_check.py#L163-L200), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/scheduling.py#L839) |
+| Source | [docs/services/link_check.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/services/link_check.py#L37), [docs/services/link_check.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/services/link_check.py#L163-L200), [core/models/scheduling.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/scheduling.py#L839) |
 
 ### network-config-backup
 
@@ -674,7 +674,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No new copies. |
 | Limits | None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [netconfig/adapters.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/netconfig/adapters.py), [netconfig/hostkeys.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/netconfig/hostkeys.py) |
+| Source | [netconfig/adapters.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/netconfig/adapters.py), [netconfig/hostkeys.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/netconfig/hostkeys.py) |
 
 ### site-collector
 
@@ -689,7 +689,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Nothing is reported. |
 | Limits | None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [deploy/network-collector/collector.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/deploy/network-collector/collector.py) |
+| Source | [deploy/network-collector/collector.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/deploy/network-collector/collector.py) |
 
 ## Hardware and catalogue data
 
@@ -706,7 +706,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No firmware notices. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [assets/health.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/assets/health.py#L142-L158), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L586) |
+| Source | [assets/health.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/assets/health.py#L142-L158), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L586) |
 
 ### warranty-lookup
 
@@ -721,7 +721,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Dates are entered by hand. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/warranty/dell.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/warranty/dell.py#L43-L60), [integrations/providers/warranty/hp.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/warranty/hp.py#L17-L45), [integrations/providers/warranty/lenovo.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/warranty/lenovo.py#L14-L40), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L587) |
+| Source | [integrations/providers/warranty/dell.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/warranty/dell.py#L43-L60), [integrations/providers/warranty/hp.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/warranty/hp.py#L17-L45), [integrations/providers/warranty/lenovo.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/warranty/lenovo.py#L14-L40), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L587) |
 
 ### hardware-catalogue
 
@@ -736,7 +736,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The built-in models are used. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [hardware/catalog_import.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/hardware/catalog_import.py#L54), [hardware/catalog_import.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/hardware/catalog_import.py#L100-L120) |
+| Source | [hardware/catalog_import.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/hardware/catalog_import.py#L54), [hardware/catalog_import.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/hardware/catalog_import.py#L100-L120) |
 
 ### article-library
 
@@ -751,7 +751,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No sample articles from there. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [docs/management/commands/fetch_kb_from_github.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/management/commands/fetch_kb_from_github.py) |
+| Source | [docs/management/commands/fetch_kb_from_github.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/management/commands/fetch_kb_from_github.py) |
 
 ## Sign-in
 
@@ -768,7 +768,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Directory users cannot sign in; local accounts can. |
 | Limits | StartTLS is on by default but can be turned off. None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [accounts/ldap_backend.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/accounts/ldap_backend.py#L68-L195), [accounts/ldap_group_sync.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/accounts/ldap_group_sync.py), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L193-L203) |
+| Source | [accounts/ldap_backend.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/accounts/ldap_backend.py#L68-L195), [accounts/ldap_group_sync.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/accounts/ldap_group_sync.py), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L193-L203) |
 
 ### sso-entra
 
@@ -783,7 +783,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Microsoft users cannot sign in; local accounts can. |
 | Limits | Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [accounts/azure_auth.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/accounts/azure_auth.py#L50-L53), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L233) |
+| Source | [accounts/azure_auth.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/accounts/azure_auth.py#L50-L53), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L233) |
 
 ### sso-openid
 
@@ -798,7 +798,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Users of the provider cannot sign in; local accounts can. |
 | Limits | Third party: the provider you choose. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [oidc_sso/http.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/oidc_sso/http.py#L36-L118) |
+| Source | [oidc_sso/http.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/oidc_sso/http.py#L36-L118) |
 
 ## Connected systems
 
@@ -815,7 +815,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its sync time. |
 | Limits | Third party: the vendor, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/__init__.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/__init__.py#L17-L34), [integrations/providers/base.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/base.py#L123-L240), [integrations/provider_catalog.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/provider_catalog.py#L311-L496) |
+| Source | [integrations/providers/__init__.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/__init__.py#L17-L34), [integrations/providers/base.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/base.py#L123-L240), [integrations/provider_catalog.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/provider_catalog.py#L311-L496) |
 
 ### rmm-sync
 
@@ -830,7 +830,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its sync time. |
 | Limits | N-able N-sight takes its key in the query string, as its vendor requires. Third party: the vendor, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/rmm_base.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/rmm_base.py), [integrations/provider_catalog.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/provider_catalog.py#L498-L760) |
+| Source | [integrations/providers/rmm_base.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/rmm_base.py), [integrations/provider_catalog.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/provider_catalog.py#L498-L760) |
 
 ### rem0te
 
@@ -845,7 +845,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Local work continues; remote requests fail with a message. |
 | Limits | None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/rem0te/client.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/rem0te/client.py#L70-L200), [psa_ai/services/processor.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa_ai/services/processor.py#L65-L215) |
+| Source | [integrations/rem0te/client.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/rem0te/client.py#L70-L200), [psa_ai/services/processor.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa_ai/services/processor.py#L65-L215) |
 
 ### agit8or-connect
 
@@ -860,7 +860,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Events wait up to 7 days. |
 | Limits | Third party: the application you pair. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [connect/transport.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/connect/transport.py#L31-L91), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L382), [docs/CONNECTED_APPLICATIONS.md](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/CONNECTED_APPLICATIONS.md#L52-L66) |
+| Source | [connect/transport.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/connect/transport.py#L31-L91), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L382), [docs/CONNECTED_APPLICATIONS.md](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/CONNECTED_APPLICATIONS.md#L52-L66) |
 
 ### microsoft365-tenant
 
@@ -875,7 +875,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its date. |
 | Limits | Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/m365.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/m365.py#L19-L85), [integrations/m365_tenant/fetch.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/m365_tenant/fetch.py#L23-L34) |
+| Source | [integrations/providers/m365.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/m365.py#L19-L85), [integrations/m365_tenant/fetch.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/m365_tenant/fetch.py#L23-L34) |
 
 ### microsoft365-administration
 
@@ -890,7 +890,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Changes are made in the Microsoft portal instead. |
 | Limits | Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/m365_admin.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/m365_admin.py#L30-L182) |
+| Source | [integrations/providers/m365_admin.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/m365_admin.py#L30-L182) |
 
 ### microsoft365-documents
 
@@ -905,7 +905,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Those documents cannot be opened. |
 | Limits | Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/m365docs/http.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/m365docs/http.py), [integrations/m365docs/scopes.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/m365docs/scopes.py#L20-L65) |
+| Source | [integrations/m365docs/http.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/m365docs/http.py), [integrations/m365docs/scopes.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/m365docs/scopes.py#L20-L65) |
 
 ### office-editor
 
@@ -920,7 +920,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Documents can be downloaded and uploaded instead. |
 | Limits | None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [office/net.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/office/net.py#L95-L200), [deploy/office-helper/clientst0r-office-helper](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/deploy/office-helper/clientst0r-office-helper), [office/install_guidance.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/office/install_guidance.py) |
+| Source | [office/net.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/office/net.py#L95-L200), [deploy/office-helper/clientst0r-office-helper](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/deploy/office-helper/clientst0r-office-helper), [office/install_guidance.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/office/install_guidance.py) |
 
 ### network-controllers
 
@@ -935,7 +935,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its date. |
 | Limits | Certificate checking can be turned off for a local controller. Third party: the vendor, when its cloud is used. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/unifi.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/unifi.py), [integrations/providers/omada.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/omada.py), [integrations/providers/grandstream.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/grandstream.py) |
+| Source | [integrations/providers/unifi.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/unifi.py), [integrations/providers/omada.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/omada.py), [integrations/providers/grandstream.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/grandstream.py) |
 
 ### mdm
 
@@ -950,7 +950,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its date. |
 | Limits | Third party: the vendor, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [mdm/providers/base.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/mdm/providers/base.py), [mdm/providers/intune.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/mdm/providers/intune.py), [mdm/providers/jamf.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/mdm/providers/jamf.py), [mdm/providers/kandji.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/mdm/providers/kandji.py), [mdm/providers/abm.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/mdm/providers/abm.py), [mdm/providers/android.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/mdm/providers/android.py) |
+| Source | [mdm/providers/base.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/mdm/providers/base.py), [mdm/providers/intune.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/mdm/providers/intune.py), [mdm/providers/jamf.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/mdm/providers/jamf.py), [mdm/providers/kandji.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/mdm/providers/kandji.py), [mdm/providers/abm.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/mdm/providers/abm.py), [mdm/providers/android.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/mdm/providers/android.py) |
 
 ### backup-monitoring
 
@@ -965,7 +965,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Results show as out of date. |
 | Limits | None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [backup_monitoring/providers/_http.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/backup_monitoring/providers/_http.py), [backup_monitoring/providers/veeam.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/backup_monitoring/providers/veeam.py), [backup_monitoring/providers/pbs.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/backup_monitoring/providers/pbs.py), [backup_monitoring/providers/comet.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/backup_monitoring/providers/comet.py) |
+| Source | [backup_monitoring/providers/_http.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/backup_monitoring/providers/_http.py), [backup_monitoring/providers/veeam.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/backup_monitoring/providers/veeam.py), [backup_monitoring/providers/pbs.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/backup_monitoring/providers/pbs.py), [backup_monitoring/providers/comet.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/backup_monitoring/providers/comet.py) |
 
 ### defender-alerts
 
@@ -980,7 +980,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | No new alerts. |
 | Limits | Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [security_alerts/adapters/defender.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/security_alerts/adapters/defender.py#L40-L190), [security_alerts/isolation.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/security_alerts/isolation.py#L174-L200) |
+| Source | [security_alerts/adapters/defender.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/security_alerts/adapters/defender.py#L40-L190), [security_alerts/isolation.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/security_alerts/isolation.py#L174-L200) |
 
 ### google-licences
 
@@ -995,7 +995,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its date. |
 | Limits | Third party: Google, under the customer contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [licensing/google_workspace.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/licensing/google_workspace.py#L24-L60) |
+| Source | [licensing/google_workspace.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/licensing/google_workspace.py#L24-L60) |
 
 ### data-imports
 
@@ -1010,7 +1010,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The import stops and can be repeated. |
 | Limits | Third party: the vendor you leave or keep. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [imports/services/base.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/imports/services/base.py), [imports/migration/transport.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/imports/migration/transport.py), [imports/migration/sources.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/imports/migration/sources.py) |
+| Source | [imports/services/base.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/imports/services/base.py), [imports/migration/transport.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/imports/migration/transport.py), [imports/migration/sources.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/imports/migration/sources.py) |
 
 ### offhost-backup
 
@@ -1025,7 +1025,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Backups stay on this server only. |
 | Limits | None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/offhost_backup/destinations.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/offhost_backup/destinations.py#L47-L240), [core/offhost_backup/archive.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/offhost_backup/archive.py) |
+| Source | [core/offhost_backup/destinations.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/offhost_backup/destinations.py#L47-L240), [core/offhost_backup/archive.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/offhost_backup/archive.py) |
 
 ## Money and purchasing
 
@@ -1042,7 +1042,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Documents wait in the queue. |
 | Limits | Third party: the vendor, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/accounting/quickbooks_online.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/accounting/quickbooks_online.py#L46-L125), [integrations/providers/accounting/xero.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/accounting/xero.py#L40-L135) |
+| Source | [integrations/providers/accounting/quickbooks_online.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/accounting/quickbooks_online.py#L46-L125), [integrations/providers/accounting/xero.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/accounting/xero.py#L40-L135) |
 
 ### payments
 
@@ -1057,7 +1057,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Payments cannot be started. |
 | Limits | Third party: the payment provider, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/payment/stripe.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/payment/stripe.py#L106-L200), [integrations/providers/payment/gocardless.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/payment/gocardless.py#L26-L130) |
+| Source | [integrations/providers/payment/stripe.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/payment/stripe.py#L106-L200), [integrations/providers/payment/gocardless.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/payment/gocardless.py#L26-L130) |
 
 ### tax-rates
 
@@ -1072,7 +1072,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The tax rates entered here are used. |
 | Limits | What happens to a document when the service is down was not tested in this review. Third party: the tax service, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/tax/avalara.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/tax/avalara.py#L35), [integrations/providers/tax/taxjar.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/tax/taxjar.py), [integrations/providers/tax/base.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/tax/base.py) |
+| Source | [integrations/providers/tax/avalara.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/tax/avalara.py#L35), [integrations/providers/tax/taxjar.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/tax/taxjar.py), [integrations/providers/tax/base.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/tax/base.py) |
 
 ### distributors
 
@@ -1087,7 +1087,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Prices and orders are not available. |
 | Limits | Third party: the distributor, under your contract. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [integrations/providers/distributors/pax8.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/distributors/pax8.py), [integrations/providers/distributors/ingram_xvantage.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/distributors/ingram_xvantage.py#L44), [integrations/providers/distributors/synnex.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/integrations/providers/distributors/synnex.py#L40) |
+| Source | [integrations/providers/distributors/pax8.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/distributors/pax8.py), [integrations/providers/distributors/ingram_xvantage.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/distributors/ingram_xvantage.py#L44), [integrations/providers/distributors/synnex.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/integrations/providers/distributors/synnex.py#L40) |
 
 ## Threat information (module off by default)
 
@@ -1104,7 +1104,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its date. |
 | Limits | The complete list of addresses is in threat_exposure/sources/builtin.py and in the allow-list of the drift check. Third party: public sources see the server address and the software version in the client name. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [threat_exposure/sources/builtin.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/threat_exposure/sources/builtin.py#L148-L190), [threat_exposure/http.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/threat_exposure/http.py#L15-L80), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L376) |
+| Source | [threat_exposure/sources/builtin.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/threat_exposure/sources/builtin.py#L148-L190), [threat_exposure/http.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/threat_exposure/http.py#L15-L80), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L376) |
 
 ### threat-connectors
 
@@ -1119,7 +1119,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The last data stays with its date. |
 | Limits | Third party: the source you choose. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [threat_exposure/connectors/rest.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/threat_exposure/connectors/rest.py), [threat_exposure/connectors/rss_pull.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/threat_exposure/connectors/rss_pull.py) |
+| Source | [threat_exposure/connectors/rest.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/threat_exposure/connectors/rest.py), [threat_exposure/connectors/rss_pull.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/threat_exposure/connectors/rss_pull.py) |
 
 ### threat-alerts
 
@@ -1134,7 +1134,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Alerts show in the application only. |
 | Limits | Third party: the chat service you choose. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [threat_exposure/workflows/channels.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/threat_exposure/workflows/channels.py#L1-L165) |
+| Source | [threat_exposure/workflows/channels.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/threat_exposure/workflows/channels.py#L1-L165) |
 
 ## AI (optional, off by default)
 
@@ -1151,7 +1151,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | AI features say they are unavailable; tickets work as before. |
 | Limits | Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [psa_ai/services/gateway.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa_ai/services/gateway.py#L59), [psa_ai/services/gateway.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/psa_ai/services/gateway.py#L235-L310), [core/ai_gate.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/ai_gate.py#L29-L57), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/models/settings.py#L572) |
+| Source | [psa_ai/services/gateway.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa_ai/services/gateway.py#L59), [psa_ai/services/gateway.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/psa_ai/services/gateway.py#L235-L310), [core/ai_gate.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/ai_gate.py#L29-L57), [core/models/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/models/settings.py#L572) |
 
 ### ai-installation-provider
 
@@ -1166,7 +1166,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The buttons say AI is unavailable. |
 | Limits | Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [docs/services/llm_providers.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/services/llm_providers.py#L260-L471), [docs/services/llm_providers.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/services/llm_providers.py#L629-L715), [docs/services/ai_guard.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/services/ai_guard.py#L186-L284) |
+| Source | [docs/services/llm_providers.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/services/llm_providers.py#L260-L471), [docs/services/llm_providers.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/services/llm_providers.py#L629-L715), [docs/services/ai_guard.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/services/ai_guard.py#L186-L284) |
 
 ### ai-local-model
 
@@ -1181,7 +1181,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | AI features say they are unavailable. |
 | Limits | An address on another machine sends the text there, without encryption when it starts with http. None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [docs/services/llm_providers.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docs/services/llm_providers.py#L476-L542) |
+| Source | [docs/services/llm_providers.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docs/services/llm_providers.py#L476-L542) |
 
 ### ai-property-import
 
@@ -1196,7 +1196,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | Building details are entered by hand. |
 | Limits | It always uses Anthropic, also when another provider is selected. Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. Refused for a customer that is excluded from AI or limited to local models. |
 | On after installation | No |
-| Source | [locations/services/property_url_importer.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/services/property_url_importer.py#L25-L175), [locations/views.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/locations/views.py#L858-L930) |
+| Source | [locations/services/property_url_importer.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/services/property_url_importer.py#L25-L175), [locations/views.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/locations/views.py#L858-L930) |
 
 ### receipt-text-recognition
 
@@ -1211,7 +1211,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The user types the values. |
 | Limits | Up to 3.17.931 this setting was separate from the AI switch. Third party: Google, under your contract. Its retention is not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [api_mobile/views_ocr.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/api_mobile/views_ocr.py#L42-L80) |
+| Source | [api_mobile/views_ocr.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/api_mobile/views_ocr.py#L42-L80) |
 
 ### credential-tests
 
@@ -1226,7 +1226,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The key cannot be tested. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |
-| Source | [core/services/api_key_validator.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/services/api_key_validator.py#L16-L201) |
+| Source | [core/services/api_key_validator.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/services/api_key_validator.py#L16-L201) |
 
 ## On the server itself
 
@@ -1243,7 +1243,7 @@ do answer a request see what every web server sees: the address of the server or
 | Without it | The application does not start without its database. |
 | Limits | If the database is on another host, the connection leaves this server unencrypted unless DB_TLS=verify is set (off by default); then it is encrypted and the certificate and name of the server are checked. This was tried with MariaDB on the same machine, not with a hosted database or a MySQL server. None; the work is done on a system you run. Read from the source; not observed on the network. |
 | On after installation | Yes |
-| Source | [config/settings.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/config/settings.py), [docker-compose.yml](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/docker-compose.yml), [config/db_tls.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/config/db_tls.py), [core/tests/test_db_tls_157.py](https://github.com/agit8or1/clientst0r/blob/3f10151d97a44cdee6aee78f310a75509f2b5073/core/tests/test_db_tls_157.py) |
+| Source | [config/settings.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/config/settings.py), [docker-compose.yml](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/docker-compose.yml), [config/db_tls.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/config/db_tls.py), [core/tests/test_db_tls_157.py](https://github.com/agit8or1/clientst0r/blob/522b15091ae25ffe82446cf2c4b4a2ee9fcb728a/core/tests/test_db_tls_157.py) |
 
 ## Observed on a throwaway installation
 
