@@ -24654,11 +24654,11 @@
     "psa/workflow_engine.py",
     "psa/workflow_runs.py"
    ],
-   "implementation_note": "Transient step failures (TransientActionError, OSError incl. SMTP) keep the rest as a retry row with outbox backoff, at most PSA_WORKFLOW_RETRY_ATTEMPTS (3); each attempt a WorkflowRuleRun with its attempt number; then failed; definite errors not retried. No PSA push step exists in the engine.",
+   "implementation_note": "Transient step failures (TransientActionError, e.g. an e-mail that could not be stored; OSError) keep the rest as a retry row with outbox backoff, at most PSA_WORKFLOW_RETRY_ATTEMPTS (3); each attempt a WorkflowRuleRun with its attempt number; then failed; definite errors not retried. No PSA push step exists in the engine. Mail server failures are retried by the delivery outbox (91.11).",
    "phase": "91",
-   "readiness": "not_ready",
-   "readiness_gap": "An e-mail step can be sent twice if a worker dies between the mail server accepting it and the progress commit (91.11).",
-   "reviewed": "2026-12-24 v3.17.926",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2027-01-01 v3.17.940",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_timers.py::RetryTests"
@@ -24701,17 +24701,25 @@
    "title": "Visual builder controls for wait conditions"
   },
   "91.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "notify_user sends inline; not handed to the delivery outbox.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/workflow_mail.py",
+    "psa/workflow_engine.py",
+    "core/delivery_outbox.py"
+   ],
+   "implementation_note": "notify_user stores a workflow_email row (ids and rule text only) with core.delivery_outbox.enqueue in the step's transaction; psa.workflow_mail.deliver_outbox_row re-checks recipient, access, ticket and customer, then sends with a fixed Message-ID per row. At least once, not exactly once: a stop between the mail server accepting and the row being marked delivered sends a copy with the same Message-ID.",
    "phase": "91",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-24 v3.17.926",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2027-01-01 v3.17.940",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Exactly-once workflow e-mail"
+   "test_evidence": [
+    "psa/tests/test_workflow_mail.py::StoredWithTheStepTests",
+    "psa/tests/test_workflow_mail.py::DeliveryTests",
+    "psa/tests/test_workflow_mail.py::CustomerSeparationTests"
+   ],
+   "testing": "automated",
+   "title": "Workflow e-mail through the delivery outbox"
   },
   "92.1": {
    "implementation": "early",

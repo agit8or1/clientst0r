@@ -214,7 +214,7 @@ class ActionHeld(ActionSkipped):
 
 
 class TransientActionError(RuntimeError):
-    """A failure worth another attempt (a mail server that did not answer).
+    """A failure worth another attempt (an e-mail that could not be stored).
     The rest of the branch is retried with backoff (roadmap 91.7)."""
 
 
@@ -292,6 +292,15 @@ def notify_recipient(ticket, action) -> User:
         user = _resolve_user(name)
     if user is None or not user.is_active:
         raise ActionSkipped(f'notify_user: no active user {name!r}')
+    check_recipient(ticket, user)
+    return user
+
+
+def check_recipient(ticket, user) -> None:
+    """Raises ActionSkipped unless a notify_user step may write to `user`
+    about this ticket. Asked when the step runs and again when it is sent."""
+    if not user.is_active:
+        raise ActionSkipped(f'notify_user: {user.username} is not active')
     from .routing.engine import assignment_problem
     from .visibility import is_msp_staff
     problem = None if is_msp_staff(user) else 'not MSP staff'
@@ -300,27 +309,14 @@ def notify_recipient(ticket, action) -> User:
         raise ActionSkipped(f'notify_user: {user.username} was not notified ({problem})')
     if not user.email:
         raise ActionSkipped(f'notify_user: {user.username} has no e-mail address')
-    return user
 
 
-def _notify_user(ticket, action):
-    """E-mail a technician about the ticket (roadmap 91.6). A mail server
-    failure is transient: the step is retried with backoff (91.7)."""
-    from django.conf import settings as _s
-    from django.core.mail import send_mail
-
-    from .notifications import _ticket_url
-    user = notify_recipient(ticket, action)
-    subject = ' '.join(str(action.get('subject') or 'Workflow notification').split())[:150]
-    message = str(action.get('message') or '').strip()[:2000]
-    body = (f'{message}\n\n' if message else '') + (
-        f'Ticket {ticket.ticket_number}: {ticket.subject}\nOpen it: {_ticket_url(ticket)}\n')
-    try:
-        send_mail(subject=f'[{ticket.ticket_number}] {subject}', message=body,
-                  from_email=getattr(_s, 'DEFAULT_FROM_EMAIL', None) or 'noreply@localhost',
-                  recipient_list=[user.email], fail_silently=False)
-    except OSError as exc:  # SMTP errors, refused or reset connections, timeouts
-        raise TransientActionError(f'notify_user: mail to {user.username} not sent ({type(exc).__name__})') from exc
+def _notify_user(ticket, action) -> str:
+    """E-mail a technician about the ticket (roadmap 91.6): stored in the
+    delivery outbox with the step and sent after commit (91.11). Returns the
+    run log text."""
+    from .workflow_mail import store
+    return store(ticket, notify_recipient(ticket, action), action)
 
 
 def _set_vendor_follow_up(ticket, action):
@@ -446,7 +442,7 @@ def run_action(ticket, action: Dict[str, Any]) -> None:
     from . import workflow_runs
     entry = workflow_runs.action_started(action, len(_chain()))
     try:
-        _run_action(ticket, action)
+        note = _run_action(ticket, action)
     except ActionHeld as exc:
         workflow_runs.action_done(entry, 'held', exc)
         raise
@@ -459,10 +455,11 @@ def run_action(ticket, action: Dict[str, Any]) -> None:
     except Exception as exc:
         workflow_runs.action_done(entry, 'error', exc)
         raise
-    workflow_runs.action_done(entry, 'ok')
+    workflow_runs.action_done(entry, 'ok', note)
 
 
-def _run_action(ticket, action: Dict[str, Any]) -> None:
+def _run_action(ticket, action: Dict[str, Any]) -> str | None:
+    """Carry the action out; returns a text for the run log, if it has one."""
     if in_dry_run():
         # Roadmap 91.3: a dry run plans actions, it never carries them out.
         raise DryRunViolation('workflow actions cannot run during a dry run')
@@ -600,7 +597,7 @@ def _run_action(ticket, action: Dict[str, Any]) -> None:
                     amount, action.get('currency') or 'USD')
 
     elif atype == 'notify_user':
-        _notify_user(ticket, action)
+        return _notify_user(ticket, action)
 
     elif atype == 'set_vendor_follow_up':
         _set_vendor_follow_up(ticket, action)

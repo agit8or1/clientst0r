@@ -281,6 +281,15 @@ The **Configure** menu on the Tickets tabs holds Recurring Tickets, Canned Repli
   with *Add charges* (`billing_manage_charges`) for the ticket's customer approves or rejects them. Nothing is
   billed before that; each decision is audited; a rule still bills a ticket at most once. Setting or changing the
   limit needs the same permission for the rule's customer (every customer for an MSP-wide rule).
+- **E-mails to technicians.** *E-mail a technician* stores the message together with the step and sends it right
+  after; the rule goes on with its next step without waiting for the mail server. The run log says *handed to the
+  delivery outbox*, which means stored, not yet delivered. If the mail server does not answer, the message is tried
+  again for about two days; after that, or when the server refuses it for good, it is given up and shown as a system
+  warning (details for superusers in Django admin → Delivery outbox). Just before sending, the recipient is checked
+  again: no message goes out when the person is inactive, has no e-mail address or may no longer see the ticket, or
+  when the ticket was deleted or moved to another customer. The server under **Settings → Email** is used when it is
+  set up. In rare cases a message can arrive twice: when Clientst0r stops between the mail server taking the message
+  and recording that. Both copies have the same Message-ID.
 
 ## Dispatch Board
 

@@ -5,7 +5,6 @@ Time is frozen by patching django.utils.timezone.now. Calendar: Mon-Fri
 09:00-17:00 America/New_York. 2026-12-04 is a Friday.
 """
 import json
-import smtplib
 from datetime import UTC, datetime, timedelta
 from unittest import mock
 from zoneinfo import ZoneInfo
@@ -16,6 +15,7 @@ from django.test import Client, TestCase, override_settings
 
 from accounts.models import RoleTemplate
 from audit.models import AuditLog
+from core import delivery_outbox
 from core.models import Organization
 from psa import (
     sla_calendar,
@@ -103,8 +103,11 @@ class _Base(TestCase):
             ticket.save()
 
     def tick(self, when):
+        """The workflow tick, then the scheduler's delivery of stored e-mails."""
         with at(when):
-            return workflow_pending.tick()
+            counts = workflow_pending.tick()
+            delivery_outbox.tick()
+            return counts
 
 
 class DelayAcceptanceTests(_Base):
@@ -244,6 +247,7 @@ class RestartAndConcurrencyTests(_Base):
             row.refresh_from_db()
             self.assertEqual(workflow_pending._continue(row, token), 'done')
             self.assertEqual(workflow_pending.process_one(row.pk), '')
+            delivery_outbox.tick()
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(Charge.objects.filter(organization=self.org, description='After-hours escalation').count(), 1)
 
@@ -283,8 +287,8 @@ class RetryTests(_Base):
     def test_transient_failures_are_retried_with_backoff_and_bounded(self):
         rule = self.rule()
         t = self.ticket()
-        down = mock.patch('django.core.mail.send_mail', side_effect=smtplib.SMTPServerDisconnected('gone'))
-        with down:
+        # enqueue() answers None when the message could not be stored (91.11).
+        with mock.patch('core.delivery_outbox.enqueue', return_value=None):
             self.escalate(t)
             row = WorkflowPendingAction.objects.get(rule=rule)
             self.assertEqual((row.kind, row.state, row.attempts, row.max_attempts), ('retry', 'pending', 1, 3))
@@ -316,7 +320,7 @@ class RetryTests(_Base):
     def test_success_on_retry_runs_the_rest_once(self):
         rule = self.rule()
         t = self.ticket()
-        with mock.patch('django.core.mail.send_mail', side_effect=ConnectionRefusedError()):
+        with mock.patch('core.delivery_outbox.enqueue', return_value=None):
             self.escalate(t)
         self.tick(FRI_1600 + timedelta(minutes=2))
         self.tick(FRI_1600 + timedelta(minutes=30))

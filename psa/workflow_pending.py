@@ -17,7 +17,7 @@ and keep the rest for later, as one WorkflowPendingAction row:
       the rest runs only after someone holding psa_manage_workflow_rules at
       the ticket's customer approves it; a rejection cancels it.
 
-A transient failure of a step (a mail server that did not answer: the
+A transient failure of a step (an e-mail that could not be stored: the
 engine's TRANSIENT_ERRORS) keeps that step and the rest as a "retry" row, run
 again after the webhook outbox's backoff (1 minute, 5 minutes, 15 minutes,
 ...), at most PSA_WORKFLOW_RETRY_ATTEMPTS attempts in all (default 3). Every
@@ -41,9 +41,9 @@ Running a row (``process_one``), from psa_sla_workflow_tick (every 5 minutes):
   crash cannot store a second wait for the same step.
 
 Limits: steps run up to one tick (5 minutes) after they are due. An e-mail
-step is sent before its progress commits; a worker that dies in the instant
-between the mail server accepting the message and that commit sends it again
-on the retry. The rest of the branch runs as the version stored with the row
+step stores its message in the delivery outbox together with its progress, so
+running it again stores no second one; the outbox sends and retries it
+(psa.workflow_mail says what that does not promise). The rest of the branch runs as the version stored with the row
 (the definition when the rule fired); switching the rule off cancels it.
 """
 from __future__ import annotations
