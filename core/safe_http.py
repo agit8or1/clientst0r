@@ -36,11 +36,14 @@ ignores proxies and .netrc, and reads the body in chunks under a byte cap
 and a wall-clock deadline. The deadline is enforced at the socket: every
 socket opened or reused while it runs is shut down when it passes, so a
 server that drips bytes slower than the per-read timeout cannot hold the
-worker past it. `guard_session(..., total_timeout=N)` applies the same
+worker past it. Opening a connection counts too: each address is tried for
+at most the time that is left, and neither an attempt nor a retry starts
+after the deadline. `guard_session(..., total_timeout=N)` applies the same
 deadline to every request on a guarded session. A guarded session lets requests follow redirects
 as usual; each hop opens its connection through the guard. A guarded
 session refuses to use a proxy, because the proxy would do the DNS lookup.
 """
+import copy
 import functools
 import ipaddress
 import os
@@ -57,6 +60,8 @@ from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
 from urllib3.util import connection as urllib3_connection
+from urllib3.util.retry import Retry
+from urllib3.util.timeout import Timeout
 
 ALLOWED_SCHEMES = frozenset({'http', 'https'})
 ALLOWED_PORTS = frozenset({80, 443})
@@ -369,6 +374,12 @@ class TotalDeadlineExceeded(requests.Timeout):
     """
 
 
+class _DeadlineReached(Exception):
+    """Internal: a total deadline of this thread passed, so nothing new may
+    start. Not an OSError or a urllib3 error, because urllib3 would retry
+    those; the adapter turns it into TotalDeadlineExceeded."""
+
+
 _active_deadlines = threading.local()
 
 
@@ -463,15 +474,82 @@ class _SocketDeadline:
         return False
 
 
+def _time_left() -> float | None:
+    """Seconds left of the tightest deadline active in this thread, None
+    without one. Raises _DeadlineReached once it has passed."""
+    stack = getattr(_active_deadlines, 'stack', None)
+    if not stack:
+        return None
+    deadline = min(stack, key=lambda d: d.ends)
+    left = deadline.remaining()
+    if left <= 0:
+        raise _DeadlineReached(f'Request exceeded its total deadline of {deadline.seconds:g} seconds')
+    return left
+
+
+class _DeadlineRetry(Retry):
+    """A Retry whose pause between attempts ends with the active deadline."""
+
+    @classmethod
+    def adopt(cls, retry: Retry) -> Retry:
+        """`retry` with the same settings; a caller's own subclass is left alone."""
+        if type(retry) is not Retry:
+            return retry
+        adopted = copy.copy(retry)
+        adopted.__class__ = cls  # Retry.new() keeps the class for later attempts
+        return adopted
+
+    def sleep(self, response=None):
+        left = _time_left()
+        if left is None:
+            return super().sleep(response)
+        pause = self.get_retry_after(response) if self.respect_retry_after_header and response else None
+        time.sleep(min(pause or self.get_backoff_time(), left))
+        _time_left()
+
+
 class _GuardedConnectionMixin:
     """Replaces urllib3's resolve-and-connect with a validated one."""
 
     _policy = PUBLIC_WEB
 
+    def _connect_first(self, addresses):
+        """A socket to the first address that answers, within the active deadline."""
+        last_error = None
+        for ip in addresses:
+            left = _time_left()
+            try:
+                return self._connect_to(ip, left)
+            except TimeoutError as e:
+                last_error = ConnectTimeoutError(self, f'Connection to {self.host} timed out')
+                last_error.__cause__ = e
+            except OSError as e:
+                last_error = NewConnectionError(self, f'Failed to establish a new connection: {e}')
+        _time_left()  # out of time: say so, which also stops urllib3's retries
+        raise last_error
+
+    def _connect_to(self, ip, left):
+        timeout = self.timeout
+        own = Timeout.resolve_default_timeout(timeout)  # seconds, or None for no limit
+        shortened = left is not None and (own is None or left < own)
+        # An IP literal: create_connection's getaddrinfo is purely
+        # numeric here, so DNS is not consulted a second time.
+        sock = urllib3_connection.create_connection(
+            (ip, self.port), left if shortened else timeout,
+            source_address=self.source_address,
+            socket_options=self.socket_options,
+        )
+        if shortened:
+            # Only the connect was shortened; from here the registered
+            # socket is ended by the deadline itself.
+            sock.settimeout(own)
+        return sock
+
     def _new_conn(self):
         policy = self._policy
         if policy.allowed_ports is not None and self.port not in policy.allowed_ports:
             raise UnsafeURLError(f'Port not allowed: {self.port}')
+        _time_left()  # no name lookup after the deadline either
         try:
             addresses = resolve_public_addresses(self._dns_host, self.port, policy)
         except socket.gaierror as e:
@@ -483,25 +561,7 @@ class _GuardedConnectionMixin:
                 raise DestinationChangedError(f'{self.host} resolves to an address outside the approved set',
                                               addresses)
 
-        sock, last_error = None, None
-        for ip in addresses:
-            try:
-                # An IP literal: create_connection's getaddrinfo is purely
-                # numeric here, so DNS is not consulted a second time.
-                sock = urllib3_connection.create_connection(
-                    (ip, self.port), self.timeout,
-                    source_address=self.source_address,
-                    socket_options=self.socket_options,
-                )
-                break
-            except socket.timeout as e:
-                last_error = ConnectTimeoutError(self, f'Connection to {self.host} timed out')
-                last_error.__cause__ = e
-            except OSError as e:
-                last_error = NewConnectionError(self, f'Failed to establish a new connection: {e}')
-        if sock is None:
-            raise last_error
-
+        sock = self._connect_first(addresses)
         try:
             peer = sock.getpeername()[0]
         except OSError as e:
@@ -572,6 +632,7 @@ class GuardedHTTPAdapter(HTTPAdapter):
         # non-streamed requests, the body). None keeps per-read timeouts only.
         self.total_timeout = total_timeout
         super().__init__(*args, **kwargs)
+        self.max_retries = _DeadlineRetry.adopt(self.max_retries)
 
     def init_poolmanager(self, *args, **kwargs):
         super().init_poolmanager(*args, **kwargs)
@@ -608,6 +669,8 @@ class GuardedHTTPAdapter(HTTPAdapter):
             return super().send(request, *args, **kwargs)
         except BlockedDestinationError:
             raise
+        except _DeadlineReached as e:
+            raise TotalDeadlineExceeded(str(e), request=request) from e
         except UnsafeURLError as e:
             # Raised from e: callers that pin (Agit8or Connect) read the cause
             # (DestinationChangedError / SpkiMismatchError) for evidence.

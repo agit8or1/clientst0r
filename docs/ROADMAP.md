@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **91.1%** | 1373 complete, 27 substantial, 22 partial, 0 early, 120 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **91.7%** | 1414 of 1542 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **68.6%** | 1058 of 1542 features implemented, tested and without a known gap |
+| **Development completion** | **91.1%** | 1373 complete, 28 substantial, 22 partial, 0 early, 120 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **91.7%** | 1415 of 1543 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **68.6%** | 1058 of 1543 features implemented, tested and without a known gap |
 
-1542 current features counted; 125 future and 5 withdrawn features are excluded (1672 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1543 current features counted; 125 future and 5 withdrawn features are excluded (1673 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 513 | 90.0% | 90.3% | 61.8% |
+| Security | 514 | 89.9% | 90.3% | 61.7% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -1832,6 +1832,10 @@ reconciling every historical review against the code):**
   total time limit (51.86) copied the connection in a way encrypted connections refuse, so guarded HTTPS calls that
   use the limit failed. The limit now ends the connection below the encryption layer; the tests use a real local
   HTTPS server)*
+- **51.166 The total time limit of outgoing calls includes connecting** *(in progress — fixed, not in a release yet; the
+  limit (51.86) started to count for a connection only once it was open, so a service with several addresses that do
+  not answer could take longer than the limit. Every address and every retry now gets at most the time that is left,
+  and nothing new starts after it; a name lookup that has already started still runs to its own end)*
 
 </details>
 

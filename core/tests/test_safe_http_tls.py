@@ -2,6 +2,7 @@
 where a socket can be duplicated; a TLS socket refuses that."""
 import datetime
 import os
+import socket
 import ssl
 import tempfile
 import time
@@ -103,3 +104,13 @@ class TlsTests(net._FakeNetworkTestCase):
         session.verify = True
         with self.assertRaises(requests.exceptions.SSLError):
             session.get(f'https://{HOST}/ok', timeout=2)
+
+    def test_the_deadline_covers_a_handshake_that_never_answers(self):
+        listener = socket.create_server(('127.0.0.1', 0))     # accepts, then stays silent
+        self.addCleanup(listener.close)
+        with mock.patch.object(self.server, 'server_address', listener.getsockname()), \
+                self.session(total_timeout=0.5) as session:
+            started = time.monotonic()
+            with self.assertRaises(safe_http.TotalDeadlineExceeded):
+                session.get(f'https://{HOST}/ok', timeout=5)
+            self.assertLess(time.monotonic() - started, 2)
