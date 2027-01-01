@@ -11,7 +11,7 @@
   <div>
     <label class="form-label small mb-0" for="te-scope">Scope</label>
     <select class="form-select form-select-sm" id="te-scope" name="go" data-te-scope-nav>
-      {% for s in scopes %}<option value="{% url 'threat_exposure:network_scope' org.pk s.token %}"{% if s.token == scope.token %} selected{% endif %}>{{ s.kind_label }}: {{ s.label }}</option>{% endfor %}
+      {% for s in scopes %}<option value="{{ s.token }}"{% if s.token == scope.token %} selected{% endif %}>{{ s.kind_label }}: {{ s.label }}</option>{% endfor %}
     </select>
   </div>
   <noscript><span class="small text-muted">Pick a scope from the matrix column headers.</span></noscript>
@@ -74,11 +74,15 @@
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">
 document.querySelectorAll('[data-te-scope-nav]').forEach(function (el) {
+  // Select from this customer's rendered routes, never navigate to option text.
+  var destinations = [
+    {% for s in scopes %}{% url 'threat_exposure:network_scope' org.pk s.token as destination %}
+    '{{ destination|escapejs }}',
+    {% endfor %}
+  ];
   el.addEventListener('change', function () {
-    // Same-origin paths only (the options are server-rendered URLs of this app).
-    if (!/^\/(?![\/\\])/.test(el.value)) { return; }
-    var u = new URL(el.value, window.location.origin);
-    if (u.origin === window.location.origin) { window.location.assign(u.pathname + u.search + u.hash); }
+    var path = destinations[el.selectedIndex];
+    if (path) { window.location.assign(window.location.origin + path); }
   });
 });
 </script>

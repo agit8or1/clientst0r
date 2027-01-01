@@ -573,6 +573,15 @@
         return pad(Math.floor(best / 60)) + ':' + pad(best % 60);
     }
 
+    function visitDestination(path) {
+        if (!path || path.charAt(0) !== '/' || path.charAt(1) === '/') return '';
+        var url = new URL(window.location.origin + path);
+        // Require a canonical local path. Normalization must not change its meaning.
+        if (url.origin !== window.location.origin || url.pathname !== path) return '';
+        if (!/\/service-intelligence\/t\/[^/]+\/visit\/(?:prepare\/)?[1-9][0-9]*\/$/.test(path)) return '';
+        return window.location.origin + path;
+    }
+
     function openDialog(opts) {
         if (!canAssign()) { notify('Scheduling needs the assign permission.', true); return; }
         var tk = data.tickets[opts.ticket] || {number: opts.ticket, subject: '', customer: '', suggest: []};
@@ -646,7 +655,7 @@
                 vurl = data.urls.visit_prepare.replace('__T__', encodeURIComponent(opts.ticket)).replace('/0/', '/' + a.id + '/');
                 visit.textContent = 'Prepare visit';
             }
-            if (vurl && !/^\/(?![\/\\])/.test(vurl)) { vurl = ''; }  // same-site paths only
+            vurl = visitDestination(vurl);
             visit.hidden = !vurl;
             visit.setAttribute('href', vurl || '#');
         }

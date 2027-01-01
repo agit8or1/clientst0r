@@ -1048,33 +1048,23 @@
         var sec = kpiSection();
         if (!sec) return;
         if (kpiSortable) { kpiSortable.option('disabled', false); return; }
-        var url = root.getAttribute('data-sortable-js');
-        var start = function () {
-            if (!window.Sortable || kpiSortable) return;
-            kpiSortable = window.Sortable.create(sec, {
-                animation: 0, draggable: '.dash-kpi',
-                onEnd: function () {
-                    // The drawer list follows the row.
-                    var list = panel && panel.querySelector('[data-dash-list="kpi"]');
-                    if (!list) return;
-                    sec.querySelectorAll('.dash-kpi[data-kpi]').forEach(function (card) {
-                        var row = list.querySelector('[data-key="' + card.getAttribute('data-kpi') + '"]');
-                        if (row) list.appendChild(row);
-                    });
-                    Array.prototype.slice.call(list.children).forEach(function (row) {
-                        if (!row.querySelector('[data-dash-show]').checked) list.appendChild(row);
-                    });
-                    markDirty();
-                }
-            });
-        };
-        if (window.Sortable) { start(); return; }
-        if (url && url.charAt(0) === '/') {
-            var s = document.createElement('script');
-            s.src = url;
-            s.onload = start;
-            document.head.appendChild(s);
-        }
+        if (!window.Sortable) return;
+        kpiSortable = window.Sortable.create(sec, {
+            animation: 0, draggable: '.dash-kpi',
+            onEnd: function () {
+                // The drawer list follows the row.
+                var list = panel && panel.querySelector('[data-dash-list="kpi"]');
+                if (!list) return;
+                sec.querySelectorAll('.dash-kpi[data-kpi]').forEach(function (card) {
+                    var row = list.querySelector('[data-key="' + card.getAttribute('data-kpi') + '"]');
+                    if (row) list.appendChild(row);
+                });
+                Array.prototype.slice.call(list.children).forEach(function (row) {
+                    if (!row.querySelector('[data-dash-show]').checked) list.appendChild(row);
+                });
+                markDirty();
+            }
+        });
     }
 
     if (panel) {
