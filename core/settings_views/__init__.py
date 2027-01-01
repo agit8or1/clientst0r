@@ -54,7 +54,7 @@ from .system import (
 )
 from .ai import (
     AI_SECRET_FIELDS, _LLM_PROVIDER_KEY_ENV, _read_ai_env, _saved_ai_key, _env_line_value,
-    _submitted_ai_secret, _ai_updates, _write_ai_env, _ai_page_context, settings_ai,
+    _submitted_ai_secret, _ai_updates, _write_ai_env, save_breach_check_key, _ai_page_context, settings_ai,
     settings_ai_provider, test_llm_connection,
 )
 from .snyk import (

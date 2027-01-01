@@ -27,8 +27,8 @@ class SatelliteImageryService:
 
     def __init__(self):
         self.google_api_key = ai_config.get('GOOGLE_MAPS_API_KEY')
-        self.mapbox_token = getattr(settings, 'MAPBOX_ACCESS_TOKEN', None)
-        self.bing_api_key = getattr(settings, 'BING_MAPS_API_KEY', None)
+        self.mapbox_token = ai_config.get('MAPBOX_ACCESS_TOKEN')
+        self.bing_api_key = ai_config.get('BING_MAPS_API_KEY')
 
         # Determine which provider to use
         if self.google_api_key:
@@ -85,7 +85,8 @@ class SatelliteImageryService:
                 )
 
         except Exception as e:
-            logger.error(f"Satellite image fetch failed: {e}")
+            # Not the message: it quotes the request URL, which carries the key.
+            logger.error("Satellite image fetch failed (%s)", type(e).__name__)
             return None
 
     def _fetch_google_satellite(
@@ -237,7 +238,7 @@ class SatelliteImageryService:
             return response.content, 'image/jpeg'
 
         except Exception as e:
-            logger.error(f"Street view fetch failed: {e}")
+            logger.error("Street view fetch failed (%s)", type(e).__name__)
             return None
 
     def check_street_view_availability(self, latitude: float, longitude: float) -> bool:
@@ -264,7 +265,7 @@ class SatelliteImageryService:
             return data.get('status') == 'OK'
 
         except Exception as e:
-            logger.error(f"Street view availability check failed: {e}")
+            logger.error("Street view availability check failed (%s)", type(e).__name__)
             return False
 
     def save_image_to_file(
@@ -352,13 +353,7 @@ class SatelliteImageryService:
             return None
 
 
-# Singleton instance
-_imagery_service = None
-
-
 def get_imagery_service() -> SatelliteImageryService:
-    """Get singleton satellite imagery service instance."""
-    global _imagery_service
-    if _imagery_service is None:
-        _imagery_service = SatelliteImageryService()
-    return _imagery_service
+    """A service with the keys saved now (one kept for the life of the process
+    would go on using a key that was replaced or removed in Settings)."""
+    return SatelliteImageryService()

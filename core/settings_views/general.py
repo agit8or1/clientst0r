@@ -192,7 +192,13 @@ def settings_security(request):
     environment variable is set is an operator override: it is shown
     read-only with the effective value, and a POST never changes it.
     """
-    from core import security_policy
+    from core import ai_config, security_policy
+
+    from .ai import save_breach_check_key
+
+    if request.method == 'POST' and request.POST.get('action') == 'save_breach_key':
+        save_breach_check_key(request)
+        return redirect('core:settings_security')
 
     settings = SystemSetting.get_settings()
 
@@ -212,6 +218,7 @@ def settings_security(request):
     return render(request, 'core/settings_security.html', {
         'settings': settings,
         'policy': security_policy.describe(),
+        'breach_key_set': bool(ai_config.stored('HIBP_API_KEY')),
         'current_tab': 'security',
     })
 

@@ -212,7 +212,7 @@ do answer a request see what every web server sees: the address of the server or
 | Purpose | Checks whether vault passwords appear in known breaches. Optional. |
 | Started by | vault/breach_checker.py (scheduler task password_breach_scan) |
 | When | Once a day for the vault items the server can read, when someone saves a password or starts a check. |
-| What is sent | The first 5 characters of the SHA-1 hash of each password. Not the password, its full hash, the title or the customer. If HIBP_API_KEY is set, that key. |
+| What is sent | The first 5 characters of the SHA-1 hash of each password. Not the password, its full hash, the title or the customer. If a Have I Been Pwned key is saved under Settings, Security, that key. |
 | How to turn it off | Set HIBP_ENABLED=False in .env, which also stops the check on save, or turn off "Password Breach Scanning" under Settings, Scheduled Tasks. |
 | Without it | Items are not checked; saving still works. |
 | Limits | The switch does not cover the check in the browser, listed separately. Third party: Have I Been Pwned answers with every hash suffix for the prefix, so it is not told which one was meant. What it logs is not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured. |
@@ -333,9 +333,9 @@ do answer a request see what every web server sees: the address of the server or
 | Destination | https://api.mapbox.com and https://dev.virtualearth.net, TCP 443 |
 | Purpose | Building pictures from Mapbox or Bing. Optional. |
 | Started by | locations/services/satellite_imagery.py |
-| When | A location picture is fetched and a key for one of them is set in .env. |
+| When | A location picture is fetched and a key for one of them is saved under Settings, AI & LLM, and no Google Maps key is. |
 | What is sent | Coordinates of the site and the key. |
-| How to turn it off | Remove the key. Or turn off the "Location maps" module. |
+| How to turn it off | Clear the saved key under Settings, AI & LLM. Or turn off the "Location maps" module. |
 | Without it | No picture. |
 | Limits | Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network. |
 | On after installation | No |

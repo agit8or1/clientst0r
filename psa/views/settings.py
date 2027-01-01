@@ -44,6 +44,10 @@ def psa_global_settings_view(request):
             _save_followup_policy(request)
             return redirect('psa:settings')
 
+        if action == 'save_push_contact':
+            _save_push_contact(request)
+            return redirect('psa:settings')
+
         if action in ('save_ranking_weights', 'reset_ranking_weights'):
             _save_ranking_weights(request, reset=action == 'reset_ranking_weights')
             return redirect('psa:settings')
@@ -180,6 +184,44 @@ def _save_ranking_weights(request, reset=False):
         ip_address=_client_ip(request), path=request.path,
         extra_data={'changed_fields': changed})
     messages.success(request, 'Technician suggestion weights saved.')
+
+
+def _valid_push_contact(value):
+    """RFC 8292 `sub`: a mailto: address or an https: URL."""
+    from django.core.exceptions import ValidationError
+    from django.core.validators import URLValidator, validate_email
+    try:
+        if value.startswith('mailto:'):
+            validate_email(value[len('mailto:'):])
+        else:
+            URLValidator(schemes=['https'])(value)
+    except ValidationError:
+        return False
+    return len(value) <= 255
+
+
+def _save_push_contact(request):
+    """Superuser POST from the global settings page (action=save_push_contact, 59.26)."""
+    from core.models import SystemSetting
+    value = (request.POST.get('webpush_vapid_subject') or '').strip()
+    if value and not _valid_push_contact(value):
+        messages.error(request, 'The push contact must be a mailto: address or an https:// address. Nothing was saved.')
+        return
+    settings = SystemSetting.get_settings()
+    before = settings.webpush_vapid_subject
+    if before == value:
+        messages.info(request, 'Nothing changed.')
+        return
+    settings.webpush_vapid_subject = value
+    settings.updated_by = request.user
+    settings.save(update_fields=['webpush_vapid_subject', 'updated_by', 'updated_at'])
+    AuditLog.log(
+        user=request.user, action='update', object_type='core.SystemSetting',
+        object_id=settings.pk, object_repr='Browser push contact',
+        description='Updated the browser push contact',
+        ip_address=_client_ip(request), path=request.path,
+        extra_data={'changed_fields': {'webpush_vapid_subject': {'from': before, 'to': value}}})
+    messages.success(request, 'Push contact saved.')
 
 
 _FOLLOWUP_INT_FIELDS = {'first_after_days': (1, 90), 'second_after_days': (0, 90),

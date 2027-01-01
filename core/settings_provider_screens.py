@@ -119,10 +119,13 @@ AI_ENV_FIELDS = {
     'google_maps_api_key': ('GOOGLE_MAPS_API_KEY', ''),
     'regrid_api_key': ('REGRID_API_KEY', ''),
     'attom_api_key': ('ATTOM_API_KEY', ''),
+    'mapbox_access_token': ('MAPBOX_ACCESS_TOKEN', ''),
+    'bing_maps_api_key': ('BING_MAPS_API_KEY', ''),
 }
 
 # Fields on the overview page (shared by every LLM provider).
-AI_OVERVIEW_FIELDS = ('llm_provider', 'google_maps_api_key', 'regrid_api_key', 'attom_api_key')
+AI_OVERVIEW_FIELDS = ('llm_provider', 'google_maps_api_key', 'mapbox_access_token', 'bing_maps_api_key',
+                      'regrid_api_key', 'attom_api_key')
 
 AI = ProviderCategory(
     key='ai',

@@ -96,7 +96,7 @@ floor-plan generation and receipt reading use. It is separate from *Ticket AI mo
   switch to it (refused while its key is missing).
 - **Active LLM Provider** (default Anthropic Claude), on the main page, chooses which configured provider the
   features use.
-- **Mapping & Geocoding** (Google Maps) and **Property data** (Regrid, AttomData) keys are also on this page.
+- **Mapping & Geocoding** (Google Maps; Mapbox or Bing Maps for satellite pictures) and **Property data** (Regrid, AttomData) keys are also on this page.
   They are not AI, and are used for location features.
 - **Key fields are write-only.** The page never shows a saved key: a field with a key says *A key is set*.
   Leave it blank to keep the saved key, type a new key to replace it, or tick *Clear the saved key* to remove
