@@ -145,7 +145,7 @@
       "total": 9
     },
     {
-      "active": 3,
+      "active": 4,
       "completed": 5,
       "counts": {
         "awaiting_verification": 0,
@@ -238,10 +238,10 @@
         "testing_pct": 94.6
       },
       {
-        "development_pct": 81.5,
-        "features": 139,
+        "development_pct": 81.6,
+        "features": 140,
         "implementation": {
-          "complete": 112,
+          "complete": 113,
           "early": 0,
           "not_started": 25,
           "partial": 1,
@@ -250,11 +250,11 @@
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 62.6,
-        "ready": 87,
-        "tested": 114,
+        "readiness_pct": 62.9,
+        "ready": 88,
+        "tested": 115,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 82.0
+        "testing_pct": 82.1
       },
       {
         "development_pct": 91.3,
@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 95.8,
+        "development_pct": 96.3,
         "features": 200,
         "implementation": {
-          "complete": 188,
+          "complete": 189,
           "early": 0,
-          "not_started": 7,
+          "not_started": 6,
           "partial": 1,
           "substantial": 4
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 65.5,
-        "ready": 131,
-        "tested": 192,
+        "readiness_pct": 66.0,
+        "ready": 132,
+        "tested": 193,
         "tested_share_of_implemented_pct": 99.5,
-        "testing_pct": 96.0
+        "testing_pct": 96.5
       }
     ],
     "method": {
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 92.3,
-      "features": 1546,
+      "development_pct": 92.4,
+      "features": 1547,
       "implementation": {
-        "complete": 1379,
+        "complete": 1381,
         "early": 0,
-        "not_started": 95,
+        "not_started": 94,
         "partial": 23,
         "substantial": 49
       },
       "implemented_untested": 7,
-      "readiness_pct": 68.8,
-      "ready": 1064,
+      "readiness_pct": 68.9,
+      "ready": 1066,
       "scope": {
-        "current": 1546,
+        "current": 1547,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1443,
+      "tested": 1445,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 93.3,
-      "total": 1676
+      "testing_pct": 93.4,
+      "total": 1677
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 38,
-      "inactive": 22,
+      "active": 39,
+      "inactive": 21,
       "not_started": 6
     },
     "completed": 56,
@@ -1527,7 +1527,7 @@
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.939",
+      "last_activity_version": "3.17.940",
       "number": "102",
       "title": "Ready for Billing queue and invoice integrity",
       "workstream": "B"
@@ -1743,12 +1743,12 @@
       "workstream": "I"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.915",
+      "last_activity_version": "3.17.940",
       "number": "153",
       "title": "Platform optimization, performance and maintainability",
       "workstream": "I"

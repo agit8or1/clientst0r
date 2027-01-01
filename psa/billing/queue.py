@@ -38,6 +38,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from . import billed, invoicing
@@ -329,105 +330,160 @@ def _milestone_line(task, decision):
                      unit_price=amount, total=_q2(amount), kind=_kind(decision), decision=decision, link=link)
 
 
-def build_queue(user, customer=None, limit=100):
-    """[CustomerQueue] for the customers `user` holds billing_view_invoices at,
-    ordered by customer name. `customer` narrows it to one customer id."""
+# Customers priced per batch and rows read per batch (153.151): memory and the
+# length of the id lists stay bounded however much is waiting.
+CUSTOMER_BATCH = 50
+ROW_BATCH = 500
+TOTAL_KEYS = ('ready_total', 'recurring_total', 'held_total', 'excluded_total')
+
+
+def _batches(rows, size):
+    rows = list(rows)
+    for i in range(0, len(rows), size):
+        yield rows[i:i + size]
+
+
+def _waiting_tickets():
+    """Tickets sent to billing or flagged, and tickets with work held or
+    excluded here (so it can be released or included again after the rest of
+    the ticket was invoiced)."""
+    from psa.models import BillingQueueDecision, Ticket
+    withheld = (BillingQueueDecision.objects.filter(state__in=('held', 'excluded'), ticket__isnull=False)
+                .values('ticket_id'))
+    return Ticket.objects.filter(Q(billing_status__in=('ready', 'review')) | Q(pk__in=withheld))
+
+
+def _waiting_charges():
+    from psa.models import Charge
+    return billed.unbilled_charges(Charge.objects.all())
+
+
+def _waiting_milestones():
+    """Completed, priced, unbilled milestones with the customer they bill (`bill_to`)."""
+    from psa.models import Project, ProjectTask
+    return ProjectTask.objects.filter(
+        project__billing_type=Project.BILLING_MILESTONE, is_milestone=True, status='done',
+        billed_on_invoice__isnull=True, billing_amount__isnull=False,
+    ).annotate(bill_to=Coalesce('project__client_org_id', 'project__organization_id'))
+
+
+def _due_contracts():
+    from psa.models import Contract
+    return Contract.objects.filter(
+        status='active', paused_at__isnull=True, next_billing_date__lte=timezone.localdate(),
+        client_org__isnull=False).exclude(billing_frequency='none')
+
+
+def waiting_customers(user, customer=None):
+    """Ids of the customers with anything to look at, in queue order (name,
+    then id), for the customers `user` holds billing_view_invoices at.
+    `customer` narrows it to one. Nothing is priced here, so a customer whose
+    tickets turn out to hold no billable line is still listed."""
     from core.models import Organization
-    from psa.models import Charge, Project, ProjectTask, Ticket, TicketTimeEntry
     allowed = allowed_customers(user, VIEW)
     if allowed is not None and not allowed:
         return []
+    found = _waiting_tickets().order_by().values_list('organization_id', flat=True).union(
+        _waiting_charges().order_by().values_list('client_org_id', flat=True),
+        _waiting_milestones().order_by().values_list('bill_to', flat=True),
+        # 102.3: an agreement fee due now counts even with nothing else to bill.
+        _due_contracts().order_by().values_list('client_org_id', flat=True))
+    ids = {pk for pk in found if pk is not None}
+    if allowed is not None:
+        ids &= set(allowed)
+    if customer:
+        ids &= {customer}
+    names = [row for part in _batches(sorted(ids), ROW_BATCH)
+             for row in Organization.objects.filter(pk__in=part).values_list('pk', 'name')]
+    return [pk for pk, _name in sorted(names, key=lambda r: ((r[1] or '').lower(), r[0]))]
 
-    def scope(qs, field_name):
-        if allowed is not None:
-            qs = qs.filter(**{f'{field_name}__in': allowed})
-        if customer:
-            qs = qs.filter(**{field_name: customer})
-        return qs
 
-    groups = OrderedDict()
+def _add_tickets(groups):
+    from psa.models import TicketTimeEntry
+    tickets = (_waiting_tickets().filter(organization_id__in=list(groups))
+               .select_related('organization').order_by('organization__name', 'pk'))
+    for part in _batches(tickets, ROW_BATCH):
+        # One read for all tickets (same lines and decisions as one per ticket).
+        lines_by_ticket = invoicing.ticket_billing_lines_many(part)
+        decided = billed.decisions_for((ln['source'], ln['source_id'])
+                                       for lines, _info in lines_by_ticket.values() for ln in lines)
+        running = set(TicketTimeEntry.objects.filter(ticket_id__in=[t.pk for t in part], ended_at__isnull=True)
+                      .values_list('ticket_id', flat=True))
+        approved_extra = _approved_extra(lines_by_ticket)
+        for t in part:
+            g = _ticket_group(t, lines_by_ticket[t.pk], decided, t.pk in running, approved_extra)
+            if g.lines or g.withheld or g.blockers:
+                groups[t.organization_id].tickets.append(g)
 
-    def group(org):
-        if org.pk not in groups:
-            groups[org.pk] = CustomerQueue(client=org, can_manage=can(user, org, MANAGE),
-                                           can_draft=can(user, org, DRAFT))
-        return groups[org.pk]
 
-    from psa.models import BillingQueueDecision
-    # Tickets sent to billing or flagged, and tickets with work held or
-    # excluded here (so it can be released or included again after the rest
-    # of the ticket was invoiced).
-    withheld_tickets = (BillingQueueDecision.objects.filter(state__in=('held', 'excluded'), ticket__isnull=False)
-                        .values('ticket_id'))
-    tickets = scope(Ticket.objects.filter(Q(billing_status__in=('ready', 'review')) | Q(pk__in=withheld_tickets)),
-                    'organization_id')
-    tickets = list(tickets.select_related('organization').order_by('organization__name', 'pk')[:limit])
-    # One read for all tickets (same lines and decisions as one per ticket).
-    lines_by_ticket = invoicing.ticket_billing_lines_many(tickets)
-    decided = billed.decisions_for((ln['source'], ln['source_id'])
-                                   for lines, _info in lines_by_ticket.values() for ln in lines)
-    running = set(TicketTimeEntry.objects.filter(ticket_id__in=[t.pk for t in tickets], ended_at__isnull=True)
-                  .values_list('ticket_id', flat=True)) if tickets else set()
-    approved_extra = _approved_extra(lines_by_ticket)
-    for t in tickets:
-        g = _ticket_group(t, lines_by_ticket[t.pk], decided, t.pk in running, approved_extra)
-        if g.lines or g.withheld or g.blockers:
-            group(t.organization).tickets.append(g)
+def _add_charges(groups):
+    charges = (_waiting_charges().filter(client_org_id__in=list(groups))
+               .select_related('client_org', 'ticket').order_by('charge_date', 'pk'))
+    for part in _batches(charges, ROW_BATCH):
+        decided = billed.decisions_for(('charge', c.pk) for c in part)
+        for c in part:
+            groups[c.client_org_id].charges.append(_charge_line(c, decided.get(('charge', str(c.pk)))))
 
-    charges = list(scope(billed.unbilled_charges(Charge.objects.all()), 'client_org_id')
-                   .select_related('client_org', 'ticket').order_by('charge_date', 'pk')[:500])
-    decided = billed.decisions_for(('charge', c.pk) for c in charges)
-    for c in charges:
-        group(c.client_org).charges.append(_charge_line(c, decided.get(('charge', str(c.pk)))))
 
-    projects = Project.objects.filter(billing_type=Project.BILLING_MILESTONE)
-    if allowed is not None or customer:
-        ids = allowed if allowed is not None else None
-        q = Q()
-        if ids is not None:
-            q &= (Q(client_org_id__in=ids) | Q(client_org__isnull=True, organization_id__in=ids))
-        if customer:
-            q &= (Q(client_org_id=customer) | Q(client_org__isnull=True, organization_id=customer))
-        projects = projects.filter(q)
-    tasks = list(ProjectTask.objects.filter(project__in=projects, is_milestone=True, status='done',
-                                            billed_on_invoice__isnull=True, billing_amount__isnull=False)
-                 .select_related('project', 'project__client_org', 'project__organization')
-                 .order_by('project__name', 'sort_order', 'pk')[:500])
-    decided = billed.decisions_for(('milestone', t.pk) for t in tasks)
-    for task in tasks:
-        org = task.project.client_org or task.project.organization
-        group(org).milestones.append(_milestone_line(task, decided.get(('milestone', str(task.pk)))))
+def _add_milestones(groups):
+    tasks = (_waiting_milestones().filter(bill_to__in=list(groups))
+             .select_related('project', 'project__client_org', 'project__organization')
+             .order_by('project__name', 'sort_order', 'pk'))
+    for part in _batches(tasks, ROW_BATCH):
+        decided = billed.decisions_for(('milestone', t.pk) for t in part)
+        for task in part:
+            groups[task.bill_to].milestones.append(_milestone_line(task, decided.get(('milestone', str(task.pk)))))
 
-    # Phase 102.3: customers with an agreement fee due now are in the queue
-    # even with nothing else to bill.
-    from psa.models import Contract
-    due = scope(Contract.objects.filter(status='active', paused_at__isnull=True,
-                                        next_billing_date__lte=timezone.localdate(), client_org__isnull=False)
-                .exclude(billing_frequency='none'), 'client_org_id').select_related('client_org')
-    clients = {g.client.pk: g.client for g in groups.values()}
-    for c in due.order_by('client_org_id')[:500]:
-        clients.setdefault(c.client_org_id, c.client_org)
+
+def _customer_groups(user, ids):
+    """The CustomerQueue of each customer in `ids` that has anything to show,
+    in that order."""
+    from core.models import Organization
 
     from .consolidated import fee_candidates_many
-    fees = fee_candidates_many(list(clients.values()))
-    for pk, org in clients.items():
-        if pk not in groups and any(f.ok for f in fees[pk]):
-            group(org)
-    for g in groups.values():
-        g.recurring = [_recurring_line(f) for f in fees[g.client.pk] if f.ok]
+    clients = Organization.objects.in_bulk(ids)
+    groups = OrderedDict((pk, CustomerQueue(client=clients[pk], can_manage=can(user, clients[pk], MANAGE),
+                                            can_draft=can(user, clients[pk], DRAFT)))
+                         for pk in ids if pk in clients)
+    _add_tickets(groups)
+    _add_charges(groups)
+    _add_milestones(groups)
+    fees = fee_candidates_many([g.client for g in groups.values()])
+    for pk, g in groups.items():
+        g.recurring = [_recurring_line(f) for f in fees[pk] if f.ok]
         if g.can_draft:
-            g.fees = fees[g.client.pk]
+            g.fees = fees[pk]
+    return [g for g in groups.values() if g.tickets or g.charges or g.milestones or g.recurring]
 
-    names = dict(Organization.objects.filter(pk__in=list(groups)).values_list('pk', 'name'))
-    return sorted(groups.values(), key=lambda g: ((names.get(g.client.pk) or '').lower(), g.client.pk))
+
+def iter_queue(user, customer=None):
+    """Every CustomerQueue of build_queue, priced one batch of customers at a time."""
+    for ids in _batches(waiting_customers(user, customer), CUSTOMER_BATCH):
+        yield from _customer_groups(user, ids)
+
+
+def build_queue(user, customer=None):
+    """[CustomerQueue] for the customers `user` holds billing_view_invoices at,
+    ordered by customer name. `customer` narrows it to one customer id. Nothing
+    is left out: until 102.18 it stopped at 100 tickets and 500 charges,
+    milestones and due agreements without saying so."""
+    return list(iter_queue(user, customer))
+
+
+def queue_page(user, ids):
+    """[CustomerQueue] of one page of waiting_customers(user)."""
+    return _customer_groups(user, list(ids))
 
 
 def summary(queue):
-    return {'customers': len(queue), 'tickets': sum(len(g.tickets) for g in queue),
-            'ready_total': sum((g.ready_total for g in queue), ZERO),
-            'recurring_total': sum((g.recurring_total for g in queue), ZERO),
-            'held_total': sum((g.held_total for g in queue), ZERO),
-            'excluded_total': sum((g.excluded_total for g in queue), ZERO)}
+    """Totals of an iterable of CustomerQueue (read once, so a generator works)."""
+    out = {'customers': 0, 'tickets': 0, **dict.fromkeys(TOTAL_KEYS, ZERO)}
+    for g in queue:
+        out['customers'] += 1
+        out['tickets'] += len(g.tickets)
+        for key in TOTAL_KEYS:
+            out[key] += getattr(g, key)
+    return out
 
 
 # --- decisions ---------------------------------------------------------------------

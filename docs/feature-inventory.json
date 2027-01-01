@@ -807,6 +807,23 @@
    "testing": "automated",
    "title": "Billing day at the end of the month"
   },
+  "102.18": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/queue.py"
+   ],
+   "implementation_note": "waiting_customers() finds every customer with work in one query; the lines are priced in batches without a limit. build_queue, the dashboard figure and draft_preview use it.",
+   "phase": "102",
+   "readiness": "ready",
+   "reviewed": "2027-01-01",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_queue_complete_102_18.py::CompleteQueueTests",
+    "psa/tests/test_billing_queue_complete_102_18.py::QueueAccessTests"
+   ],
+   "testing": "automated",
+   "title": "Ready for Billing leaves nothing out"
+  },
   "102.2": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -31954,16 +31971,20 @@
    "title": "Code-scanning alert on main after v3.17.911 fixed at the source"
   },
   "153.151": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found by the 153.150 runs.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/views/invoices.py",
+    "templates/psa/billing_review.html"
+   ],
+   "implementation_note": "Pages of 25 customers and 50 tickets; billing_queue_totals adds up all customers in its own request.",
    "phase": "153",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-21 w2-scale",
+   "readiness": "ready",
+   "reviewed": "2027-01-01",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_billing_queue_complete_102_18.py::PagedQueueTests"
+   ],
+   "testing": "automated",
    "title": "Billing queue renders every customer: bound and paginate"
   },
   "153.152": {

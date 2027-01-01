@@ -1,6 +1,9 @@
 """Invoices, payments, billing review, accounting handoff, client account, charges and aging."""
 # Moved verbatim from psa/views.py (roadmap 153.70); every name stays importable from psa.views.
+from urllib.parse import urlencode
+
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from ..feature_flags import require_psa_enabled
 from core.middleware import get_request_organization
 from django.shortcuts import render, get_object_or_404, redirect
@@ -14,7 +17,7 @@ from core.decorators import require_form_write, require_write, require_admin
 from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 from ..models import Ticket, TicketTimeEntry, TicketExpense
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.urls import reverse
 from ._common import (
     _client_ip, _customer_orgs, _for_customer, _is_msp_staff, _member_org_ids, _new_targets, _require_org_perm,
@@ -96,8 +99,6 @@ def invoice_list(request):
         clients = list(Organization.objects.filter(pk__in=client_ids).order_by('name').values('pk', 'name'))
     # Paginated (153.13, OPT-010): the list stopped at the newest 200, so
     # older invoices could not be reached from it at all.
-    from urllib.parse import urlencode
-    from django.core.paginator import Paginator
     page_obj = Paginator(qs.order_by('-invoice_date', '-created_at', '-pk'), INVOICE_PAGE_SIZE).get_page(
         request.GET.get('page'))
     keep = {k: v for k, v in (('status', status if status in {'draft', 'sent', 'partial', 'paid', 'overdue', 'void'}
@@ -789,6 +790,34 @@ def _tc_queue(user):
     return billing_queue(user)
 
 
+# 153.151: customers and tickets per page of the billing review.
+READY_PER_PAGE = 25
+TICKETS_PER_PAGE = 50
+
+
+def _customer_filter(request):
+    raw = request.GET.get('customer') or ''
+    return int(raw) if raw.isdigit() else None
+
+
+def _ready_for_billing(request, customer):
+    """Ready for Billing, one page of customers at a time; with a customer
+    chosen, that customer in full. The totals are those of the customers
+    shown: with more than one page the page asks billing_queue_totals for the
+    totals of all of them."""
+    from ..billing import queue as bq
+    page = Paginator(bq.waiting_customers(request.user, customer), READY_PER_PAGE).get_page(request.GET.get('page'))
+    groups = bq.queue_page(request.user, page.object_list)
+    tickets = Paginator(_tc_queue(request.user), TICKETS_PER_PAGE).get_page(request.GET.get('tickets'))
+    return {
+        # Phase 101.7: tickets sent to billing / flagged on close (per-customer billing_view_invoices).
+        'ticket_queue': tickets,
+        # Phase 102.3: the lines of those tickets, account charges and milestones
+        # per customer, with approve / hold / exclude / adjust.
+        'ready_queue': groups, 'ready_page': page, 'ready_summary': bq.summary(groups), 'customer_filter': customer,
+    }
+
+
 def _billing_review_contracts(request):
     from ..models import Contract
     org = get_request_organization(request)
@@ -814,10 +843,6 @@ def billing_review(request):
     _require_org_perm(request, get_request_organization(request), 'billing_view_invoices')
     start, end = br.parse_cycle(request.GET.get('period'))
     rows = br.build_rows(br.contracts_for_cycle(_billing_review_contracts(request), start, end), start, end)
-    from ..billing import queue as bq
-    customer = request.GET.get('customer') or ''
-    customer = int(customer) if customer.isdigit() else None
-    ready_queue = bq.build_queue(request.user, customer=customer)
     state = request.GET.get('state') or ''
     shown = [r for r in rows if not state or r.state == state
              or (state == 'overage' and r.overage_minutes)
@@ -827,13 +852,28 @@ def billing_review(request):
         'cycle_end': end - relativedelta(days=1), 'period': f'{start:%Y-%m}',
         'prev_period': f'{start - relativedelta(months=1):%Y-%m}',
         'next_period': f'{end:%Y-%m}', 'state': state,
-        # Phase 101.7: tickets sent to billing / flagged on close (per-customer billing_view_invoices).
-        'ticket_queue': list(_tc_queue(request.user)[:200]),
-        # Phase 102.3: Ready for Billing — the lines of those tickets, account
-        # charges and milestones per customer, with approve / hold / exclude / adjust.
-        'ready_queue': ready_queue, 'ready_summary': bq.summary(ready_queue),
-        'customer_filter': customer,
+        **_ready_for_billing(request, _customer_filter(request)),
+        'page_base': urlencode([(k, v) for k, v in (('period', f'{start:%Y-%m}'), ('state', state),
+                                                    ('customer', _customer_filter(request))) if v]) + '&',
     })
+
+
+@login_required
+@require_admin
+@require_psa_enabled
+@require_http_methods(['GET'])
+def billing_queue_totals(request):
+    """Totals of the whole Ready for Billing queue as JSON (153.151). Apart
+    from the page because every waiting line is priced for it. Same access as
+    the page; only customers the user may bill are counted."""
+    from ..billing import queue as bq
+    if not (request.user.is_superuser or is_msp_staff(request.user)):
+        raise Http404
+    _require_org_perm(request, get_request_organization(request), 'billing_view_invoices')
+    totals = bq.summary(bq.iter_queue(request.user))
+    response = JsonResponse({key: value if isinstance(value, int) else str(value) for key, value in totals.items()})
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 @login_required

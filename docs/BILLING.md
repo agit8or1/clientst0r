@@ -51,6 +51,10 @@ cannot be changed from the ticket.
 
 ## Ready for Billing
 
+The list shows 25 customers per page and leaves nothing out. With more than one page, the line above the list first
+shows the totals of all customers, which load a moment later, and then the totals of the page. **only this customer**
+shows one customer in full.
+
 A section of **Billing Review**. Per customer it lists the exact lines each ticket sent to billing would
 invoice, plus unbilled account charges, adjustments and completed project milestones.
 

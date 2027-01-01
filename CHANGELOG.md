@@ -5,6 +5,17 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased — 3.17.940]
+
+### Changed
+- **Ready for Billing has pages:** 25 customers at a time, and 50 tickets in the ticket list. The totals of all customers
+  load after the page (153.151).
+
+### Fixed
+- **Ready for Billing shows everything that is waiting.** The list, its totals, the dashboard figure and the preview of a
+  draft stopped at 100 tickets and 500 account charges, milestones and due agreements, without saying so. Work beyond that
+  was not lost, but it was easy to miss. Check the list once after the update (102.18).
+
 ## [3.17.939] - 2027-01-01
 
 Contracts billed at the end of the month keep their billing day, and country lookups are encrypted.

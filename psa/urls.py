@@ -265,6 +265,7 @@ urlpatterns = [
     path('billing-review/invoices/<int:pk>/decide/', views.billing_review_decide,
          name='billing_review_decide'),
     # Phase 102.3: Ready for Billing queue actions (the queue is on the billing review page).
+    path('billing-review/queue/totals/', views.billing_queue_totals, name='billing_queue_totals'),
     path('billing-review/queue/<int:org_id>/decide/', billing_queue_views.queue_decide,
          name='billing_queue_decide'),
     path('billing-review/queue/<int:org_id>/adjust/', billing_queue_views.queue_adjust,

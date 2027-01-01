@@ -864,4 +864,4 @@ def billing_queue(user):
     allowed = orgs_with_perm(user, 'billing_view_invoices')
     if allowed is not None:
         qs = qs.filter(organization_id__in=allowed)
-    return qs.order_by('billing_status', '-billing_status_at')
+    return qs.order_by('billing_status', '-billing_status_at', 'pk')

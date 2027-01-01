@@ -137,7 +137,7 @@ from .invoices import (  # noqa: F401
     _INVOICE_LOCKED_STATUSES, _billing_review_contracts, _invoice_form_locked_post,
     _invoices_for_customer, _parse_decimal, _parse_line_decimal, _queue_accounting_change,
     _require_invoice_flag, _require_invoice_view, _sync_invoice_lines, _tc_queue, _ticket_billing_notes,
-    aging_report, billing_review, billing_review_decide, charge_add, charge_invoice, client_account,
+    aging_report, billing_queue_totals, billing_review, billing_review_decide, charge_add, charge_invoice, client_account,
     invoice_approve, invoice_credit_memo, invoice_detail, invoice_form, invoice_from_ticket,
     invoice_list, invoice_push_to_accounting, invoice_request_approval, payment_add,
 )

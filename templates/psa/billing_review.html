@@ -119,17 +119,21 @@
 </div>
 </div>
 
+{% include "psa/_billing_pages.html" with page_obj=ticket_queue param="tickets" anchor="tickets-for-billing" label="Tickets for billing" other="page" other_page=ready_page.number base=page_base only %}
+
 {# Phase 102.3: Ready for Billing — per customer, the exact lines "Invoice this ticket" would write for the tickets above, unbilled account charges and adjustments, and completed milestones. Approve / hold / exclude never edit the work; drafts are only created by "Create draft invoices" and are never sent from here. #}
 <h2 class="h5 mt-4" id="ready-for-billing">Ready for billing</h2>
 <p class="small mb-1"><a href="{% url 'psa:recurring_billing' %}"><i class="fas fa-sync-alt me-1" aria-hidden="true"></i>Recurring billing: dry run, problems and automatic billing</a></p>
 <p class="text-muted small mb-2">
-    Ready {{ ready_summary.ready_total }}{% if ready_summary.recurring_total %} · recurring fees due {{ ready_summary.recurring_total }}{% endif %} · on hold {{ ready_summary.held_total }} · excluded {{ ready_summary.excluded_total }}
+    {% if ready_page.has_other_pages %}<span data-ready-totals="{% url 'psa:billing_queue_totals' %}" aria-live="polite">Adding up all customers…</span><br>
+    On this page: {% endif %}Ready {{ ready_summary.ready_total }}{% if ready_summary.recurring_total %} · recurring fees due {{ ready_summary.recurring_total }}{% endif %} · on hold {{ ready_summary.held_total }} · excluded {{ ready_summary.excluded_total }}
     (before tax, {{ ready_summary.customers }} customer{{ ready_summary.customers|pluralize }}).
     <strong>Approve</strong> marks lines reviewed; <strong>Hold</strong> keeps them off invoices until the date or until released;
     <strong>Exclude</strong> keeps them off until included again. Holding or excluding needs a reason. Everything is audited.
     <strong>Create draft</strong> shows every line and total the customer's drafts will have; nothing is created until you confirm.
     {% if customer_filter %}<a href="?period={{ period }}#ready-for-billing">Show all customers</a>{% endif %}
 </p>
+{% include "psa/_billing_pages.html" with page_obj=ready_page param="page" anchor="ready-for-billing" label="Customers with work to bill" other="tickets" other_page=ticket_queue.number base=page_base only %}
 {% for g in ready_queue %}
 <div class="card mb-3" id="ready-{{ g.client.pk }}">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -145,6 +149,7 @@
     {% csrf_token %}
     <input type="hidden" name="period" value="{{ period }}">
     {% if customer_filter %}<input type="hidden" name="customer_filter" value="1">{% endif %}
+    {% if ready_page.number > 1 %}<input type="hidden" name="page" value="{{ ready_page.number }}">{% endif %}
     <div class="table-responsive">
     <table class="table table-sm small mb-0 align-middle">
         <caption class="visually-hidden">Lines ready to bill for {{ g.client.name }}</caption>
@@ -228,6 +233,8 @@
         <form method="post" action="{% url 'psa:billing_queue_adjust' g.client.pk %}" class="row g-2 mt-1">
             {% csrf_token %}
             <input type="hidden" name="period" value="{{ period }}">
+            {% if customer_filter %}<input type="hidden" name="customer_filter" value="1">{% endif %}
+            {% if ready_page.number > 1 %}<input type="hidden" name="page" value="{{ ready_page.number }}">{% endif %}
             <div class="col-md-4"><label class="form-label small mb-0" for="adj-desc-{{ g.client.pk }}">Description</label>
                 <input type="text" id="adj-desc-{{ g.client.pk }}" name="description" maxlength="300" required class="form-control form-control-sm"></div>
             <div class="col-md-2"><label class="form-label small mb-0" for="adj-amt-{{ g.client.pk }}">Amount</label>
@@ -246,6 +253,23 @@
     {% endif %}
 </div>
 {% empty %}
-<p class="text-muted small">Nothing is waiting to be billed{% if customer_filter %} for this customer{% endif %}.</p>
+<p class="text-muted small">{% if ready_page.has_other_pages %}Nothing to bill for the customers on this page{% else %}Nothing is waiting to be billed{% if customer_filter %} for this customer{% endif %}{% endif %}.</p>
 {% endfor %}
+{% if ready_page.has_other_pages %}
+{% include "psa/_billing_pages.html" with page_obj=ready_page param="page" anchor="ready-for-billing" label="Customers with work to bill, bottom" other="tickets" other_page=ticket_queue.number base=page_base only %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+    var box = document.querySelector('[data-ready-totals]');
+    if (!box) { return; }
+    fetch(box.dataset.readyTotals, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+        .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+        .then(function (t) {
+            box.textContent = 'All customers: ready ' + t.ready_total + ' · recurring fees due ' + t.recurring_total +
+                ' · on hold ' + t.held_total + ' · excluded ' + t.excluded_total +
+                ' (before tax, ' + t.customers + (t.customers === 1 ? ' customer' : ' customers') + ').';
+        })
+        .catch(function () { box.textContent = 'The totals of all customers could not be loaded. Reload the page to try again.'; });
+}());
+</script>
+{% endif %}
 {% endblock %}

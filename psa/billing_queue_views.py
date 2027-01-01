@@ -56,6 +56,9 @@ def _back(request, client=None):
         params.append(f'period={period}')
     if request.POST.get('customer_filter') and client is not None:
         params.append(f'customer={client.pk}')
+    page = request.POST.get('page') or ''
+    if page.isdigit():
+        params.append(f'page={page}')
     return redirect(url + (('?' + '&'.join(params)) if params else '') + '#ready-for-billing')
 
 
