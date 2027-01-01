@@ -120,7 +120,7 @@ class GeocodingService:
             }
 
         except Exception as e:
-            logger.error(f"Google geocoding error: {e}")
+            logger.error("Google geocoding error (%s)", type(e).__name__)  # the message quotes the URL with the key
             return None
 
     def _geocode_osm(self, address: str) -> dict | None:
@@ -231,7 +231,7 @@ class GeocodingService:
             return self._parse_google_result(result)
 
         except Exception as e:
-            logger.error(f"Google reverse geocode error: {e}")
+            logger.error("Google reverse geocode error (%s)", type(e).__name__)  # the message quotes the URL with the key
             return None
 
     def _reverse_geocode_osm(self, latitude: float, longitude: float) -> dict | None:
@@ -313,7 +313,7 @@ class GeocodingService:
             }
 
         except Exception as e:
-            logger.error(f"Place details error: {e}")
+            logger.error("Place details error (%s)", type(e).__name__)  # the message quotes the URL with the key
             return None
 
     def calculate_distance(self, lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -395,17 +395,11 @@ class GeocodingService:
             return results
 
         except Exception as e:
-            logger.error(f"Nearby places search error: {e}")
+            logger.error("Nearby places search error (%s)", type(e).__name__)  # the message quotes the URL with the key
             return []
 
 
-# Singleton instance
-_geocoding_service = None
-
-
 def get_geocoding_service() -> GeocodingService:
-    """Get singleton geocoding service instance."""
-    global _geocoding_service
-    if _geocoding_service is None:
-        _geocoding_service = GeocodingService()
-    return _geocoding_service
+    """A service with the keys saved now (one kept for the life of the process
+    would go on using a key that was replaced or removed in Settings)."""
+    return GeocodingService()

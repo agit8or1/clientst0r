@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.4%** | 1381 complete, 49 substantial, 23 partial, 0 early, 94 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.4%** | 1445 of 1547 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **68.9%** | 1066 of 1547 features implemented, tested and without a known gap |
+| **Development completion** | **92.5%** | 1383 complete, 49 substantial, 23 partial, 0 early, 93 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.5%** | 1447 of 1548 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.0%** | 1068 of 1548 features implemented, tested and without a known gap |
 
-1547 current features counted; 125 future and 5 withdrawn features are excluded (1677 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1548 current features counted; 125 future and 5 withdrawn features are excluded (1678 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,10 +33,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 140 | 81.6% | 82.1% | 62.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 517 | 93.5% | 95.0% | 62.3% |
+| Security | 518 | 93.5% | 95.0% | 62.4% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 200 | 96.3% | 96.5% | 66.0% |
+| Usability | 200 | 96.8% | 97.0% | 66.5% |
 
 <!-- /generated:progress -->
 
@@ -1847,6 +1847,8 @@ reconciling every historical review against the code):**
 - **51.169 Ticket page reads labor rates once** *(shipped v3.17.939)* — the charges of a ticket looked up technician
   skills, rate cards and the billing rule again for every time entry. Each is now read once per page; every entry still
   gets its own rate.
+- **51.170 Map and property services use the key saved now** *(shipped v3.17.940)* — a replaced or removed key applied only
+  after a restart, and a failed request wrote its address, with the key in it, to the server log. Found with 59.26.
 
 </details>
 

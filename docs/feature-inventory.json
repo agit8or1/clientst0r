@@ -29367,6 +29367,23 @@
    "testing": "automated",
    "title": "Ticket page reads labor rates once"
   },
+  "51.170": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "locations/services/geocoding.py",
+    "locations/services/property_data.py"
+   ],
+   "implementation_note": "No service object is kept between requests; failed requests log the type of the error only.",
+   "phase": "51",
+   "readiness": "ready",
+   "reviewed": "2027-01-01",
+   "scope": "current",
+   "test_evidence": [
+    "locations/tests_service_keys.py::ServiceKeyTests"
+   ],
+   "testing": "automated",
+   "title": "Map and property services use the key saved now"
+  },
   "117.110": {
    "implementation": "complete",
    "implementation_evidence": [

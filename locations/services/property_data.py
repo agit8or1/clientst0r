@@ -144,7 +144,7 @@ class PropertyDataService:
             }
 
         except Exception as e:
-            logger.error(f"Regrid API error: {e}")
+            logger.error("Regrid API error (%s)", type(e).__name__)  # the message can quote the key
             return None
 
     def _fetch_attom_data(self, address: str) -> dict | None:
@@ -193,7 +193,7 @@ class PropertyDataService:
             }
 
         except Exception as e:
-            logger.error(f"AttomData API error: {e}")
+            logger.error("AttomData API error (%s)", type(e).__name__)  # the message can quote the key
             return None
 
     def _fetch_local_government_data(self, geo_data: dict) -> dict | None:
@@ -363,13 +363,6 @@ class PropertyDataService:
         return capacity
 
 
-# Singleton instance
-_property_service = None
-
-
 def get_property_service() -> PropertyDataService:
-    """Get singleton property data service instance."""
-    global _property_service
-    if _property_service is None:
-        _property_service = PropertyDataService()
-    return _property_service
+    """A service with the keys saved now, like get_geocoding_service."""
+    return PropertyDataService()
