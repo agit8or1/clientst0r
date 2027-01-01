@@ -59,8 +59,9 @@ class CryptoSecuritySettings(models.Model):
     keep_reports_days = models.PositiveSmallIntegerField('keep reports, in days', default=1095)
     keep_imports_days = models.PositiveSmallIntegerField('keep import entries and past alerts, in days', default=365)
     cleaned_at = models.DateTimeField(null=True, blank=True, editable=False)
-    # Emergency stop: collection, assessments and integration activity are
-    # refused while set, whatever the switches say. Pages stay readable.
+    # Emergency stop: collection, assessments, integration activity and drafts
+    # with AI are refused while set, and messages wait, whatever the switches
+    # say. Pages stay readable.
     suspended_at = models.DateTimeField(null=True, blank=True, editable=False)
     suspended_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name='+', editable=False)

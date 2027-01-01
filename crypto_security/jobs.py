@@ -48,15 +48,25 @@ def assess_due(now=None, limit=CUSTOMERS_PER_RUN):
     return done
 
 
+# Looked up when they run, one after the other.
+PARTS = (
+    ('imports', lambda: importing.run_queue()), ('collected', lambda: collect.run_due()),
+    ('customers assessed', lambda: assess_due()), ('reports made', lambda: reports.run_schedules()),
+    ('alerts checked', lambda: alerts.check_due()), ('sent', lambda: alerts.send_due()),
+    ('official sources read', lambda: sources.run_due()), ('expired records deleted', lambda: retention.run()),
+)
+
+
 def run():
-    """Exceptions end even during an emergency stop: a stop must not extend them."""
+    """Exceptions end even during an emergency stop: a stop must not extend them.
+    The stop is read again before each part, so it also ends a run on its way."""
     if not switches.module_enabled():
         return 'off'
     ended = exceptions.end_due()
     policies.sync()
-    if switches.suspended():
-        return f'stopped; exceptions ended: {ended}'
-    return (f'exceptions ended: {ended}, imports: {importing.run_queue()}, '
-            f'collected: {collect.run_due()}, customers assessed: {assess_due()}, '
-            f'reports made: {reports.run_schedules()}, alerts checked: {alerts.check_due()}, sent: {alerts.send_due()}, '
-            f'official sources read: {sources.run_due()}, expired records deleted: {retention.run()}')
+    done = [f'exceptions ended: {ended}']
+    for label, part in PARTS:
+        if switches.suspended():
+            return f'stopped; {", ".join(done)}'
+        done.append(f'{label}: {part()}')
+    return ', '.join(done)

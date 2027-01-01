@@ -58,12 +58,15 @@ RULES = (
 CLAIMS = ('broken', 'compromised', 'cracked', 'insecure', 'hacked', 'breached')
 
 
+STOPPED = 'The emergency stop is on. Nothing is written with AI until it is lifted.'
+
+
 class Refused(Exception):
     """AI is off or not allowed, or the answer can't be used. The message is shown."""
 
 
 def available(user, org) -> bool:
-    return (switches.feature_enabled('ai_enabled') and switches.scope_enabled(org.pk)
+    return (switches.feature_enabled('ai_enabled') and not switches.suspended() and switches.scope_enabled(org.pk)
             and access.has_perm(user, org, 'crypto_view_findings') and access.has_perm(user, org, GENERATE_PERM))
 
 
@@ -214,6 +217,8 @@ def problem(answer, data) -> str:
 def write(user, org, kind, finding=None, plan=None, costs=False):
     """One call to the model. Returns the stored draft, or raises Refused."""
     from psa_ai.services import policy_call
+    if switches.suspended():
+        raise Refused(STOPPED)
     if not available(user, org):
         raise Refused('AI assistance is switched off or you may not use it here.')
     data = facts(org, kind, finding, plan, costs)
@@ -222,6 +227,8 @@ def write(user, org, kind, finding=None, plan=None, costs=False):
         answer, _in, _out = policy_call.complete_for_org(org, policy, profile, *prompt(kind, data))
     except (policy_call.PolicyRefused, policy_call.ProviderFailed) as exc:
         raise Refused(str(exc)) from exc
+    if switches.suspended():        # pressed while the model was writing
+        raise Refused(f'{STOPPED} The answer was thrown away.')
     answer = (answer or '').strip()
     error = problem(answer, data)
     if error:

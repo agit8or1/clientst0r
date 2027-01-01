@@ -198,7 +198,8 @@ def report_tell(request, org_id, pk):
     except ValidationError as exc:
         _say(request, exc)
     else:
-        messages.success(request, f'Messages on their way: {len(sent)}.')
+        messages.success(request, f'Messages that wait until the emergency stop is lifted: {len(sent)}.' if switches.suspended()
+                         else f'Messages on their way: {len(sent)}.')
     return _back(org, 'report_detail', pk=pk)
 
 

@@ -130,8 +130,8 @@ def emergency_stop(request):
         messages.error(request, error)
         return redirect('crypto_security:settings')
     _set_stop(request, stop)
-    messages.success(request, 'Collection, assessments and integrations are stopped.' if stop else
-                     'The emergency stop is lifted.')
+    messages.success(request, 'The emergency stop is on. This page says what stops and what goes on.' if stop else
+                     'The emergency stop is lifted. Messages that waited go out within a few minutes.')
     return redirect('crypto_security:settings')
 
 

@@ -32,8 +32,8 @@ the send. They now follow the design of the webhook outbox (51.98,
   them.
 
 Handlers live with their feature (`KINDS`) and are called with the claimed
-row. They return normally on success and raise `Retry`, `GiveUp` or `Cancel`
-otherwise; any other exception counts as a retryable failure.
+row. They return normally on success and raise `Retry`, `GiveUp`, `Cancel` or
+`Hold` otherwise; any other exception counts as a retryable failure.
 """
 from __future__ import annotations
 
@@ -81,6 +81,15 @@ class GiveUp(Exception):
 
 class Cancel(Exception):
     """Nothing to deliver any more (target removed or switched off)."""
+
+
+class Hold(Exception):
+    """Not now, by a decision of ours (an emergency stop). The row waits
+    HOLD_FOR and is asked again, as often as needed: a hold is no failure, so
+    it uses up no attempt."""
+
+
+HOLD_FOR = timedelta(minutes=5)
 
 
 def enqueue(kind, payload, *, using=None, expires_in=None, kick=True):
@@ -163,6 +172,9 @@ def deliver_one(row_id, using=None) -> str:
     except GiveUp as exc:
         logger.warning('%s delivery %s refused: %s', row.kind, row.pk, exc)
         return _finish(row, DeliveryOutbox.STATUS_DEAD, str(exc) or 'Refused by the receiver.')
+    except Hold as exc:
+        return _finish(row, DeliveryOutbox.STATUS_PENDING, str(exc) or 'On hold.', attempts=max(row.attempts - 1, 0),
+                       next_attempt_at=timezone.now() + HOLD_FOR)
     except Retry as exc:
         return _retry_or_die(row, str(exc) or 'Delivery failed.')
     except Exception as exc:  # a handler bug or the database: retry, never raise into the caller

@@ -1,7 +1,10 @@
 """Is the module, a feature, a customer or a site on? Fails closed (158).
 
 The global switch overrides everything below it. The emergency stop refuses
-collection, assessments and integration activity whatever the switches say.
+collection, assessments and integration activity whatever the switches say. It
+also refuses drafts with AI (assist.write) and holds messages (hold_messages);
+pages of both stay readable. What it stops and what goes on is written down for
+people in templates/crypto_security/_stop_effect.html.
 """
 from __future__ import annotations
 
@@ -21,6 +24,14 @@ def module_enabled() -> bool:
 
 def suspended() -> bool:
     return CryptoSecuritySettings.get().suspended_at is not None
+
+
+def hold_messages():
+    """Called by a message on its way out. While the stop is on it waits in the
+    delivery outbox; whether it is still wanted is checked when it goes out."""
+    if suspended():
+        from core.delivery_outbox import Hold
+        raise Hold('Waiting: the emergency stop of Cryptographic Security is on.')
 
 
 def feature_enabled(switch: str) -> bool:

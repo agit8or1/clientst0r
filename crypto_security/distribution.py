@@ -104,6 +104,7 @@ def deliver_outbox_row(outbox):
     conf, path = SystemSetting.get_settings(), path_for(row.user, row.report)
     if not switches.feature_enabled('notifications_enabled') or not conf.smtp_enabled:
         _refuse(row, 'Messages or e-mail are switched off.')
+    switches.hold_messages()
     if not path or not row.user.email:
         _refuse(row, 'This person can\'t open the report any more, or has no e-mail address.')
     connection = mailer.get_smtp_connection(conf)
