@@ -549,7 +549,7 @@ def root_helper_install(request):
         messages.error(request, 'Enter the sudo password for the server account that runs Clientst0r.')
         return redirect('core:system_updates')
 
-    ok, output = root_helper.bootstrap_with_password(password)
+    ok, _ = root_helper.bootstrap_with_password(password)
     AuditLog.objects.create(
         user=request.user, username=request.user.username,
         action='system_update' if ok else 'system_update_failed',
@@ -559,8 +559,9 @@ def root_helper_install(request):
     if ok:
         messages.success(request, 'Root helper installed. Old unsafe sudo rules on this server have been disabled.')
     else:
-        logger.error('Root helper install failed: %s', output)
-        messages.error(request, f'Root helper install failed. Check the password and try again. {output[-300:]}')
+        # Privileged process output must stay out of logs and flash messages.
+        logger.error('Root helper install failed.')
+        messages.error(request, 'Root helper install failed. Check the password and try again.')
     return redirect('core:system_updates')
 
 

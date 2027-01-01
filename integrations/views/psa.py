@@ -428,16 +428,13 @@ def psa_organization_mapping(request, pk):
 
                                 if created:
                                     mappings_created += 1
+                                    logger.info('Created PSA organization mapping.')
                                 else:
                                     mappings_updated += 1
+                                    logger.info('Updated PSA organization mapping.')
 
-                                logger.info(
-                                    f"{'Created' if created else 'Updated'} mapping: "
-                                    f"PSA company '{company.name}' -> Organization '{target_org.name}'"
-                                )
-
-                            except (ValueError, Organization.DoesNotExist, PSACompany.DoesNotExist) as e:
-                                logger.warning(f"Error mapping company {company_id}: {e}")
+                            except (ValueError, Organization.DoesNotExist, PSACompany.DoesNotExist):
+                                logger.warning('Skipped invalid PSA organization mapping.')
                                 continue
 
                 if mappings_created > 0 or mappings_updated > 0:
@@ -451,9 +448,10 @@ def psa_organization_mapping(request, pk):
 
                 return redirect('integrations:psa_organization_mapping', pk=connection.pk)
 
-        except Exception as e:
-            messages.error(request, f"Error saving mappings: {str(e)}")
-            logger.exception(f"Error in PSA organization mapping for {connection}")
+        except Exception:
+            # Database errors may contain customer records and submitted values.
+            messages.error(request, 'Could not save organization mappings. Please try again.')
+            logger.error('Could not save PSA organization mappings.')
 
     # GET request - show mapping form
     # Get all companies from this PSA connection
