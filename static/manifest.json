@@ -1,7 +1,7 @@
 {
-  "name": "Clientst0r",
-  "short_name": "Clientst0r",
-  "description": "Advanced integration platform for Hudu documentation and IT management",
+  "name": "ClientSt0r — MSP Operations Platform",
+  "short_name": "ClientSt0r",
+  "description": "Manage tickets, contracts, billing, assets, documentation and credentials in one self-hosted platform.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d1117",
