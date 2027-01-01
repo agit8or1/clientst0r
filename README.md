@@ -378,7 +378,7 @@ shown as unknown, and "the vendor supports it" is never counted as "it is in use
 <summary><b>Everything in Cryptographic Security</b></summary>
 
 - An inventory of algorithms, protocols and certificates per customer, from files, a cryptographic bill of materials
-  (CycloneDX), manual entries and records Clientst0r already has. Nothing is taken in without an approved, time-limited
+  (CycloneDX) and records Clientst0r already has. Nothing is taken in without an approved, time-limited
   authorization that names the customer, the source and the assets.
 - Policies from NIST, the BSI, the NCSC and a joint US statement, each with its source and version, or your own. A
   government date is never shown as a law that applies to everyone.
@@ -388,7 +388,7 @@ shown as unknown, and "the vendor supports it" is never counted as "it is in use
 - A migration planner that puts seven approaches side by side with hours, costs, missed dates and what is still unknown.
 - 129 ready-made reports and a report builder, as PDF, Excel, CSV, JSON and CBOM, on a schedule if you like. Customers see
   only what you publish for them.
-- Dashboards across customers, history, alerts, a read-only API and an emergency stop.
+- Dashboards across customers, history, alerts, an API to read results and hand in records, and an emergency stop.
 - Optional explanations and drafts written with AI (**OPTIONAL AI**, off by default). AI decides nothing.
 
 </details>

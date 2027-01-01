@@ -1,9 +1,12 @@
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from audit.models import AuditLog
 from core.models import SystemSetting
+from crypto_security import access
 from crypto_security.ingest import Fact, store
 from crypto_security.models import (
     CollectionAuthorization,
@@ -98,6 +101,21 @@ class PageTests(TestCase):
         self.client.post(url, {'action': 'resume', 'confirm_password': 'pw-root-1'})
         self.assertIsNone(CryptoSecuritySettings.get().suspended_at)
         self.assertEqual(self.client.get(url).status_code, 405)
+
+    def test_some_switches_need_their_own_permission(self):
+        conf = CryptoSecuritySettings.get()
+        data = {'max_authorization_days': conf.max_authorization_days, 'max_exception_days': conf.max_exception_days,
+                'digest_hour': conf.digest_hour, 'escalate_days': conf.escalate_days or 0,
+                'auto_ticket_level': conf.auto_ticket_level, 'confirm_password': 'pw-root-1'}   # every switch off
+        names = ('integrations_enabled', 'scheduled_assessments_enabled')
+        with mock.patch.object(access, 'can_manage_install', side_effect=lambda _u, perm: perm == access.SETTINGS_PERM):
+            self.client.post(self.url('settings'), data)
+        conf = CryptoSecuritySettings.get()
+        self.assertFalse(conf.reports_enabled)
+        self.assertEqual([getattr(conf, name) for name in names], [True, True])
+        self.client.post(self.url('settings'), data)
+        conf = CryptoSecuritySettings.get()
+        self.assertEqual([getattr(conf, name) for name in names], [False, False])
 
     def test_customer_switch(self):
         self.client.post(self.url('customer_switch', self.org.pk), {'enabled': '0'})

@@ -57,6 +57,20 @@ class PolicyVersionTests(TestCase):
         self.assertEqual(policies.sync(), 0)
         self.assertEqual(StandardVersion.objects.filter(status='active').count(), len(policies.BUNDLED))
 
+    def test_a_change_to_any_official_policy_waits_for_review(self):
+        for key in policies.BUNDLED:
+            with self.subTest(key):
+                self.assertEqual(policies._bundled(key)['key'], key)
+                changed = {**copy.deepcopy(policies._bundled(key)), 'version': '2099-01-01'}
+                with mock.patch.object(policies, '_bundled', side_effect=lambda k, c=changed: c), \
+                        mock.patch.object(policies, 'BUNDLED', (key,)):
+                    self.assertEqual(policies.sync(), 1)
+                self.assertNotEqual(policies.active(key).version, '2099-01-01')
+                with self.assertRaises(ValidationError):
+                    self.offer(own_policy() | {'key': key})
+        keys = [key for key, _title in policies.usable()]
+        self.assertEqual(sorted(keys), sorted(policies.BUNDLED))
+
     def test_a_new_version_waits_shows_its_impact_and_can_be_undone(self):
         self.put()
         findings.refresh(self.org)

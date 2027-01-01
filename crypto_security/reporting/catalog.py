@@ -149,7 +149,7 @@ _add(
     (51, 'Current policy result', (FIG, b('distribution'), b('inventory', 'Not allowed or being phased out', **OLD)), OPEN),
     (52, 'NIST guidance', (b('distribution', policy='nist'), b('inventory', 'Not allowed or being phased out', policy='nist', **OLD)),
      _about('These dates bind US federal use. For others they are a recommendation.')),
-    (53, 'US joint statement', (b('distribution', policy='usg_joint'), b('inventory', 'Named in the statement', policy='usg_joint', **OLD)),
+    (53, 'US joint statement', (b('distribution', policy='usg-joint'), b('inventory', 'Named in the statement', policy='usg-joint', **OLD)),
      _about('The statement covers a few algorithms only. The rest is listed as unknown.')),
     (54, 'CNSA guidance', (), {'unavailable': 'The dates of this guidance could not be checked against the publication, so no '
                                               'rules exist for it. You can import your own policy.'}),

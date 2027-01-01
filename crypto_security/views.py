@@ -88,8 +88,8 @@ def settings_view(request):
     conf = CryptoSecuritySettings.get()
     names = SettingsForm.Meta.fields
     before = {name: getattr(conf, name) for name in names}
-    form = SettingsForm(request.POST or None, instance=conf,
-                        may_ai=access.can_manage_install(request.user, 'crypto_manage_ai'))
+    locked = [name for name, perm in access.SWITCH_PERMS.items() if not access.can_manage_install(request.user, perm)]
+    form = SettingsForm(request.POST or None, instance=conf, locked=locked)
     if request.method == 'POST' and form.is_valid():
         error = confirm_identity(request) if form.loosens else ''
         if error:

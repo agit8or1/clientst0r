@@ -32,7 +32,7 @@ from .models import (
 )
 
 FOLDER = Path(__file__).resolve().parent / 'standards'
-BUNDLED = ('nist', 'usg_joint', 'bsi', 'ncsc')
+BUNDLED = ('nist', 'usg-joint', 'bsi', 'ncsc')
 DEFAULT = 'nist'
 IMPORT_KINDS = frozenset({'organization', 'customer', 'industry', 'vendor', 'informational'})
 MAX_BYTES = 1024 * 1024

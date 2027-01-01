@@ -33465,7 +33465,7 @@
     "crypto_security/standards/bsi.json",
     "crypto_security/standards/ncsc.json",
     "crypto_security/standards/nist.json",
-    "crypto_security/standards/usg_joint.json",
+    "crypto_security/standards/usg-joint.json",
     "crypto_security/views_policies.py"
    ],
    "implementation_note": "Policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.",
@@ -33739,7 +33739,7 @@
    "implementation_note": "Grouped, without repeats or secrets.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; no alerts about integrations.",
+   "readiness_gap": "Not released; alerts from a real connected application untested.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [
@@ -33818,7 +33818,7 @@
    "implementation_note": "Fictional customers only, kept apart from real records.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not measured on a customer-sized MariaDB server; demo data covers three kinds of customers; no automated accessibility or small-screen test of the pages.",
+   "readiness_gap": "Not measured on a customer-sized MariaDB server; demo data covers two kinds of customers; no automated accessibility or small-screen test of the pages.",
    "reviewed": "2026-12-31 code review",
    "scope": "current",
    "test_evidence": [

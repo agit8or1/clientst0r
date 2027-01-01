@@ -5847,8 +5847,8 @@ no key or password is collected. Policy dates come from official publications an
 - **158.1 Module switch, feature switches and emergency stop** *(partial — works on a development branch, not released yet; single sites can be switched off on a page)* —
   off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity.
 - **158.2 Collection authorizations** *(partial — works on a development branch, not released yet)* —
-  evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and no scan target can be entered anywhere.
-- **158.3 Algorithm classification** *(partial — on a development branch, no pages yet)* —
+  evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and the module never connects to an address someone enters.
+- **158.3 Algorithm classification** *(partial — works on a development branch and shows on the inventory page, not released yet)* —
   vendor names mapped to one algorithm with the original kept; an unrecognized name stays unknown.
 - **158.4 Cryptographic inventory with evidence history** *(partial — works on a development branch, not released yet; evidence also comes from website checks, documented VPNs and backup plans, device management and RMM records)* —
   one record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.
@@ -5876,11 +5876,11 @@ no key or password is collected. Policy dates come from official publications an
   estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.
 - **158.16 Exceptions with an end date** *(partial — requests, approval by a second person, customer consent, reminders as an alert and scheduled expiry work on a development branch, not released yet)* —
   request, approval, reminder and automatic return to review.
-- **158.17 Report center with catalog, builder and schedules** *(partial — a catalog of 130 reports (129 available, one without a verified source), own templates, schedules, portal publishing and messages with a sign-in link to chosen people work on a development branch, not released yet; time zones, maintenance windows and reports started by an event planned)* —
+- **158.17 Report center with catalog, builder and schedules** *(partial — a catalog of 130 reports (129 available, one without a verified source), own templates, schedules, portal publishing and messages with a sign-in link to chosen people work on a development branch, not released yet; time zones, maintenance windows, reports started by an event, and charts, sorting, grouping, filters, preview and period comparison in own templates planned)* —
   the requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.
 - **158.18 Customer portal pages** *(partial — totals, published reports, questions with recorded answers and customer consent to an exception work on a development branch, not released yet)* —
   off by default; only what was published to the customer.
-- **158.19 Alerts and digests** *(partial — alerts, own subscriptions, daily and weekly messages, quiet hours, pausing and passing on work on a development branch, not released yet; alerts about integrations planned)* —
+- **158.19 Alerts and digests** *(partial — alerts, also when a connected application reports a problem, own subscriptions, daily and weekly messages, quiet hours, pausing and passing on work on a development branch, not released yet; alerts from real integrations untested)* —
   grouped, without repeats or secrets.
 - **158.20 API for the module** *(partial — version 1 with reading, handing in records and assessing works on a development branch, not released yet)* —
   scoped keys, pagination and limits; no endpoint takes a network target.

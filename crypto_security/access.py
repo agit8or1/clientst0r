@@ -18,6 +18,9 @@ from . import switches
 
 CUSTOMER_KEYS = frozenset({'crypto_view_executive'})
 SETTINGS_PERM = 'crypto_disable_module'
+# Switches on the settings page that need a permission of their own as well.
+SWITCH_PERMS = {'ai_enabled': 'crypto_manage_ai', 'integrations_enabled': 'crypto_manage_integrations',
+                'scheduled_assessments_enabled': 'crypto_schedule_assessments'}
 
 
 def _active(user):

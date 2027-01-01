@@ -87,7 +87,7 @@ Each line is one use of an algorithm, with the source, the date and the confiden
 
 *Unknown* never counts as meeting the policy. A phased-out algorithm does not mean that a system was compromised.
 
-The comparison uses the
+The comparison uses the policy chosen for the customer. Without a choice that is the
 [NIST transition dates of 2026-12-30](https://csrc.nist.gov/projects/crypto-transitions/timelines). They bind US federal
 use. For everyone else they are a recommendation.
 
@@ -253,8 +253,8 @@ all they may see. A message is sent only when there is something new, and what t
 is sent. In the settings you can set quiet hours and pass urgent alerts nobody has seen on to one more person. On a
 customer's page you can pause messages, for example during maintenance.
 
-Website monitoring already reports certificates that end soon, so they are not repeated here. Alerts about integrations will
-come with the integrations.
+Website monitoring already reports certificates that end soon, so they are not repeated here. An alert also
+tells you when a connected application reports a problem with collecting.
 
 ## API
 
@@ -317,7 +317,8 @@ weren't checked.
 
 On a report's page you can send a short message to colleagues who may read it. The message holds a link and no figures;
 the report opens after signing in, with the permissions the reader has at that moment. A schedule can do the same for
-every new report. Nothing goes to an address outside Clientst0r's own staff users.
+every new report. Only staff can get
+one, and portal users of the customer once the report is published for them.
 
 ## What was measured
 

@@ -61,11 +61,12 @@ class SettingsForm(_Styled, forms.ModelForm):
                   'max_authorization_days', 'max_exception_days', 'auto_ticket_level',
                   'digest_hour', 'quiet_from', 'quiet_until', 'escalate_days', 'escalate_to')
 
-    def __init__(self, *args, may_ai=False, **kwargs):
+    def __init__(self, *args, locked=(), **kwargs):
         super().__init__(*args, **kwargs)
         for key, label in FEATURE_SWITCHES:
             self.fields[key].label = label
-        self.fields['ai_enabled'].disabled = not may_ai
+        for key in locked:      # a disabled field ignores what was posted
+            self.fields[key].disabled = True
         self.fields['two_person_approval'].label = 'A second person approves collection authorizations'
         self.fields['max_authorization_days'].label = 'Longest authorization, in days'
         self.fields['max_exception_days'].label = 'Longest exception, in days'
@@ -154,6 +155,8 @@ class AuthorizationForm(_Styled, forms.ModelForm):
     def __init__(self, *args, organization, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.organization = organization
+        # Nothing takes in these two kinds yet, so there is nothing to authorize.
+        self.fields['source'].choices = [c for c in self.fields['source'].choices if c[0] not in ('vendor', 'manual')]
         assets = Asset.objects.filter(organization=organization).order_by('name', 'pk')
         self.fields['assets'].queryset = self.fields['excluded_assets'].queryset = assets
         self.fields['location'].queryset = customer_locations(organization)

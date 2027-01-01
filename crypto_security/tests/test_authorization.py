@@ -1,7 +1,10 @@
 from datetime import timedelta
+from io import StringIO
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
@@ -9,6 +12,7 @@ from assets.models import Asset, Relationship
 from core.models import Organization, SystemSetting
 from crypto_security import authorization as auth
 from crypto_security import switches
+from crypto_security.forms import AuthorizationForm
 from crypto_security.models import (
     FEATURE_SWITCHES,
     CollectionAuthorization,
@@ -33,7 +37,28 @@ def turn_on(*orgs, **fields):
     return conf
 
 
+class SchedulerSwitchTests(TestCase):
+    def test_the_scheduled_command_does_nothing_while_the_module_is_off(self):
+        turn_on(Organization.objects.create(name='Off', slug='off'))
+        row = SystemSetting.get_settings()
+        row.crypto_security_enabled = False
+        row.save()
+        out = StringIO()
+        with mock.patch('crypto_security.jobs.exceptions.end_due') as ended, \
+                mock.patch('crypto_security.jobs.policies.sync') as synced, \
+                mock.patch('crypto_security.jobs.assess_due') as assessed:
+            call_command('crypto_security_run', stdout=out)
+        self.assertIn('off', out.getvalue())
+        for part in (ended, synced, assessed):
+            part.assert_not_called()
+
+
 class AuthorizationTests(TestCase):
+    def test_only_sources_that_can_deliver_are_offered(self):
+        offered = {key for key, _label in AuthorizationForm(organization=self.org).fields['source'].choices}
+        self.assertIn('import', offered)
+        self.assertFalse(offered & {'vendor', 'manual'})
+
     @classmethod
     def setUpTestData(cls):
         cls.org = Organization.objects.create(name='Alder', slug='alder')
