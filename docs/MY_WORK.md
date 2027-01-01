@@ -293,8 +293,10 @@ customer selected, the lists are empty.
   have not been sent.
 - **Browser notifications.** **Turn on notifications on this device** subscribes the browser (on iPhone, add the app to
   the home screen first). You then get a notification when a ticket is assigned or scheduled for you; **Send a test**
-  checks it. The install creates its own notification keys on first use; to use fixed keys set
-  `WEBPUSH_VAPID_PUBLIC_KEY` / `WEBPUSH_VAPID_PRIVATE_KEY` (and optionally `WEBPUSH_VAPID_SUBJECT`). Only the
+  checks it. The install creates its own notification keys on first use and keeps them encrypted in the
+  database; keys that were set in `.env` before v3.17.940 are carried over by the upgrade, so subscribed browsers
+  keep working. The contact address sent to the push services is under **Service Desk settings → Browser
+  notifications**. Only the
   standard browser push services are contacted (`WEBPUSH_ALLOWED_HOST_SUFFIXES` adds others), with short timeouts,
   away from page loads.
 

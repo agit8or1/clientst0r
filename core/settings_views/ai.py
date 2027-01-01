@@ -25,6 +25,8 @@ AI_SECRET_FIELDS = {
     'google_maps_api_key': 'GOOGLE_MAPS_API_KEY',
     'regrid_api_key': 'REGRID_API_KEY',
     'attom_api_key': 'ATTOM_API_KEY',
+    'mapbox_access_token': 'MAPBOX_ACCESS_TOKEN',
+    'bing_maps_api_key': 'BING_MAPS_API_KEY',
 }
 
 # Provider name used by the page's Test buttons -> variable name of its key.
@@ -120,7 +122,8 @@ def _ai_updates(request, env_values, fields):
     return updates
 
 
-def _write_ai_env(request, updates):
+def _write_ai_env(request, updates, *, object_type='ai_settings', label='AI & LLM settings',
+                  saved='AI settings saved. They apply at once.'):
     """Save ``updates`` (old variable name -> value) on SystemSetting (59.25).
     Takes effect at once: nothing is written to .env and nothing reloads.
     The audit entry names the changed settings, never their values."""
@@ -140,13 +143,21 @@ def _write_ai_env(request, updates):
         return
     s.save(update_fields=changed + ['updated_at'])
     SystemSetting.forget_request_copy()
-    secrets = sorted(f for f in changed if f.endswith('_api_key'))
+    secrets = sorted(f for f in changed if f in ai_config.SECRET_FIELDS)
     AuditLog.objects.create(
-        action='update', object_type='ai_settings', object_repr='AI & LLM settings',
-        description=f"AI & LLM settings changed: {', '.join(sorted(changed))}",
+        action='update', object_type=object_type, object_repr=label,
+        description=f"{label} changed: {', '.join(sorted(changed))}",
         user=request.user, username=request.user.get_username(), path=request.path[:500],
         extra_data={'fields': sorted(changed), 'keys_changed': secrets})
-    messages.success(request, 'AI settings saved. They apply at once.')
+    messages.success(request, saved)
+
+
+def save_breach_check_key(request):
+    """The Have I Been Pwned key on Settings -> Security (59.26): replaced,
+    removed or kept, and audited, like the keys of this page."""
+    key = _submitted_ai_secret(request, 'hibp_api_key', _saved_ai_key('HIBP_API_KEY'))
+    _write_ai_env(request, {'HIBP_API_KEY': key}, object_type='breach_check_settings',
+                  label='Breach check settings', saved='Breach check key saved. It applies at once.')
 
 
 def _ai_page_context(env_values):

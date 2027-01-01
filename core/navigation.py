@@ -1296,7 +1296,8 @@ SECTIONS = (
         # Offline Access is linked from the Security Settings page (tab budget).
         Tab(_('Security Settings'), 'core:settings_security', 'fa-shield-alt', gate=_superuser,
             keywords='password policy session 2fa mfa two-factor two factor authentication totp lockout login '
-                     'offline access field mode saved pages queue managed devices browser enrolment retention',
+                     'offline access field mode saved pages queue managed devices browser enrolment retention '
+                     'breach check have i been pwned hibp key',
             also=('core:settings_offline',)),
         Tab(_('Security Features'), 'core:security_features', 'fa-list-check', gate=_superuser),
         Tab(_('Technician Access'), 'tech_access:index', 'fa-user-shield', gate=_superuser,

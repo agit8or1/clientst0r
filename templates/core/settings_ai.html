@@ -236,6 +236,24 @@ rendered: the page says one is set.
                         <p class="mb-0 small"><strong>Billing:</strong> Each API has a generous free tier. Google requires a billing account but won't charge unless you exceed free limits (unlikely for typical usage).</p>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="mapbox_access_token" class="form-label">Mapbox Access Token</label>
+                        <input type="password" class="form-control font-monospace" id="mapbox_access_token" name="mapbox_access_token" value="" autocomplete="new-password" placeholder="{% if key_set.mapbox_access_token %}A key is set. Leave blank to keep it{% else %}Leave blank if not using{% endif %}"{% if key_set.mapbox_access_token %} data-key-set="1"{% endif %}>
+                        {% include "core/_ai_key_state.html" with field="mapbox_access_token" is_set=key_set.mapbox_access_token %}
+                        <div class="form-text">
+                            Optional. Used for satellite pictures when no Google Maps key is set.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="bing_maps_api_key" class="form-label">Bing Maps API Key</label>
+                        <input type="password" class="form-control font-monospace" id="bing_maps_api_key" name="bing_maps_api_key" value="" autocomplete="new-password" placeholder="{% if key_set.bing_maps_api_key %}A key is set. Leave blank to keep it{% else %}Leave blank if not using{% endif %}"{% if key_set.bing_maps_api_key %} data-key-set="1"{% endif %}>
+                        {% include "core/_ai_key_state.html" with field="bing_maps_api_key" is_set=key_set.bing_maps_api_key %}
+                        <div class="form-text">
+                            Optional. Used for satellite pictures when neither a Google Maps nor a Mapbox key is set.
+                        </div>
+                    </div>
+
                     <hr class="my-4">
 
                     <h2 class="h5 mb-3">Property Data APIs (Optional)</h2>
@@ -322,9 +340,9 @@ rendered: the page says one is set.
                             </tr>
                             <tr>
                                 <td>Satellite Imagery</td>
-                                <td>Google Maps</td>
+                                <td>Google Maps, Mapbox or Bing Maps</td>
                                 <td>
-                                    {% if key_set.google_maps_api_key %}
+                                    {% if key_set.google_maps_api_key or key_set.mapbox_access_token or key_set.bing_maps_api_key %}
                                     <span class="badge bg-success">Configured</span>
                                     {% else %}
                                     <span class="badge bg-secondary">Optional</span>

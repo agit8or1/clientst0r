@@ -1,10 +1,14 @@
-"""Settings -> AI & LLM values, stored in the database (roadmap 59.25).
+"""Provider keys and settings stored in the database (roadmap 59.25, 59.26).
 
 The LLM provider, its API keys and models and the map / property data keys
 used to be read from `.env` (which the settings page rewrote, then reloaded
 the web workers). They are now fields of `SystemSetting`; the keys are
 `EncryptedTextField`s sealed with the master key. Nothing here reads the
 process environment.
+
+Also here (59.26): the Mapbox and Bing Maps keys (same page), the Have I Been
+Pwned key (Settings -> Security) and the browser push contact address (Service
+Desk settings). The push key pair itself is the `psa.WebPushVapidKey` row.
 
 `get(name)` takes the old variable name (`ANTHROPIC_API_KEY`, `CLAUDE_MODEL`,
 ...) so callers read as before. The stored value wins; when it is blank the
@@ -38,9 +42,15 @@ FIELDS = {
     'GOOGLE_MAPS_API_KEY': 'google_maps_api_key',
     'REGRID_API_KEY': 'regrid_api_key',
     'ATTOM_API_KEY': 'attom_api_key',
+    'MAPBOX_ACCESS_TOKEN': 'mapbox_access_token',
+    'BING_MAPS_API_KEY': 'bing_maps_api_key',
+    'HIBP_API_KEY': 'hibp_api_key',
+    'WEBPUSH_VAPID_SUBJECT': 'webpush_vapid_subject',
 }
 
-SECRETS = frozenset(n for n in FIELDS if n.endswith('_API_KEY'))
+# Encrypted in the database; never shown, logged or audited by value.
+SECRETS = frozenset(n for n in FIELDS if n.endswith(('_API_KEY', '_ACCESS_TOKEN')))
+SECRET_FIELDS = frozenset(FIELDS[n] for n in SECRETS)
 
 DEFAULTS = {
     'LLM_PROVIDER': 'anthropic',
@@ -63,7 +73,7 @@ def _row():
 
 
 def stored(name) -> str:
-    """The value saved on Settings -> AI & LLM ('' when none)."""
+    """The value saved in the database ('' when none)."""
     row = _row()
     return str(getattr(row, FIELDS[name], '') or '') if row is not None else ''
 

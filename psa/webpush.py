@@ -8,10 +8,13 @@ Implemented with the `cryptography` package only (no pywebpush):
   browser's ``p256dh`` key, HKDF with its ``auth`` secret, AES-128-GCM, one
   record.
 
-Keys: ``settings.WEBPUSH_VAPID_PUBLIC_KEY`` / ``WEBPUSH_VAPID_PRIVATE_KEY``
-when set (base64url public point and either a PEM or a base64url raw private
-scalar), otherwise one key pair generated per install and stored encrypted
-(``psa.WebPushVapidKey``).
+Keys: one key pair per install, generated on first use and stored encrypted
+(``psa.WebPushVapidKey``). Every subscription is bound to that pair: replacing
+it ends them all. A pair that used to be set in the environment became the row
+in psa 0132 (59.26). ``settings.WEBPUSH_VAPID_PUBLIC_KEY`` / ``_PRIVATE_KEY``
+(base64url public point; PEM or base64url raw private scalar) are empty and
+override the row only in tests and development settings. The contact address
+(JWT ``sub``) is set in the Service Desk settings.
 
 Delivery never runs on the request path: ``notify_user`` stores one
 ``core.DeliveryOutbox`` row (kind ``webpush``) per subscription in the
@@ -41,6 +44,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from core import ai_config
 from core.safe_http import BlockedDestinationError, build_guarded_session, validate_public_url
 
 logger = logging.getLogger('psa.webpush')
@@ -139,7 +143,7 @@ def public_key() -> str:
 
 
 def _subject() -> str:
-    sub = getattr(settings, 'WEBPUSH_VAPID_SUBJECT', '') or ''
+    sub = ai_config.get('WEBPUSH_VAPID_SUBJECT')
     if sub:
         return sub
     site = (getattr(settings, 'SITE_URL', '') or '').rstrip('/')

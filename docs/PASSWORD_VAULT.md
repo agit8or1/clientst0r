@@ -177,6 +177,7 @@ codes and QR codes, the REST and mobile APIs and the browser extension.
   entries, by default once every 24 hours per entry.
 - Saving a new password checks it as well and records the result; with `HIBP_BLOCK_BREACHED=True` a breached
   password is refused. Setting `HIBP_ENABLED=False` turns the server-side checks off.
+  An optional Have I Been Pwned API key is set under **Settings → Security → Password Breach Check** (stored encrypted).
 - Only the first five characters of the password's SHA-1 hash leave the server. *OTP* entries are not checked.
 
 ## My Vault

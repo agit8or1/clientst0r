@@ -42,8 +42,8 @@ class LookupsOffTests(TestCase):
         s.save()
 
     def test_no_service_sends_anything(self):
-        with mock.patch.object(get_imagery_service(), 'provider', 'google'), \
-                mock.patch.object(get_imagery_service(), 'google_api_key', 'k'):
+        with override_settings(GOOGLE_MAPS_API_KEY='k'):
+            self.assertEqual(get_imagery_service().provider, 'google')
             self.assertIsNone(get_geocoding_service().geocode_address('1 Main St'))
             self.assertIsNone(get_geocoding_service().reverse_geocode(1, 2))
             self.assertIsNone(get_property_service().get_property_data('1 Main St'))

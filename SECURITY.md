@@ -655,16 +655,15 @@ AI_MAX_DAILY_REQUESTS_PER_ORG=1000
 # PASSWORD BREACH CHECKING (HaveIBeenPwned)
 # ========================================
 HIBP_ENABLED=True
-HIBP_API_KEY=  # Optional, increases rate limit
+# The optional API key is set under Settings → Security (stored encrypted), not here
 HIBP_CHECK_ON_SAVE=True
 HIBP_BLOCK_BREACHED=False  # Set to True to block breached passwords
 
 # ========================================
 # EXTERNAL APIS (Optional)
 # ========================================
-# The Google Maps key is set under Administration → AI Configuration
-MAPBOX_ACCESS_TOKEN=
-BING_MAPS_API_KEY=
+# Google Maps, Mapbox and Bing Maps keys are set under Administration → AI Configuration (stored encrypted)
+# Browser push keys are created by the installation and stored encrypted
 ```
 
 ### Development vs Production

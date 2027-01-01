@@ -8,6 +8,8 @@ from django.core.cache import cache
 from django.conf import settings
 import logging
 
+from core import ai_config
+
 logger = logging.getLogger('vault')
 
 
@@ -47,7 +49,7 @@ class PasswordBreachChecker:
         # Call API
         try:
             headers = {}
-            api_key = getattr(settings, 'HIBP_API_KEY', '')
+            api_key = ai_config.get('HIBP_API_KEY')  # Settings -> Security (59.26)
             if api_key:
                 headers['hibp-api-key'] = api_key
 

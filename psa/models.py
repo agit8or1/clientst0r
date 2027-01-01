@@ -9677,9 +9677,7 @@ class WebPushSubscription(models.Model):
     PWA. The mobile dispatcher calls `send_push(subscription, payload)`
     to deliver a notification (e.g. "New ticket assigned to you").
 
-    Live delivery requires VAPID keys configured in `settings.WEBPUSH_*`
-    and the `pywebpush` package; without those the helper returns a
-    clear "not configured" stub rather than silently dropping pushes.
+    Signed with the install's own key pair (`WebPushVapidKey`).
     """
     user = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
@@ -9716,7 +9714,7 @@ class WebPushSubscription(models.Model):
         """Deliver one notification to this subscription now (blocking,
         bounded timeouts) and return a result dict. Callers on a request
         path use `psa.webpush.notify_user`, which delivers off the request
-        on a background thread. VAPID keys come from settings or are
+        on a background thread. The VAPID key pair is
         generated once per install (psa.webpush.vapid_keys)."""
         from . import webpush
         return webpush.deliver(self, {'title': title, 'body': body, 'url': url})
@@ -9775,7 +9773,8 @@ class FieldSyncReceipt(models.Model):
 
 class WebPushVapidKey(models.Model):
     """The install's VAPID key pair for Web Push, generated on first use
-    when settings.WEBPUSH_VAPID_* are not set. One row."""
+    (or carried over from the environment by 0132, 59.26). One row; replacing
+    it ends every browser subscription."""
     public_key = models.CharField(max_length=120, help_text='Uncompressed P-256 point, base64url.')
     private_key = EncryptedTextField(help_text='PKCS#8 PEM. Encrypted at rest.')
     created_at = models.DateTimeField(auto_now_add=True)

@@ -70,6 +70,14 @@
 
                     <hr>
 
+                    <h6 class="text-muted mt-2 mb-2" id="browser-push">Browser notifications</h6>
+                    <div class="mb-2"><label class="form-label small" for="webpush_vapid_subject">Contact for push services</label>
+                        <input type="text" maxlength="255" class="form-control form-control-sm" id="webpush_vapid_subject" name="webpush_vapid_subject" value="{{ settings.webpush_vapid_subject }}" placeholder="mailto:support@example.com" aria-describedby="webpush_vapid_subject_d">
+                        <small class="form-text text-muted" id="webpush_vapid_subject_d">Sent to the browser's push service with each notification so it can reach you about problems: a <code>mailto:</code> or <code>https://</code> address. Blank uses this site's address. The signing keys are created and kept by this installation, encrypted.</small></div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary mb-2" name="action" value="save_push_contact">Save push contact</button>
+
+                    <hr>
+
                     <div id="ranking-weights-card">
                     <h6 class="text-muted mt-2 mb-2" id="ranking-weights">Technician suggestions</h6>
                     <p class="small text-muted mb-2">Points behind the suggested technicians on the dispatch board, the scheduling dialog and the ticket page. Suggestions are advisory; nothing is assigned automatically. SLA urgent means overdue or due within 2 hours. Travel time counts only while <a href="{% url 'field_ops:dispatch_geo_settings' %}">dispatch locations</a> are switched on, for technicians who share their position.</p>

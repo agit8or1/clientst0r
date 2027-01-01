@@ -679,11 +679,13 @@ CSP_MAP_TILE_HOSTS = ['https://*.tile.openstreetmap.org', 'https://server.arcgis
 # Extra image hosts, e.g. CSP_IMG_SRC_EXTRA=https://images.example.com,https://*.cdn.example.net
 CSP_IMG_SRC_EXTRA = _csp_hosts(os.getenv('CSP_IMG_SRC_EXTRA', ''))
 
-# Browser push for Field Mode (psa/webpush.py, roadmap 21.9). Empty: the
-# install generates and stores its own VAPID key pair on first use.
-WEBPUSH_VAPID_PUBLIC_KEY = os.getenv('WEBPUSH_VAPID_PUBLIC_KEY', '')
-WEBPUSH_VAPID_PRIVATE_KEY = os.getenv('WEBPUSH_VAPID_PRIVATE_KEY', '')
-WEBPUSH_VAPID_SUBJECT = os.getenv('WEBPUSH_VAPID_SUBJECT', '')
+# Browser push for Field Mode (psa/webpush.py, roadmap 21.9). The key pair is
+# stored encrypted in the database (created on first use) and the contact is set
+# in the Service Desk settings (59.26). Not read from the environment; the names
+# stay empty and are only overridden by tests and development settings.
+WEBPUSH_VAPID_PUBLIC_KEY = ''
+WEBPUSH_VAPID_PRIVATE_KEY = ''
+WEBPUSH_VAPID_SUBJECT = ''
 WEBPUSH_ALLOWED_HOST_SUFFIXES = [h.strip() for h in os.getenv('WEBPUSH_ALLOWED_HOST_SUFFIXES', '').split(',') if h.strip()]
 CSP_REPORT_RATE_LIMIT = int(os.getenv('CSP_REPORT_RATE_LIMIT', '30'))  # reports / minute / client IP
 # No CDN hosts: every script, stylesheet and font is served from static/vendor
@@ -787,7 +789,7 @@ PASSWORD_REQUIRE_SPECIAL = _env_bool('PASSWORD_REQUIRE_SPECIAL')
 
 # HaveIBeenPwned Breach Checking
 HIBP_ENABLED = os.getenv('HIBP_ENABLED', 'True').lower() == 'true'
-HIBP_API_KEY = os.getenv('HIBP_API_KEY', '')  # Optional - increases rate limit
+HIBP_API_KEY = ''  # 59.26: Settings -> Security (encrypted), read through core.ai_config
 HIBP_CHECK_ON_SAVE = os.getenv('HIBP_CHECK_ON_SAVE', 'True').lower() == 'true'
 HIBP_BLOCK_BREACHED = os.getenv('HIBP_BLOCK_BREACHED', 'False').lower() == 'true'
 
@@ -837,11 +839,9 @@ AI_PII_REDACTION_ENABLED = os.getenv('AI_PII_REDACTION_ENABLED', 'True').lower()
 # Google Maps API for geocoding and satellite imagery (59.25: Settings -> AI & LLM, core.ai_config)
 GOOGLE_MAPS_API_KEY = ''
 
-# Mapbox API (alternative to Google Maps)
-MAPBOX_ACCESS_TOKEN = os.getenv('MAPBOX_ACCESS_TOKEN', '')
-
-# Bing Maps API (alternative mapping provider)
-BING_MAPS_API_KEY = os.getenv('BING_MAPS_API_KEY', '')
+# Mapbox and Bing Maps, alternatives for satellite pictures (59.26: same page)
+MAPBOX_ACCESS_TOKEN = ''
+BING_MAPS_API_KEY = ''
 
 # Map display settings
 MAP_DEFAULT_ZOOM = int(os.getenv('MAP_DEFAULT_ZOOM', '4'))  # Default zoom level for dashboard maps

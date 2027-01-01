@@ -1033,7 +1033,7 @@ def refresh_satellite_image(request, location_id):
             return JsonResponse({
                 'success': False,
                 'error': lookup_error('Could not fetch satellite image. '
-                                      'Please check your Google Maps API key in Settings → AI.')
+                                      'Please check the map keys in Settings → AI.')
             }, status=400)
 
     except Exception as e:

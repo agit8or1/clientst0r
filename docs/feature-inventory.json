@@ -18150,17 +18150,34 @@
    "title": "Settings → AI & LLM stored in the database, keys encrypted"
   },
   "59.26": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/ai_config.py",
+    "core/models/settings.py",
+    "core/migrations/0177_remaining_api_keys.py",
+    "psa/migrations/0132_web_push_key_pair_from_environment.py",
+    "core/settings_views/ai.py",
+    "core/settings_views/general.py",
+    "psa/views/settings.py",
+    "psa/webpush.py",
+    "vault/breach_checker.py",
+    "locations/services/satellite_imagery.py"
+   ],
    "phase": "59",
-   "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-23 59.25",
+   "readiness": "ready",
+   "reviewed": "2027-01-01 59.26",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_api_keys_in_database.py::CarryOverTests",
+    "core/tests/test_api_keys_in_database.py::MapKeysPageTests",
+    "core/tests/test_api_keys_in_database.py::BreachKeyPageTests",
+    "core/tests/test_api_keys_in_database.py::CallerTests",
+    "psa/tests/test_web_push_keys.py::PairInUseTests",
+    "psa/tests/test_web_push_keys.py::PushContactTests"
+   ],
+   "testing": "automated",
    "title": "Remaining API secrets in the database, encrypted",
-   "implementation_note": "planned — HIBP_API_KEY, MAPBOX_ACCESS_TOKEN, BING_MAPS_API_KEY, WEBPUSH_VAPID_* still read from the environment."
+   "implementation_note": "Mapbox, Bing and HIBP keys: encrypted SystemSetting fields via core.ai_config, copied once by core 0177; VAPID pair in use becomes the encrypted WebPushVapidKey row (psa 0132); push contact in Service Desk settings; env no longer read."
   },
   "59.27": {
    "implementation": "not_started",

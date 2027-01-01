@@ -416,6 +416,13 @@ class SystemSetting(models.Model):
     google_maps_api_key = EncryptedTextField(blank=True, help_text='Google Maps API key (encrypted)')
     regrid_api_key = EncryptedTextField(blank=True, help_text='Regrid parcel data API key (encrypted)')
     attom_api_key = EncryptedTextField(blank=True, help_text='ATTOM property data API key (encrypted)')
+    # 59.26: the other API keys that were read from .env (core.ai_config).
+    mapbox_access_token = EncryptedTextField(blank=True, help_text='Mapbox access token (encrypted)')
+    bing_maps_api_key = EncryptedTextField(blank=True, help_text='Bing Maps API key (encrypted)')
+    hibp_api_key = EncryptedTextField(blank=True, help_text='Have I Been Pwned API key (encrypted)')
+    webpush_vapid_subject = models.CharField(
+        max_length=255, blank=True, default='',
+        help_text='Contact sent to browser push services, mailto: or https: (blank: the site address)')
     psa_csat_enabled = models.BooleanField(
         default=False,
         help_text='Email a 1-5 star CSAT survey link to the requester when '
