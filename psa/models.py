@@ -13,7 +13,7 @@ Foreign keys reference existing models discovered in INTEGRATION_MAP.md:
   - scheduling.ScheduledTask (linked calendar event)
 """
 from calendar import monthrange
-from datetime import date
+from datetime import date, datetime, time, timedelta
 
 from django.conf import settings as django_settings
 from django.db import IntegrityError, models, transaction
@@ -2486,6 +2486,13 @@ class PSAApproval(models.Model):
 # Workstream 5 — Contracts (block hours, retainer, managed services)
 # ---------------------------------------------------------------------------
 
+def local_midnight(day):
+    """The start of `day` (a date, or its ISO text on an object not read back yet) in the active timezone."""
+    if isinstance(day, str):
+        day = date.fromisoformat(day)
+    return timezone.make_aware(datetime.combine(day, time.min))
+
+
 def _day_in_month(on, day):
     """`day` in the month of `on`, or that month's last day when it has fewer days."""
     return on.replace(day=min(day, monthrange(on.year, on.month)[1]))
@@ -3513,10 +3520,11 @@ class Contract(models.Model):
             duration_minutes__gt=0,
             is_billable=True,
         )
+        # A range, not started_at__date: that is converted row by row.
         if self.start_date:
-            qs = qs.filter(started_at__date__gte=self.start_date)
+            qs = qs.filter(started_at__gte=local_midnight(self.start_date))
         if self.end_date:
-            qs = qs.filter(started_at__date__lte=self.end_date)
+            qs = qs.filter(started_at__lt=local_midnight(self.end_date + timedelta(days=1)))
         excluded = [c for c in (self.excluded_role_codes or []) if c]
         if excluded:
             qs = qs.exclude(role_code__in=excluded)
@@ -6601,6 +6609,10 @@ class InvoiceLineItem(models.Model):
     class Meta:
         db_table = 'psa_invoice_line_items'
         ordering = ['sort_order', 'pk']
+        indexes = [
+            # "Is this record billed already?" (psa.billing.billed.billed_exists), asked per time entry and item.
+            models.Index(fields=['source', 'source_id'], name='psa_invoice_line_source_idx'),
+        ]
         constraints = [
             # Phase 102.1: a charge appears at most once on an invoice. Across
             # invoices the charge's own `invoice` link is the single record

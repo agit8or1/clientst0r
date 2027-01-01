@@ -4,8 +4,10 @@ milestones and due agreements, without saying so."""
 import json
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import connection
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
@@ -13,8 +15,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Organization
+from psa import billing_review
 from psa.billing import queue as bq
-from psa.models import Charge, Contract, Project, ProjectTask, Ticket, TicketExpense
+from psa.models import Charge, Contract, Project, ProjectTask, Ticket, TicketExpense, TicketTimeEntry, local_midnight
 from psa.tests._base import TEST_MIDDLEWARE
 from psa.tests.test_billing_queue_102 import _QueueBase
 
@@ -178,3 +181,61 @@ class QueueAccessTests(_Many):
         self.assertEqual(self.client.get(url).status_code, 302)
         self.client.force_login(user)
         self.assertNotEqual(self.client.get(url).status_code, 200)
+
+
+class DashboardFigureTests(_Many):
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_the_figure_is_the_queue_added_up(self):
+        for org in self.customers(3):
+            self.charges(org, 2)
+        queue = bq.build_queue(self.admin)
+        self.assertEqual(bq.dashboard_figure(self.admin), (
+            sum(1 for g in queue if g.draftable_tickets or g.charges_ready), bq.summary(queue)['ready_total']))
+
+    def test_a_large_queue_is_kept_per_viewer_and_customers_seen(self):
+        orgs = self.customers(4)
+        for org in orgs[:3]:
+            self.charges(org, 1)
+        other = User.objects.create_superuser('second', 's@example.com', 'x' * 20)
+        with mock.patch.object(bq, 'CUSTOMER_BATCH', 2):
+            first = bq.dashboard_figure(self.admin)
+            self.charges(orgs[0], 1)
+            self.assertEqual(bq.dashboard_figure(self.admin), first)
+            self.assertEqual(bq.dashboard_figure(other)[1], first[1] + D('2'))
+            self.charges(orgs[3], 1)   # a customer that was not waiting before
+            self.assertEqual(bq.dashboard_figure(self.admin)[1], first[1] + D('4'))
+
+    def test_a_small_queue_is_always_live(self):
+        org, = self.customers(1)
+        self.charges(org, 1)
+        before = bq.dashboard_figure(self.admin)[1]
+        self.charges(org, 1)
+        self.assertEqual(bq.dashboard_figure(self.admin)[1], before + D('2'))
+
+
+class AgreementTimeTests(_Many):
+
+    def test_a_cycle_starts_and_ends_at_local_midnight(self):
+        """Time just before the month only uses up the allowance; the last second of the month still counts."""
+        start, end = billing_review.parse_cycle('2026-10')
+        org, = self.customers(1)
+        ticket, = self.tickets(org, 1)
+        contract = Contract.objects.create(
+            organization=org, client_org=org, name='Hours', status='active', contract_type='managed_services',
+            start_date=start - timedelta(days=30), end_date=end - timedelta(days=1), billing_frequency='monthly')
+        for at, minutes in ((local_midnight(start - timedelta(days=30)) - timedelta(seconds=1), 1000),  # before it began
+                            (local_midnight(start) - timedelta(seconds=1), 50),
+                            (local_midnight(start), 20), (local_midnight(end) - timedelta(seconds=1), 40),
+                            (local_midnight(end), 2000)):   # after its last day
+            TicketTimeEntry.objects.create(ticket=ticket, user=self.admin, started_at=at, is_billable=True,
+                                           ended_at=at + timedelta(minutes=minutes), duration_minutes=minutes)
+        with mock.patch.object(Contract, 'effective_total_minutes', return_value=80), \
+                mock.patch('psa.billing.ledger.totals_many', side_effect=lambda cs, **k: {c.pk: None for c in cs}):
+            row, = billing_review.build_rows([contract], start, end)
+        self.assertEqual((row.to_date_minutes, row.cycle_minutes, row.included_minutes, row.overage_minutes),
+                         (110, 60, 30, 30))

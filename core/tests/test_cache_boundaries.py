@@ -100,6 +100,7 @@ SHARED_SITES = {
     'oidc_sso/discovery.py::get_jwks': (G, 'identity provider public keys per provider'),
     'oidc_sso/discovery.py::get_metadata': (G, 'identity provider metadata per provider'),
     'oidc_sso/discovery.py::refetch_jwks_once': (G, 'refetch cool-down per provider'),
+    'psa/billing/queue.py::dashboard_figure': (UC, 'a count and a total per viewer and the customers they may bill'),
     'psa/ticket_filters.py::_cached': (G, 'filter option names (technicians, teams, access groups) shown to '
                                           'every MSP staff user; rows matched stay per viewer'),
     'psa/ticket_filters.py::clear_choice_cache': (G, 'invalidation of the option lists'),

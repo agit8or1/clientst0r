@@ -42,6 +42,7 @@ Runtime isolation tests (two customers / two viewers never see each other's cach
 | Threat intelligence dashboard (`threat_exposure.ti_cache`) | `threat_exposure/tests/test_ti_remainders.py` (existing: another viewer scope recomputes) |
 | Navigation gate decisions and sidebar HTML (`core.nav_cache`) | `core/tests/test_nav_cache.py::NavCacheTests` (existing) |
 | AI request and spend caps (`core.ai_abuse_control`) | `core/tests/test_cache_boundaries.py::AICountersSharedTests` (new), `core/tests/test_ai_gate.py` (existing) |
+| Dashboard figure of a large billing queue (`psa.billing.queue.dashboard_figure`, 5 minutes) | `psa/tests/test_billing_queue_complete_102_18.py::DashboardFigureTests` (new) |
 | Vault extension nonce (`vault.extension_views`) | `vault/tests_fa_vault.py::ExtensionNonceAcrossWorkersTests` (new) |
 
 ## Findings

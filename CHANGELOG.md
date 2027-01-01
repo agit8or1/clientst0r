@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Ready for Billing has pages:** 25 customers at a time, and 50 tickets in the ticket list. The totals of all customers
-  load after the page (153.151).
+  load after the page. With 500 customers the page loads in 6 instead of 10 seconds in our measurement (153.151).
 - **The last API keys leave `.env`.** The Mapbox, Bing Maps and Have I Been Pwned keys and the browser push keys are
   stored encrypted in the database. Existing values are copied once during the update, and browsers that already get
   notifications keep getting them. The map keys are under Settings → AI & LLM, the breach check key under Settings →
@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was not lost, but it was easy to miss. Check the list once after the update (102.18).
 - A replaced or removed map or property data key applies at once, no longer only after a restart. A failed request to
   those services no longer writes the key to the server log (51.170).
+- **The workflow step "E-mail a technician" sends through the delivery outbox.** A worker that stops halfway no longer
+  causes a second e-mail, and a mail server that is down no longer holds up the rest of the rule. Access of the recipient
+  is checked again just before sending, and the mail server from Settings → Email is used (91.11).
 
 ## [3.17.939] - 2027-01-01
 

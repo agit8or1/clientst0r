@@ -20,20 +20,20 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.5%** | 1383 complete, 49 substantial, 23 partial, 0 early, 93 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.5%** | 1447 of 1548 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.0%** | 1068 of 1548 features implemented, tested and without a known gap |
+| **Development completion** | **92.5%** | 1384 complete, 49 substantial, 23 partial, 0 early, 93 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.5%** | 1448 of 1549 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.1%** | 1070 of 1549 features implemented, tested and without a known gap |
 
-1548 current features counted; 125 future and 5 withdrawn features are excluded (1678 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1549 current features counted; 125 future and 5 withdrawn features are excluded (1679 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 162 | 97.7% | 96.3% | 82.7% |
+| PSA | 162 | 98.3% | 96.9% | 84.0% |
 | Ticketing | 130 | 92.3% | 94.6% | 81.5% |
 | Billing | 140 | 81.6% | 82.1% | 62.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 518 | 93.5% | 95.0% | 62.4% |
+| Security | 519 | 93.4% | 94.8% | 62.2% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 96.8% | 97.0% | 66.5% |
@@ -172,7 +172,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | — | 15, 36, 75, 92, 101 |
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants | 52, 56, 57; Rem0te contract |
-| 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline | 14 |
+| 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.10 builder controls for wait conditions; browser check of the waiting-steps timeline | 14 |
 | 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.13 opt-in provider actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
 | 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.29 needs an owner-approved public harness release | Rem0te contract |
@@ -200,7 +200,7 @@ unchanged. Click a feature for its details.
 | 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | — | 🔵 In progress | — | On-device check of the mobile write flows (8.17) and app tests |
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Multi-stage approval chains on the approval step |
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | device acceptance of the offline pages, queued replies, offline photos and field tools on a phone |
-| 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline |
+| 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.10 builder controls for wait conditions; browser check of the waiting-steps timeline |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | — | Close the phase once 93.8 is released |
 | 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.16 phone-layout acceptance by field technicians |
 
@@ -1849,6 +1849,9 @@ reconciling every historical review against the code):**
   gets its own rate.
 - **51.170 Map and property services use the key saved now** *(shipped v3.17.940)* — a replaced or removed key applied only
   after a restart, and a failed request wrote its address, with the key in it, to the server log. Found with 59.26.
+- **51.171 Every notification uses the mail server from Settings → Email** *(planned)* — several notifications (ticket
+  assignments, among others) call Django's plain mail function, which ignores that page and tries a mail server on this
+  host. Found with 91.11, which uses the page for the workflow e-mail.
 
 </details>
 
@@ -3544,9 +3547,9 @@ Extends the AI gateway (Phase 56), gated by `psa_ai_enabled` and the per-custome
 <a id="phase-91"></a>
 
 ## Phase 91 — Workflow automation safety **(M · P1 · PSA)** [in progress]
-<!-- phase: ws=A area=psa stage=1 view=next order=5 deps=14 next="91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline" -->
+<!-- phase: ws=A area=psa stage=1 view=next order=5 deps=14 next="91.10 builder controls for wait conditions; browser check of the waiting-steps timeline" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 14  
-**Next:** 91.10 builder controls for wait conditions; 91.11 exactly-once workflow e-mail; browser check of the waiting-steps timeline
+**Next:** 91.10 builder controls for wait conditions; browser check of the waiting-steps timeline
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -5472,7 +5475,9 @@ measurements. No line-count target; nothing is removed unless it is proven unuse
 - **153.87 Plan review of unbounded ticket reads after the date indexes** *(shipped v3.17.912: every ticket SELECT with an ORDER BY and no LIMIT recorded over the full test suite (352 statements, about 80 production sites) and EXPLAINed on the 500,000-ticket copy; 7 report and executive reads made unordered or sorted in Python (2.1-2.6 s → 0-0.5 s each), the scorecard chart reads creation times only (DB-014, docs/optimization/DATABASE.md; `reports/tests_unordered_ticket_reads.py` UnorderedTicketReadTests, `executive/tests.py` CriticalIssuesOrderTests); 3 reads left (no gain unordered). Code paths the tests do not run were not recorded. Was planned — from the 153.90 A/B: with the psa 0118 created_at index SQLite may walk every ticket in created_at order for a query that keeps Ticket's default ordering and has no LIMIT (DB-013, the SLA forecast, 3.6 → 27 ms for no row, also after ANALYZE). The 37 benchmark endpoints have no such plan left; other code paths (reports, exports, management commands, syncs) were not reviewed; docs/optimization/RESULTS.md)* — EXPLAIN every unbounded Ticket read on the medium copy, `.order_by()` where the order is not used, a plan test per fix
 - **153.90 Optimization results** *(shipped v3.17.912: docs/optimization/RESULTS.md — code metrics before/after, back-to-back A/B of 37 endpoints at 10,000, 100,000, 500,000 and 1,000,000 tickets on identical SQLite data (SQL time of all endpoints 74.3 → 1.8 s at 100,000; ticket list 179 s → 0.54 s and global search 625 → 3.1 s at 1,000,000), full suite, CI coverage 83.62 % and MariaDB suite results, behaviour changes, debt and rollback; the A/B found DB-012, DB-013 and the MariaDB export buffering, fixed before reporting; CPU, concurrency and MariaDB benchmarks NOT MEASURED, stated)* — before/after report with measured, estimated and untested items kept apart
 - **153.150 Scale acceptance at 60/1,200, 250/5,000 and 500/10,000 customers/endpoints** *(partial — shipped v3.17.915: tiered synthetic datasets and runner (`scripts/bench/scale_acceptance.py`, profiles scale60/250/500), a manual MariaDB CI job (`.github/workflows/scale-acceptance.yml`), query-count budgets that must stay equal as the dataset grows (`ScaleTierBudgetTests`), and recorded SQLite and MariaDB 10.11 runs at all three tiers in [`docs/optimization/SCALE.md`](optimization/SCALE.md); remaining: millisecond budgets are not enforced by tests (timings are machine-dependent), MariaDB figures come from one CI run, and the gaps below)* — page and API timings (p50/p95) and query counts for the dashboard, ticket list and detail, Customer 360, asset list, vault list, billing queue and portal on SQLite and MariaDB at each tier, with budgets enforced by tests; the existing profiles (`scripts/bench/bench_profiles.py`) and the 10,000-client dashboard run (152.78) do not cover these tiers across the main pages. Added 2026-12-20 from the competitive readiness gap analysis ([tracker](IMPLEMENTATION_TRACKER.md)).
-- **153.151 Billing queue renders every customer: bound and paginate** *(shipped v3.17.940 — 25 customers per page, 50 tickets per page in the ticket list; the totals of all customers load in a separate request)* — found by the 153.150 runs: Ready for Billing runs a constant 32–36 queries but its time and page size grow with customers (0.6 s / 0.7 MB at 60 customers, 2.0 s / 3.7 MB at 500 on MariaDB; 2.7 s to 11 s p50 on SQLite); needs a page size and per-customer expansion on demand.
+- **153.151 Billing queue renders every customer: bound and paginate** *(shipped v3.17.940 — 25 customers per page, 50 tickets per page in the ticket list; the totals of all customers load in a separate request; invoice lines are indexed by what they billed; measured on SQLite with 500 customers, 100,000 tickets and 2,000 waiting: page 10.0 s to 6.0 s and 3.6 MB to 0.8 MB, totals 2.7 s)* — found by the 153.150 runs: Ready for Billing runs a constant 32–36 queries but its time and page size grow with customers (0.6 s / 0.7 MB at 60 customers, 2.0 s / 3.7 MB at 500 on MariaDB; 2.7 s to 11 s p50 on SQLite); needs a page size and per-customer expansion on demand.
+- **153.152 Agreements list of the billing review in pages** *(planned)* — the recurring agreements on the same page are still
+  worked out and shown all at once: about 4 of the 6 seconds measured for 153.151 at 500 agreements.
 - **153.152 Mobile ticket list ordering is slow on MariaDB at 500/10,000** *(planned)* — the ticket SELECT of `api_mobile:ticket_list` takes 629 ms of 665 ms at 500 customers (117 ms at 60) with a constant query count; needs a plan review (ordering over all member customers' tickets) on MariaDB.
 - **153.153 Dashboard figures refresh scans all open tickets on MariaDB** *(planned)* — the one aggregate behind `core:dashboard_kpis` takes 182 ms of 205 ms at 500 customers (35 ms at 60), growing with open tickets; needs a covering index or cached counts, with the freshness shown.
 - **153.154 Ticket page reads a labor rate once** *(planned — an unbilled time entry without a stored rate looks its rate up separately, three queries each; share the lookup within one read-only pass)*

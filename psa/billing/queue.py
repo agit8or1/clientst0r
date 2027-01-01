@@ -334,6 +334,7 @@ def _milestone_line(task, decision):
 # length of the id lists stay bounded however much is waiting.
 CUSTOMER_BATCH = 50
 ROW_BATCH = 500
+FIGURE_SECONDS = 300  # how long a large queue's dashboard figure is kept
 TOTAL_KEYS = ('ready_total', 'recurring_total', 'held_total', 'excluded_total')
 
 
@@ -484,6 +485,35 @@ def summary(queue):
         for key in TOTAL_KEYS:
             out[key] += getattr(g, key)
     return out
+
+
+def dashboard_figure(user):
+    """(customers with something ready to draft, ready total before tax) for the
+    dashboard figure, which every open dashboard asks for each minute. With more
+    than one batch of waiting customers the answer is kept for FIGURE_SECONDS;
+    the key holds the viewer, the state of everyone's access and the customers
+    they may see."""
+    import hashlib
+
+    from django.core.cache import cache
+
+    from accounts import authz_cache
+    ids = waiting_customers(user)
+    key = None
+    if len(ids) > CUSTOMER_BATCH:
+        digest = hashlib.sha256(','.join(map(str, ids)).encode()).hexdigest()[:32]
+        key = f'billing_ready_figure:{user.pk}:{authz_cache.generation()}:{digest}'
+        found = cache.get(key)
+        if found is not None:
+            return found
+    customers, total = 0, ZERO
+    for part in _batches(ids, CUSTOMER_BATCH):
+        for g in _customer_groups(user, part):
+            customers += bool(g.draftable_tickets or g.charges_ready)
+            total += g.ready_total
+    if key:
+        cache.set(key, (customers, total), FIGURE_SECONDS)
+    return customers, total
 
 
 # --- decisions ---------------------------------------------------------------------

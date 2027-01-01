@@ -1489,9 +1489,8 @@ def build_kpi_ready_to_invoice(request, org):
     Ready for Billing queue (psa.billing.queue: the same queue and totals
     the page shows; across the customers the user may bill)."""
     from psa.billing import queue as bq
-    q = bq.build_queue(request.user)
-    n = sum(1 for g in q if g.draftable_tickets or g.charges_ready)
-    sub = f"{bq.summary(q)['ready_total']} before tax" if n else ''
+    n, total = bq.dashboard_figure(request.user)
+    sub = f'{total} before tax' if n else ''
     return _kpi(n, 'Ready to invoice', 'fa-file-invoice-dollar', _billing_review_url(),
                 tone='warning' if n else 'secondary', sub=sub)
 

@@ -137,7 +137,7 @@ def build_rows(contracts, start, end):
                                                                             c.end_date or end))
                                                 for c in tracked})
     invoices = _invoices_by_contract(contracts, start, end)
-    entries = _qualifying_entries([c for c in contracts if cycles[c.pk] is None], end)
+    earlier, entries = _qualifying_time([c for c in contracts if cycles[c.pk] is None], start, end)
     rows = []
     for c in contracts:
         row = ReviewRow(contract=c, allowance_minutes=c.effective_total_minutes())
@@ -156,13 +156,10 @@ def build_rows(contracts, start, end):
             _attach_invoices(row, invoices[c.pk])
             rows.append(row)
             continue
-        running = 0
-        for started_at, minutes in entries[c.pk]:
-            minutes = int(minutes or 0)
+        running = earlier[c.pk]
+        for minutes in entries[c.pk]:
             before = running
             running += minutes
-            if timezone.localtime(started_at).date() < start:
-                continue
             row.cycle_minutes += minutes
             if row.unlimited:
                 row.included_minutes += minutes
@@ -176,21 +173,33 @@ def build_rows(contracts, start, end):
     return rows
 
 
-def _qualifying_entries(contracts, end):
-    """{contract pk: [(started_at, duration_minutes)]} of each agreement's own
-    `qualifying_time_entries()` started before `end`, in (started_at, pk)
-    order: one UNION ALL query per 200 agreements instead of one each."""
-    from django.db.models import IntegerField, Value
-    out = {c.pk: [] for c in contracts}
+def _qualifying_time(contracts, start, end):
+    """({pk: minutes before `start`}, {pk: [minutes of each entry in the cycle]})
+    of each agreement's own `qualifying_time_entries()`. Earlier months only
+    move the running total, so the database adds them up; the entries of the
+    cycle come in (started_at, pk) order. One UNION ALL query of each kind per
+    200 agreements instead of one per agreement."""
+    from django.db.models import IntegerField, Sum, Value
+
+    from .models import local_midnight
+    earlier, entries = {c.pk: 0 for c in contracts}, {c.pk: [] for c in contracts}
+    first, last = local_midnight(start), local_midnight(end)
+
+    def union(parts):
+        return parts[0].union(*parts[1:], all=True) if len(parts) > 1 else parts[0]
+
     for i in range(0, len(contracts), 200):
-        parts = [c.qualifying_time_entries().filter(started_at__date__lt=end).order_by()
-                 .annotate(review_cid=Value(c.pk, output_field=IntegerField()))
-                 .values_list('review_cid', 'started_at', 'pk', 'duration_minutes')
-                 for c in contracts[i:i + 200]]
-        qs = parts[0].union(*parts[1:], all=True) if len(parts) > 1 else parts[0]
-        for cid, started_at, _pk, minutes in sorted(qs, key=lambda r: (r[0], r[1], r[2])):
-            out[cid].append((started_at, minutes))
-    return out
+        own = [(c.qualifying_time_entries().order_by(), Value(c.pk, output_field=IntegerField()))
+               for c in contracts[i:i + 200]]
+        for cid, minutes in union([qs.filter(started_at__lt=first).values('ticket__organization_id')
+                                   .annotate(review_cid=cid, minutes=Sum('duration_minutes'))
+                                   .values_list('review_cid', 'minutes') for qs, cid in own]):
+            earlier[cid] += int(minutes or 0)
+        for cid, _at, _pk, minutes in sorted(union([
+                qs.filter(started_at__gte=first, started_at__lt=last).annotate(review_cid=cid)
+                .values_list('review_cid', 'started_at', 'pk', 'duration_minutes') for qs, cid in own])):
+            entries[cid].append(int(minutes or 0))
+    return earlier, entries
 
 
 def _invoices_by_contract(contracts, start, end):

@@ -200,23 +200,23 @@
   "features": {
     "areas": [
       {
-        "development_pct": 97.7,
+        "development_pct": 98.3,
         "features": 162,
         "implementation": {
-          "complete": 157,
+          "complete": 158,
           "early": 0,
-          "not_started": 3,
+          "not_started": 2,
           "partial": 1,
           "substantial": 1
         },
         "implemented_untested": 3,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 82.7,
-        "ready": 134,
-        "tested": 156,
+        "readiness_pct": 84.0,
+        "ready": 136,
+        "tested": 157,
         "tested_share_of_implemented_pct": 98.1,
-        "testing_pct": 96.3
+        "testing_pct": 96.9
       },
       {
         "development_pct": 92.3,
@@ -295,23 +295,23 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 93.5,
-        "features": 518,
+        "development_pct": 93.4,
+        "features": 519,
         "implementation": {
           "complete": 455,
           "early": 0,
-          "not_started": 22,
+          "not_started": 23,
           "partial": 5,
           "substantial": 36
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 62.4,
+        "readiness_pct": 62.2,
         "ready": 323,
         "tested": 492,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 95.0
+        "testing_pct": 94.8
       },
       {
         "development_pct": 76.3,
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 92.5,
-      "features": 1548,
+      "features": 1549,
       "implementation": {
-        "complete": 1383,
+        "complete": 1384,
         "early": 0,
         "not_started": 93,
         "partial": 23,
         "substantial": 49
       },
       "implemented_untested": 7,
-      "readiness_pct": 69.0,
-      "ready": 1068,
+      "readiness_pct": 69.1,
+      "ready": 1070,
       "scope": {
-        "current": 1548,
+        "current": 1549,
         "future": 125,
         "withdrawn": 5
       },
-      "tested": 1447,
+      "tested": 1448,
       "tested_share_of_implemented_pct": 99.5,
       "testing_pct": 93.5,
-      "total": 1678
+      "total": 1679
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1405,7 +1405,7 @@
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.926",
+      "last_activity_version": "3.17.940",
       "number": "91",
       "title": "Workflow automation safety",
       "workstream": "A"
