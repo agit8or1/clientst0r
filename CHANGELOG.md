@@ -5,7 +5,9 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased — 3.17.939]
+## [3.17.939] - 2027-01-01
+
+Contracts billed at the end of the month keep their billing day, and country lookups are encrypted.
 
 ### Changed
 - **Country lookups are encrypted.** While the local country database is missing, the firewall looks up a visitor's

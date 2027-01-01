@@ -90,7 +90,7 @@ SHARED_SITES = {
     'locations/services/geocoding.py::GeocodingService.reverse_geocode': (G, 'public geocoder answer per point'),
     'locations/services/municipal_data.py::MunicipalDataService.get_property_data': (
         G, 'public property record per address'),
-    'locations/services/property_data.py::PropertyDataService.get_property_data': (
+    'locations/services/property_data.py::PropertyDataService._collect': (
         G, 'public property record per address'),
     'office/providers/collabora/discovery.py::forget': (G, 'discovery document per office server'),
     'office/providers/collabora/discovery.py::get_discovery': (G, 'discovery document per office server'),

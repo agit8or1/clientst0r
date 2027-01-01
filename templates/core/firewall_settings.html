@@ -158,7 +158,7 @@
                     {% else %}
                     <div class="alert alert-warning">
                         <i class="fas fa-exclamation-triangle"></i>
-                        <strong>The local country database is missing.</strong>
+                        <strong>The local country database is missing</strong> (DB-IP "IP to Country Lite").
                         {% if settings.geoip_online_lookup %}Countries are looked up online.{% else %}Countries are unknown, so an allow list blocks every visitor outside the local network.{% endif %}
                         Get it with <code>manage.py update_geoip_db</code>, or wait for the daily scheduled task.
                     </div>
