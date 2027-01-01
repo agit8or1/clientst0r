@@ -377,7 +377,9 @@ def organization_merge(request):
     Handles reassignment of all related records.
     """
     from django.db import transaction
+    from django.db.models import ProtectedError, RestrictedError
     from assets.models import Asset
+    from core.delete_refusals import explain
     from core.models import Organization
     
     if request.method == 'POST':
@@ -561,6 +563,10 @@ def organization_merge(request):
                 
         except Organization.DoesNotExist:
             messages.error(request, 'Target organization not found.')
+            return redirect('accounts:organization_merge')
+        except (ProtectedError, RestrictedError) as exc:
+            messages.error(request, explain(exc, request.user, 'A customer you chose, or one of its locations,',
+                                            'Nothing was merged.'))
             return redirect('accounts:organization_merge')
         except Exception as e:
             messages.error(request, f'Error merging organizations: {str(e)}')

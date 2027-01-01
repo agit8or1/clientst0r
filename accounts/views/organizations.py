@@ -440,8 +440,9 @@ def organization_delete(request, org_id):
     # Roadmap 117.75: finalized invoices, payments, credits and ledger entries
     # are never deleted with the customer; it is deactivated instead.
     from django.db import transaction
-    from django.db.models import ProtectedError
+    from django.db.models import ProtectedError, RestrictedError
     from core.customer_deletion import finalized_financial_records, refusal_message
+    from core.delete_refusals import explain
     financial_records = finalized_financial_records(org)
 
     if request.method == 'POST':
@@ -459,6 +460,10 @@ def organization_delete(request, org_id):
                 org.delete()
         except ProtectedError as exc:      # finalized billing records, or a hold
             messages.error(request, str(exc.args[0]))
+            return redirect('accounts:organization_detail', org_id=org.id)
+        except RestrictedError as exc:     # another customer's records refer to one of its locations
+            messages.error(request, explain(exc, request.user, f"Customer '{org_name}' or one of its locations",
+                                            'Deactivate the customer instead (Edit customer, clear Active).'))
             return redirect('accounts:organization_detail', org_id=org.id)
 
         # Clear session if this was the current org
