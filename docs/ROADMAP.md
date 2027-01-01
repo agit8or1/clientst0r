@@ -3573,8 +3573,10 @@ Automation that can be inspected, tested before it runs and cannot run away. Ext
 - **91.8 Per-customer overrides** *(shipped v3.17.926 — WorkflowRuleOverride: switch an MSP-wide rule off for one customer, or change a "No reply" rule's wait and party there; applied in the engine's rule query, the timers and before every waiting step runs; page per rule, permission at that customer, audited; tests prove another customer is unaffected)* — switch off or adjust an MSP-wide rule for one customer.
 - **91.10 Visual builder controls for wait conditions** *(planned)* — "Wait until" conditions, `only_if` and
   `cancel_if_reply_from` are edited in the raw JSON today; the builder shows only the duration of a wait.
-- **91.11 Exactly-once workflow e-mail** *(planned)* — an e-mail step is sent before its progress commits, so a
-  worker that dies in that instant sends it again on the retry; hand the message to the delivery outbox instead.
+- **91.11 Workflow e-mail through the delivery outbox** *(shipped v3.17.940 — "E-mail a technician" stores its message in the delivery outbox (kind `workflow_email`) in the same transaction as the step's progress, so a worker that dies before that commit no longer sends it again on the retry; sent right after commit, retried about two days, cancelled when the recipient is inactive, has no address or lost access, or the ticket was deleted or moved to another customer; uses Settings → Email when set up; the run log says "handed to the delivery outbox"; fixed Message-ID per message)* —
+  not exactly once: a stop between the mail server accepting the message and our note of it still sends it twice,
+  with the same Message-ID. A rule's first pass keeps no progress; there, a rule started by "Run another rule" can
+  store a message twice if a later e-mail of that same rule cannot be stored and the whole step is tried again.
 - **91.9 Limits across events** — per-rule and per-ticket firing limits over time, with a visible cut-off.
 
 **Sizing:** **M**.

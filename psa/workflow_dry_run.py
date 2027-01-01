@@ -365,7 +365,7 @@ def _plan_require_approval(plan, t, action):
 
 def _plan_notify_user(plan, t, action):
     user = eng.notify_recipient(t, action)
-    return WOULD, f'would e-mail {_name(user)} (retried if the mail server does not answer)'
+    return WOULD, f'would e-mail {_name(user)} (through the delivery outbox; retried if the mail server does not answer)'
 
 
 def _plan_vendor_follow_up(plan, t, action):

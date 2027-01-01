@@ -65,6 +65,8 @@ KINDS = {
     'crypto_report': 'crypto_security.distribution.deliver_outbox_row',
     # 103.5: quote expiry reminders to the customer (psa.quote_lifecycle).
     'quote_reminder': 'psa.quote_lifecycle.deliver_reminder_row',
+    # 91.11: the workflow step "E-mail a technician".
+    'workflow_email': 'psa.workflow_mail.deliver_outbox_row',
 }
 # Settings that switch the immediate attempt to inline per kind (tests); the
 # generic switch is DELIVERY_OUTBOX_ASYNC, then WEBHOOK_DELIVERY_ASYNC.
