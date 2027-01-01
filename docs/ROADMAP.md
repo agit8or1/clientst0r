@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.2%** | 1372 complete, 49 substantial, 23 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.2%** | 1436 of 1541 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **68.6%** | 1057 of 1541 features implemented, tested and without a known gap |
+| **Development completion** | **92.2%** | 1373 complete, 49 substantial, 23 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.2%** | 1437 of 1542 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **68.6%** | 1058 of 1542 features implemented, tested and without a known gap |
 
-1541 current features counted; 125 future and 5 withdrawn features are excluded (1671 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1542 current features counted; 125 future and 5 withdrawn features are excluded (1672 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 512 | 93.3% | 94.7% | 61.7% |
+| Security | 513 | 93.3% | 94.7% | 61.8% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -1828,6 +1828,10 @@ reconciling every historical review against the code):**
   and feature switches during tests. Installs are unchanged (their `.env` is already next to the code); the upgrade
   rehearsal already writes its own `.env` next to the checked-out code)*
 - **51.164 Diagram pictures no longer pile up in uploads and backups** *(shipped v3.17.928 — updates create previews only for diagrams without one, a replaced picture is deleted once no diagram uses it, and `clean_diagram_files` counts or deletes the leftovers; found on an install with 30,000 leftover files, where they took almost all of the backup time)*
+- **51.165 Outgoing HTTPS calls with a total time limit work again** *(shipped v3.17.937 — since v3.17.892 the
+  total time limit (51.86) copied the connection in a way encrypted connections refuse, so guarded HTTPS calls that
+  use the limit failed. The limit now ends the connection below the encryption layer; the tests use a real local
+  HTTPS server)*
 
 </details>
 

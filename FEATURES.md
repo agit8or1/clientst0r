@@ -1,6 +1,6 @@
 # Clientst0r Features
 
-What Clientst0r does as of **v3.17.936**, by area, with what each feature needs and where it stops.
+What Clientst0r does as of **v3.17.937**, by area, with what each feature needs and where it stops.
 See the [README](README.md) for install steps, [docs/screenshots.md](docs/screenshots.md) for the
 visual tour, and the [roadmap](docs/ROADMAP.md) for planned work.
 
