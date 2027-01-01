@@ -6,14 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token }}">
     {% offline_meta %}
-    <title>{% block title %}{{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }} - IT Documentation Platform{% endblock %}</title>
-    <meta name="description" content="Secure, Self-Hosted IT Documentation Platform for MSPs and IT Departments">
-    <meta name="generator" content="Clientst0r v{{ app_version }}">
+    <title>{% block title %}{{ system_settings.custom_company_name|default:system_settings.site_name|default:"ClientSt0r" }} — MSP Operations Platform{% endblock %}</title>
+    <meta name="description" content="ClientSt0r — MSP Operations Platform for service desks, billing, assets and IT documentation.">
+    <meta name="generator" content="ClientSt0r v{{ app_version }}">
     <meta name="theme-color" content="{% if user_theme_is_dark %}#0a0e14{% else %}#58a6ff{% endif %}" data-light="#58a6ff" data-dark="#0a0e14">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="{{ system_settings.custom_company_name|default:system_settings.site_name|default:'Clientst0r' }}">
+    <meta name="apple-mobile-web-app-title" content="{{ system_settings.custom_company_name|default:system_settings.site_name|default:'ClientSt0r' }}">
     <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
     <link rel="manifest" href="{% static 'manifest.json' %}">
     <link rel="apple-touch-icon" href="{% static 'icons/icon-192x192.png' %}">
@@ -59,7 +59,7 @@
     {% endif %}
     <!-- PWA Install Banner -->
     <div id="pwa-install-banner" class="pwa-install-banner">
-        <p class="pwa-install-banner__title">📱 Install Clientst0r</p>
+        <p class="pwa-install-banner__title">📱 Install ClientSt0r</p>
         <p class="pwa-install-banner__text">Add to your home screen for quick access!</p>
         <button id="pwa-install-button" class="pwa-install-banner__install">Install</button>
         <button id="pwa-dismiss-button" class="pwa-install-banner__dismiss">Not Now</button>
@@ -95,11 +95,11 @@
                 <i class="fas fa-bars" aria-hidden="true"></i>
             </button>
             {% endif %}
-            <a class="navbar-brand" href="{% url 'home' %}" aria-label="{{ system_settings.custom_company_name|default:'Clientst0r' }} - {% trans 'home' %}">
+            <a class="navbar-brand" href="{% url 'home' %}" aria-label="{{ system_settings.custom_company_name|default:'ClientSt0r' }} - {% trans 'home' %}">
                 {% if system_settings.custom_logo %}
-                    <img src="{{ system_settings.custom_logo.url }}" alt="{{ system_settings.custom_company_name|default:'Clientst0r' }}" height="{{ system_settings.custom_logo_height }}">
+                    <img src="{{ system_settings.custom_logo.url }}" alt="{{ system_settings.custom_company_name|default:'ClientSt0r' }}" height="{{ system_settings.custom_logo_height }}">
                 {% else %}
-                    <img src="{% static 'images/logo-light.svg' %}" alt="{{ system_settings.custom_company_name|default:'Clientst0r' }}" height="30">
+                    <img src="{% static 'images/logo-light.svg' %}" alt="{{ system_settings.custom_company_name|default:'ClientSt0r' }}" height="30">
                 {% endif %}
             </a>
             {% include "core/_app_switcher.html" %}
@@ -107,7 +107,7 @@
             {# Update available (superusers; core.context_processors._update_badge, fed by the scheduled update check). Outside the collapsible area so it shows at every width. #}
             <a class="update-pill{% if update_badge.security %} update-pill--security{% endif %}" href="{% url 'core:system_updates' %}" id="navUpdateBadge"
                data-bs-toggle="tooltip" data-bs-placement="bottom"
-               {% if update_badge.security %}title="{% blocktrans with v=update_badge.version s=update_badge.security_version %}Security fixes are available (v{{ s }}). Clientst0r {{ v }} is available — open Settings → Updates{% endblocktrans %}"{% else %}title="{% blocktrans with v=update_badge.version %}Clientst0r {{ v }} is available — open Settings → Updates{% endblocktrans %}"{% endif %}>
+               {% if update_badge.security %}title="{% blocktrans with v=update_badge.version s=update_badge.security_version %}Security fixes are available (v{{ s }}). ClientSt0r {{ v }} is available — open Settings → Updates{% endblocktrans %}"{% else %}title="{% blocktrans with v=update_badge.version %}ClientSt0r {{ v }} is available — open Settings → Updates{% endblocktrans %}"{% endif %}>
                 <i class="fas {% if update_badge.security %}fa-shield-halved{% else %}fa-circle-arrow-up{% endif %}" aria-hidden="true"></i>
                 {% if update_badge.security %}<span class="update-pill__text">{% trans "Security" %}<span class="update-pill__more"> {% trans "Update" %}</span></span>{% else %}<span class="update-pill__text">{% trans "Update" %}<span class="update-pill__more"> {% trans "Available" %}</span></span>{% endif %}
                 <span class="update-pill__ver">v{{ update_badge.version }}</span>
@@ -296,9 +296,9 @@
 
     <footer>
         <div class="container text-center">
-            <small class="text-muted">Clientst0r v{{ app_version }} | Secure, Self-Hosted IT Documentation{% if user.is_authenticated %} | <a href="{% url 'core:guides' %}" class="text-muted">Clientst0r Docs</a>{% endif %}</small>
+            <small class="text-muted">ClientSt0r v{{ app_version }} | MSP Operations Platform{% if user.is_authenticated %} | <a href="{% url 'core:guides' %}" class="text-muted">ClientSt0r Docs</a>{% endif %}</small>
             <small class="text-muted">
-                {# Like Clientst0r? <a href="https://mspreboot.com/donations.php" target="_blank" class="text-decoration-none">Support the project ❤️</a> #}
+                {# Like ClientSt0r? <a href="https://mspreboot.com/donations.php" target="_blank" class="text-decoration-none">Support the project ❤️</a> #}
             </small>
         </div>
     </footer>
@@ -401,7 +401,7 @@
                             <label class="form-label">System Information (Auto-collected)</label>
                             <div class="card bg-light">
                                 <div class="card-body small">
-                                    <strong>Clientst0r Version:</strong> {{ app_version }}<br>
+                                    <strong>ClientSt0r Version:</strong> {{ app_version }}<br>
                                     <strong>Django Version:</strong> {{ DJANGO_VERSION }}<br>
                                     <strong>Python Version:</strong> {{ PYTHON_VERSION }}<br>
                                     <strong>Browser:</strong> <span id="browserInfo">Detecting...</span><br>
@@ -711,7 +711,7 @@
                             if (isHTTP) {
                                 alert('💻 PWA Install — HTTPS Required\n\nBrowsers only offer PWA installation over HTTPS (HTTP is blocked for security).\n\nTo install this app:\n• Set up HTTPS on your server, then revisit — the install button will appear automatically.\n• Or in Chrome, go to: chrome://flags → search "unsafely-treat-insecure-origin-as-secure" → add your server URL and relaunch.');
                             } else {
-                                alert('💻 To install on desktop:\n\n1. Look for the install icon ⬇ in your browser\'s address bar\n2. Or open the browser menu (⋮) → "Install Clientst0r"\n3. Follow the prompts');
+                                alert('💻 To install on desktop:\n\n1. Look for the install icon ⬇ in your browser\'s address bar\n2. Or open the browser menu (⋮) → "Install ClientSt0r"\n3. Follow the prompts');
                             }
                         }
                     }

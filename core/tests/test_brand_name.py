@@ -1,4 +1,7 @@
-"""One product name: Clientst0r (roadmap 67.29)."""
+"""The product name: ClientSt0r (roadmap 51.172; until v3.17.939 Clientst0r, 67.29).
+
+Pages not renamed yet still say Clientst0r, so both are accepted; the
+spelling with a space is not."""
 import importlib
 import re
 import subprocess
@@ -11,7 +14,7 @@ from django.test import SimpleTestCase, TestCase
 from core.models import SystemSetting
 
 ROOT = Path(settings.BASE_DIR)
-OLD = re.compile(r'(Client St0r|ClientSt0r)(?![A-Za-z])')
+OLD = re.compile(r'Client St0r(?![A-Za-z])')
 
 # Kept on purpose: names other systems may match on (user agents) and the
 # release history, which records what each release was called at the time.
@@ -38,7 +41,7 @@ class BrandNameTests(SimpleTestCase):
             for no, line in enumerate(path.read_text(encoding='utf-8', errors='replace').split('\n'), 1):
                 if OLD.search(line) and not KEPT_LINE.search(line) and name != 'core/tests/test_brand_name.py':
                     found.append(f'{name}:{no}')
-        self.assertEqual(found, [], 'write "Clientst0r"')
+        self.assertEqual(found, [], 'write "ClientSt0r"')
 
 
 class DefaultNameMigrationTests(TestCase):
@@ -70,6 +73,6 @@ class LogoTests(SimpleTestCase):
     def test_logos_spell_the_name_on_one_line(self):
         for name in ('logo.svg', 'logo-light.svg'):
             svg = (ROOT / 'static' / 'images' / name).read_text()
-            self.assertIn('>Clientst<tspan', svg, name)
+            self.assertIn('>ClientSt<tspan', svg, name)
             self.assertNotIn('>Client</text>', svg, name)
-            self.assertIn('<title>Clientst0r</title>', svg, name)
+            self.assertIn('<title>ClientSt0r</title>', svg, name)

@@ -17,6 +17,8 @@ Ready for Billing shows all waiting work, and the last API keys move from `.env`
   notifications keep getting them. The map keys are under Settings → AI & LLM, the breach check key under Settings →
   Security (59.26).
 
+- **The product name is written ClientSt0r,** with the subtitle *MSP Operations Platform*, in the logos, page titles, footer,
+  About page and README. A name you set yourself stays. The guides and some pages follow later (51.172).
 - **"Retry now" on the integration health page and the dashboard is a queued job.** If the server process stops before or
   during the sync, the scheduler finishes the retry. One retry runs per connection at a time, after checking again that
   the connection is on and that the person who asked may still sync it (59.24).

@@ -29414,6 +29414,25 @@
    "testing": "none",
    "title": "Every notification uses the mail server from Settings → Email"
   },
+  "51.172": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "templates/base.html",
+    "static/images/logo.svg",
+    "templates/core/about.html"
+   ],
+   "implementation_note": "The frame of every page is renamed; text inside guides and other pages is not.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "reviewed": "2027-01-01",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_brand_name.py::LogoTests"
+   ],
+   "testing": "automated",
+   "title": "Product name ClientSt0r with the subtitle MSP Operations Platform",
+   "readiness_gap": "Guides and other pages still use the earlier spelling."
+  },
   "117.110": {
    "implementation": "complete",
    "implementation_evidence": [

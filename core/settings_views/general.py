@@ -381,8 +381,8 @@ def test_smtp_email(request):
         )
 
         # Send test email
-        subject = 'Clientst0r SMTP Test Email'
-        message = f"""This is a test email from Clientst0r.
+        subject = 'ClientSt0r SMTP Test Email'
+        message = f"""This is a test email from ClientSt0r.
 
 Your SMTP configuration is working correctly!
 
@@ -397,7 +397,7 @@ Configuration Details:
 This email was sent at: {timezone.now().strftime('%Y-%m-%d %H:%M:%S')} UTC
 
 ---
-Clientst0r - IT Documentation Platform
+ClientSt0r — MSP Operations Platform
 """
 
         from_email = f'{settings.smtp_from_name} <{settings.smtp_from_email}>' if settings.smtp_from_name else settings.smtp_from_email

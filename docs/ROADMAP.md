@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.5%** | 1385 complete, 49 substantial, 23 partial, 0 early, 92 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.5%** | 1449 of 1549 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **69.1%** | 1071 of 1549 features implemented, tested and without a known gap |
+| **Development completion** | **92.5%** | 1385 complete, 50 substantial, 23 partial, 0 early, 92 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.5%** | 1450 of 1550 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **69.1%** | 1071 of 1550 features implemented, tested and without a known gap |
 
-1549 current features counted; 125 future and 5 withdrawn features are excluded (1679 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1550 current features counted; 125 future and 5 withdrawn features are excluded (1680 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 140 | 81.6% | 82.1% | 62.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 519 | 93.4% | 94.8% | 62.2% |
+| Security | 520 | 93.3% | 94.8% | 62.1% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 97.3% | 97.5% | 67.0% |
@@ -1852,6 +1852,8 @@ reconciling every historical review against the code):**
 - **51.171 Every notification uses the mail server from Settings → Email** *(planned)* — several notifications (ticket
   assignments, among others) call Django's plain mail function, which ignores that page and tries a mail server on this
   host. Found with 91.11, which uses the page for the workflow e-mail.
+- **51.172 Product name ClientSt0r with the subtitle MSP Operations Platform** *(partial — logos, page titles, footer, About
+  page, install prompt, test e-mail and README shipped v3.17.940; the guides and the other pages still say Clientst0r)*
 
 </details>
 
