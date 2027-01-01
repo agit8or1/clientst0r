@@ -400,7 +400,8 @@ class AddFieldsOperationTests(SimpleTestCase):
 
     def test_refuses_columns_that_need_more_than_a_fixed_default(self):
         for field in (models.ForeignKey('auth.User', models.CASCADE), models.CharField(max_length=5, unique=True),
-                      models.JSONField(default=dict)):
+                      models.JSONField(default=dict), models.IntegerField(null=True, default=5),
+                      models.IntegerField(db_default=7), models.CharField(max_length=5, db_index=True)):
             with self.subTest(field=type(field).__name__), self.assertRaises(TypeError):
                 AddFields('x', [('value', field)])
 

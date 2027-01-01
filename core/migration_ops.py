@@ -164,8 +164,8 @@ class AddFields(Operation):
     one after another. The migration state is rendered once instead of once
     per field, which for a widely related model (a role, a customer) takes
     over a second each while SQLite holds the write lock, and SQLite rebuilds
-    the table once. Takes fields without a relation, not unique and with a
-    fixed default.
+    the table once. Takes only plain columns: no relation, index, unique or
+    database default, and a nullable column without a default.
     """
 
     reduces_to_sql = True
@@ -175,9 +175,17 @@ class AddFields(Operation):
         self.model_name = model_name
         self.fields = list(fields)
         for name, field in self.fields:
-            if field.is_relation or field.unique or field.primary_key \
-                    or (field.has_default() and callable(field.default)):
+            if not self._plain(field):
                 raise TypeError(f'AddFields takes plain columns with a fixed default, not {name}')
+
+    @staticmethod
+    def _plain(field):
+        """False for anything the single steps treat differently; use AddField for those."""
+        if field.is_relation or field.unique or field.db_index or field.primary_key or field.generated:
+            return False
+        if field.has_db_default():
+            return False
+        return not field.has_default() or not (field.null or callable(field.default))
 
     def deconstruct(self):
         return (self.__class__.__qualname__, [self.model_name, self.fields], {})
