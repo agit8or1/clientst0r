@@ -347,7 +347,8 @@ class ModulesStep(SetupStep):
     key = 'setup_modules'
     title = 'Modules'
     summary = ('Switch off the areas your team does not use; they disappear from the menus and can be '
-               'switched on again any time under Administration → Modules. Every module is on by default.')
+               'switched on again any time under Administration → Modules. Most modules are on by default; '
+               'a few are off until you switch them on.')
     icon = 'fa-puzzle-piece'
     basic = False
     form_class = ModulesForm

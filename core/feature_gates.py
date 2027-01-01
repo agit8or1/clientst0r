@@ -16,8 +16,7 @@ Turning a module off never deletes anything; turning it back on shows every
 record again. Every switch is on for a new install. A switch added for a
 module that used to be always available is added on, so an upgrade changes
 nothing until an administrator turns it off. If the settings row cannot be
-read the module stays available (fail open), except PSA, which keeps its
-own fail-closed check in psa.feature_flags.
+read the module stays available (fail open), except those in FAIL_CLOSED.
 """
 from functools import wraps
 
@@ -114,7 +113,14 @@ TASK_SWITCHES = {
     'psa_send_outbound': 'psa_enabled',
     'psa_ticket_reminders': 'psa_enabled',
     'psa_auto_replenish_suggestions': 'psa_enabled',
+    # Off by default, so not in MODULE_SWITCHES; crypto_security.jobs checks the
+    # switch too, for a run started outside the scheduler.
+    'crypto_security_run': 'crypto_security_enabled',
 }
+
+# When the settings row can't be read these count as off: the Service desk
+# (like psa.feature_flags.is_psa_enabled) and modules that are off by default.
+FAIL_CLOSED = frozenset({'psa_enabled', 'crypto_security_enabled'})
 
 # Jobs of a Service desk sub-module that also stop while the Service desk
 # itself is off: on the web those modules live inside it (their pages carry
@@ -133,9 +139,7 @@ def feature_on(field):
     try:
         return bool(getattr(_settings_row(), field, True))
     except Exception:
-        # Fail open, except the Service desk, which fails closed like
-        # psa.feature_flags.is_psa_enabled.
-        return field != 'psa_enabled'
+        return field not in FAIL_CLOSED
 
 
 def task_switches(task_type):

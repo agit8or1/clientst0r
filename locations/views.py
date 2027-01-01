@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_http_methods
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import ProtectedError, RestrictedError
 from django.utils import timezone
 
 from . import dashboard_map
@@ -23,6 +24,7 @@ from .services import (
 from docs.models import Diagram, DiagramVersion
 from core.middleware import get_request_organization
 from core.decorators import require_write
+from core.delete_refusals import explain
 import logging
 from core.tenancy import is_cross_tenant_user
 
@@ -425,7 +427,13 @@ def location_delete(request, location_id):
 
     if request.method == 'POST':
         location_name = location.name
-        location.delete()
+        try:
+            with transaction.atomic():
+                location.delete()
+        except (ProtectedError, RestrictedError) as exc:
+            messages.error(request, explain(exc, request.user, f"Location '{location_name}'",
+                                            'Edit the location and set its status to Closed instead.'))
+            return redirect('locations:location_detail', location_id=location.id)
         messages.success(request, f"Location '{location_name}' deleted successfully")
         return redirect('locations:location_list')
 

@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from core.safe_redirect import safe_redirect
 
 from . import access, assist, audit, switches
-from .models import AIText, Finding, MigrationPlan
+from .models import AIText, CryptoSecuritySettings, Finding, MigrationPlan
 
 VIEW, COSTS = 'crypto_view_findings', 'crypto_view_costs'
 
@@ -36,7 +36,7 @@ def _mine(request):
 def ai_list(request, org_id):
     _require_on(request.crypto_org)
     return render(request, 'crypto_security/ai_list.html', {
-        'org': request.crypto_org, 'can_write': assist.available(request.user, request.crypto_org),
+        'org': request.crypto_org, 'conf': CryptoSecuritySettings.get(), 'can_write': assist.available(request.user, request.crypto_org),
         'kinds': [(key, assist.LABELS[key]) for key in assist.FOR_CUSTOMER],
         'page': Paginator(_mine(request).exclude(status=AIText.DISCARDED), 50).get_page(request.GET.get('page'))})
 
@@ -58,6 +58,9 @@ def ai_new(request, org_id):
     """Shows what would be sent; sends it only after "Write"."""
     org, kind = request.crypto_org, request.GET.get('kind', '')
     _require_on(org)
+    if switches.suspended():
+        messages.error(request, assist.STOPPED)
+        return redirect('crypto_security:ai_list', org_id=org_id)
     if not assist.available(request.user, org):
         raise PermissionDenied('This needs the permission to view findings.')
     finding, plan = _subject(request, kind)

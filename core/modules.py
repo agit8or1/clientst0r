@@ -48,6 +48,9 @@ class Module:
     # live on Settings → Customer portal). The page shows its state and
     # links there; it is not switched here.
     managed_at: str = ''
+    # Shows "Beta" in the title of every page whose URL namespace is `key`
+    # (core/templatetags/page_header.py). Remove it when the beta ends.
+    beta: bool = False
 
 
 MODULES = (
@@ -164,12 +167,13 @@ MODULES = (
     ),
     Module(
         'crypto_security', 'Cryptographic Security', 'fa-lock',
+        'Beta: test it with one customer first and check its results before you act on them. '
         'Where cryptography is used at each customer, whether it meets published transition dates, and how ready '
         'it is for post-quantum cryptography. Works from authorized records only; nothing is scanned. Off for a '
         'new install; turning it off stops it and keeps every record.',
         shows=('Security → Cryptographic Security for MSP staff with permission',),
         settings_links=(('Cryptographic Security settings', 'crypto_security:settings'),),
-        field='crypto_security_enabled', works_better_with=('threat_exposure',), group='Business',
+        field='crypto_security_enabled', works_better_with=('threat_exposure',), group='Business', beta=True,
     ),
     Module(
         'threat_exposure', 'Threat & Exposure Assessment', 'fa-shield-virus',
@@ -458,6 +462,11 @@ def _custom_state(key, settings):
     if key in ('imports', 'mobile'):
         return True, 'Always on'
     return False, ''
+
+
+def is_beta(namespace) -> bool:
+    """Whether the pages under this URL namespace belong to a module in beta."""
+    return any(m.beta and m.key == namespace for m in MODULES)
 
 
 def is_on(module, settings):

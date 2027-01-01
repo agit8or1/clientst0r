@@ -295,23 +295,23 @@
         "testing_pct": 99.0
       },
       {
-        "development_pct": 93.2,
-        "features": 514,
+        "development_pct": 92.9,
+        "features": 516,
         "implementation": {
-          "complete": 449,
+          "complete": 450,
           "early": 0,
-          "not_started": 23,
+          "not_started": 25,
           "partial": 5,
-          "substantial": 37
+          "substantial": 36
         },
         "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 61.7,
-        "ready": 317,
+        "readiness_pct": 61.6,
+        "ready": 318,
         "tested": 487,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 94.7
+        "testing_pct": 94.4
       },
       {
         "development_pct": 76.3,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 92.2,
-      "features": 1543,
+      "development_pct": 92.1,
+      "features": 1545,
       "implementation": {
-        "complete": 1373,
+        "complete": 1374,
         "early": 0,
-        "not_started": 97,
+        "not_started": 99,
         "partial": 23,
-        "substantial": 50
+        "substantial": 49
       },
       "implemented_untested": 7,
-      "readiness_pct": 68.6,
-      "ready": 1058,
+      "readiness_pct": 68.5,
+      "ready": 1059,
       "scope": {
-        "current": 1543,
+        "current": 1545,
         "future": 125,
         "withdrawn": 5
       },
       "tested": 1438,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 93.2,
-      "total": 1673
+      "testing_pct": 93.1,
+      "total": 1675
     },
     "source": "docs/feature-inventory.json"
   },
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.937",
+      "last_activity_version": "3.17.938",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1803,7 +1803,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.938",
       "number": "158",
       "title": "Cryptographic security and post-quantum readiness",
       "workstream": "F"

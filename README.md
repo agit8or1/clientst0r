@@ -365,7 +365,9 @@ Guide: **[docs/THREAT_EXPOSURE.md](docs/THREAT_EXPOSURE.md)**; threat intelligen
 [ingestion API](docs/threat_intel/INGESTION_API.md). The module is off by default; turn it on in Settings when
 you are ready.
 
-## Cryptographic Security: know what your customers encrypt with, and what has to change
+## Cryptographic Security (beta): know what your customers encrypt with, and what has to change
+
+**This module is a beta.** Test it with one customer first, and check its results before you act on them.
 
 Old encryption is being phased out, and the move to post-quantum cryptography has published dates. Cryptographic Security
 shows **where cryptography is used at each customer, whether it meets the policy you chose, and what to replace first**.
@@ -393,8 +395,8 @@ shown as unknown, and "the vendor supports it" is never counted as "it is in use
 
 </details>
 
-Guide: **[docs/CRYPTOGRAPHIC_SECURITY.md](docs/CRYPTOGRAPHIC_SECURITY.md)**. The module is off by default and is switched
-on for each customer separately.
+Guide: **[docs/CRYPTOGRAPHIC_SECURITY.md](docs/CRYPTOGRAPHIC_SECURITY.md)**. The module is a beta. It is off by default and
+is switched on for each customer separately.
 
 ## Physical infrastructure: from the rack to the workstation
 
@@ -801,11 +803,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.2%** | 1373 complete, 50 substantial, 23 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.2%** | 1438 of 1543 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **68.6%** | 1058 of 1543 features implemented, tested and without a known gap |
+| **Development completion** | **92.1%** | 1374 complete, 49 substantial, 23 partial, 0 early, 99 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1438 of 1545 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **68.5%** | 1059 of 1545 features implemented, tested and without a known gap |
 
-1543 current features counted; 125 future and 5 withdrawn features are excluded (1673 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1545 current features counted; 125 future and 5 withdrawn features are excluded (1675 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -814,7 +816,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 514 | 93.2% | 94.7% | 61.7% |
+| Security | 516 | 92.9% | 94.4% | 61.6% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |

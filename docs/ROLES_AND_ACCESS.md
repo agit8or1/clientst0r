@@ -1117,7 +1117,7 @@ Cryptographic Security (Phase 158): inventory, authorizations, policies, finding
 | `crypto_manage_retention` | Manage settings | sensitive | staff only | enforced | Change how long data is kept |
 | `crypto_delete_data` | Delete | sensitive | staff only | enforced | Delete assessment data of a customer (no built-in role holds it) |
 | `crypto_manage_ai` | Manage settings | sensitive | staff only | enforced | Switch OPTIONAL AI assistance of the module on or off |
-| `crypto_disable_module` | Manage settings | sensitive | staff only | enforced | Use the emergency stop and switch the module on or off |
+| `crypto_disable_module` | Manage settings | sensitive | staff only | enforced | Change the settings of the module and use its emergency stop |
 
 ## Module coverage
 

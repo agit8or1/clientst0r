@@ -1,4 +1,8 @@
-# Cryptographic Security
+# Cryptographic Security (beta)
+
+**This module is a beta**, first released in v3.17.938, and it is off by default. Parts of it may still change. Test it with
+one customer first, and check its results before you act on them. It has been tested with invented data only. Drafts with AI,
+e-mails and the check of official pages have never been tried with a real AI provider, mail server or official page.
 
 Shows where cryptography is used at each customer and compares it with published transition dates, including the move
 to post-quantum cryptography. This guide covers the parts that exist today. The
@@ -70,8 +74,16 @@ review.
 
 ## Emergency stop
 
-**Stop everything now** on the settings page pauses collection, scheduled assessments and integrations for every
-customer. Stored records stay readable. Lifting the stop needs your password.
+**Stop now** on the settings page works for every customer at once. Lifting the stop needs your password.
+
+| State | What |
+|---|---|
+| Stopped | Collecting and importing evidence, also through the API and from connected applications. Assessments, also by hand. Planned reports, automatic tickets, new alerts, the check of official pages and deleting expired records. Drafts written with AI |
+| Waiting | E-mails and push messages of this module. After the stop they go out within a few minutes, if there is still a reason for them and the person may still see it |
+| Not stopped | Reading stored records. Reports, exports, plans, tickets, projects, quotes and questions that someone makes by hand. What customers see in the portal. The end dates of exceptions |
+
+A message that is being sent at the moment of the stop can still arrive. Other parts of Clientst0r, such as ticket e-mails,
+go on. No data is deleted.
 
 ## Reading the inventory
 

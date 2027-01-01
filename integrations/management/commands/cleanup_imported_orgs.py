@@ -3,6 +3,9 @@ Django management command to clean up imported PSA/RMM organizations.
 Usage: python manage.py cleanup_imported_orgs [--dry-run] [--psa] [--rmm]
 """
 from django.core.management.base import BaseCommand
+from django.db import transaction
+from django.db.models import ProtectedError, RestrictedError
+
 from core.models import Organization
 from core.customer_deletion import describe, finalized_financial_records
 from integrations.models import RMMConnection, ExternalObjectMap
@@ -66,6 +69,17 @@ class Command(BaseCommand):
         else:
             self.stdout.write(self.style.SUCCESS(f'✓ Deleted {total_deleted} organizations'))
 
+    def _delete(self, org):
+        """False when the database keeps the customer: a legal hold, or another
+        customer's record that refers to one of its locations."""
+        try:
+            with transaction.atomic():
+                org.delete()
+        except (ProtectedError, RestrictedError):
+            self.stdout.write(f'  ⏭  Skipping "{org.name}" - other records still refer to it')
+            return False
+        return True
+
     def _cleanup_psa_orgs(self, dry_run, force):
         """Clean up PSA-imported organizations."""
         self.stdout.write(self.style.HTTP_INFO('Scanning PSA-imported organizations...'))
@@ -123,8 +137,8 @@ class Command(BaseCommand):
                 f'  🗑  "{org.name}" - PSA data: {psa_data_count}, other data: {"yes" if has_data else "no"}'
             )
 
-            if not dry_run:
-                org.delete()
+            if not dry_run and not self._delete(org):
+                continue
 
             deleted_count += 1
 
@@ -194,8 +208,8 @@ class Command(BaseCommand):
                 f'  🗑  "{org.name}" - RMM devices: {rmm_device_count}, other data: {"yes" if has_data else "no"}'
             )
 
-            if not dry_run:
-                org.delete()
+            if not dry_run and not self._delete(org):
+                continue
 
             deleted_count += 1
 

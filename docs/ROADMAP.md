@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.2%** | 1373 complete, 50 substantial, 23 partial, 0 early, 97 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.2%** | 1438 of 1543 features with test evidence; 7 implemented features awaiting tests |
-| **Production readiness** | **68.6%** | 1058 of 1543 features implemented, tested and without a known gap |
+| **Development completion** | **92.1%** | 1374 complete, 49 substantial, 23 partial, 0 early, 99 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.1%** | 1438 of 1545 features with test evidence; 7 implemented features awaiting tests |
+| **Production readiness** | **68.5%** | 1059 of 1545 features implemented, tested and without a known gap |
 
-1543 current features counted; 125 future and 5 withdrawn features are excluded (1673 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1545 current features counted; 125 future and 5 withdrawn features are excluded (1675 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 139 | 80.8% | 81.3% | 61.9% |
 | CRM | 23 | 91.3% | 100.0% | 52.2% |
 | Documentation | 197 | 98.4% | 99.0% | 82.2% |
-| Security | 514 | 93.2% | 94.7% | 61.7% |
+| Security | 516 | 92.9% | 94.4% | 61.6% |
 | Integrations | 187 | 76.3% | 79.7% | 39.0% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 200 | 95.8% | 96.0% | 65.5% |
@@ -155,7 +155,7 @@ Work being implemented now or approved as the next P0 task.
 | 9 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 | 10 | 154 — [License management and revenue assurance](#phase-154) | P1 | 🔵 In progress | 154.1 separate license records and 154.14 period reconciliation (in development, not released) | 73, 92, 102 |
 | 11 | 157 — [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 157.10 encrypted country lookup and choice for address lookups | 117, 151 |
-| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 158.23 measurements, screenshots and the release tests | 118, 157 |
+| 12 | 158 — [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | trial of the beta with a first customer, then real mail, AI and official sources (158.6, 158.19, 158.21) | 118, 157 |
 
 <!-- /generated:now -->
 
@@ -348,7 +348,7 @@ unchanged. Click a feature for its details.
 | 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 | 156 | [Clientst0r Cloud Security Engine](#phase-156) | P1 | ⬜ Planned | 109, 118, 155 | 156.1 one-time source review with provenance and licenses |
 | 157 | [Security transparency and installation health](#phase-157) | P1 | 🔵 In progress | 117, 151 | 157.10 encrypted country lookup and choice for address lookups |
-| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | 158.23 measurements, screenshots and the release tests |
+| 158 | [Cryptographic security and post-quantum readiness](#phase-158) | P1 | 🔵 In progress | 118, 157 | trial of the beta with a first customer, then real mail, AI and official sources (158.6, 158.19, 158.21) |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -1832,10 +1832,16 @@ reconciling every historical review against the code):**
   total time limit (51.86) copied the connection in a way encrypted connections refuse, so guarded HTTPS calls that
   use the limit failed. The limit now ends the connection below the encryption layer; the tests use a real local
   HTTPS server)*
-- **51.166 The total time limit of outgoing calls includes connecting** *(in progress — fixed, not in a release yet; the
+- **51.166 The total time limit of outgoing calls includes connecting** *(shipped v3.17.938 — the
   limit (51.86) started to count for a connection only once it was open, so a service with several addresses that do
   not answer could take longer than the limit. Every address and every retry now gets at most the time that is left,
   and nothing new starts after it; a name lookup that has already started still runs to its own end)*
+- **51.167 One time limit for connecting to the document server** *(planned)* — the connection to the office document
+  server (`office/net.py`) tries every address of the server with the full time limit each. Use one limit for all of
+  them, as the other outgoing calls do since 51.166.
+- **51.168 The command that removes imported customers runs without `--rmm` again** *(planned)* —
+  `cleanup_imported_orgs` stops with an error about a field name when it is called without that option. Nothing is
+  deleted when that happens.
 
 </details>
 
@@ -5840,9 +5846,9 @@ outside audit. A [scope for one](security/trust/INDEPENDENT_REVIEW_SCOPE.md) is 
 <a id="phase-158"></a>
 
 ## Phase 158 — Cryptographic security and post-quantum readiness **(XL · P1 · security)** [in progress]
-<!-- phase: ws=F area=security view=now deps="118, 157" next="158.23 measurements, screenshots and the release tests" -->
+<!-- phase: ws=F area=security view=now deps="118, 157" next="trial of the beta with a first customer, then real mail, AI and official sources (158.6, 158.19, 158.21)" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 118, 157  
-**Next:** 158.23 measurements, screenshots and the release tests
+**Next:** trial of the beta with a first customer, then real mail, AI and official sources (158.6, 158.19, 158.21)
 
 
 <details markdown="1">
@@ -5852,51 +5858,51 @@ Requested 2026-12-31 as a highlighted feature. Optional and off by default. Wher
 meets, what has to change by when and what that costs, from authorized records only: nothing is scanned or attacked, and
 no key or password is collected. Policy dates come from official publications and say who they bind.
 
-- **158.1 Module switch, feature switches and emergency stop** *(partial — works on a development branch, not released yet; single sites can be switched off on a page)* —
-  off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity.
-- **158.2 Collection authorizations** *(partial — works on a development branch, not released yet)* —
+- **158.1 Module switch, feature switches and emergency stop** *(partial — switches per feature, customer, site and collection category and the emergency stop, which also refuses drafts with AI and holds e-mails and push messages, shipped v3.17.938 as a beta; first use with a real customer planned)* —
+  off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity and drafts with AI, and holds messages.
+- **158.2 Collection authorizations** *(partial — authorizations with preview, approval, exclusions and revocation, shipped v3.17.938 as a beta; first use with a real customer planned)* —
   evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and the module never connects to an address someone enters.
-- **158.3 Algorithm classification** *(partial — works on a development branch and shows on the inventory page, not released yet)* —
+- **158.3 Algorithm classification** *(partial — classification of the names in the built-in list, shown on the inventory page, shipped v3.17.938 as a beta; more vendor names planned as sources are connected)* —
   vendor names mapped to one algorithm with the original kept; an unrecognized name stays unknown.
-- **158.4 Cryptographic inventory with evidence history** *(partial — works on a development branch, not released yet; evidence also comes from website checks, documented VPNs and backup plans, device management and RMM records)* —
+- **158.4 Cryptographic inventory with evidence history** *(partial — inventory from imports, website checks, documented VPNs and backup plans, device management and RMM records, shipped v3.17.938 as a beta and tested with invented records only; records from connected applications planned)* —
   one record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.
-- **158.5 Imports and cryptographic bill of materials** *(partial — import with preview, both exports, snapshots, history and comparison work on a development branch, not released yet)* —
+- **158.5 Imports and cryptographic bill of materials** *(partial — import with preview, both exports, snapshots, history and comparison, shipped v3.17.938 as a beta; a trial with files from real tools planned)* —
   CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.
-- **158.6 Standards as versioned data** *(partial — versioned policies with review, impact preview, rollback, own policies, a policy per customer, four official profiles (NIST, US joint statement, Germany, United Kingdom) and a weekly check of the official pages work on a development branch, not released yet; rollout of a new version in stages planned)* —
+- **158.6 Standards as versioned data** *(partial — versioned policies with review, impact preview, rollback, own policies, a policy per customer and four official profiles (NIST, US joint statement, Germany, United Kingdom), shipped v3.17.938 as a beta; the weekly check of the official pages is included but was tested with simulated answers only, never against the real pages; rollout of a new version in stages planned)* —
   policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.
-- **158.7 Findings and explainable risk classes** *(partial — works on a development branch, not released yet; state and person can be changed for many findings at once)* —
+- **158.7 Findings and explainable risk classes** *(partial — findings with their reasons, and state and person for many findings at once, shipped v3.17.938 as a beta; first use with a real customer planned)* —
   unknown is shown as unknown and never as compliant.
-- **158.8 Post-quantum readiness and long-term confidentiality** *(partial — readiness figures, vendor answers, business facts, confidentiality periods and what operating systems and libraries can do, each with its source, work on a development branch, not released yet)* —
+- **158.8 Post-quantum readiness and long-term confidentiality** *(partial — readiness figures, vendor answers, business facts, confidentiality periods and what operating systems and libraries can do, each with its source, shipped v3.17.938 as a beta; Linux distributions in the list of systems planned)* —
   separate figures for coverage, compliance, capability, deployment and verified deployment.
-- **158.9 Dashboards, Customer 360 and asset pages** *(partial — customer pages, Customer 360 tab, asset panel, record history, a dashboard for all customers and for one with filters, trends and saved views, and findings across customers work on a development branch, not released yet; movable panels planned)* —
+- **158.9 Dashboards, Customer 360 and asset pages** *(partial — customer pages, Customer 360 tab, asset panel, record history, a dashboard for all customers and for one with filters, trends and saved views, and findings across customers, shipped v3.17.938 as a beta; movable panels planned)* —
   overview for all customers and for one, with a tab at the customer and the asset.
-- **158.10 Setup and task wizards with built-in guide** *(partial — guided setup that follows the real settings, and eleven task guides, work on a development branch, not released yet; guides for integrations planned)* —
+- **158.10 Setup and task wizards with built-in guide** *(partial — guided setup that follows the real settings, and eleven task guides, shipped v3.17.938 as a beta; guides for integrations planned)* —
   guided steps from authorization to the first assessment, with plain-language explanations.
-- **158.11 Vendor readiness** *(partial — works on a development branch, not released yet; the list starts empty)* —
+- **158.11 Vendor readiness** *(partial — product list with statements, sources and prepared questions, shipped v3.17.938 as a beta; the list starts empty; a list of common products to start from planned)* —
   support, required upgrade and announced plans per product, with source and date checked.
-- **158.12 Agit8or Connect inventory contracts** *(partial — thirteen messages of crypto-inventory version 1 with their checks, a page per customer and pausing work on a development branch, not released yet and not offered to any application; no other application supports it yet)* —
+- **158.12 Agit8or Connect inventory contracts** *(partial — receiving side with thirteen messages of crypto-inventory version 1, their checks, a page per customer and pausing, shipped v3.17.938 as a beta, but not offered to any application and never tried with one; support in other applications planned)* —
   receiving side in Clientst0r. The connected applications are integration pending.
-- **158.13 Migration planner with scenarios** *(partial — seven approaches side by side, approval and frozen plans work on a development branch, not released yet)* —
+- **158.13 Migration planner with scenarios** *(partial — seven approaches side by side, approval and frozen plans, shipped v3.17.938 as a beta; first use with a real customer planned)* —
   actions by period, dependencies, unmet deadlines and budget shortfalls side by side.
-- **158.14 Tickets, projects and quotes from findings** *(partial — tickets for one or several findings, one automatic ticket per assessment, projects and draft quotes work on a development branch, not released yet)* —
+- **158.14 Tickets, projects and quotes from findings** *(partial — tickets for one or several findings, one automatic ticket per assessment, projects and draft quotes, shipped v3.17.938 as a beta; first use with a real customer planned)* —
   no duplicates, preview for large actions; a closed ticket never verifies a finding.
-- **158.15 Cost forecast** *(partial — estimates, budgets, planned against actual and forecasts by quarter or year, also across customers, work on a development branch, not released yet)* —
+- **158.15 Cost forecast** *(partial — estimates, budgets, planned against actual and forecasts by quarter or year, also across customers, shipped v3.17.938 as a beta; first use with real prices planned)* —
   estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.
-- **158.16 Exceptions with an end date** *(partial — requests, approval by a second person, customer consent, reminders as an alert and scheduled expiry work on a development branch, not released yet)* —
+- **158.16 Exceptions with an end date** *(partial — requests, approval by a second person, customer consent, reminders as an alert and scheduled expiry, shipped v3.17.938 as a beta; first use with a real customer planned)* —
   request, approval, reminder and automatic return to review.
-- **158.17 Report center with catalog, builder and schedules** *(partial — a catalog of 130 reports (129 available, one without a verified source), own templates, schedules, portal publishing and messages with a sign-in link to chosen people work on a development branch, not released yet; time zones, maintenance windows, reports started by an event, and charts, sorting, grouping, filters, preview and period comparison in own templates planned)* —
+- **158.17 Report center with catalog, builder and schedules** *(partial — a catalog of 130 reports (129 available, one without a verified source), own templates, schedules, portal publishing and messages with a sign-in link to chosen people, shipped v3.17.938 as a beta; the messages were never sent through a real mail server; time zones, maintenance windows, reports started by an event, and charts, sorting, grouping, filters, preview and period comparison in own templates planned)* —
   the requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.
-- **158.18 Customer portal pages** *(partial — totals, published reports, questions with recorded answers and customer consent to an exception work on a development branch, not released yet)* —
+- **158.18 Customer portal pages** *(partial — totals, published reports, questions with recorded answers and customer consent to an exception, shipped v3.17.938 as a beta; first use by a real customer planned)* —
   off by default; only what was published to the customer.
-- **158.19 Alerts and digests** *(partial — alerts, also when a connected application reports a problem, own subscriptions, daily and weekly messages, quiet hours, pausing and passing on work on a development branch, not released yet; alerts from real integrations untested)* —
+- **158.19 Alerts and digests** *(partial — alerts, own subscriptions, daily and weekly messages, quiet hours, pausing and passing on, shipped v3.17.938 as a beta; messages were never sent through a real mail or push service; a trial with real services and with alerts from a connected application planned)* —
   grouped, without repeats or secrets.
-- **158.20 API for the module** *(partial — version 1 with reading, handing in records and assessing works on a development branch, not released yet)* —
+- **158.20 API for the module** *(partial — version 1 with reading, handing in records and assessing, shipped v3.17.938 as a beta, its fields may still change during the beta; a fixed version after the beta planned)* —
   scoped keys, pagination and limits; no endpoint takes a network target.
-- **158.21 Assistance with explanations and summaries (OPTIONAL AI)** *(partial — thirteen kinds of drafts with a preview of what is sent, checks on the answer and approval by a person work on a development branch, not released yet; not tried with a real provider)* —
+- **158.21 Assistance with explanations and summaries (OPTIONAL AI)** *(partial — thirteen kinds of drafts with a preview of what is sent, checks on the answer and approval by a person, shipped v3.17.938 as a beta; never tried with a real AI provider; a trial with one planned)* —
   off by default; never decides a classification, approval or authorization.
-- **158.22 Retention, health page and audit trail** *(partial — periods, preview, daily cleaning, hold, removing a customer and the health page work on a development branch, not released yet; figures of integrations planned)* —
+- **158.22 Retention, health page and audit trail** *(partial — periods, preview, daily cleaning, hold, removing a customer and the health page, shipped v3.17.938 as a beta; figures of integrations planned)* —
   retention preview and clean-up, job state and a diagnostic export without secrets.
-- **158.23 Demo data, screenshots and measured limits** *(partial — invented demo data, six guide figures, measured limits with 1,000 invented customers on a development branch, not released yet)* —
+- **158.23 Demo data, screenshots and measured limits** *(partial — invented demo data, six guide figures and measured limits with 1,000 invented customers, shipped v3.17.938 as a beta; measurements on a MariaDB server and automated accessibility and small-screen tests planned)* —
   fictional customers only, kept apart from real records.
 
 </details>

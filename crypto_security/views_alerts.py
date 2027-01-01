@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from . import access, alerts, audit, conditions, switches
 from .forms import SubscriptionForm
-from .models import Alert, AlertSubscription, ScopeSwitch
+from .models import Alert, AlertSubscription, CryptoSecuritySettings, ScopeSwitch
 
 READ, WORK = alerts.READ, 'crypto_create_tickets'
 STATES = (('', 'Open'), ('acknowledged', 'Seen'), ('ended', 'Over'))
@@ -48,7 +48,7 @@ def alert_list(request):
     for row in page:
         row.label, row.may = conditions.LABELS.get(row.code, row.code), _may_work(request.user, row)
     return render(request, 'crypto_security/alert_list.html', {
-        'page': page, 'states': STATES, 'state': state, 'codes': sorted(conditions.LABELS.items(), key=lambda c: c[1]), 'code': code,
+        'page': page, 'conf': CryptoSecuritySettings.get(), 'states': STATES, 'state': state, 'codes': sorted(conditions.LABELS.items(), key=lambda c: c[1]), 'code': code,
         'mine': AlertSubscription.objects.filter(user=request.user).select_related('organization')})
 
 

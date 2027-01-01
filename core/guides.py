@@ -111,7 +111,7 @@ GUIDES = (
     Guide('security-alerts-and-incidents', 'docs/SECURITY_ALERTS_AND_INCIDENTS.md', 'Everyday work',
           'Receive, triage and ticket security alerts, connect vendors and SIEMs, and handle incidents with playbooks.'),
     Guide('cryptographic-security', 'docs/CRYPTOGRAPHIC_SECURITY.md', 'Everyday work',
-          'See where cryptography is used at each customer, compare it with published transition dates, and '
+          'Beta. See where cryptography is used at each customer, compare it with published transition dates, and '
           'authorize what may be collected.'),
     Guide('threat-exposure', 'docs/THREAT_EXPOSURE.md', 'Everyday work',
           'Assess each customer\'s security and exposure: risk scores, the assessment wizard, findings, history, '

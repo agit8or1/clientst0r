@@ -5,11 +5,12 @@
 {% page_header title="Cryptographic Security settings" icon="fas fa-lock" subtitle="Everything starts off. Each customer is switched on separately, and nothing is collected without an approved authorization." %}
   <a class="btn btn-outline-secondary" href="{% url 'crypto_security:policies' %}">Policies</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:weights' %}">Risk weights</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:retention' %}">Keeping data</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:health' %}">Health</a><a class="btn btn-outline-secondary" href="{% url 'crypto_security:overview' %}">Customers</a>
 {% endpage_header %}
+{% include "crypto_security/_beta.html" %}
 {% include "crypto_security/_stopped.html" %}
 <div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Features</h2></div><div class="card-body">
   <form method="post" novalidate>{% csrf_token %}
     <div class="row row-cols-1 row-cols-md-2">{% for f in form.switch_fields %}<div class="col">{% include "crypto_security/_field.html" %}</div>{% endfor %}</div>
-    <p class="small text-muted">A switch prepares a feature; features that are still being built do nothing yet. AI assistance also needs AI to be switched on for the installation.</p>
+    <p class="small text-muted">A switch only allows a feature. Collecting still needs an approved authorization for each customer. <em>Integrations</em> lets authorized device management and RMM records be read; no connected application can send records yet. AI assistance also needs AI to be switched on for the installation.</p>
     {% include "crypto_security/_field.html" with f=form.disabled_categories %}
     {% include "crypto_security/_field.html" with f=form.two_person_approval %}
     {% include "crypto_security/_field.html" with f=form.auto_ticket_level %}
@@ -26,9 +27,9 @@
     <p>Lifting the stop lets the switches above apply again.</p>{% include "crypto_security/_confirm.html" with prefix="resume" %}
     <button class="btn btn-outline-danger" type="submit" name="action" value="resume">Lift the stop</button>
   {% else %}
-    <p>Stops collection, scheduled assessments and integrations for every customer at once. No data is deleted.</p>
+    <div class="mb-3">{% include "crypto_security/_stop_effect.html" %}</div>
     <label class="form-label" for="stop-reason">Reason</label><input class="form-control mb-2" name="reason" id="stop-reason" maxlength="300">
-    <button class="btn btn-danger" type="submit" name="action" value="stop">Stop everything now</button>
+    <button class="btn btn-danger" type="submit" name="action" value="stop">Stop now</button>
   {% endif %}
   </form>
 </div></div>

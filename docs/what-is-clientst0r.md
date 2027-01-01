@@ -35,7 +35,7 @@ database; the customers and people in it are invented.
   per client and a repair queue for the gaps
 - Asset tracking, rack elevations and warranty / lifecycle dates
 - An overview of the encryption each customer uses, what has to be replaced and how ready it is for post-quantum
-  cryptography ([Cryptographic Security](CRYPTOGRAPHIC_SECURITY.md), optional)
+  cryptography ([Cryptographic Security](CRYPTOGRAPHIC_SECURITY.md), optional, beta)
 - Credential storage (AES-256-GCM encrypted vault with audited reveals)
 - Network infrastructure (IPAM, VLANs, subnets)
 - Service desk (opt-in, switched on by an administrator): tickets, SLAs, contracts, quotes and invoices, with a My Work

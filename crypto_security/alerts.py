@@ -176,6 +176,7 @@ def _receiver(outbox):
     user = get_user_model().objects.filter(pk=outbox.payload['user'], is_active=True).first()
     if user is None or not switches.feature_enabled('notifications_enabled'):
         raise Cancel('Alerts are switched off, or the person is gone.')
+    switches.hold_messages()
     rows = visible(user).filter(pk__in=outbox.payload['alerts'], status=Alert.OPEN).select_related('organization')
     rows = list(rows.order_by('organization__name', '-severity', 'pk'))
     if not rows:

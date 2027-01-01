@@ -10,6 +10,7 @@
   {% if portfolio_reports %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:report_center' 0 %}">Reports</a>{% endif %}
   {% if can_settings %}<a class="btn btn-outline-secondary" href="{% url 'crypto_security:settings' %}">Settings</a>{% endif %}
 {% endpage_header %}
+{% include "crypto_security/_beta.html" %}
 {% include "crypto_security/_stopped.html" %}
 <form method="get" class="row g-2 mb-3" role="search">
   <div class="col-auto"><label class="visually-hidden" for="crypto-q">Find a customer</label><input class="form-control" type="search" name="q" id="crypto-q" value="{{ query }}" placeholder="Find a customer"></div>

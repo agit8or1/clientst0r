@@ -29261,14 +29261,13 @@
    "title": "Outgoing HTTPS calls with a total time limit work again"
   },
   "51.166": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/safe_http.py"
    ],
    "implementation_note": "Each connection attempt gets at most the time left of the tightest active deadline; attempts, name lookups and retries do not start after it, and the pause before a retry ends with it. A name lookup that has started is not interrupted.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not released.",
+   "readiness": "ready",
    "reviewed": "2027-01-01",
    "scope": "current",
    "test_evidence": [
@@ -29277,6 +29276,32 @@
    ],
    "testing": "automated",
    "title": "The total time limit of outgoing calls includes connecting"
+  },
+  "51.167": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned. Each address of the document server is tried with the full time limit.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2027-01-01",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "One time limit for connecting to the document server"
+  },
+  "51.168": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned. A wrong field name in select_related stops the command when it is called without --rmm.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2027-01-01",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "The command that removes imported customers runs without --rmm again"
   },
   "117.110": {
    "implementation": "complete",
@@ -33383,20 +33408,30 @@
   "158.1": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "core/delivery_outbox.py",
+    "core/feature_gates.py",
     "crypto_security/access.py",
+    "crypto_security/alerts.py",
+    "crypto_security/assist.py",
+    "crypto_security/distribution.py",
+    "crypto_security/jobs.py",
     "crypto_security/models/config.py",
     "crypto_security/switches.py",
     "crypto_security/views.py"
    ],
-   "implementation_note": "Off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity.",
+   "implementation_note": "Off by default for new and existing installs, with switches per feature, customer, site and collection category; the main switch overrides all of them. An emergency stop refuses collection, assessments and integration activity and drafts with AI, and holds e-mails and push messages until it is lifted.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used with a real customer yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
+    "core/tests/test_module_switches.py::SchedulerSkipsJobsOfModulesThatAreOffTests",
     "crypto_security/tests/test_authorization.py::AuthorizationTests",
     "crypto_security/tests/test_sources.py::SiteTests",
+    "crypto_security/tests/test_stop.py::StoppedAiTests",
+    "crypto_security/tests/test_stop.py::StoppedAlertTests",
+    "crypto_security/tests/test_stop.py::StoppedReportTests",
     "crypto_security/tests/test_views.py::PageTests"
    ],
    "testing": "automated",
@@ -33412,12 +33447,14 @@
    "implementation_note": "Evidence is accepted only under an approved, current authorization for that customer, source and category. Exclusions win, revocation applies to the next record, and no scan target can be entered anywhere.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used with a real customer yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_authorization.py::AuthorizationTests",
-    "crypto_security/tests/test_views.py::PageTests"
+    "crypto_security/tests/test_views.py::PageTests",
+    "locations/tests_delete_refused.py::LocationDeleteTests",
+    "locations/tests_delete_refused.py::OwnerDeleteTests"
    ],
    "testing": "automated",
    "title": "Collection authorizations"
@@ -33430,8 +33467,8 @@
    "implementation_note": "Vendor names mapped to one algorithm with the original kept; an unrecognized name stays unknown.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "More vendor names to add as sources are connected.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; more vendor names to add as sources are connected.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_taxonomy.py::TaxonomyTests"
@@ -33452,8 +33489,8 @@
    "implementation_note": "One record per use of an algorithm, with source, state, confidence and age of the evidence. Disagreeing sources are flagged and both kept. No key material is stored.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; tested with invented records only; no connected application sends records yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_collect.py::CollectTests",
@@ -33478,8 +33515,8 @@
    "implementation_note": "CycloneDX, JSON and CSV import with preview and history, bill of materials export, snapshots and comparison.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not tried with files from real tools.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_import.py::ImportTests",
@@ -33505,8 +33542,8 @@
    "implementation_note": "Policy profiles from official publications with source, date and who they bind; reviewed updates with preview and rollback.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; a new version applies to every customer that uses the policy at once.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; the weekly check of official pages was tested with simulated answers only; a new version applies to every customer that uses the policy at once.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_policies.py::PolicyVersionTests",
@@ -33527,8 +33564,8 @@
    "implementation_note": "Unknown is shown as unknown and never as compliant.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used with a real customer yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_findings.py::FindingTests",
@@ -33550,8 +33587,8 @@
    "implementation_note": "Separate figures for coverage, compliance, capability, deployment and verified deployment.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; Linux distributions are not in the list of systems.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; Linux distributions are not in the list of systems.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_collect.py::CapabilityTests",
@@ -33576,8 +33613,8 @@
    "implementation_note": "Overview for all customers and for one, with a tab at the customer and the asset.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; panels can not be rearranged.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; panels can not be rearranged.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_dashboard.py::DashboardTests",
@@ -33594,8 +33631,8 @@
    "implementation_note": "Guided steps from authorization to the first assessment, with plain-language explanations.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; no guides for integrations.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; no guides for integrations.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_guide.py::GuideTests"
@@ -33613,8 +33650,8 @@
    "implementation_note": "Support, required upgrade and announced plans per product, with source and date checked.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; the list of products starts empty.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_vendors.py::VendorTests"
@@ -33632,8 +33669,8 @@
    "implementation_note": "Receiving side in Clientst0r. The connected applications are integration pending.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not offered and never tried with a real application; the other applications are integration pending.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not offered and never tried with a real application; the other applications are integration pending.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_peers.py::ContractTests",
@@ -33652,8 +33689,8 @@
    "implementation_note": "Actions by period, dependencies, unmet deadlines and budget shortfalls side by side.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used with a real customer yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_plans.py::PlanTests",
@@ -33670,8 +33707,8 @@
    "implementation_note": "No duplicates, preview for large actions; a closed ticket never verifies a finding.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used with a real customer yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_plans.py::PlanTests"
@@ -33688,8 +33725,8 @@
    "implementation_note": "Estimated, quoted, approved and actual cost kept apart; unknown prices are marked unknown.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used with real prices yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_plans.py::ScenarioTests",
@@ -33709,8 +33746,8 @@
    "implementation_note": "Request, approval, reminder and automatic return to review.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used with a real customer yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_alerts.py::AlertTests",
@@ -33733,13 +33770,14 @@
    "implementation_note": "The requested report catalog from shared datasets, in PDF, Excel, CSV, JSON and HTML.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; one report has no verified source; the report builder has no charts, sorting, grouping or watermarks; no custom time zones, maintenance windows or event-triggered reports.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; messages were never sent through a real mail server; one report has no verified source; the report builder has no charts, sorting, grouping or watermarks; no custom time zones, maintenance windows or event-triggered reports.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_distribution.py::DistributionTests",
     "crypto_security/tests/test_reports.py::CatalogTests",
-    "crypto_security/tests/test_reports.py::ReportTests"
+    "crypto_security/tests/test_reports.py::ReportTests",
+    "crypto_security/tests/test_stop.py::StoppedReportTests"
    ],
    "testing": "automated",
    "title": "Report center with catalog, builder and schedules"
@@ -33754,8 +33792,8 @@
    "implementation_note": "Off by default; only what was published to the customer.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not used by a real customer yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_portal.py::PortalTests"
@@ -33773,11 +33811,12 @@
    "implementation_note": "Grouped, without repeats or secrets.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; alerts from a real connected application untested.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; messages were never sent through a real mail or push service; alerts from a real connected application untested.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
-    "crypto_security/tests/test_alerts.py::AlertTests"
+    "crypto_security/tests/test_alerts.py::AlertTests",
+    "crypto_security/tests/test_stop.py::StoppedAlertTests"
    ],
    "testing": "automated",
    "title": "Alerts and digests"
@@ -33792,8 +33831,8 @@
    "implementation_note": "Scoped keys, pagination and limits; no endpoint takes a network target.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; fields may still change; not used by a real client yet.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_api.py::ApiTests"
@@ -33811,12 +33850,13 @@
    "implementation_note": "Off by default; never decides a classification, approval or authorization.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; tested with a stand-in for the provider only.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; tested with a stand-in for the provider only, never with a real one.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_assist.py::AnswerTests",
-    "crypto_security/tests/test_assist.py::AssistTests"
+    "crypto_security/tests/test_assist.py::AssistTests",
+    "crypto_security/tests/test_stop.py::StoppedAiTests"
    ],
    "testing": "automated",
    "title": "Assistance with explanations and summaries (OPTIONAL AI)"
@@ -33831,8 +33871,8 @@
    "implementation_note": "Retention preview and clean-up, job state and a diagnostic export without secrets.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not released; no figures of integrations.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; no figures of integrations.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_care.py::CareTests"
@@ -33852,8 +33892,8 @@
    "implementation_note": "Fictional customers only, kept apart from real records.",
    "phase": "158",
    "readiness": "not_ready",
-   "readiness_gap": "Not measured on a customer-sized MariaDB server; demo data covers two kinds of customers; no automated accessibility or small-screen test of the pages.",
-   "reviewed": "2026-12-31 code review",
+   "readiness_gap": "Beta; not measured on a customer-sized MariaDB server; demo data covers two kinds of customers; no automated accessibility or small-screen test of the pages.",
+   "reviewed": "2027-01-01 code review",
    "scope": "current",
    "test_evidence": [
     "crypto_security/tests/test_inventory.py::IngestTests",

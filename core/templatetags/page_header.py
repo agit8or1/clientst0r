@@ -13,6 +13,9 @@ description under the title. Arguments: ``title`` (required), ``icon``,
 ``ph_subtitle`` for markup; ``{% ph_lead %}`` puts markup before the title block; ``{% ph_badges %}`` adds status badges inside the h1), ``title_suffix`` (muted text after the title),
 ``breadcrumb`` (list of (label, url) pairs; most pages leave this to the shell's
 trail in base.html) and ``extra_class``. Exactly one ``<h1>`` is rendered.
+
+Pages of a module that is a beta (``beta=True`` in core/modules.py) get a "Beta"
+badge in the title by themselves; the page's URL namespace decides.
 """
 from django import template
 from django.template.loader import render_to_string
@@ -56,6 +59,12 @@ def do_lead(parser, token):
     return _SlotNode('lead', nodelist)
 
 
+def _in_beta(request):
+    from core.modules import is_beta
+    match = getattr(request, 'resolver_match', None)
+    return bool(match and is_beta(match.app_name))
+
+
 class _PageHeaderNode(template.Node):
     def __init__(self, kwargs, nodelist):
         self.kwargs = kwargs
@@ -76,6 +85,7 @@ class _PageHeaderNode(template.Node):
             values['badges_html'] = mark_safe(slots['badges'])
         if slots.get('lead', '').strip():
             values['lead_html'] = mark_safe(slots['lead'])
+        values['beta'] = _in_beta(context.get('request'))
         return render_to_string('core/_page_header.html', values, request=context.get('request'))
 
 
