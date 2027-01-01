@@ -57,7 +57,10 @@ class _Base(TestCase):
         return card
 
     def _entry(self, minutes, *, days_ago=0, rate_type='', ticket=None, at=None):
-        start = at or (timezone.now() - timedelta(days=days_ago, minutes=minutes))
+        # Never before midnight of the stated day: just after midnight on the 1st, long work would
+        # otherwise count for the month before.
+        day = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_ago)
+        start = at or max(day, timezone.now() - timedelta(days=days_ago, minutes=minutes))
         return TicketTimeEntry.objects.create(
             ticket=ticket or self.ticket, user=self.tech, started_at=start,
             ended_at=start + timedelta(minutes=minutes), duration_minutes=minutes, is_billable=True,

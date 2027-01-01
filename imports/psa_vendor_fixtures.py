@@ -65,7 +65,7 @@ def cw_routes(subject='Printer offline'):
         '/finance/agreements': _cw_by_company({
             '501': [{'id': 41, 'name': 'Managed Services 2026', 'type': {'name': 'Managed Services'},
                      'company': {'id': 501}, 'startDate': '2026-01-01T00:00:00Z',
-                     'endDate': '2026-12-31T00:00:00Z', 'agreementStatus': 'Active'},
+                     'endDate': '2099-12-31T00:00:00Z', 'agreementStatus': 'Active'},
                     {'id': 42, 'name': 'Old block of hours', 'type': {'name': 'Block Hours'},
                      'company': {'id': 501}, 'startDate': '2024-01-01T00:00:00Z', 'agreementStatus': 'Cancelled'}],
             '777': [dict({'id': 49, 'name': 'Other agreement', 'startDate': '2026-01-01T00:00:00Z'}, **foreign)]}),
@@ -173,7 +173,7 @@ def at_routes(subject='Printer offline'):
             {'id': 302, 'companyID': 777, 'referenceTitle': 'OTHER-PC'}]),
         '/Contracts/query': _at_query([
             {'id': 41, 'companyID': 501, 'contractName': 'Managed Services 2026', 'contractType': 7, 'status': 1,
-             'startDate': '2026-01-01T00:00:00Z', 'endDate': '2026-12-31T00:00:00Z'},
+             'startDate': '2026-01-01T00:00:00Z', 'endDate': '2099-12-31T00:00:00Z'},
             {'id': 42, 'companyID': 501, 'contractName': 'Old block of hours', 'contractType': 6, 'status': 0,
              'startDate': '2024-01-01T00:00:00Z', 'endDate': '2025-01-01T00:00:00Z'},
             {'id': 49, 'companyID': 777, 'contractName': 'Other agreement', 'startDate': '2026-01-01T00:00:00Z'}]),
@@ -237,7 +237,7 @@ def halo_routes(subject='Printer offline'):
                                       {'id': 302, 'client_id': 777, 'key_field': 'OTHER-PC'}]),
         '/api/ClientContract': rows('contracts', [
             {'id': 41, 'client_id': 501, 'ref': 'Managed Services 2026', 'start_date': '2026-01-01T00:00:00',
-             'end_date': '2026-12-31T00:00:00', 'active': True, 'contract_type_name': 'Managed Services'},
+             'end_date': '2099-12-31T00:00:00', 'active': True, 'contract_type_name': 'Managed Services'},
             {'id': 42, 'client_id': 501, 'ref': 'Old block', 'start_date': '2024-01-01T00:00:00',
              'end_date': '2025-01-01T00:00:00', 'active': False, 'contract_type_name': 'Block hours'},
             {'id': 49, 'client_id': 777, 'ref': 'Other agreement', 'start_date': '2026-01-01'}]),
@@ -289,7 +289,7 @@ def syncro_routes(subject='Printer offline'):
                                             {'id': 302, 'customer_id': 777, 'name': 'OTHER-PC'}]),
         '/contracts': page('contracts', [
             {'id': 41, 'customer_id': 501, 'name': 'Managed Services 2026', 'status': 'Active',
-             'start_date': '2026-01-01', 'end_date': '2026-12-31', 'contract_type': 'Managed Services'},
+             'start_date': '2026-01-01', 'end_date': '2099-12-31', 'contract_type': 'Managed Services'},
             {'id': 42, 'customer_id': 501, 'name': 'Old block', 'status': 'Cancelled', 'start_date': '2024-01-01'},
             {'id': 49, 'customer_id': 777, 'name': 'Other agreement', 'start_date': '2026-01-01'}]),
         '/tickets': page('tickets', [
