@@ -105,7 +105,8 @@ class FreshInstallTests(TestCase):
         types = {k for k, _l in ScheduledTask.TASK_TYPES}
         for task_type, field in feature_gates.TASK_SWITCHES.items():
             self.assertIn(task_type, types)
-            self.assertIn(field, feature_gates.MODULE_SWITCHES)
+            # A module that is off by default is no MODULE_SWITCHES entry; it fails closed instead.
+            self.assertIn(field, set(feature_gates.MODULE_SWITCHES) | feature_gates.FAIL_CLOSED)
         # Retention jobs keep running whatever the switch says.
         for keep in ('prune_technician_locations', 'prune_monitor_checks', 'psa_purge_secure_replies'):
             self.assertNotIn(keep, feature_gates.TASK_SWITCHES)
@@ -246,6 +247,24 @@ class SchedulerSkipsJobsOfModulesThatAreOffTests(TestCase):
         _set(licensing_enabled=True)
         self.assertTrue(feature_gates.task_allowed('licensing_alerts'))
         self.assertTrue(feature_gates.task_allowed('update_check'))  # not a module job
+
+    def test_cryptographic_security_runs_only_while_it_is_on(self):
+        from unittest import mock
+
+        from core.component_health import task_state
+        ScheduledTask.objects.all().delete()
+        task = ScheduledTask.objects.create(task_type='crypto_security_run', enabled=True, interval_minutes=5)
+        out = StringIO()
+        call_command('run_scheduler', stdout=out)           # off for a new install
+        self.assertIn('module turned off', out.getvalue())
+        task.refresh_from_db()
+        self.assertIsNone(task.last_run_at)
+        self.assertEqual(task_state(task)[0], 'disabled')
+        with mock.patch.object(feature_gates, '_settings_row', side_effect=RuntimeError):
+            self.assertFalse(feature_gates.task_allowed('crypto_security_run'))
+            self.assertTrue(feature_gates.task_allowed('licensing_alerts'))
+        _set(crypto_security_enabled=True)
+        self.assertTrue(feature_gates.task_allowed('crypto_security_run'))
 
     def test_website_checks_stop_while_monitoring_is_off(self):
         _set(monitoring_enabled=False)

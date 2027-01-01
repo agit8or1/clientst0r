@@ -25,7 +25,7 @@ from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 from core.management.commands.run_scheduler import COMMAND_TASKS
-from core.models import Organization, ScheduledTask
+from core.models import Organization, ScheduledTask, SystemSetting
 from psa.models import Contract, Invoice
 
 
@@ -198,6 +198,10 @@ class SeedingTests(TestCase):
 class DispatchTests(TestCase):
 
     def test_each_task_type_calls_its_command(self):
+        # Off by default, and skipped while off (core.feature_gates.TASK_SWITCHES).
+        row = SystemSetting.get_settings()
+        row.crypto_security_enabled = True
+        row.save()
         for task_type, (command, args) in COMMAND_TASKS.items():
             with self.subTest(task_type=task_type):
                 task = _make_due(task_type)
