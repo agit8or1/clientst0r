@@ -303,20 +303,20 @@
   },
   {
    "id": "access-2fa-upgrade",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "Upgrades keep the saved two-factor setting",
    "summary": "An upgrade does not switch the requirement on or off. The saved setting applies, or the REQUIRE_2FA environment variable when it is set.",
    "defaultState": "conditional",
    "setup": "None.",
    "method": "Read the code named in the evidence.",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "From versions before 3.17.610 the saved value starts to count, which can change behaviour. No upgrade from an old version was run for this review.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/security_policy.py#L151-L152",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/models/settings.py",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/tests/test_security_policy.py#L179"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/security_policy.py#L151-L152",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/tests/test_security_policy.py#L179"
    ]
   },
   {
@@ -725,20 +725,20 @@
   },
   {
    "id": "access-security-md-snippets",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "Published examples match the code",
    "summary": "The examples in SECURITY.md that named settings, commands or files that do not exist were corrected in 3.17.933. A test compares the variables and workflow files it names with the repository.",
    "defaultState": "unknown",
    "setup": "None.",
    "method": "Looked up each command, import, setting and file name; the cited test passed locally on 2026-12-30; they passed again in the full run before 3.17.938 (2027-01-01).",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The examples were not run.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/config/settings.py",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/models/settings.py",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/tests/test_doc_integrity.py#L125"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/tests/test_doc_integrity.py#L125"
    ]
   },
   {
@@ -855,37 +855,37 @@
   },
   {
    "id": "access-client-address",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "Client address behind a proxy",
    "summary": "Lockouts and rate limits use the forwarded address only when the request comes from a listed proxy.",
    "defaultState": "on",
    "setup": "List the proxy in TRUSTED_PROXY_CIDRS.",
    "method": "Read the code named in the evidence.",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "With an unlisted proxy, callers share its address. Docker Compose needs the container address added.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/config/settings.py",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/api_access/tests.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_access/tests.py"
    ]
   },
   {
    "id": "access-api-limits",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "API rate limits",
    "summary": "Anonymous API requests are limited to 50 an hour per address and signed-in ones to 1000 an hour per user. A key can have its own lower limit.",
    "defaultState": "on",
    "setup": "None.",
    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932; they passed again in the full run before 3.17.938 (2027-01-01).",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "These limits cover the REST and mobile APIs, not web pages. AI limits belong to the AI review.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/config/settings.py",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/api/throttles.py",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/api/tests_key_lifecycle.py#L87"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api/throttles.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api/tests_key_lifecycle.py#L87"
    ]
   },
   {
@@ -955,146 +955,146 @@
   },
   {
    "id": "outbound-no-usage-analytics",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "No usage analytics or crash reporting found in the server and web application",
    "summary": "The review of the server code, web pages and locked Python packages found no component that sends usage statistics or crash reports to the project. The server does make other outside connections, which are listed separately.",
    "defaultState": "on",
    "setup": "None",
    "method": "source review of tracked code and the locked package list; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Covers the server and web application of this build. Package internals were not read line by line. Helper programs such as the Snyk command line tool can have their own usage reporting, which was not checked. The mobile app has an optional crash reporter that only works in builds made with an address for it; published app builds were not examined.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/requirements-lock.txt",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/tests/test_no_cdn.py#L35",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/upgrade/discovery.py#L56-L58",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/upgrade/discovery.py#L89-L94",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/upgrade/channels.py#L86-L93",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/models/scheduling.py#L772"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/requirements-lock.txt",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/tests/test_no_cdn.py#L35",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/discovery.py#L56-L58",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/discovery.py#L89-L94",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/channels.py#L86-L93",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L774"
    ]
   },
   {
    "id": "outbound-default-connections",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "title": "A fresh installation makes some outside connections by itself",
    "summary": "Without any integration or AI provider, the server looks for updates, checks saved passwords against a breach list by a short hash prefix, checks its Python packages, downloads a country database and looks up the address of a customer or site when someone saves it. The full list shows what each connection sends and how to turn it off.",
    "defaultState": "on",
    "setup": "None. Each entry in the list says how to disable it.",
    "method": "source review; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "An observation covers only the scenarios listed with it. Connections that need customer data or an account do not appear on an empty installation.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/discovery.py#L56-L58",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/discovery.py#L89-L94",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/channels.py#L86-L93",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L772",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/vault/breach_checker.py#L17-L66",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L449",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/management/commands/scan_python_packages.py#L64-L110",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L492",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/geoip_db.py#L34",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/geoip_db.py#L115-L142",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L765",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/geocoding.py#L23-L24",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/geocoding.py#L126-L184",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/accounts/views/organizations.py#L154-L167",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/forms.py#L13-L17",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/link_check.py#L37",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/link_check.py#L163-L200",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L841"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/discovery.py#L56-L58",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/discovery.py#L89-L94",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/channels.py#L86-L93",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L774",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/vault/breach_checker.py#L19-L68",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L451",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/management/commands/scan_python_packages.py#L64-L110",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L494",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/geoip_db.py#L34",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/geoip_db.py#L115-L142",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L767",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/geocoding.py#L23-L24",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/geocoding.py#L126-L184",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/accounts/views/organizations.py#L154-L167",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/forms.py#L13-L17",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/link_check.py#L37",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/link_check.py#L163-L200",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L843"
    ]
   },
   {
    "id": "outbound-data-location",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "title": "Records are stored in your own database",
    "summary": "Tickets, documents, assets and vault entries are stored in the database and folders of your installation. Features and integrations you use can send parts of them elsewhere.",
    "defaultState": "on",
    "setup": "Choose where the server and its backups run.",
    "method": "source review of the storage settings and of every connection in the outbound list",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Stored locally does not mean never sent. Site addresses go to an address lookup service unless the Location maps module is off, notifications to push and mail services, and integrations, off-host backups and AI send what their entry in the list describes.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/geocoding.py#L23-L24",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/geocoding.py#L126-L184",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/accounts/views/organizations.py#L154-L167",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/forms.py#L13-L17",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/push.py#L33-L64",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/push.py#L77-L120",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/signals.py#L44",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/offhost_backup/destinations.py#L47-L240",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/offhost_backup/archive.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa_ai/services/gateway.py#L59",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa_ai/services/gateway.py#L235-L310",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/ai_gate.py#L29-L57",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L575"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/geocoding.py#L23-L24",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/geocoding.py#L126-L184",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/accounts/views/organizations.py#L154-L167",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/forms.py#L13-L17",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/push.py#L33-L64",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/push.py#L77-L120",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/signals.py#L44",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/offhost_backup/destinations.py#L47-L240",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/offhost_backup/archive.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa_ai/services/gateway.py#L59",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa_ai/services/gateway.py#L235-L310",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/ai_gate.py#L29-L57",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L582"
    ]
   },
   {
    "id": "outbound-breached-password-lookup",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "Breached-password lookups send five characters of a hash",
    "summary": "When a vault password is checked against Have I Been Pwned, the server sends the first five characters of its SHA-1 hash and compares the answers itself. The password and the full hash are not sent.",
    "defaultState": "on",
    "setup": "None. It can be turned off with HIBP_ENABLED.",
    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932; they passed again in the full run before 3.17.938 (2027-01-01).",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/vault/breach_checker.py#L17-L66",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/models/scheduling.py#L449",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/templates/vault/password_form.html#L639",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/config/settings.py#L722",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/vault/tests_release_652.py#L75"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/vault/breach_checker.py#L19-L68",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L451",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/templates/vault/password_form.html#L639",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py#L724",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/vault/tests_release_652.py#L75"
    ]
   },
   {
    "id": "outbound-page-assets",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "Page scripts, styles and fonts come from your server",
    "summary": "The web pages load their scripts, styles and fonts from the installation itself. Map tiles and the diagram editor are loaded from outside when a page uses them.",
    "defaultState": "on",
    "setup": "None",
    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932; they passed again in the full run before 3.17.938 (2027-01-01).",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "Map tiles come from OpenStreetMap and the diagram editor from diagrams.net, so these services see the visitor address. Pictures in documents and pages added by an administrator were not part of the test.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/tests/test_no_cdn.py#L35",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/tests/test_no_cdn.py#L43",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/static/js/dashboard_map.js#L411",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/config/settings.py#L678",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/locations/dashboard_map.py#L107",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/templates/docs/diagram_editor.html#L45",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/templates/docs/diagram_editor.html#L63",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/config/settings.py#L726"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/tests/test_no_cdn.py#L35",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/tests/test_no_cdn.py#L43",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/static/js/dashboard_map.js#L411",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py#L678",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/dashboard_map.py#L107",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/templates/docs/diagram_editor.html#L45",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/templates/docs/diagram_editor.html#L63",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py#L728"
    ]
   },
   {
    "id": "ai-off-by-default",
-   "version": "3.17.938",
+   "version": "3.17.940",
    "title": "AI features are off after installation",
    "summary": "Ticket AI, documentation AI and the other AI features check one master switch, which is off on a new installation. The product works without it.",
    "defaultState": "off",
    "setup": "A superuser turns AI on under Settings and sets up a provider.",
    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932; they passed again in the full run before 3.17.938 (2027-01-01).",
-   "commit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-   "reviewedAt": "2027-01-01T06:16:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Documentation AI has no switch of its own: the master switch and a provider are enough. Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it was also off until configured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/ai_gate.py#L29-L57",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/models/settings.py#L575",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/core/tests/test_ai_gate.py#L191",
-    "https://github.com/agit8or1/clientst0r/blob/33e9597cd29e442cf3fc690b280ea957f9461a7b/api_mobile/views_ocr.py#L42-L80"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/ai_gate.py#L29-L57",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L582",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/tests/test_ai_gate.py#L191",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/views_ocr.py#L42-L80"
    ]
   },
   {
@@ -1686,20 +1686,20 @@
   },
   {
    "id": "vault-breach-check",
-   "version": "3.17.932",
+   "version": "3.17.940",
    "title": "Passwords are compared with a public breach list",
    "summary": "Shared vault passwords are checked when saved in the web form and by a daily job against Have I Been Pwned. Only the first five characters of a SHA-1 hash are sent.",
    "defaultState": "on",
    "setup": "Set HIBP_ENABLED=False to switch it off.",
    "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
-   "commit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-   "reviewedAt": "2026-12-30T14:06:54Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "An outbound connection that is on by default. Entries whose policy forbids server use, locked-down entries and high-security entries are skipped. Passwords saved through the API or an import are first checked by the daily job. An installation without outbound access shows entries as unchecked.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/vault/breach_checker.py#L20-L71",
-    "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/vault/tests_server_use.py#L58",
-    "https://github.com/agit8or1/clientst0r/blob/9a4bb25b4d210b87caeb059c4003c5cbdc2caf17/vault/tests_paths_web.py#L256"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/vault/breach_checker.py#L22-L73",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/vault/tests_server_use.py#L58",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/vault/tests_paths_web.py#L256"
    ]
   },
   {
@@ -1789,144 +1789,144 @@
  "checks": [
   {
    "id": "codeql",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "CodeQL",
    "scope": "Python and JavaScript source of the release commit.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382766",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:49:58Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277767",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T01:02:48Z",
    "status": "verified",
    "limitations": "A passed run means the analysis finished. Findings are triaged separately; accepted ones are listed with a reason and an expiry date.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382766"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277767"
    ]
   },
   {
    "id": "security-scans",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "Security scans",
    "scope": "Semgrep, Bandit, Ruff security rules, Trivy, pip-audit, Gitleaks, ShellCheck, Hadolint and actionlint.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382888",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:18:18Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277773",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T00:21:33Z",
    "status": "verified",
    "limitations": "Blocks new findings at or above the set severity. Accepted findings and findings in test code are reported but do not block. On a push, Semgrep compares with the previous commit; the full scan runs weekly.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382888"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277773"
    ]
   },
   {
    "id": "mariadb-tests",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "Full test suite on MariaDB",
    "scope": "Every automated test, permission and customer separation tests included.",
-   "result": "fail",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382861",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T18:10:38Z",
-   "status": "failed",
+   "result": "pass",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277760",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:35:49Z",
+   "status": "verified",
    "limitations": "Outside services are replaced by recorded or simulated answers.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382861"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277760"
    ]
   },
   {
    "id": "authz-inventory",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "Authorization inventory",
    "scope": "Every URL and API endpoint is listed with the permission check that guards it.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382862",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:16:42Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277784",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-01T23:52:10Z",
    "status": "verified",
    "limitations": "Static analysis: it shows that a check exists, not that the check is right. The tests cover behaviour.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382862"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277784"
    ]
   },
   {
    "id": "install-upgrade",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "Install and upgrade",
    "scope": "A new install and an upgrade from an earlier release, on a fresh machine.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382968",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:45:10Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277757",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T00:35:16Z",
    "status": "verified",
    "limitations": "Runs only when files that affect installing change, and weekly. No run for a commit means not run.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382968"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277757"
    ]
   },
   {
    "id": "container-image",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "Container image scan and signature",
    "scope": "Trivy scan before publishing, then signing and checking the signature by digest.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382978",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T16:59:23Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216278058",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-01T23:50:56Z",
    "status": "verified",
    "limitations": "Blocks HIGH and CRITICAL problems that have a fix. Problems without a fix are reported only.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382978"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216278058"
    ]
   },
   {
    "id": "source-evidence",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "Source snapshot and its component list",
    "scope": "The tracked source of the commit, with a CycloneDX list, checksums and an attestation.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169383058",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T16:57:33Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277806",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-01T23:32:02Z",
    "status": "verified",
    "limitations": "Covers the source snapshot only, not the container image. The run keeps its files for 30 days.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169383058"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277806"
    ]
   },
   {
    "id": "cross-app",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "Test with a connected application",
    "scope": "Pairing and message exchange with Rem0te test installs.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382881",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T16:59:44Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277788",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-01T23:54:23Z",
    "status": "verified",
    "limitations": "Synthetic installs, one peer application.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382881"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277788"
    ]
   },
   {
    "id": "scorecard",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "name": "OpenSSF Scorecard",
    "scope": "Repository practices, scored by OpenSSF.",
    "result": "pass",
-   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53169382936",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T16:57:19Z",
+   "runUrl": "https://github.com/agit8or1/clientst0r/actions/runs/53216277730",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-01T23:33:05Z",
    "status": "verified",
    "limitations": "The run passing says the score was produced, not that it is high. Score on 2026-12-29: 7.3 of 10, with 0 for code review, fuzzing, signed releases, best-practices badge and contributors.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169382936"
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216277730"
    ]
   }
  ],
  "connections": [
   {
    "id": "update-check",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/upgrade (scheduler task update_check)",
    "destination": "https://api.github.com and https://raw.githubusercontent.com, TCP 443",
    "purpose": "Finds newer releases of Clientst0r and their notes. Optional.",
@@ -1935,20 +1935,20 @@
    "disable": "Turn off \"System Update Check\" under Settings, Scheduled Tasks, and do not open the Updates page.",
    "offlineImpact": "No update notices. Everything else works.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/discovery.py#L56-L58",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/discovery.py#L89-L94",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/channels.py#L86-L93",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L772"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/discovery.py#L56-L58",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/discovery.py#L89-L94",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/channels.py#L86-L93",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L774"
    ]
   },
   {
    "id": "update-apply",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/upgrade, deploy/update_instructions.sh, scripts/auto_update.sh, root helper",
    "destination": "https://github.com (git), https://pypi.org and https://files.pythonhosted.org (pip), https://raw.githubusercontent.com (fallback script), TCP 443",
    "purpose": "Downloads a release and its locked Python packages. Optional: needed to update online; not needed to run.",
@@ -1957,20 +1957,20 @@
    "disable": "Leave automatic updates off and do not press Apply; or point git and pip at your own mirrors.",
    "offlineImpact": "Updates cannot be downloaded. The running version keeps working.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Package index addresses are pip defaults and can be changed on the server. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/revision.py#L155-L164",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/upgrade/preflight.py#L252-L303",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/deploy/update_instructions.sh#L231-L239",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/scripts/auto_update.sh#L58"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/revision.py#L155-L164",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/upgrade/preflight.py#L252-L303",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/deploy/update_instructions.sh#L231-L239",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/scripts/auto_update.sh#L58"
    ]
   },
   {
    "id": "install-dependencies",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "install.sh, scripts/bootstrap_ubuntu.sh, Dockerfile, docker-compose.yml",
    "destination": "Your Linux package mirrors (HTTP 80 or HTTPS 443); https://pypi.org, https://files.pythonhosted.org, https://registry.npmjs.org, https://github.com, container registries (docker.io, ghcr.io), TCP 443",
    "purpose": "Installs system packages, Python packages, container images and, when npm is present, the Snyk command-line tool. Optional: needed for an online installation.",
@@ -1979,20 +1979,20 @@
    "disable": "Install from your own mirrors or a prepared image. The installer has no switch to leave out the Snyk tool; it can be removed afterwards with npm uninstall -g snyk.",
    "offlineImpact": "A new online installation cannot finish.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "What the npm and Snyk installers contact beyond the registry was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/install.sh#L66",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/install.sh#L630-L634",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/install.sh#L678-L704",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/Dockerfile#L46-L59"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/install.sh#L66",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/install.sh#L630-L634",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/install.sh#L678-L704",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/Dockerfile#L46-L59"
    ]
   },
   {
    "id": "mobile-build-tools",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/management/commands/build_mobile_app.py",
    "destination": "https://deb.nodesource.com, https://registry.npmjs.org, https://expo.dev, TCP 443",
    "purpose": "Builds the mobile app on the server. Optional.",
@@ -2001,17 +2001,17 @@
    "disable": "Do not start a mobile build.",
    "offlineImpact": "Mobile builds fail.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "What the Expo build tools send was not reviewed. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/management/commands/build_mobile_app.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/management/commands/build_mobile_app.py"
    ]
   },
   {
    "id": "server-package-check",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/management/commands/scan_system_packages.py and update_system_packages.py, Settings, Security",
    "destination": "Your configured Linux package mirrors, HTTP 80 or HTTPS 443",
    "purpose": "Lists operating system packages with security updates and, on request, installs them. Optional.",
@@ -2020,17 +2020,17 @@
    "disable": "Do not set up the timer (Settings, Security), or stop clientst0r-package-scanner.timer.",
    "offlineImpact": "The last package list is used and may be old.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/management/commands/scan_system_packages.py#L86-L135"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/management/commands/scan_system_packages.py#L86-L135"
    ]
   },
   {
    "id": "geoip-database",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/geoip_db.py (scheduler task update_geoip_db)",
    "destination": "https://download.db-ip.com, TCP 443",
    "purpose": "Downloads the monthly country database used for country firewall rules and the sign-in map. Optional.",
@@ -2039,19 +2039,19 @@
    "disable": "Turn off \"GeoIP Country Database Refresh\" under Settings, Scheduled Tasks.",
    "offlineImpact": "Countries are unknown or come from an old file.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/geoip_db.py#L34",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/geoip_db.py#L115-L142",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L765"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/geoip_db.py#L34",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/geoip_db.py#L115-L142",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L767"
    ]
   },
   {
    "id": "geoip-online-lookup",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/geoip_db.py, core/firewall_middleware.py",
    "destination": "https://api.db-ip.com, TCP 443",
    "purpose": "Finds the country of a visitor when the local country database is missing. Optional.",
@@ -2060,19 +2060,19 @@
    "disable": "Turn off \"Look up countries online when the local database is missing\" on the firewall page, or keep the local database in place: with it, no lookup is made.",
    "offlineImpact": "The country is unknown for that visitor.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/geoip_db.py#L75-L112",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/firewall_middleware.py#L32-L35",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/firewall_middleware.py#L79"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/geoip_db.py#L75-L112",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/firewall_middleware.py#L32-L35",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/firewall_middleware.py#L79"
    ]
   },
   {
    "id": "breached-password-server",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "vault/breach_checker.py (scheduler task password_breach_scan)",
    "destination": "https://api.pwnedpasswords.com, TCP 443",
    "purpose": "Checks whether vault passwords appear in known breaches. Optional.",
@@ -2081,18 +2081,18 @@
    "disable": "Set HIBP_ENABLED=False in .env, which also stops the check on save, or turn off \"Password Breach Scanning\" under Settings, Scheduled Tasks.",
    "offlineImpact": "Items are not checked; saving still works.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "The switch does not cover the check in the browser, listed separately. Third party: Have I Been Pwned answers with every hash suffix for the prefix, so it is not told which one was meant. What it logs is not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/vault/breach_checker.py#L17-L66",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L449"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/vault/breach_checker.py#L19-L68",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L451"
    ]
   },
   {
    "id": "breached-password-browser",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "templates/vault/password_form.html",
    "destination": "https://api.pwnedpasswords.com from the browser of the user, TCP 443",
    "purpose": "Warns while a password is typed or generated in the vault form. Optional.",
@@ -2101,18 +2101,18 @@
    "disable": "No setting. Remove the address from the connect-src rule of the content security policy or block it on your network.",
    "offlineImpact": "No warning in the form.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: as for the server check. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/templates/vault/password_form.html#L639",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/config/settings.py#L722"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/templates/vault/password_form.html#L639",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py#L724"
    ]
   },
   {
    "id": "python-package-audit",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/management/commands/scan_python_packages.py, child process pip-audit (scheduler task python_dep_scan)",
    "destination": "https://pypi.org, TCP 443",
    "purpose": "Reports known vulnerabilities in the installed Python packages. Optional.",
@@ -2121,18 +2121,18 @@
    "disable": "Turn off \"Python Dependency Vulnerability Scan\" under Settings, Scheduled Tasks.",
    "offlineImpact": "The last result stays and shows its date.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "The address is chosen by pip-audit, a separate program. Third party: retention and use by the recipient are not known to the project. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/management/commands/scan_python_packages.py#L64-L110",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L492"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/management/commands/scan_python_packages.py#L64-L110",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L494"
    ]
   },
   {
    "id": "snyk",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/snyk_cli.py, core/settings_views/snyk.py, core/management/commands/run_snyk_scan.py, child process snyk",
    "destination": "https://api.snyk.io and other Snyk addresses chosen by its tool; for a container scan the registry of the image an administrator entered; https://registry.npmjs.org for the version check, TCP 443",
    "purpose": "Scans dependencies, and if selected code, containers and configuration, of the Clientst0r installation. Optional.",
@@ -2141,23 +2141,23 @@
    "disable": "Settings, Snyk: turn it off. The automatic scans alone: Security Dashboard, or the frequency Manual Only.",
    "offlineImpact": "No Snyk results.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The Snyk tool is separate software; what it sends was not captured, and the project does not switch off its usage reporting. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/management/commands/run_snyk_scan.py#L28-L43",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/management/commands/run_snyk_scan.py#L152-L175",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/snyk_cli.py#L27",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/settings_views/snyk.py#L332",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L251",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/snyk_schedule.py#L17-L54",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/container_images.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/management/commands/run_snyk_scan.py#L28-L43",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/management/commands/run_snyk_scan.py#L152-L175",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/snyk_cli.py#L27",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/settings_views/snyk.py#L332",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L251",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/snyk_schedule.py#L17-L54",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/container_images.py"
    ]
   },
   {
    "id": "audit-external-copy",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "audit/shipping.py",
    "destination": "Your log server: syslog over TLS (default TCP 6514), HTTPS or Splunk HEC",
    "purpose": "Keeps a second copy of the audit log outside the server. Optional.",
@@ -2166,17 +2166,17 @@
    "disable": "Remove the destination under Settings.",
    "offlineImpact": "Records wait locally and are sent later.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/audit/shipping.py#L77-L215"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/audit/shipping.py#L77-L215"
    ]
   },
   {
    "id": "geocoding-openstreetmap",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "locations/services/geocoding.py, accounts/views/organizations.py, locations/views.py",
    "destination": "https://nominatim.openstreetmap.org, TCP 443",
    "purpose": "Turns a site address into coordinates for the map. Optional.",
@@ -2185,20 +2185,20 @@
    "disable": "Turn off the \"Location maps\" module: no address is looked up anywhere. For one location, untick \"auto geocode\".",
    "offlineImpact": "The site has no coordinates; saving still works.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/geocoding.py#L23-L24",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/geocoding.py#L126-L184",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/accounts/views/organizations.py#L154-L167",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/forms.py#L13-L17"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/geocoding.py#L23-L24",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/geocoding.py#L126-L184",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/accounts/views/organizations.py#L154-L167",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/forms.py#L13-L17"
    ]
   },
   {
    "id": "map-tiles",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "static/js/dashboard_map.js (dashboard map widget)",
    "destination": "https://*.tile.openstreetmap.org from the browser of the user, TCP 443",
    "purpose": "Draws the background of the client locations map. Optional.",
@@ -2207,19 +2207,19 @@
    "disable": "Remove the map widget, or turn off location maps under Settings, Modules.",
    "offlineImpact": "Markers show on an empty background.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The content security policy also allows server.arcgisonline.com; no page of the reviewed version loads from it. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/static/js/dashboard_map.js#L411",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/config/settings.py#L678",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/dashboard_map.py#L107"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/static/js/dashboard_map.js#L411",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py#L678",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/dashboard_map.py#L107"
    ]
   },
   {
    "id": "google-maps",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "locations/services/geocoding.py and satellite_imagery.py, templates/locations/location_detail.html",
    "destination": "https://maps.googleapis.com from the server; https://www.google.com/maps/embed from the browser, TCP 443",
    "purpose": "Geocoding, building pictures and an embedded map from Google. Optional.",
@@ -2228,20 +2228,20 @@
    "disable": "Remove the key under Settings, AI & LLM. Restrict the key to your site at Google. Or turn off the \"Location maps\" module.",
    "offlineImpact": "OpenStreetMap is used for geocoding; no pictures.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/geocoding.py#L69-L123",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/satellite_imagery.py#L91-L121",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/templates/locations/location_detail.html#L456",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/views.py#L246"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/geocoding.py#L69-L123",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/satellite_imagery.py#L92-L122",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/templates/locations/location_detail.html#L456",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/views.py#L246"
    ]
   },
   {
    "id": "satellite-images",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "locations/services/satellite_imagery.py",
    "destination": "https://api.mapbox.com and https://dev.virtualearth.net, TCP 443",
    "purpose": "Building pictures from Mapbox or Bing. Optional.",
@@ -2250,18 +2250,18 @@
    "disable": "Clear the saved key under Settings, AI & LLM. Or turn off the \"Location maps\" module.",
    "offlineImpact": "No picture.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/satellite_imagery.py#L24-L42",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/satellite_imagery.py#L123-L186"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/satellite_imagery.py#L24-L42",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/satellite_imagery.py#L124-L187"
    ]
   },
   {
    "id": "property-records",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "locations/services/property_data.py and municipal_data.py",
    "destination": "https://app.regrid.com, https://api.gateway.attomdata.com, https://opendata.coj.net, TCP 443",
    "purpose": "Looks up building size and owner in property records. Optional.",
@@ -2270,19 +2270,19 @@
    "disable": "Untick the option and remove the keys. Or turn off the \"Location maps\" module.",
    "offlineImpact": "No building data.",
    "enabledByDefault": null,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/property_data.py#L101-L194",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/municipal_data.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/forms.py#L18-L22"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/property_data.py#L101-L196",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/municipal_data.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/forms.py#L18-L22"
    ]
   },
   {
    "id": "dispatch-routing",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "field_ops/geo_dispatch.py",
    "destination": "The OSRM routing server you enter, HTTP or HTTPS",
    "purpose": "Road travel times for dispatching. Optional.",
@@ -2291,17 +2291,17 @@
    "disable": "Set routing to off (field operations settings).",
    "offlineImpact": "Straight-line estimates are used.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "A public server chosen here would receive technician positions. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/field_ops/geo_dispatch.py#L210-L235"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/field_ops/geo_dispatch.py#L210-L235"
    ]
   },
   {
    "id": "diagram-editor",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "templates/docs/diagram_editor.html",
    "destination": "https://embed.diagrams.net from the browser of the user, TCP 443",
    "purpose": "The drawing editor for diagrams. Optional.",
@@ -2310,19 +2310,19 @@
    "disable": "Turn off diagrams under Settings, Modules.",
    "offlineImpact": "Diagrams cannot be edited; stored pictures still show.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The editor is code served by diagrams.net at the time of use, so what it does with the diagram cannot be fixed or verified here. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/templates/docs/diagram_editor.html#L45",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/templates/docs/diagram_editor.html#L63",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/config/settings.py#L726"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/templates/docs/diagram_editor.html#L45",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/templates/docs/diagram_editor.html#L63",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py#L728"
    ]
   },
   {
    "id": "diagram-pictures",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "docs/management/commands/generate_diagram_pngs.py",
    "destination": "https://exp.diagrams.net, TCP 443",
    "purpose": "Makes preview pictures of diagrams. Optional.",
@@ -2331,17 +2331,17 @@
    "disable": "Do not run the command.",
    "offlineImpact": "No new preview pictures.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/management/commands/generate_diagram_pngs.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/management/commands/generate_diagram_pngs.py"
    ]
   },
   {
    "id": "background-pictures",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/backgrounds.py",
    "destination": "https://images.unsplash.com and https://picsum.photos from the browser of the user, TCP 443",
    "purpose": "Page background pictures. Optional.",
@@ -2350,19 +2350,19 @@
    "disable": "Choose no background, a colour or an uploaded picture, or set one for everyone as administrator.",
    "offlineImpact": "Plain background.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The default content security policy does not list these hosts, so a browser is expected to block them unless CSP_IMG_SRC_EXTRA adds them; this was not tried in a browser. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/backgrounds.py#L19-L30",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/backgrounds.py#L58-L71",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/config/settings.py#L721"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/backgrounds.py#L19-L30",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/backgrounds.py#L58-L71",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py#L723"
    ]
   },
   {
    "id": "browser-extension",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "clientst0r-extension",
    "destination": "The server address the user enters, HTTPS 443",
    "purpose": "Vault search and form filling. Optional.",
@@ -2371,18 +2371,18 @@
    "disable": "Remove the extension.",
    "offlineImpact": "The extension does not work.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The extension asks the browser for access to all sites so that it can fill forms. None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/clientst0r-extension/manifest.json",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/clientst0r-extension/src/background/service-worker.js#L39-L95"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/clientst0r-extension/manifest.json",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/clientst0r-extension/src/background/service-worker.js#L39-L95"
    ]
   },
   {
    "id": "mobile-app",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "Clientst0r Mobile (source not in the public repository)",
    "destination": "The server address the user enters, HTTPS 443; the push service of Expo, https://exp.host, for a push address",
    "purpose": "Field work, tickets and vault on a phone. Optional.",
@@ -2391,18 +2391,18 @@
    "disable": "Do not use the app; refuse notifications and location.",
    "offlineImpact": "The app does not work without the server.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The app source was read on a development computer on 2026-12-29; it is not public, so readers cannot check this entry. The source has a crash reporting option (Sentry) that acts only when a build is made with an address for it and with its library, which is not in the dependency list of that source. The builds in the app store were not examined. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/PRIVACY_POLICY.md",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/views_notifications.py#L42-L83"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/PRIVACY_POLICY.md",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/views_notifications.py#L42-L83"
    ]
   },
   {
    "id": "mail-smtp",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/mailer.py and every feature that sends e-mail",
    "destination": "Your mail server, SMTP (default TCP 587 with STARTTLS; TLS and other ports can be set)",
    "purpose": "Sends notifications, ticket replies, invoices, reports and sign-in links. Optional.",
@@ -2411,18 +2411,18 @@
    "disable": "Settings, SMTP: turn it off.",
    "offlineImpact": "Messages are not sent; ticket mail is retried.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: your mail provider, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/mailer.py#L20-L47",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L173"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/mailer.py#L20-L47",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L173"
    ]
   },
   {
    "id": "mail-imap",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "psa/imap_guard.py (scheduler task psa_poll_email)",
    "destination": "The mailbox server you enter, IMAP over TLS (default TCP 993)",
    "purpose": "Turns incoming mail into tickets. Optional.",
@@ -2431,17 +2431,17 @@
    "disable": "Turn off or remove the mailbox.",
    "offlineImpact": "No tickets from mail until it is back.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: your mail provider, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa/imap_guard.py#L22-L52"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa/imap_guard.py#L22-L52"
    ]
   },
   {
    "id": "mail-microsoft-graph",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "psa/graph_outbound.py, integrations/providers/m365.py",
    "destination": "https://graph.microsoft.com and https://login.microsoftonline.com, TCP 443",
    "purpose": "Reads a ticket mailbox and sends ticket mail through Microsoft 365. Optional.",
@@ -2450,18 +2450,18 @@
    "disable": "Remove the mailbox or the connection.",
    "offlineImpact": "Mail is retried later.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa/graph_outbound.py#L82-L125",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/m365.py#L584-L692"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa/graph_outbound.py#L82-L125",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/m365.py#L584-L692"
    ]
   },
   {
    "id": "mobile-push",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "api_mobile/push.py",
    "destination": "https://exp.host/--/api/v2/push/send, TCP 443; Expo passes it on to Google or Apple",
    "purpose": "Notifications in the mobile app. Optional.",
@@ -2470,19 +2470,19 @@
    "disable": "Sign out of the app or refuse notifications on the phone. There is no server switch.",
    "offlineImpact": "No push; the notification still shows in the application.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The text is readable by Expo and by the Google or Apple push service. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/push.py#L33-L64",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/push.py#L77-L120",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/signals.py#L44"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/push.py#L33-L64",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/push.py#L77-L120",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/signals.py#L44"
    ]
   },
   {
    "id": "web-push",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "psa/webpush.py",
    "destination": "https://fcm.googleapis.com, https://*.push.services.mozilla.com, https://*.push.apple.com, https://*.notify.windows.com, TCP 443",
    "purpose": "Notifications in the browser. Optional.",
@@ -2491,18 +2491,18 @@
    "disable": "Turn notifications off in the browser or in the profile.",
    "offlineImpact": "No push; the notification still shows in the application.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the push service cannot read the text, which is encrypted for the browser; it sees time, size and subscription. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa/webpush.py#L54-L60",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa/webpush.py#L182-L230"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa/webpush.py#L58-L64",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa/webpush.py#L186-L234"
    ]
   },
   {
    "id": "sms",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/sms.py, core/services/api_key_validator.py",
    "destination": "https://api.twilio.com, https://api.plivo.com, https://rest.nexmo.com, https://api.telnyx.com, TCP 443",
    "purpose": "Text messages. Optional.",
@@ -2511,19 +2511,19 @@
    "disable": "Settings, SMS: turn it off.",
    "offlineImpact": "No text messages.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The provider libraries are not in the locked requirements, and they choose the exact address. Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/sms.py#L12-L190",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/services/api_key_validator.py#L116-L190",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L317"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/sms.py#L12-L190",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/services/api_key_validator.py#L116-L190",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L317"
    ]
   },
   {
    "id": "telephony",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "telephony/adapters/twilio.py",
    "destination": "https://api.twilio.com, TCP 443",
    "purpose": "Click to call. Optional.",
@@ -2532,18 +2532,18 @@
    "disable": "Turn telephony or the connection off.",
    "offlineImpact": "No click to call.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/telephony/adapters/twilio.py#L54",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/telephony/adapters/twilio.py#L196-L240"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/telephony/adapters/twilio.py#L54",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/telephony/adapters/twilio.py#L196-L240"
    ]
   },
   {
    "id": "webhooks",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/webhook_sender.py, core/webhook_outbox.py",
    "destination": "The address you enter, HTTP or HTTPS",
    "purpose": "Tells another system about events. Optional.",
@@ -2552,18 +2552,18 @@
    "disable": "Remove the webhook, or turn webhooks off under Settings, Modules.",
    "offlineImpact": "Deliveries are retried, then marked as failed.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the recipient you choose. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/webhook_sender.py#L67-L175",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L329"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/webhook_sender.py#L67-L175",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L329"
    ]
   },
   {
    "id": "partner-ticket-share",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "psa/views/outsourcing.py",
    "destination": "The address of a partner you enter, HTTPS",
    "purpose": "Hands a ticket to an outsourcing partner. Optional.",
@@ -2572,17 +2572,17 @@
    "disable": "Remove the partner address.",
    "offlineImpact": "Sharing fails with a message.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the partner you choose. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa/views/outsourcing.py#L40-L85"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa/views/outsourcing.py#L40-L85"
    ]
   },
   {
    "id": "bug-report",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/views/operations.py, core/github_api.py",
    "destination": "https://api.github.com from the server, or https://github.com in the browser, TCP 443",
    "purpose": "Reports a problem to the project as a public GitHub issue. Optional.",
@@ -2591,19 +2591,19 @@
    "disable": "Do not use the form.",
    "offlineImpact": "The report cannot be sent.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Only patterns that look like secrets are removed; the text is otherwise sent as written. Third party: GitHub publishes issues to everyone. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/views/operations.py#L202-L305",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/github_api.py#L53-L110",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/github_api.py#L192-L268"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/views/operations.py#L202-L305",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/github_api.py#L53-L110",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/github_api.py#L192-L268"
    ]
   },
   {
    "id": "website-monitoring",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "monitoring/models.py (scheduler task website_monitoring)",
    "destination": "The sites you add, HTTP or HTTPS",
    "purpose": "Checks whether a site answers and when its certificate ends. Optional.",
@@ -2612,17 +2612,17 @@
    "disable": "Remove the site or turn monitoring off under Settings, Modules.",
    "offlineImpact": "Sites show as down.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "Third party: the monitored site. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/monitoring/models.py#L121-L247"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/monitoring/models.py#L121-L247"
    ]
   },
   {
    "id": "wan-ping",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "locations/wan_checks.py, child process ping (scheduler task check_wans)",
    "destination": "The WAN addresses you add, ICMP",
    "purpose": "Checks internet lines of customer sites. Optional.",
@@ -2631,17 +2631,17 @@
    "disable": "Turn monitoring off for the line.",
    "offlineImpact": "Lines show as down.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the owner of the address. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/wan_checks.py#L60-L110"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/wan_checks.py#L60-L110"
    ]
   },
   {
    "id": "domain-discovery",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "customer360/domain_discovery.py (scheduler task customer360_domain_discovery)",
    "destination": "DNS servers of the system (port 53); https://data.iana.org; the registry server it names; https://mta-sts.<domain>; the domain itself on TCP 443",
    "purpose": "Reads public DNS, registration and certificate data of customer domains. Optional.",
@@ -2650,20 +2650,20 @@
    "disable": "Turn discovery off on the domain, or turn off \"Customer Domain Discovery and Findings\" under Settings, Scheduled Tasks.",
    "offlineImpact": "The last results stay with their date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "Third party: DNS and registry operators see the query. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/customer360/domain_discovery.py#L51",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/customer360/domain_discovery.py#L323-L350",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/customer360/domain_discovery.py#L385-L530",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L1063"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/customer360/domain_discovery.py#L51",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/customer360/domain_discovery.py#L323-L350",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/customer360/domain_discovery.py#L385-L530",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L1065"
    ]
   },
   {
    "id": "kb-link-check",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "docs/services/link_check.py (scheduler task kb_link_check)",
    "destination": "Sites linked from published articles, HTTP or HTTPS",
    "purpose": "Finds dead links. Optional.",
@@ -2672,19 +2672,19 @@
    "disable": "Turn off \"KB Dead Link Check\" under Settings, Scheduled Tasks.",
    "offlineImpact": "Links are not checked.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
    "limitations": "Third party: the linked sites. The name lookup was observed on a throwaway installation; the content was read from the source, not captured.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/link_check.py#L37",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/link_check.py#L163-L200",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/scheduling.py#L841"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/link_check.py#L37",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/link_check.py#L163-L200",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/scheduling.py#L843"
    ]
   },
   {
    "id": "network-config-backup",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "netconfig/adapters.py and hostkeys.py (scheduler task network_config_backup)",
    "destination": "Network devices you add, SSH (default TCP 22)",
    "purpose": "Saves switch, router and firewall configurations. Optional.",
@@ -2693,18 +2693,18 @@
    "disable": "Turn the device off.",
    "offlineImpact": "No new copies.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/netconfig/adapters.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/netconfig/hostkeys.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/netconfig/adapters.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/netconfig/hostkeys.py"
    ]
   },
   {
    "id": "site-collector",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "deploy/network-collector/collector.py",
    "destination": "Your Clientst0r server, HTTPS 443; devices on the site network (ping, name lookup)",
    "purpose": "Reports devices found at a customer site. Optional.",
@@ -2713,17 +2713,17 @@
    "disable": "Stop the collector.",
    "offlineImpact": "Nothing is reported.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/deploy/network-collector/collector.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/deploy/network-collector/collector.py"
    ]
   },
   {
    "id": "firmware-check",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "assets/health.py (scheduler task firmware_check)",
    "destination": "https://fw-update.ubnt.com, TCP 443",
    "purpose": "Finds newer Ubiquiti firmware. Optional.",
@@ -2732,18 +2732,18 @@
    "disable": "Settings: leave firmware checks off.",
    "offlineImpact": "No firmware notices.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/assets/health.py#L142-L158",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L589"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/assets/health.py#L142-L158",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L596"
    ]
   },
   {
    "id": "warranty-lookup",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/warranty (scheduler task warranty_check)",
    "destination": "https://apigtwb2c.us.dell.com, https://warranty.api.hp.com, https://supportapi.lenovo.com, TCP 443",
    "purpose": "Looks up warranty dates. Optional.",
@@ -2752,20 +2752,20 @@
    "disable": "Leave warranty checks off or remove the connection.",
    "offlineImpact": "Dates are entered by hand.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/warranty/dell.py#L43-L60",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/warranty/hp.py#L17-L45",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/warranty/lenovo.py#L14-L40",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L590"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/warranty/dell.py#L43-L60",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/warranty/hp.py#L17-L45",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/warranty/lenovo.py#L14-L40",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L597"
    ]
   },
   {
    "id": "hardware-catalogue",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "hardware/catalog_import.py",
    "destination": "https://github.com/netbox-community/devicetype-library, TCP 443",
    "purpose": "Imports the public device catalogue. Optional.",
@@ -2774,18 +2774,18 @@
    "disable": "Do not start the import.",
    "offlineImpact": "The built-in models are used.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/hardware/catalog_import.py#L54",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/hardware/catalog_import.py#L100-L120"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/hardware/catalog_import.py#L54",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/hardware/catalog_import.py#L100-L120"
    ]
   },
   {
    "id": "article-library",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "docs/management/commands/fetch_kb_from_github.py",
    "destination": "https://raw.githubusercontent.com, TCP 443",
    "purpose": "Imports sample articles. Optional.",
@@ -2794,17 +2794,17 @@
    "disable": "Do not run the command.",
    "offlineImpact": "No sample articles from there.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/management/commands/fetch_kb_from_github.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/management/commands/fetch_kb_from_github.py"
    ]
   },
   {
    "id": "sso-ldap",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "accounts/ldap_backend.py, accounts/ldap_group_sync.py",
    "destination": "Your directory server, LDAPS 636 or LDAP 389 with StartTLS",
    "purpose": "Sign-in and group membership from a directory. Optional.",
@@ -2813,19 +2813,19 @@
    "disable": "Settings, Directory: turn it off.",
    "offlineImpact": "Directory users cannot sign in; local accounts can.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "StartTLS is on by default but can be turned off. None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/accounts/ldap_backend.py#L68-L195",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/accounts/ldap_group_sync.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L193-L203"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/accounts/ldap_backend.py#L68-L195",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/accounts/ldap_group_sync.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L193-L203"
    ]
   },
   {
    "id": "sso-entra",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "accounts/azure_auth.py",
    "destination": "https://login.microsoftonline.com, https://graph.microsoft.com, TCP 443",
    "purpose": "Sign-in with Microsoft Entra ID. Optional.",
@@ -2834,18 +2834,18 @@
    "disable": "Settings, Directory: turn it off.",
    "offlineImpact": "Microsoft users cannot sign in; local accounts can.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: Microsoft, under your tenant contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/accounts/azure_auth.py#L50-L53",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L233"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/accounts/azure_auth.py#L50-L53",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L233"
    ]
   },
   {
    "id": "sso-openid",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "oidc_sso/http.py, discovery.py, tokens.py",
    "destination": "The identity provider you enter, HTTPS 443",
    "purpose": "Sign-in with an OpenID Connect provider. Optional.",
@@ -2854,17 +2854,17 @@
    "disable": "Remove or turn off the provider.",
    "offlineImpact": "Users of the provider cannot sign in; local accounts can.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the provider you choose. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/oidc_sso/http.py#L36-L118"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/oidc_sso/http.py#L36-L118"
    ]
   },
   {
    "id": "psa-sync",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers (scheduler task psa_sync, clientst0r-psa-sync.timer)",
    "destination": "The address of your PSA: Autotask, ConnectWise Manage, HaloPSA, Kaseya BMS, Syncro, Freshservice, Zendesk, ITFlow, RangerMSP, Alga PSA; HTTPS 443",
    "purpose": "Copies companies, contacts and tickets. Optional.",
@@ -2873,19 +2873,19 @@
    "disable": "Turn off or delete the connection.",
    "offlineImpact": "The last data stays with its sync time.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/__init__.py#L17-L34",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/base.py#L123-L240",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/provider_catalog.py#L311-L496"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/__init__.py#L17-L34",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/base.py#L123-L240",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/provider_catalog.py#L311-L496"
    ]
   },
   {
    "id": "rmm-sync",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/rmm (scheduler task rmm_sync, clientst0r-rmm-sync.timer)",
    "destination": "The address of your RMM: Atera, ConnectWise Automate and RMM, Datto, N-able N-central and N-sight, Kaseya VSA, MeshCentral (WebSocket), NinjaOne, Pulseway, Syncro, Tactical RMM; HTTPS 443",
    "purpose": "Copies devices, alerts and software. Optional.",
@@ -2894,18 +2894,18 @@
    "disable": "Turn off or delete the connection.",
    "offlineImpact": "The last data stays with its sync time.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "N-able N-sight takes its key in the query string, as its vendor requires. Third party: the vendor, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/rmm_base.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/provider_catalog.py#L498-L760"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/rmm_base.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/provider_catalog.py#L498-L760"
    ]
   },
   {
    "id": "rem0te",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/rem0te, psa_ai/services/processor.py",
    "destination": "The address of your Rem0te server, HTTPS",
    "purpose": "Remote sessions, device data and requests for a ticket. Optional.",
@@ -2914,18 +2914,18 @@
    "disable": "Turn off or remove the connection.",
    "offlineImpact": "Local work continues; remote requests fail with a message.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/rem0te/client.py#L70-L200",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa_ai/services/processor.py#L65-L215"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/rem0te/client.py#L70-L200",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa_ai/services/processor.py#L65-L215"
    ]
   },
   {
    "id": "agit8or-connect",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "agit8or_connect, connect",
    "destination": "The approved address of a paired application, HTTPS (443, or another port two administrators approved)",
    "purpose": "Exchanges signed events and chosen customer lists with other applications. Optional.",
@@ -2934,19 +2934,19 @@
    "disable": "Settings, Integrations, Agit8or Connect: turn it off.",
    "offlineImpact": "Events wait up to 7 days.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the application you pair. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/connect/transport.py#L31-L91",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L385",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/CONNECTED_APPLICATIONS.md#L52-L66"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/connect/transport.py#L31-L91",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L385",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/CONNECTED_APPLICATIONS.md#L52-L66"
    ]
   },
   {
    "id": "microsoft365-tenant",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/m365.py, integrations/m365_tenant",
    "destination": "https://graph.microsoft.com, https://login.microsoftonline.com, TCP 443",
    "purpose": "Reads users, licences, sign-in protection and security state of a tenant. Optional.",
@@ -2955,18 +2955,18 @@
    "disable": "Delete the connection and remove the application in the tenant.",
    "offlineImpact": "The last data stays with its date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/m365.py#L19-L85",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/m365_tenant/fetch.py#L23-L34"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/m365.py#L19-L85",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/m365_tenant/fetch.py#L23-L34"
    ]
   },
   {
    "id": "microsoft365-administration",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/m365_admin.py",
    "destination": "https://graph.microsoft.com, https://login.microsoftonline.com, TCP 443",
    "purpose": "Carries out approved user and device changes in a tenant. Optional.",
@@ -2975,17 +2975,17 @@
    "disable": "Turn administration off on the connection and remove that application in the tenant.",
    "offlineImpact": "Changes are made in the Microsoft portal instead.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/m365_admin.py#L30-L182"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/m365_admin.py#L30-L182"
    ]
   },
   {
    "id": "microsoft365-documents",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/m365docs",
    "destination": "https://graph.microsoft.com, https://login.microsoftonline.com and the SharePoint and OneDrive addresses of the tenant, TCP 443",
    "purpose": "Opens and edits documents stored in Microsoft 365. Optional.",
@@ -2994,18 +2994,18 @@
    "disable": "Disconnect the account, or remove the connection.",
    "offlineImpact": "Those documents cannot be opened.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/m365docs/http.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/m365docs/scopes.py#L20-L65"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/m365docs/http.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/m365docs/scopes.py#L20-L65"
    ]
   },
   {
    "id": "office-editor",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "office/net.py, office/providers",
    "destination": "The ONLYOFFICE or Collabora server you set up, HTTPS; the managed installation also uses docker.io, https://www.collaboraoffice.com and package mirrors",
    "purpose": "Edits office documents in the browser. Optional.",
@@ -3014,19 +3014,19 @@
    "disable": "Turn the editor off under Settings.",
    "offlineImpact": "Documents can be downloaded and uploaded instead.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/office/net.py#L97-L202",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/deploy/office-helper/clientst0r-office-helper",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/office/install_guidance.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/office/net.py#L97-L202",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/deploy/office-helper/clientst0r-office-helper",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/office/install_guidance.py"
    ]
   },
   {
    "id": "network-controllers",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/unifi.py, omada.py, grandstream.py (scheduler task sync_network_assets)",
    "destination": "https://api.ui.com or your UniFi controller, your Omada controller, https://*.gwn.cloud; HTTPS",
    "purpose": "Reads network devices. Optional.",
@@ -3035,19 +3035,19 @@
    "disable": "Delete the connection.",
    "offlineImpact": "The last data stays with its date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Certificate checking can be turned off for a local controller. Third party: the vendor, when its cloud is used. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/unifi.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/omada.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/grandstream.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/unifi.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/omada.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/grandstream.py"
    ]
   },
   {
    "id": "mdm",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "mdm/providers (scheduler task mdm_sync)",
    "destination": "https://graph.microsoft.com (Intune), your Jamf address, your Kandji address, https://api-business.apple.com, https://androidmanagement.googleapis.com, https://oauth2.googleapis.com; TCP 443",
    "purpose": "Reads managed devices; sends approved device actions where a separate action credential is set. Optional.",
@@ -3056,22 +3056,22 @@
    "disable": "Delete the connection.",
    "offlineImpact": "The last data stays with its date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/mdm/providers/base.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/mdm/providers/intune.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/mdm/providers/jamf.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/mdm/providers/kandji.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/mdm/providers/abm.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/mdm/providers/android.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/mdm/providers/base.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/mdm/providers/intune.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/mdm/providers/jamf.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/mdm/providers/kandji.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/mdm/providers/abm.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/mdm/providers/android.py"
    ]
   },
   {
    "id": "backup-monitoring",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "backup_monitoring/providers (scheduler task poll_backup_monitoring)",
    "destination": "The address of your Veeam, Proxmox Backup Server or Comet server, HTTPS",
    "purpose": "Reads the results of customer backups. Optional.",
@@ -3080,20 +3080,20 @@
    "disable": "Delete the connection.",
    "offlineImpact": "Results show as out of date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/backup_monitoring/providers/_http.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/backup_monitoring/providers/veeam.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/backup_monitoring/providers/pbs.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/backup_monitoring/providers/comet.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/backup_monitoring/providers/_http.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/backup_monitoring/providers/veeam.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/backup_monitoring/providers/pbs.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/backup_monitoring/providers/comet.py"
    ]
   },
   {
    "id": "defender-alerts",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "security_alerts/adapters/defender.py, security_alerts/isolation.py (scheduler task poll_security_alerts)",
    "destination": "https://api.security.microsoft.com, https://login.microsoftonline.com, TCP 443",
    "purpose": "Reads Microsoft Defender alerts; sends approved isolation requests. Optional.",
@@ -3102,18 +3102,18 @@
    "disable": "Delete the connection.",
    "offlineImpact": "No new alerts.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: Microsoft, under the tenant contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/security_alerts/adapters/defender.py#L40-L190",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/security_alerts/isolation.py#L174-L200"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/security_alerts/adapters/defender.py#L40-L190",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/security_alerts/isolation.py#L174-L200"
    ]
   },
   {
    "id": "google-licences",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "licensing/google_workspace.py (scheduler task sync_licenses)",
    "destination": "https://licensing.googleapis.com, https://oauth2.googleapis.com, TCP 443",
    "purpose": "Reads Google Workspace licence assignments. Optional.",
@@ -3122,17 +3122,17 @@
    "disable": "Delete the connection.",
    "offlineImpact": "The last data stays with its date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: Google, under the customer contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/licensing/google_workspace.py#L24-L60"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/licensing/google_workspace.py#L24-L60"
    ]
   },
   {
    "id": "data-imports",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "imports/services, imports/migration",
    "destination": "https://api.itglue.com, your Hudu and ITFlow addresses, https://app.atera.com, Autotask, ConnectWise, Halo, SuperOps and Syncro addresses, HTTPS 443",
    "purpose": "Moves data from another product into Clientst0r. Optional.",
@@ -3141,19 +3141,19 @@
    "disable": "Do not start an import; delete the stored source.",
    "offlineImpact": "The import stops and can be repeated.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the vendor you leave or keep. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/imports/services/base.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/imports/migration/transport.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/imports/migration/sources.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/imports/services/base.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/imports/migration/transport.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/imports/migration/sources.py"
    ]
   },
   {
    "id": "offhost-backup",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/offhost_backup/destinations.py (scheduler task offhost_backup)",
    "destination": "Your backup server, SFTP (default TCP 22), or a mounted folder",
    "purpose": "Keeps encrypted backups on another machine. Optional.",
@@ -3162,18 +3162,18 @@
    "disable": "Turn it off under Settings.",
    "offlineImpact": "Backups stay on this server only.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/offhost_backup/destinations.py#L47-L240",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/offhost_backup/archive.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/offhost_backup/destinations.py#L47-L240",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/offhost_backup/archive.py"
    ]
   },
   {
    "id": "accounting",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/accounting (scheduler task accounting_sync, clientst0r-accounting-sync.timer)",
    "destination": "https://quickbooks.api.intuit.com, https://oauth.platform.intuit.com, https://api.xero.com, https://identity.xero.com, TCP 443",
    "purpose": "Sends invoices and customers to the accounting system and reads payments. Optional.",
@@ -3182,18 +3182,18 @@
    "disable": "Turn off or delete the connection, and disconnect the application at the vendor.",
    "offlineImpact": "Documents wait in the queue.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the vendor, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/accounting/quickbooks_online.py#L46-L125",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/accounting/xero.py#L40-L135"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/accounting/quickbooks_online.py#L46-L125",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/accounting/xero.py#L40-L135"
    ]
   },
   {
    "id": "payments",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/payment, payments/services.py",
    "destination": "https://api.stripe.com, https://api.gocardless.com, https://api-sandbox.gocardless.com, TCP 443",
    "purpose": "Takes card and direct debit payments and refunds. Optional.",
@@ -3202,18 +3202,18 @@
    "disable": "Delete the connection.",
    "offlineImpact": "Payments cannot be started.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the payment provider, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/payment/stripe.py#L106-L200",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/payment/gocardless.py#L26-L130"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/payment/stripe.py#L106-L200",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/payment/gocardless.py#L26-L130"
    ]
   },
   {
    "id": "tax-rates",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/tax",
    "destination": "https://rest.avatax.com, https://sandbox-rest.avatax.com, https://api.taxjar.com, https://api.sandbox.taxjar.com, TCP 443",
    "purpose": "Calculates sales tax. Optional.",
@@ -3222,19 +3222,19 @@
    "disable": "Delete the connection.",
    "offlineImpact": "The tax rates entered here are used.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "What happens to a document when the service is down was not tested in this review. Third party: the tax service, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/tax/avalara.py#L35",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/tax/taxjar.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/tax/base.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/tax/avalara.py#L35",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/tax/taxjar.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/tax/base.py"
    ]
   },
   {
    "id": "distributors",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "integrations/providers/distributors (scheduler task sync_distributors)",
    "destination": "https://api.pax8.com, https://api.ingrammicro.com, https://apis.tdsynnex.com, TCP 443",
    "purpose": "Prices, stock, orders and subscriptions. Optional.",
@@ -3243,19 +3243,19 @@
    "disable": "Delete the connection.",
    "offlineImpact": "Prices and orders are not available.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the distributor, under your contract. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/distributors/pax8.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/distributors/ingram_xvantage.py#L44",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/integrations/providers/distributors/synnex.py#L40"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/distributors/pax8.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/distributors/ingram_xvantage.py#L44",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/integrations/providers/distributors/synnex.py#L40"
    ]
   },
   {
    "id": "threat-feeds",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "threat_exposure/sources/builtin.py and http.py",
    "destination": "Public sources over HTTPS 443, among them https://www.cisa.gov, https://services.nvd.nist.gov, https://epss.empiricalsecurity.com, https://api.github.com, https://storage.googleapis.com, https://api.msrc.microsoft.com, https://security.access.redhat.com, https://endoflife.date and security news sites",
    "purpose": "Downloads vulnerability lists, advisories and news. Optional.",
@@ -3264,19 +3264,19 @@
    "disable": "Turn off the source or the module.",
    "offlineImpact": "The last data stays with its date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "The complete list of addresses is in threat_exposure/sources/builtin.py and in the allow-list of the drift check. Third party: public sources see the server address and the software version in the client name. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/threat_exposure/sources/builtin.py#L148-L190",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/threat_exposure/http.py#L15-L80",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L376"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/threat_exposure/sources/builtin.py#L148-L190",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/threat_exposure/http.py#L15-L80",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L376"
    ]
   },
   {
    "id": "threat-connectors",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "threat_exposure/connectors",
    "destination": "The REST, RSS or TAXII address you enter, HTTPS",
    "purpose": "Reads your own threat sources. Optional.",
@@ -3285,18 +3285,18 @@
    "disable": "Turn off or delete the connector.",
    "offlineImpact": "The last data stays with its date.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the source you choose. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/threat_exposure/connectors/rest.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/threat_exposure/connectors/rss_pull.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/threat_exposure/connectors/rest.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/threat_exposure/connectors/rss_pull.py"
    ]
   },
   {
    "id": "threat-alerts",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "threat_exposure/workflows/channels.py",
    "destination": "The chat webhook you enter, HTTPS; also e-mail, SMS and push as listed there",
    "purpose": "Sends threat alerts. Optional.",
@@ -3305,17 +3305,17 @@
    "disable": "Turn off the rule.",
    "offlineImpact": "Alerts show in the application only.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the chat service you choose. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/threat_exposure/workflows/channels.py#L1-L165"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/threat_exposure/workflows/channels.py#L1-L165"
    ]
   },
   {
    "id": "crypto-standards",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "crypto_security/sources.py",
    "destination": "https://csrc.nist.gov, https://www.nist.gov, https://www.bsi.bund.de, https://www.ncsc.gov.uk, TCP 443",
    "purpose": "Notices when an official page behind a policy has changed. Optional.",
@@ -3324,19 +3324,19 @@
    "disable": "Turn off \"Standards updates\" in the settings of the module, or the module.",
    "offlineImpact": "No notice of changed pages; the policies that came with the release still apply.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Only addresses that came with the release are read; a change never alters a rule by itself. Third party: the sites see the server address. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/crypto_security/sources.py#L24",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/crypto_security/sources.py#L66-L69",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/crypto_security/sources.py#L93-L102"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/crypto_security/sources.py#L24",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/crypto_security/sources.py#L66-L69",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/crypto_security/sources.py#L93-L102"
    ]
   },
   {
    "id": "ai-ticket-gateway",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "psa_ai/services/gateway.py",
    "destination": "https://api.anthropic.com or https://api.openai.com, TCP 443; or an approved Ollama address",
    "purpose": "OPTIONAL AI for tickets: drafts, summaries, triage, troubleshooting. Optional.",
@@ -3345,20 +3345,20 @@
    "disable": "Settings, AI: turn it off; or exclude the customer.",
    "offlineImpact": "AI features say they are unavailable; tickets work as before.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa_ai/services/gateway.py#L59",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/psa_ai/services/gateway.py#L235-L310",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/ai_gate.py#L29-L57",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/models/settings.py#L575"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa_ai/services/gateway.py#L59",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/psa_ai/services/gateway.py#L235-L310",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/ai_gate.py#L29-L57",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/models/settings.py#L582"
    ]
   },
   {
    "id": "ai-installation-provider",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "docs/services/llm_providers.py, docs/services/ai_guard.py",
    "destination": "The provider you select: https://api.anthropic.com, https://api.openai.com, https://api.moonshot.cn, https://api.minimax.chat or https://api.minimax.io, TCP 443",
    "purpose": "OPTIONAL AI for documentation, import review, asset notes, floor plans and receipts. Optional.",
@@ -3367,19 +3367,19 @@
    "disable": "Settings, AI: turn it off or remove the key.",
    "offlineImpact": "The buttons say AI is unavailable.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/llm_providers.py#L260-L471",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/llm_providers.py#L629-L715",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/ai_guard.py#L186-L284"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/llm_providers.py#L260-L471",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/llm_providers.py#L629-L715",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/ai_guard.py#L186-L284"
    ]
   },
   {
    "id": "ai-local-model",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "docs/services/llm_providers.py, psa_ai/services/gateway.py",
    "destination": "The Ollama address you enter, default http://localhost:11434",
    "purpose": "OPTIONAL AI with a model on your own server. Optional.",
@@ -3388,17 +3388,17 @@
    "disable": "Settings, AI: turn it off.",
    "offlineImpact": "AI features say they are unavailable.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "An address on another machine sends the text there, without encryption when it starts with http. None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docs/services/llm_providers.py#L476-L542"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docs/services/llm_providers.py#L476-L542"
    ]
   },
   {
    "id": "ai-property-import",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "locations/services/property_url_importer.py",
    "destination": "The public page a user enters, HTTP or HTTPS; then https://api.anthropic.com, TCP 443",
    "purpose": "OPTIONAL AI that reads building details from a public property page. Optional.",
@@ -3407,18 +3407,18 @@
    "disable": "Settings, AI: turn it off or remove the Anthropic key.",
    "offlineImpact": "Building details are entered by hand.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "It always uses Anthropic, also when another provider is selected. Third party: the AI provider, under your contract with it. Its retention is not known to the project. Read from the source; not observed on the network. Refused for a customer that is excluded from AI or limited to local models.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/services/property_url_importer.py#L25-L175",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/locations/views.py#L866-L938"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/services/property_url_importer.py#L25-L175",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/locations/views.py#L866-L938"
    ]
   },
   {
    "id": "receipt-text-recognition",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "api_mobile/views_ocr.py",
    "destination": "Google Cloud Vision, an address chosen by its library, TCP 443",
    "purpose": "Reads the text of a fuel receipt photo. Optional.",
@@ -3427,17 +3427,17 @@
    "disable": "Settings, AI: turn it off, or remove OCR_PROVIDER from .env.",
    "offlineImpact": "The user types the values.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Up to 3.17.931 this setting was separate from the AI switch. Third party: Google, under your contract. Its retention is not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/api_mobile/views_ocr.py#L42-L80"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/api_mobile/views_ocr.py#L42-L80"
    ]
   },
   {
    "id": "credential-tests",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "core/services/api_key_validator.py, core/settings_views",
    "destination": "The provider whose key is tested, HTTPS 443",
    "purpose": "Tests a key an administrator entered. Optional.",
@@ -3446,17 +3446,17 @@
    "disable": "Do not press Test.",
    "offlineImpact": "The key cannot be tested.",
    "enabledByDefault": false,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Third party: retention and use by the recipient are not known to the project. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/services/api_key_validator.py#L16-L201"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/services/api_key_validator.py#L16-L201"
    ]
   },
   {
    "id": "local-services",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "component": "config/settings.py, docker-compose.yml",
    "destination": "The database (SQLite file, or MariaDB/MySQL on TCP 3306), Redis (TCP 6379) if configured, DNS (port 53)",
    "purpose": "Stores the data and resolves names. Optional: a database is required; Redis is not.",
@@ -3465,91 +3465,91 @@
    "disable": "Not applicable.",
    "offlineImpact": "The application does not start without its database.",
    "enabledByDefault": true,
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "If the database is on another host, the connection leaves this server unencrypted unless DB_TLS=verify is set (off by default); then it is encrypted and the certificate and name of the server are checked. This was tried with MariaDB on the same machine, not with a hosted database or a MySQL server. None; the work is done on a system you run. Read from the source; not observed on the network.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/config/settings.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/docker-compose.yml",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/config/db_tls.py",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/tests/test_db_tls_157.py"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/settings.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/docker-compose.yml",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/config/db_tls.py",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/tests/test_db_tls_157.py"
    ]
   }
  ],
  "artifacts": [
   {
    "id": "source-tag",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "kind": "Signed source tag",
-   "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.939",
+   "url": "https://github.com/agit8or1/clientst0r/tree/v3.17.940",
    "sha256": null,
-   "verification": "git tag -v v3.17.939 with the key in the repository; the in-app updater makes the same check.",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "verification": "git tag -v v3.17.940 with the key in the repository; the in-app updater makes the same check.",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Signed by the maintainer. It proves who made the tag, not that someone else reviewed it.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/tree/v3.17.939"
+    "https://github.com/agit8or1/clientst0r/tree/v3.17.940"
    ]
   },
   {
    "id": "container",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "kind": "Container image (linux/amd64)",
    "url": "https://ghcr.io/agit8or1/clientst0r",
-   "sha256": "sha256:ba288ea18baf6d4bfdd516f003ae59f567ed08309572a1eb1438d0df1f412c61",
-   "verification": "scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.939",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "sha256": "sha256:2ecf1bf35984ea2c287fc24bc6ca063cde9109f458a917a0d6459fd87391f008",
+   "verification": "scripts/verify_image_signature.sh ghcr.io/agit8or1/clientst0r:3.17.940",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
-   "limitations": "Signed by the image workflow, which also checked the signature. The digest was compared with the registry on 2027-01-01; the signature check was not repeated outside the workflow. SBOM and provenance travel with the image digest. Only linux/amd64 is built.",
+   "limitations": "Signed by the image workflow, which also checked the signature. The digest was compared with the registry on 2027-01-02; the signature check was not repeated outside the workflow. SBOM and provenance travel with the image digest. Only linux/amd64 is built.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/.github/workflows/docker-image.yml",
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/scripts/verify_image_signature.sh",
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169379418"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/.github/workflows/docker-image.yml",
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/scripts/verify_image_signature.sh",
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216273513"
    ]
   },
   {
    "id": "release-files",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "kind": "Release files: source archive, component list, checksums",
-   "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.939",
+   "url": "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.940",
    "sha256": null,
    "verification": "sha256sum -c SHA256SUMS, then gh attestation verify FILE -R agit8or1/clientst0r --signer-workflow agit8or1/clientst0r/.github/workflows/release-evidence.yml",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "verified",
-   "limitations": "Checked on 2027-01-01: checksums and attestations of all files, and a rebuild of the source archive with the same bytes. v3.17.932 is the first release with the full set; most earlier releases have none of these files. The component lists were not compared with the code by hand. The image reports are attached twice, and the copies named after the commit are not in SHA256SUMS.",
+   "limitations": "Checked on 2027-01-02: checksums and attestations of all files, and a rebuild of the source archive with the same bytes. v3.17.932 is the first release with the full set; most earlier releases have none of these files. The component lists were not compared with the code by hand. The image reports are attached twice, and the copies named after the commit are not in SHA256SUMS.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.939",
-    "https://github.com/agit8or1/clientst0r/actions/runs/53169398133"
+    "https://github.com/agit8or1/clientst0r/releases/tag/v3.17.940",
+    "https://github.com/agit8or1/clientst0r/actions/runs/53216279957"
    ]
   },
   {
    "id": "browser-extension",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "kind": "Browser extension",
-   "url": "https://github.com/agit8or1/clientst0r/releases/download/v3.17.939/clientst0r-3.17.939-browser-extension.zip",
+   "url": "https://github.com/agit8or1/clientst0r/releases/download/v3.17.940/clientst0r-3.17.940-browser-extension.zip",
    "sha256": "sha256:497971388396a7462a8e9d56edab0635b6858ab26a609264ee67f0a47b5f029c",
    "verification": "Check the ZIP on the release page like the other release files, or compare the files with the signed tag.",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "partial",
    "limitations": "Not signed for browsers and not in a browser store. The checksum is for the ZIP on the release page. The app builds its own ZIP on request, and that one has a different checksum.",
    "evidence": [
-    "https://github.com/agit8or1/clientst0r/blob/aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9/core/views/mobile.py#L1099-L1124"
+    "https://github.com/agit8or1/clientst0r/blob/f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00/core/views/mobile.py#L1099-L1124"
    ]
   },
   {
    "id": "mobile-app",
-   "version": "3.17.939",
+   "version": "3.17.940",
    "kind": "Mobile app (Android)",
    "url": null,
    "sha256": null,
    "verification": "Google Play checks the signature of installs from the store.",
-   "commit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-   "reviewedAt": "2027-01-01T17:53:00Z",
+   "commit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+   "reviewedAt": "2027-01-02T02:40:00Z",
    "status": "unknown",
    "limitations": "Built outside this repository. No component list, checksum or build provenance is published.",
    "evidence": []

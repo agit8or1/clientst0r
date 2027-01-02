@@ -8,9 +8,9 @@
     "method": "source review of tracked code and the locked package list; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
     "limitations": "Covers the server and web application of this build. Package internals were not read line by line. Helper programs such as the Snyk command line tool can have their own usage reporting, which was not checked. The mobile app has an optional crash reporter that only works in builds made with an address for it; published app builds were not examined.",
     "status": "partial",
-    "version": "3.17.938",
-    "reviewedCommit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-    "reviewedAt": "2027-01-01T06:16:00Z",
+    "version": "3.17.940",
+    "reviewedCommit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+    "reviewedAt": "2027-01-02T02:40:00Z",
     "ownerRole": "maintainer",
     "retest": "Any new package, page script or outbound call site (scripts/security/outbound_scan.py)",
     "evidence": [
@@ -35,7 +35,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "772"
+        "lines": "774"
       }
     ],
     "publishedIn": [
@@ -53,9 +53,9 @@
     "method": "source review; observed attempts of a throwaway installation, 2026-12-29 (see the outbound list)",
     "limitations": "An observation covers only the scenarios listed with it. Connections that need customer data or an account do not appear on an empty installation.",
     "status": "partial",
-    "version": "3.17.939",
-    "reviewedCommit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-    "reviewedAt": "2027-01-01T17:53:00Z",
+    "version": "3.17.940",
+    "reviewedCommit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+    "reviewedAt": "2027-01-02T02:40:00Z",
     "ownerRole": "maintainer",
     "retest": "Any change to scheduled task defaults or to the outbound allow-list",
     "evidence": [
@@ -73,15 +73,15 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "772"
+        "lines": "774"
       },
       {
         "path": "vault/breach_checker.py",
-        "lines": "17-66"
+        "lines": "19-68"
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "449"
+        "lines": "451"
       },
       {
         "path": "core/management/commands/scan_python_packages.py",
@@ -89,7 +89,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "492"
+        "lines": "494"
       },
       {
         "path": "core/geoip_db.py",
@@ -101,7 +101,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "765"
+        "lines": "767"
       },
       {
         "path": "locations/services/geocoding.py",
@@ -129,7 +129,7 @@
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "841"
+        "lines": "843"
       }
     ],
     "publishedIn": [
@@ -146,9 +146,9 @@
     "method": "source review of the storage settings and of every connection in the outbound list",
     "limitations": "Stored locally does not mean never sent. Site addresses go to an address lookup service unless the Location maps module is off, notifications to push and mail services, and integrations, off-host backups and AI send what their entry in the list describes.",
     "status": "partial",
-    "version": "3.17.939",
-    "reviewedCommit": "aac8b58d0698200ac2e26bb9f5a79ccedb02a1b9",
-    "reviewedAt": "2027-01-01T17:53:00Z",
+    "version": "3.17.940",
+    "reviewedCommit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+    "reviewedAt": "2027-01-02T02:40:00Z",
     "ownerRole": "maintainer",
     "retest": "Any new connection that carries customer data",
     "evidence": [
@@ -201,7 +201,7 @@
       },
       {
         "path": "core/models/settings.py",
-        "lines": "575"
+        "lines": "582"
       }
     ],
     "publishedIn": [
@@ -219,19 +219,19 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932; they passed again in the full run before 3.17.938 (2027-01-01).",
     "limitations": "Not every entry is checked: entries only the user can decrypt, locked entries and entries whose classification forbids server use are skipped, as is everything when the check is off or the service cannot be reached. A clean result does not prove that a password is safe. The service sees the server address, or the browser address when the button on the password form is used.",
     "status": "partial",
-    "version": "3.17.938",
-    "reviewedCommit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-    "reviewedAt": "2027-01-01T06:16:00Z",
+    "version": "3.17.940",
+    "reviewedCommit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+    "reviewedAt": "2027-01-02T02:40:00Z",
     "ownerRole": "maintainer",
     "retest": "Any change to vault/breach_checker.py or the check command",
     "evidence": [
       {
         "path": "vault/breach_checker.py",
-        "lines": "17-66"
+        "lines": "19-68"
       },
       {
         "path": "core/models/scheduling.py",
-        "lines": "449"
+        "lines": "451"
       },
       {
         "path": "templates/vault/password_form.html",
@@ -239,7 +239,7 @@
       },
       {
         "path": "config/settings.py",
-        "lines": "722"
+        "lines": "724"
       },
       {
         "path": "vault/tests_release_652.py",
@@ -264,9 +264,9 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932; they passed again in the full run before 3.17.938 (2027-01-01).",
     "limitations": "Map tiles come from OpenStreetMap and the diagram editor from diagrams.net, so these services see the visitor address. Pictures in documents and pages added by an administrator were not part of the test.",
     "status": "verified",
-    "version": "3.17.938",
-    "reviewedCommit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-    "reviewedAt": "2027-01-01T06:16:00Z",
+    "version": "3.17.940",
+    "reviewedCommit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+    "reviewedAt": "2027-01-02T02:40:00Z",
     "ownerRole": "maintainer",
     "retest": "Any template, static file or Content Security Policy change",
     "evidence": [
@@ -300,7 +300,7 @@
       },
       {
         "path": "config/settings.py",
-        "lines": "726"
+        "lines": "728"
       }
     ],
     "publishedIn": [
@@ -318,9 +318,9 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932; they passed again in the full run before 3.17.938 (2027-01-01).",
     "limitations": "Documentation AI has no switch of its own: the master switch and a provider are enough. Up to 3.17.931 receipt reading with Google Cloud Vision had its own server setting and did not use the master switch; it was also off until configured.",
     "status": "partial",
-    "version": "3.17.938",
-    "reviewedCommit": "33e9597cd29e442cf3fc690b280ea957f9461a7b",
-    "reviewedAt": "2027-01-01T06:16:00Z",
+    "version": "3.17.940",
+    "reviewedCommit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+    "reviewedAt": "2027-01-02T02:40:00Z",
     "ownerRole": "maintainer",
     "retest": "Any new AI feature or change to core/ai_gate.py",
     "evidence": [
@@ -330,7 +330,7 @@
       },
       {
         "path": "core/models/settings.py",
-        "lines": "575"
+        "lines": "582"
       },
       {
         "path": "core/tests/test_ai_gate.py",

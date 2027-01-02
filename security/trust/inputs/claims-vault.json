@@ -745,15 +745,15 @@
     "method": "source review; the cited tests passed in a local full run on 2026-12-30 (SQLite, invented customers) of the application code released as 3.17.932",
     "limitations": "An outbound connection that is on by default. Entries whose policy forbids server use, locked-down entries and high-security entries are skipped. Passwords saved through the API or an import are first checked by the daily job. An installation without outbound access shows entries as unchecked.",
     "status": "verified",
-    "version": "3.17.932",
-    "reviewedCommit": "9a4bb25b4d210b87caeb059c4003c5cbdc2caf17",
-    "reviewedAt": "2026-12-30T14:06:54Z",
+    "version": "3.17.940",
+    "reviewedCommit": "f2a6b57cbd6cd0d4a40eb1c1c44a9c100b24df00",
+    "reviewedAt": "2027-01-02T02:40:00Z",
     "ownerRole": "maintainer",
     "retest": "Any change to vault/breach_checker.py",
     "evidence": [
       {
         "path": "vault/breach_checker.py",
-        "lines": "20-71"
+        "lines": "22-73"
       },
       {
         "path": "vault/tests_server_use.py",
