@@ -2744,7 +2744,8 @@ request catalog (`ServiceCatalogItem`).
 Builds on Phase 44, which covers customer sync, invoice create and payment pull for QuickBooks Online and Xero.
 
 - **71.1 Invoice push safety** *(shipped v3.17.690)* — no duplicate invoice after a
-  timeout, idempotency keys, row lock on push.
+  timeout, idempotency keys, row lock on push. Pending verification on main, the push service
+  keeps unexpected errors out of retry diagnostics and treats failed lookups as inconclusive.
 - **71.2 QuickBooks Online mapping fixes** *(shipped v3.17.690 — GL code to Item mapping)* — correct item and account references.
 - **71.3 Xero payment account setting** *(shipped v3.17.690)* — replace the bank account placeholder.
 - **71.4 Invoice update, credit memos, refunds and voids** *(shipped v3.17.885 — pushed invoices queue a sparse update (QBO) / line update (Xero) when saved and a void when voided (Xero deletes drafts; a provider-voided invoice is never revived); credit memos go out as QBO credit memos / Xero credit notes and are applied to the invoice they credit; refunds and lost disputes post as QBO refund receipts / Xero credit note plus refund payment; all through the 71.8 queue; earlier audit 2026-11-30: only local credit memos existed)*.
