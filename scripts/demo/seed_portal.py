@@ -18,6 +18,11 @@ sys.path.insert(0, _ROOT); sys.path.insert(0, os.path.join(_ROOT, 'scripts', 'de
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'demo_settings')
 import django; django.setup()
 
+from django.conf import settings
+from demo_guard import require_demo_database
+
+require_demo_database(settings.DATABASES['default'])
+
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
@@ -48,10 +53,10 @@ def customer(username, first, last, email, template_key, org_admin=False):
     return u
 
 
-rosa = customer('demo.rbennett', 'Rosa', 'Bennett', 'rosa.bennett@northwind.example', 'customer_billing_contact')
+customer('demo.rbennett', 'Rosa', 'Bennett', 'rosa.bennett@northwind.example', 'customer_billing_contact')
 nora = customer('demo.nlindgren', 'Nora', 'Lindgren', 'nora.lindgren@northwind.example', 'customer_admin',
                 org_admin=True)
-print('  portal: billing contact', rosa.username, '; customer administrator', nora.username)
+print('  portal: billing contact and customer administrator ready')
 
 # --- status page for the customer's portal ---------------------------------
 from monitoring.models import WebsiteMonitor
@@ -75,7 +80,7 @@ if not page.maintenance_windows.exists():
     MaintenanceWindow.objects.create(
         page=page, title='Core switch firmware update', starts_at=start, ends_at=start + timedelta(hours=1),
         body='The depot network is offline for about ten minutes while the switch restarts.')
-print('  portal: status page', page.pk)
+print('  portal: status page ready')
 
 # --- shared credentials -----------------------------------------------------
 from vault.models import Password, PasswordFolder
@@ -110,4 +115,4 @@ if doc is None:
              'Northwind business. Keep your password private, report lost devices the same day, and do not '
              'install software the IT team has not approved.</p>')
 agreements.make_agreement(doc, lead, kind='policy', mode='acknowledgment', audience='each')
-print('  portal: agreement', doc.title)
+print('  portal: agreement ready')
