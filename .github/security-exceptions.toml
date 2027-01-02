@@ -797,15 +797,6 @@ expires = 2027-06-10
 [[finding]]
 tool = "codeql"
 rule = "py/clear-text-logging-sensitive-data"
-path = "psa/management/commands/psa_generate_recurring_invoices.py"
-count = 2
-reason = "Logs a contract primary key and billing period only."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "codeql"
-rule = "py/clear-text-logging-sensitive-data"
 path = "scripts/demo/seed_demo.py"
 count = 2
 reason = "Demo seeding output; no secrets."
