@@ -10262,11 +10262,11 @@
     "static/js/field_mode.js",
     "config/settings.py"
    ],
-   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler. v3.17.885: Web Push implemented with cryptography (VAPID ES256 JWT, RFC 8291 aes128gcm verified against the RFC test vector); per-install VAPID key (WebPushVapidKey) or WEBPUSH_VAPID_* settings; subscribe/unsubscribe/test endpoints; ticket assigned/scheduled notifications delivered on a background thread after commit with (3.05, 6) s timeouts; push-service host allow-list; 404/410 deactivate. v3.17.927 uses the public connection guard for each push, with mixed DNS and invalid endpoint tests.",
+   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler. v3.17.885: Web Push implemented with cryptography (VAPID ES256 JWT, RFC 8291 aes128gcm verified against the RFC test vector); per-install VAPID key (WebPushVapidKey) or WEBPUSH_VAPID_* settings; subscribe/unsubscribe/test endpoints; ticket assigned/scheduled notifications delivered on a background thread after commit with (3.05, 6) s timeouts; push-service host allow-list; 404/410 deactivate. v3.17.927 uses the public connection guard for each push, with mixed DNS and invalid endpoint tests. Unreleased: reconstruct the push target from a validated HTTPS authority, path and query at delivery. Reject ambiguous authorities and fragments at registration and delivery.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified end to end against a live browser push service.",
-   "reviewed": "2026-12-26 v3.17.927",
+   "reviewed": "2026-12-30 push endpoint review",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::WebPushCryptoTests",
