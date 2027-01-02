@@ -14918,17 +14918,21 @@
     "vault/views_access.py",
     "vault/extension_auth.py",
     "static/js/dashboard.js",
-    "templates/threat_exposure/network/scope.html"
+    "templates/threat_exposure/network/scope.html",
+    "psa_ai/services/triage_generator.py",
+    "integrations/providers/unifi.py",
+    "core/updater.py"
    ],
-   "implementation_note": "Local CodeQL 2.27.7 run (python-code-scanning and javascript-code-scanning suites, workflow path filters) on 10f2d8b11: register entries compared with local results and open alerts (gh api); 1 stale entry removed, 2 counts raised with reasons, 2 JS entries added after same-origin hardening; ReDoS, log and redirect findings fixed in code. Medium stack-trace-exposure and test-code results left unregistered (non-blocking).",
+   "implementation_note": "Local CodeQL 2.27.7 run (python-code-scanning and javascript-code-scanning suites, workflow path filters) on 10f2d8b11: register entries compared with local results and open alerts (gh api); 1 stale entry removed, 2 counts raised with reasons, 2 JS entries added after same-origin hardening; ReDoS, log and redirect findings fixed in code. Medium stack-trace-exposure and test-code results left unregistered (non-blocking). Unreleased follow-up: fixed text for triage provider errors, UniFi failures and update preflight failures. CodeQL verification pending.",
    "phase": "51",
    "readiness": "not_ready",
    "readiness_gap": "The GitHub alerts close only after the next CodeQL analysis on main; medium-severity stack-trace-exposure results (about 30) are neither fixed nor registered.",
-   "reviewed": "2026-12-15 v3.17.903",
+   "reviewed": "2026-12-30 diagnostic review",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
-    "threat_exposure/tests/test_constraint_parsing.py::ConstraintParsingTests"
+    "threat_exposure/tests/test_constraint_parsing.py::ConstraintParsingTests",
+    "core/tests/test_private_diagnostics.py::PrivateFailureTests"
    ],
    "testing": "automated",
    "title": "CodeQL register entries and open code-scanning alerts revalidated with a local CodeQL run"

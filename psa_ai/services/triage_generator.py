@@ -194,9 +194,9 @@ def generate_triage_for_ticket(ticket, *, requested_by, request=None):
             ticket, policy, profile, system_prompt, ctx['prompt_text'])
     except policy_call.PolicyRefused as exc:
         raise SafetyFailure(str(exc))
-    except policy_call.ProviderFailed as exc:
-        logger.warning('AI triage call failed for ticket %s: %s', getattr(ticket, 'ticket_number', ticket.pk), exc)
-        return _persist_failed(ticket, requested_by, str(exc)[:500], model)
+    except policy_call.ProviderFailed:
+        logger.warning('AI triage provider call failed for ticket id %s', ticket.pk)
+        return _persist_failed(ticket, requested_by, model)
 
     body = (body or '').strip()
 
@@ -291,7 +291,9 @@ def _persist_blocked(ticket, user, reason: str, *, model='', input_tokens=0,
     return suggestion
 
 
-def _persist_failed(ticket, user, error: str, model: str):
+def _persist_failed(ticket, user, model: str):
+    # Provider exceptions can contain request data. Persist only local text.
+    error = 'The triage provider request failed. Check the AI connection and retry.'
     from psa_ai.models import AISuggestion
     from audit.models import AuditLog
     suggestion = AISuggestion.objects.create(
