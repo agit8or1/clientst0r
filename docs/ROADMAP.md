@@ -2251,7 +2251,8 @@ Collabora or Microsoft 365 service**.
   explicit import / export of copies. Linked files stay in Microsoft 365; no
   sync, no sharing links. Embedding Microsoft's editors directly over
   clientst0r-stored files (WOPI) is not offered (it requires Microsoft's
-  partner program).
+  partner program). The settings review and save now use one tenant label for
+  SharePoint and OneDrive and reject ambiguous repeated OneDrive suffixes.
   - **Edit in Microsoft 365** *(shipped v3.17.671 — not yet verified against a real tenant)* —
     a working-copy round trip for clientst0r Word, Excel and PowerPoint files:
     the current revision (checksum verified) is uploaded as the user to their

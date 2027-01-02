@@ -1104,15 +1104,6 @@ expires = 2027-06-10
 
 [[finding]]
 tool = "codeql"
-rule = "py/incomplete-url-substring-sanitization"
-path = "integrations/m365docs/views.py"
-count = 1
-reason = "Not a sanitizer: the host was already checked by valid_sharepoint_host; the suffix test only rewrites a OneDrive host to the tenant's SharePoint host."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "codeql"
 rule = "py/stack-trace-exposure"
 path = "core/settings_views/data.py"
 count = 2

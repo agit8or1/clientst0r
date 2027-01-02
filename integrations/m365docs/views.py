@@ -225,12 +225,12 @@ def docs_settings(request, pk):
             sharepoint not in dict(conn.DOCS_SHAREPOINT_CHOICES):
         messages.error(request, 'Choose a valid mode.')
         return redirect('integrations:m365docs_settings', pk=conn.pk)
-    if host and not http.valid_sharepoint_host(host):
-        messages.error(request, 'The SharePoint host must look like contoso.sharepoint.com.')
-        return redirect('integrations:m365docs_settings', pk=conn.pk)
-    if host.endswith('-my.sharepoint.com'):
-        # OneDrive host -> the tenant's SharePoint host (suffix only).
-        host = host[:-len('-my.sharepoint.com')] + '.sharepoint.com'
+    if host:
+        prefix = http.tenant_prefix(host)
+        if prefix is None:
+            messages.error(request, 'The SharePoint host must look like contoso.sharepoint.com.')
+            return redirect('integrations:m365docs_settings', pk=conn.pk)
+        host = f'{prefix}.sharepoint.com'
     if enabled and step != 'confirm':
         # Show exactly what will be requested before anything changes.
         return render(request, 'integrations/m365docs/settings_review.html', {

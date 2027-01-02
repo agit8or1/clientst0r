@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 187 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
+Totals: 186 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -196,7 +196,6 @@ Totals: 187 code findings and 3 dependency advisories in the register, 29 in-cod
 | js/xss-through-dom | `hardware/static/hardware/device.js` | 3 | Link targets, not markup: the label-print and trace links are server-reversed same-site paths from the page's JSON (json_script) joined with numeric record ids. | security maintainers | 2027-06-11 |
 | py/weak-sensitive-data-hashing | `imports/migration/redact.py` | 1 | Keyed fingerprint (HMAC-SHA256 with a key derived from SECRET_KEY) used only to tell whether a staged secret changed between import runs; it is never used to verify a password. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `imports/migration/sources.py` | 1 | Logs the IT Glue record id and the error kind only, never the password value. | security maintainers | 2027-06-10 |
-| py/incomplete-url-substring-sanitization | `integrations/m365docs/views.py` | 1 | Not a sanitizer: the host was already checked by valid_sharepoint_host; the suffix test only rewrites a OneDrive host to the tenant's SharePoint host. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `integrations/network_assets.py` | 1 | Logs a network device's MAC address when its import fails (flagged as private data); no credentials are involved. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `integrations/providers/base.py` | 2 | Logs an API date string; the taint path is the ITFlow URL, whose key is now redacted in itflow.py. | security maintainers | 2027-06-10 |
 | py/clear-text-logging-sensitive-data | `integrations/views/psa.py` | 1 | Logs PSA company and organization names only. | security maintainers | 2027-06-10 |
