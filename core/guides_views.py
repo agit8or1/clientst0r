@@ -37,10 +37,11 @@ def guide_detail(request, slug):
 
 @login_required
 def guide_asset(request, path):
-    f = guides.asset_path(path)
-    if f is None:
+    asset = guides.open_asset(path)
+    if asset is None:
         raise Http404('No such image')
-    resp = FileResponse(open(f, 'rb'), content_type=guides.ASSET_TYPES[f.suffix.lower()])
+    stream, media_type = asset
+    resp = FileResponse(stream, content_type=media_type)
     resp['Cache-Control'] = 'private, max-age=86400'
     # An SVG opened on its own must not run anything.
     resp['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"

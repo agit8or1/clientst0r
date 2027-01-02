@@ -5,16 +5,19 @@ what GitHub shows). This module lists the user-facing ones, renders them with
 in-app links and images, and searches them section by section.
 
 Only files named in GUIDES are ever read; images are served only from the
-documentation image folders (see asset_path).
+documentation image folders (see open_asset).
 """
 from __future__ import annotations
 
 import html as html_lib
-import re
-import threading
-from dataclasses import dataclass
 import os
+import re
+import stat
+import threading
+from contextlib import ExitStack
+from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -201,6 +204,7 @@ _BY_PATH = {g.path: g for g in GUIDES}
 
 # Folders images may be served from, relative to the repository root.
 ASSET_DIRS = ('docs/images', 'docs/screenshots', 'docs/media')
+_ASSET_FOLDERS = {folder.removeprefix('docs/'): folder for folder in ASSET_DIRS}
 ASSET_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
                '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml'}
 
@@ -209,20 +213,70 @@ def _root() -> Path:
     return Path(settings.BASE_DIR).resolve()
 
 
-def asset_path(rel: str) -> Path | None:
-    """The file for a documentation image, or None if it is not one."""
-    if not rel or '\x00' in rel:
+def _asset_entry(parent: int, component: str):
+    """Select an exact directory entry without interpreting user input as a path."""
+    with os.scandir(parent) as entries:
+        return next((entry for entry in entries if entry.name == component), None)
+
+
+def _asset_location(rel: str) -> tuple[str, list[str], str] | None:
+    if not rel or '\x00' in rel or '\\' in rel:
         return None
-    root = _root()
-    candidate = (root / 'docs' / rel).resolve()
-    if candidate.suffix.lower() not in ASSET_TYPES:
+    parts = rel.split('/')
+    if len(parts) < 2 or any(part in ('', '.', '..') for part in parts):
         return None
-    # Containment first, so nothing outside the image folders is even stat()ed.
-    for d in ASSET_DIRS:
-        base = (root / d).resolve()
-        if os.path.commonpath([str(base), str(candidate)]) == str(base) and candidate.is_file():
-            return candidate
+    folder = _ASSET_FOLDERS.get(parts[0])
+    media_type = ASSET_TYPES.get(Path(parts[-1]).suffix.lower())
+    if not folder or not media_type:
+        return None
+    return folder, parts[1:], media_type
+
+
+def _open_image(parent: int, name: str) -> BinaryIO | None:
+    image = _asset_entry(parent, name)
+    if image is None or not image.is_file(follow_symlinks=False):
+        return None
+    fd = os.open(image.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+    try:
+        if stat.S_ISREG(os.fstat(fd).st_mode):
+            return os.fdopen(fd, 'rb')
+    except OSError:
+        os.close(fd)
+        raise
+    os.close(fd)
     return None
+
+
+def open_asset(rel: str) -> tuple[BinaryIO, str] | None:
+    """Return an open regular image and its media type, or None. The caller owns the stream."""
+    location = _asset_location(rel)
+    if location is None:
+        return None
+    folder, names, media_type = location
+
+    # Pin each directory as we descend. A name selected from the directory can
+    # change before open, so refuse symlinks at open time and check the open file.
+    if (not hasattr(os, 'O_NOFOLLOW') or os.open not in os.supports_dir_fd
+            or os.scandir not in os.supports_fd):
+        return None
+    directory = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    try:
+        with ExitStack() as stack:
+            parent = os.open(_root(), directory)
+            stack.callback(os.close, parent)
+            for name in folder.split('/'):
+                parent = os.open(name, directory, dir_fd=parent)
+                stack.callback(os.close, parent)
+            for component in names[:-1]:
+                entry = _asset_entry(parent, component)
+                if entry is None:
+                    return None
+                parent = os.open(entry.name, directory, dir_fd=parent)
+                stack.callback(os.close, parent)
+            stream = _open_image(parent, names[-1])
+            return (stream, media_type) if stream is not None else None
+    except OSError:
+        return None
 
 
 # ---------------------------------------------------------------------------

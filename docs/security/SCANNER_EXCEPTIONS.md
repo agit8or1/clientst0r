@@ -13,7 +13,7 @@ Rules: real problems are fixed, not registered; no rule is disabled and no path 
 findings in test code are reported but do not block. In-code suppressions carry the rule and a reason on the
 line, and gitleaks entries are single findings by fingerprint (`<commit>:<file>:<rule-id>:<line>`).
 
-Totals: 187 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
+Totals: 185 code findings and 3 dependency advisories in the register, 29 in-code suppressions, 262 reviewed gitleaks findings.
 
 ## Dependency advisories
 
@@ -179,8 +179,6 @@ Totals: 187 code findings and 3 dependency advisories in the register, 29 in-cod
 | py/weak-sensitive-data-hashing | `audit/chain.py` | 1 | HMAC-SHA256 message authentication code chaining audit rows (tamper evidence), keyed with a server secret; nothing is a stored password, and HMAC-SHA256 is the intended construction. | security maintainers | 2027-06-17 |
 | py/weak-sensitive-data-hashing | `contracts/models.py` | 1 | Integrity digest, not password storage: SHA-256 fingerprints contract content, snapshots and PDFs for tamper evidence; the flagged inputs are demo-data documents whose text mentions passwords. | security maintainers | 2027-06-11 |
 | py/clear-text-logging-sensitive-data | `core/fail2ban_views.py` | 1 | Logs the root helper installer's output; bootstrap_with_password replaces the sudo password in that output with [redacted] before it is returned. | security maintainers | 2027-06-10 |
-| py/path-injection | `core/guides.py` | 2 | Resolved path is checked for containment in fixed asset folders plus a suffix allow-list before any filesystem access. | security maintainers | 2027-06-10 |
-| py/path-injection | `core/guides_views.py` | 1 | Opens only what guides.asset_path returned (contained in the asset folders). | security maintainers | 2027-06-10 |
 | py/weak-sensitive-data-hashing | `core/offhost_backup/crypto.py` | 1 | SHA-256 of a random 256-bit key used as a key identifier, not a password hash. | security maintainers | 2027-06-10 |
 | py/full-ssrf | `core/safe_http.py` | 1 | fetch_public_url is the outbound guard itself: validate_public_url runs on every hop (redirects are followed by hand), the guarded session connects only to the validated, pinned public address, and size and time are capped. | security maintainers | 2027-06-10 |
 | py/command-line-injection | `core/security_views.py` | 1 | argv list without a shell; superuser only; name and version validated against the latest scan's published fix list. | security maintainers | 2027-06-10 |

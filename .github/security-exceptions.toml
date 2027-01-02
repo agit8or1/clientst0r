@@ -904,24 +904,6 @@ expires = 2027-06-10
 
 [[finding]]
 tool = "codeql"
-rule = "py/path-injection"
-path = "core/guides.py"
-count = 2
-reason = "Resolved path is checked for containment in fixed asset folders plus a suffix allow-list before any filesystem access."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "codeql"
-rule = "py/path-injection"
-path = "core/guides_views.py"
-count = 1
-reason = "Opens only what guides.asset_path returned (contained in the asset folders)."
-owner = "security maintainers"
-expires = 2027-06-10
-
-[[finding]]
-tool = "codeql"
 rule = "py/command-line-injection"
 path = "core/settings_views/snyk.py"
 count = 2

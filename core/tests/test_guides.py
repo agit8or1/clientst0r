@@ -2,13 +2,17 @@
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import mock
 
 from django.conf import settings as django_settings
 from django.contrib.auth.models import User
+from django.http import Http404
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from core import guides
+from core import guides, guides_views
 from core.models import Organization
 
 TEST_MIDDLEWARE = [
@@ -29,11 +33,76 @@ class GuideRegistryTests(SimpleTestCase):
         self.assertEqual(len(slugs), len(set(slugs)))
         self.assertTrue(all(g.category in guides.CATEGORIES for g in guides.GUIDES))
 
+    def _guide_image(self, rel):
+        request = SimpleNamespace(user=SimpleNamespace(is_authenticated=True))
+        response = guides_views.guide_asset(request, rel)
+        with response.file_to_stream as stream:
+            return response['Content-Type'], stream.read()
+
+    def test_guide_file_rejects_linked_directories(self):
+        with TemporaryDirectory() as tmp, override_settings(BASE_DIR=tmp):
+            root = Path(tmp)
+            (root / 'docs').mkdir()
+            outside = root / 'other'
+            outside.mkdir()
+            (outside / 'sample.png').write_bytes(b'private')
+            (root / 'docs/images').symlink_to(outside, target_is_directory=True)
+            with self.assertRaises(Http404):
+                self._guide_image('images/sample.png')
+
+    def test_guide_file_rejects_aliases_and_non_files(self):
+        with TemporaryDirectory() as tmp, override_settings(BASE_DIR=tmp):
+            folder = Path(tmp) / 'docs/images'
+            folder.mkdir(parents=True)
+            image = folder / 'image.png'
+            image.write_bytes(b'image')
+            (folder / 'alias.png').symlink_to(image)
+            (folder / 'dir.png').mkdir()
+            (folder / 'nested').symlink_to(folder, target_is_directory=True)
+            for rel in ('images/alias.png', 'images/nested/image.png', 'images/dir.png',
+                        str(image), 'images/../images/image.png', 'images//image.png',
+                        'images/./image.png', 'images', 'image.png',
+                        'images/missing.png', 'images/image.png\x00'):
+                with self.subTest(rel=rel), self.assertRaises(Http404):
+                    self._guide_image(rel)
+
+    def test_guide_file_swapped_before_open(self):
+        with TemporaryDirectory() as tmp, override_settings(BASE_DIR=tmp):
+            folder = Path(tmp) / 'docs/images'
+            folder.mkdir(parents=True)
+            image = folder / 'image.png'
+            image.write_bytes(b'image')
+            other = Path(tmp) / 'other.png'
+            other.write_bytes(b'other')
+            lookup = guides._asset_entry
+
+            def swap(parent, name):
+                entry = lookup(parent, name)
+                image.unlink()
+                image.symlink_to(other)
+                return entry
+
+            with mock.patch.object(guides, '_asset_entry', side_effect=swap) as select:
+                with self.assertRaises(Http404):
+                    self._guide_image('images/image.png')
+                select.assert_called_once()
+
+    def test_guide_file_serves_regular_images(self):
+        with TemporaryDirectory() as tmp, override_settings(BASE_DIR=tmp):
+            for name in ('images', 'screenshots', 'media'):
+                folder = Path(tmp) / 'docs' / name / 'nested'
+                folder.mkdir(parents=True)
+                (folder / 'one two.PNG').write_bytes(b'content')
+                self.assertEqual(self._guide_image(name + '/nested/one two.PNG'),
+                                 ('image/png', b'content'))
+
     def test_asset_path_stays_inside_the_image_folders(self):
-        self.assertIsNotNone(guides.asset_path('images/guides/guide-dashboard.png'))
+        stream, media_type = guides.open_asset('images/guides/guide-dashboard.png')
+        with stream:
+            self.assertEqual(media_type, 'image/png')
         for bad in ('../config/settings.py', 'images/../../db.sqlite3', 'images/../ROADMAP.md',
                     '/etc/passwd', 'images/guides/../../../.env', 'images/github', ''):
-            self.assertIsNone(guides.asset_path(bad), bad)
+            self.assertIsNone(guides.open_asset(bad), bad)
 
     def test_github_style_anchors_and_nested_lists(self):
         html, toc = guides._markdown_html('# T\n\n## Off-host: setup & keys\n\n1. one\n   - nested\n2. two\n\n## Off-host: setup & keys\n')
